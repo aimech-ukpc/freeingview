@@ -66,11 +66,11 @@ button:hover{border-color:#2c3548}
 </div>
 <div class="stats" id="stats"></div>
 
-<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 {
 /* ---------- Borsa adaptörleri: yeni borsa eklemek için buraya bir giriş yaz ---------- */
-const TZ = -new Date().getTimezoneOffset() * 60;
+const TZ = -new Date().getTimezoneOffset() * 60;            // grafiği yerel saatte göster
 const mk = (t,o,h,l,c,v) => ({time:Math.floor(t/1000)+TZ, open:+o, high:+h, low:+l, close:+c, volume:+v});
 const BY = {'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240','1d':'D'};
 const getJson = async urls => { let last; for (const u of urls) { try { const r = await fetch(u); if (r.ok) return await r.json(); last = r.status; } catch(e){ last = e.message; } } throw new Error('REST hatası: '+last); };
@@ -87,6 +87,7 @@ const EX = {
   bybitl:{ rest:bybitRest('linear'), ws:bybitWs('linear') },
 };
 
+/* ---------- Hesaplamalar: tamamı burada, borsadan hazır indikatör alınmaz ---------- */
 const sma = (v,n) => { const o=Array(v.length).fill(null); let s=0; for (let i=0;i<v.length;i++){ s+=v[i]; if(i>=n) s-=v[i-n]; if(i>=n-1) o[i]=s/n; } return o; };
 const ema = (v,n) => { const o=Array(v.length).fill(null), k=2/(n+1); let e=null,s=0,c=0;
   for (let i=0;i<v.length;i++){ const x=v[i]; if(x==null) continue; if(e==null){ s+=x; if(++c===n){ e=s/n; o[i]=e; } } else { e=x*k+e*(1-k); o[i]=e; } } return o; };
@@ -101,6 +102,7 @@ const macd = (c,f=12,s=26,g=9) => { const a=ema(c,f), b=ema(c,s), line=a.map((x,
   return {line, sig, hist:line.map((x,i)=>x==null||sig[i]==null?null:x-sig[i])}; };
 const atr = (b,n=14) => rma(b.map((x,i)=>i?Math.max(x.high-x.low,Math.abs(x.high-b[i-1].close),Math.abs(x.low-b[i-1].close)):x.high-x.low),n);
 
+/* ---------- Grafikler ---------- */
 const LC = LightweightCharts, C = {up:'#19c37d', dn:'#f0475a', grid:'#141924', txt:'#7f8a9c', line:'#1c2230'};
 const base = {autoSize:true, layout:{background:{type:'solid',color:'#0b0e14'}, textColor:C.txt, fontFamily:'Inter, system-ui'},
   grid:{vertLines:{color:C.grid}, horzLines:{color:C.grid}}, crosshair:{mode:0},
@@ -118,7 +120,7 @@ const OV = {
   sma200:{lbl:'SMA 200', color:'#c678dd', s:[chart.addLineSeries(lineOpt('#c678dd',2))]},
   bb:{lbl:'BB 20·2', color:'#8a96ab', s:['#8a96ab','#8a96ab','#56607a'].map((c,i)=>chart.addLineSeries({...lineOpt(c,1), lineStyle:i===2?2:0}))},
 };
-const spacer = sub.addLineSeries({visible:false});
+const spacer = sub.addLineSeries({visible:false});                         // tüm zamanları taşır, eksen senkronu için
 const rsiS = sub.addLineSeries(lineOpt('#b48cff',1.5));
 [70,30].forEach(p=>rsiS.createPriceLine({price:p, color:'#3a4358', lineWidth:1, lineStyle:2, axisLabelVisible:false}));
 const histS = sub.addHistogramSeries({lastValueVisible:false, priceLineVisible:false});
@@ -128,6 +130,7 @@ let syncing = false;
 const link = (a,b) => a.timeScale().subscribeVisibleLogicalRangeChange(r => { if(syncing||!r) return; syncing=true; b.timeScale().setVisibleLogicalRange(r); syncing=false; });
 link(chart,sub); link(sub,chart);
 
+/* ---------- Durum ---------- */
 const $ = id => document.getElementById(id);
 let S = {ex:'binance', sym:'BTCUSDT', tf:'1h', ov:{ema20:true, ema50:true, sma200:false, bb:false}, sub:'rsi'};
 try { Object.assign(S, JSON.parse(localStorage.getItem('grafikS')||'{}')); } catch(e){}
@@ -187,7 +190,7 @@ function apply(b){
   candle.update(b); vol.update(volPt(b));
   if (!raf) raf = requestAnimationFrame(() => { raf = 0; tick(); });
 }
-function tick(){
+function tick(){                                       // son bar için tüm hesapları yeniden yap, sadece son noktayı güncelle
   compute(); const i=bars.length-1, t=bars[i].time, up=(s,v)=>v!=null&&s.update({time:t,value:v});
   for (const k in OV) if (S.ov[k]) (k==='bb'?ind.bb:[ind[k]]).forEach((a,j)=>up(OV[k].s[j],a[i]));
   spacer.update({time:t});
@@ -217,6 +220,7 @@ function connect(my){
   ws.onclose = () => { clearInterval(pingT); if (my !== gen) return; status('wait','Yeniden bağlanıyor'); retryT = setTimeout(()=>my===gen&&load(), 2500); };
 }
 
+/* ---------- Arayüz ---------- */
 $('ex').value = S.ex; $('sym').value = S.sym; $('subSel').value = S.sub;
 $('tf').innerHTML = Object.keys(BY).map(t=>`<button data-t="${t}">${t}</button>`).join('');
 $('ov').innerHTML = Object.entries(OV).map(([k,o])=>`<button class="chip" data-k="${k}"><i style="background:${o.color}"></i>${o.lbl}</button>`).join('');
@@ -225,7 +229,7 @@ $('tf').onclick = e => { const t=e.target.dataset.t; if(!t) return; S.tf=t; save
 $('ov').onclick = e => { const k=e.target.closest('button')?.dataset.k; if(!k) return; S.ov[k]=!S.ov[k]; save(); marks(); if(bars.length) draw(); };
 $('ex').onchange = () => { S.ex=$('ex').value; save(); load(); };
 $('subSel').onchange = () => { S.sub=$('subSel').value; save(); if(bars.length) draw(); };
-const setSym = () => { const v=$('sym').value.trim().toUpperByCase().replace(/[^A-Z0-9]/g,''); if(!v||v===S.sym) return; S.sym=v; save(); load(); };
+const setSym = () => { const v=$('sym').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''); if(!v||v===S.sym) return; S.sym=v; save(); load(); };
 $('sym').addEventListener('keydown', e => { if(e.key==='Enter'){ setSym(); $('sym').blur(); } });
 $('sym').addEventListener('change', setSym);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (!ws || ws.readyState > 1)) load(); });
