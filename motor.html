@@ -276,7 +276,10 @@ over.addEventListener('wheel', e => {
   view.end = ic + (pw - Math.min(p.x, pw)) / view.bw; clampView(); dirty(true);
 }, {passive:false});
 over.addEventListener('dblclick', () => fit());
-function fit(){ ps.auto = true; view.bw = W < 600 ? 6 : 8; view.end = bars.length - 1 + 6; clampView(); dirty(true); }
+/* Derinlik profili genişliği: ekranın ~%42'si, en fazla 240 px */
+const profW = () => S.pr ? Math.min(240, pw * .42) : 0;
+/* Sığdır: son mumlar profil alanının soluna gelsin */
+function fit(){ ps.auto = true; view.bw = W < 600 ? 6 : 8; view.end = bars.length - 1 + Math.max(6, (profW() + 12) / view.bw); clampView(); dirty(true); }
 
 /* ---------- Likidite ısı haritası: emir defteri her 2 sn'de fiyat kovalarına toplanır (USD değeri); renk, son 20 görüntünün medyanına göre ---------- */
 let hm = {snaps:[], bs:0, ref:1, timer:0};
@@ -321,9 +324,9 @@ function drawHeat(c){
 }
 function drawProfile(c){
   const s = hm.snaps[hm.snaps.length-1]; if (!s) return;
-  const B = hm.bs * mergeK(), sides = [[merge(s.b,B),'rgba(25,195,125,.4)',C.up],[merge(s.a,B),'rgba(240,71,90,.4)',C.dn]];
+  const B = hm.bs * mergeK(), sides = [[merge(s.b,B),'rgba(25,195,125,.32)',C.up],[merge(s.a,B),'rgba(240,71,90,.32)',C.dn]];
   let mx = 0; for (const [m] of sides) for (const v of m.values()) if (v > mx) mx = v;
-  const L = Math.min(90, pw * .25);
+  const L = profW();
   c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'right';
   for (const [m,col,ink] of sides){
     let top = null; c.fillStyle = col;
@@ -373,7 +376,7 @@ $('ex').onchange = () => { S.ex = $('ex').value; save(); load(); };
 $('sym').onchange = () => { S.sym = $('sym').value; save(); load(); };
 $('tf').onchange = () => { S.tf = $('tf').value; save(); load(); };
 $('hmBtn').onclick = () => { S.hm = !S.hm; save(); marks(); dirty(true); };
-$('prBtn').onclick = () => { S.pr = !S.pr; save(); marks(); dirty(true); };
+$('prBtn').onclick = () => { S.pr = !S.pr; save(); marks(); fit(); };
 $('fitBtn').onclick = fit;
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (!ws || ws.readyState > 1)) load(); });
 marks(); load();
