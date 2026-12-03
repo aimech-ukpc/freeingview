@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Grafik Terminali</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0e14;--panel:#111621;--line:#1c2230;--ink:#d7dce4;--mute:#7f8a9c;--up:#19c37d;--dn:#f0475a;--acc:#4c8dff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line)}
+select,input,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;height:34px;padding:0 10px}
+input{width:120px;text-transform:uppercase;font-weight:600}
+button{cursor:pointer}
+button:hover{border-color:#2c3548}
+.seg{display:flex}
+.seg button{border-radius:0;margin-left:-1px;padding:0 9px}
+.seg button:first-child{border-radius:6px 0 0 6px;margin-left:0}
+.seg button:last-child{border-radius:0 6px 6px 0}
+.seg button.on,.chip.on{background:#1a2740;border-color:var(--acc);color:#fff;position:relative;z-index:1}
+.chip{height:30px;padding:0 9px;font-size:13px}
+.chip i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.status{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#555}
+.dot.live{background:var(--up);box-shadow:0 0 0 3px rgba(25,195,125,.15)}
+.dot.err{background:var(--dn)}
+.dot.wait{background:#f5b301}
+.charts{flex:1;display:flex;flex-direction:column;min-height:0}
+#main{flex:1;position:relative;min-height:200px}
+#sub{height:24%;min-height:100px;border-top:1px solid var(--line);position:relative}
+#sub[hidden]{display:none}
+.legend{position:absolute;left:12px;top:8px;z-index:3;pointer-events:none;font-size:13px;line-height:1.5}
+.legend b{font-size:16px;font-weight:700;margin-right:8px}
+.legend .ohlc span{margin-right:10px;color:var(--mute)}
+.legend .ohlc em{font-style:normal;color:var(--ink)}
+.sublbl{position:absolute;left:12px;top:6px;z-index:3;font-size:12px;color:var(--mute);pointer-events:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));border-top:1px solid var(--line);background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
+.stats div{padding:7px 12px;border-right:1px solid var(--line)}
+.stats small{display:block;color:var(--mute);font-size:12px}
+.stats strong{font-size:15px;font-weight:600;white-space:nowrap}
+.up{color:var(--up)}.dn{color:var(--dn)}
+@media(max-width:600px){input{width:100px}.status span{display:none}.stats div{padding:6px 8px}.stats strong{font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+  <select id="ex">
+    <option value="binance">Binance Spot</option>
+    <option value="binancef">Binance Futures</option>
+    <option value="bybit">Bybit Spot</option>
+    <option value="bybitl">Bybit Perp</option>
+  </select>
+  <input id="sym" list="syms" value="BTCUSDT" autocomplete="off" spellcheck="false">
+  <datalist id="syms"><option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>BNBUSDT</option><option>XRPUSDT</option><option>DOGEUSDT</option><option>AVAXUSDT</option></datalist>
+  <div class="seg" id="tf"></div>
+  <div class="seg" id="ov"></div>
+  <select id="subSel"><option value="rsi">RSI 14</option><option value="macd">MACD</option><option value="none">Alt panel yok</option></select>
+  <div class="status"><div class="dot" id="dot"></div><span id="stTxt">—</span></div>
+</header>
+<div class="charts">
+  <div id="main"><div class="legend"><div><b id="lgSym">—</b><span id="lgMeta" style="color:var(--mute)"></span></div><div class="ohlc" id="lgOhlc"></div></div></div>
+  <div id="sub"><div class="sublbl" id="subLbl"></div></div>
+</div>
+<div class="stats" id="stats"></div>
+
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>
+<script>
+{
+/* ---------- Borsa adaptörleri: yeni borsa eklemek için buraya bir giriş yaz ---------- */
+const TZ = -new Date().getTimezoneOffset() * 60;
+const mk = (t,o,h,l,c,v) => ({time:Math.floor(t/1000)+TZ, open:+o, high:+h, low:+l, close:+c, volume:+v});
+const BY = {'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240','1d':'D'};
+const getJson = async urls => { let last; for (const u of urls) { try { const r = await fetch(u); if (r.ok) return await r.json(); last = r.status; } catch(e){ last = e.message; } } throw new Error('REST hatası: '+last); };
+const binWs = k => [mk(k.t,k.o,k.h,k.l,k.c,k.v)];
+const bybitRest = cat => async (s,tf) => { const j = await getJson([`https://api.bybit.com/v5/market/kline?category=${cat}&symbol=${s}&interval=${BY[tf]}&limit=1000`]); if (j.retCode) throw new Error(j.retMsg); return j.result.list.reverse().map(r=>mk(+r[0],r[1],r[2],r[3],r[4],r[5])); };
+const bybitWs = cat => (s,tf) => ({url:`wss://stream.bybit.com/v5/public/${cat}`, sub:{op:'subscribe',args:[`kline.${BY[tf]}.${s}`]}, ping:{op:'ping'},
+  parse:m => m.topic && m.data ? m.data.map(d=>mk(d.start,d.open,d.high,d.low,d.close,d.volume)) : null});
+const EX = {
+  binance:{ rest: async (s,tf) => (await getJson([`https://api.binance.com/api/v3/klines?symbol=${s}&interval=${tf}&limit=1000`,`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${tf}&limit=1000`])).map(r=>mk(r[0],r[1],r[2],r[3],r[4],r[5])),
+            ws:(s,tf)=>({url:`wss://stream.binance.com:9443/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?binWs(m.k):null}) },
+  binancef:{ rest: async (s,tf) => (await getJson([`https://fapi.binance.com/fapi/v1/klines?symbol=${s}&interval=${tf}&limit=1500`])).map(r=>mk(r[0],r[1],r[2],r[3],r[4],r[5])),
+            ws:(s,tf)=>({url:`wss://fstream.binance.com/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?binWs(m.k):null}) },
+  bybit:{ rest:bybitRest('spot'), ws:bybitWs('spot') },
+  bybitl:{ rest:bybitRest('linear'), ws:bybitWs('linear') },
+};
+
+const sma = (v,n) => { const o=Array(v.length).fill(null); let s=0; for (let i=0;i<v.length;i++){ s+=v[i]; if(i>=n) s-=v[i-n]; if(i>=n-1) o[i]=s/n; } return o; };
+const ema = (v,n) => { const o=Array(v.length).fill(null), k=2/(n+1); let e=null,s=0,c=0;
+  for (let i=0;i<v.length;i++){ const x=v[i]; if(x==null) continue; if(e==null){ s+=x; if(++c===n){ e=s/n; o[i]=e; } } else { e=x*k+e*(1-k); o[i]=e; } } return o; };
+const rma = (v,n) => { const o=Array(v.length).fill(null); let r=null,s=0,c=0;
+  for (let i=0;i<v.length;i++){ const x=v[i]; if(x==null) continue; if(r==null){ s+=x; if(++c===n){ r=s/n; o[i]=r; } } else { r=(r*(n-1)+x)/n; o[i]=r; } } return o; };
+const rsi = (c,n=14) => { const up=c.map((x,i)=>i?Math.max(x-c[i-1],0):null), dn=c.map((x,i)=>i?Math.max(c[i-1]-x,0):null);
+  const g=rma(up,n), l=rma(dn,n); return g.map((x,i)=>x==null?null:(l[i]===0?100:100-100/(1+x/l[i]))); };
+const boll = (c,n=20,k=2) => { const m=sma(c,n), up=[], lo=[];
+  for (let i=0;i<c.length;i++){ if(m[i]==null){up.push(null);lo.push(null);continue;} let q=0; for(let j=i-n+1;j<=i;j++) q+=(c[j]-m[i])**2; const sd=Math.sqrt(q/n); up.push(m[i]+k*sd); lo.push(m[i]-k*sd); }
+  return {m,up,lo}; };
+const macd = (c,f=12,s=26,g=9) => { const a=ema(c,f), b=ema(c,s), line=a.map((x,i)=>x==null||b[i]==null?null:x-b[i]), sig=ema(line,g);
+  return {line, sig, hist:line.map((x,i)=>x==null||sig[i]==null?null:x-sig[i])}; };
+const atr = (b,n=14) => rma(b.map((x,i)=>i?Math.max(x.high-x.low,Math.abs(x.high-b[i-1].close),Math.abs(x.low-b[i-1].close)):x.high-x.low),n);
+
+const LC = LightweightCharts, C = {up:'#19c37d', dn:'#f0475a', grid:'#141924', txt:'#7f8a9c', line:'#1c2230'};
+const base = {autoSize:true, layout:{background:{type:'solid',color:'#0b0e14'}, textColor:C.txt, fontFamily:'Inter, system-ui'},
+  grid:{vertLines:{color:C.grid}, horzLines:{color:C.grid}}, crosshair:{mode:0},
+  rightPriceScale:{borderColor:C.line, minimumWidth:72}, timeScale:{borderColor:C.line, timeVisible:true, secondsVisible:false, rightOffset:6}};
+const mainEl = document.getElementById('main'), subEl = document.getElementById('sub');
+const chart = LC.createChart(mainEl, base), sub = LC.createChart(subEl, base);
+const candle = chart.addCandlestickSeries({upColor:C.up, downColor:C.dn, borderVisible:false, wickUpColor:C.up, wickDownColor:C.dn});
+candle.priceScale().applyOptions({scaleMargins:{top:.08, bottom:.22}});
+const vol = chart.addHistogramSeries({priceFormat:{type:'volume'}, priceScaleId:'vol', lastValueVisible:false, priceLineVisible:false});
+chart.priceScale('vol').applyOptions({scaleMargins:{top:.82, bottom:0}});
+const lineOpt = (color,w=1.5) => ({color, lineWidth:w, lastValueVisible:false, priceLineVisible:false, crosshairMarkerVisible:false});
+const OV = {
+  ema20:{lbl:'EMA 20', color:'#f5b301', s:[chart.addLineSeries(lineOpt('#f5b301'))]},
+  ema50:{lbl:'EMA 50', color:'#4c8dff', s:[chart.addLineSeries(lineOpt('#4c8dff'))]},
+  sma200:{lbl:'SMA 200', color:'#c678dd', s:[chart.addLineSeries(lineOpt('#c678dd',2))]},
+  bb:{lbl:'BB 20·2', color:'#8a96ab', s:['#8a96ab','#8a96ab','#56607a'].map((c,i)=>chart.addLineSeries({...lineOpt(c,1), lineStyle:i===2?2:0}))},
+};
+const spacer = sub.addLineSeries({visible:false});
+const rsiS = sub.addLineSeries(lineOpt('#b48cff',1.5));
+[70,30].forEach(p=>rsiS.createPriceLine({price:p, color:'#3a4358', lineWidth:1, lineStyle:2, axisLabelVisible:false}));
+const histS = sub.addHistogramSeries({lastValueVisible:false, priceLineVisible:false});
+const macdS = sub.addLineSeries(lineOpt('#4c8dff')), sigS = sub.addLineSeries(lineOpt('#f5b301'));
+
+let syncing = false;
+const link = (a,b) => a.timeScale().subscribeVisibleLogicalRangeChange(r => { if(syncing||!r) return; syncing=true; b.timeScale().setVisibleLogicalRange(r); syncing=false; });
+link(chart,sub); link(sub,chart);
+
+const $ = id => document.getElementById(id);
+let S = {ex:'binance', sym:'BTCUSDT', tf:'1h', ov:{ema20:true, ema50:true, sma200:false, bb:false}, sub:'rsi'};
+try { Object.assign(S, JSON.parse(localStorage.getItem('grafikS')||'{}')); } catch(e){}
+const save = () => { try { localStorage.setItem('grafikS', JSON.stringify(S)); } catch(e){} };
+let bars = [], ind = {}, prec = 2, ws = null, pingT = null, retryT = null, gen = 0, raf = 0;
+
+const fmt = (x,p=prec) => x==null||isNaN(x) ? '—' : x.toLocaleString('tr-TR',{minimumFractionDigits:p, maximumFractionDigits:p});
+const fmtV = x => x>=1e9?(x/1e9).toFixed(2)+'B':x>=1e6?(x/1e6).toFixed(2)+'M':x>=1e3?(x/1e3).toFixed(1)+'K':x.toFixed(2);
+const pts = a => { const o=[]; for (let i=0;i<a.length;i++) if(a[i]!=null) o.push({time:bars[i].time, value:a[i]}); return o; };
+const volPt = b => ({time:b.time, value:b.volume, color:b.close>=b.open?'rgba(25,195,125,.35)':'rgba(240,71,90,.35)'});
+const histPts = a => pts(a).map(p=>({...p, color:p.value>=0?'rgba(25,195,125,.6)':'rgba(240,71,90,.6)'}));
+const status = (cls,txt) => { $('dot').className='dot '+cls; $('stTxt').textContent=txt; };
+
+function compute(){
+  const c = bars.map(b=>b.close), bb = boll(c);
+  ind = {ema20:ema(c,20), ema50:ema(c,50), sma200:sma(c,200), bb:[bb.up,bb.lo,bb.m], rsi:rsi(c), macd:macd(c), atr:atr(bars)};
+}
+function draw(){
+  compute();
+  for (const k in OV){ const on=S.ov[k], arr=k==='bb'?ind.bb:[ind[k]]; OV[k].s.forEach((s,i)=>{ s.applyOptions({visible:on}); s.setData(on?pts(arr[i]):[]); }); }
+  spacer.setData(bars.map(b=>({time:b.time})));
+  const r=S.sub==='rsi', m=S.sub==='macd';
+  rsiS.setData(r?pts(ind.rsi):[]); rsiS.applyOptions({visible:r});
+  histS.setData(m?histPts(ind.macd.hist):[]); macdS.setData(m?pts(ind.macd.line):[]); sigS.setData(m?pts(ind.macd.sig):[]);
+  [histS,macdS,sigS].forEach(s=>s.applyOptions({visible:m}));
+  subEl.hidden = S.sub==='none';
+  chart.applyOptions({timeScale:{visible:S.sub==='none'}});
+  $('subLbl').textContent = r ? 'RSI 14' : m ? 'MACD 12 26 9' : '';
+  stats(); legend();
+}
+function stats(){
+  const i=bars.length-1; if(i<1) return;
+  const b=bars[i], p=bars[i-1].close, ch=(b.close-p)/p*100, R=ind.rsi[i], H=ind.macd.hist[i], A=ind.atr[i];
+  const [u,l,m]=ind.bb.map(a=>a[i]), e20=ind.ema20[i], e50=ind.ema50[i];
+  const trend = e20==null||e50==null ? '—' : e20>e50 ? 'Yükseliş' : 'Düşüş';
+  const rows = [
+    ['Son fiyat', fmt(b.close), ch>=0?'up':'dn'],
+    ['Önceki bara göre', (ch>=0?'+':'')+ch.toFixed(2)+'%', ch>=0?'up':'dn'],
+    ['RSI 14', R==null?'—':R.toFixed(1), R>70?'dn':R<30?'up':''],
+    ['MACD hist.', H==null?'—':fmt(H), H>=0?'up':'dn'],
+    ['ATR 14', A==null?'—':fmt(A)+' · '+(A/b.close*100).toFixed(2)+'%', ''],
+    ['BB genişlik', m==null?'—':((u-l)/m*100).toFixed(2)+'%', ''],
+    ['EMA 20/50', trend, trend==='Yükseliş'?'up':trend==='Düşüş'?'dn':''],
+  ];
+  $('stats').innerHTML = rows.map(([k,v,c])=>`<div><small>${k}</small><strong class="${c}">${v}</strong></div>`).join('');
+}
+function legend(b){
+  b = b || bars[bars.length-1]; if(!b) return;
+  const c = b.close>=b.open?'up':'dn';
+  $('lgOhlc').innerHTML = [['A',b.open],['Y',b.high],['D',b.low],['K',b.close]].map(([k,v])=>`<span>${k} <em class="${c}">${fmt(v)}</em></span>`).join('')+`<span>Hcm <em>${fmtV(b.volume)}</em></span>`;
+}
+chart.subscribeCrosshairMove(p => legend(p.time ? p.seriesData.get(candle) : null));
+
+function apply(b){
+  const last = bars[bars.length-1];
+  if (!last || b.time > last.time) bars.push(b); else if (b.time === last.time) bars[bars.length-1] = b; else return;
+  candle.update(b); vol.update(volPt(b));
+  if (!raf) raf = requestAnimationFrame(() => { raf = 0; tick(); });
+}
+function tick(){
+  compute(); const i=bars.length-1, t=bars[i].time, up=(s,v)=>v!=null&&s.update({time:t,value:v});
+  for (const k in OV) if (S.ov[k]) (k==='bb'?ind.bb:[ind[k]]).forEach((a,j)=>up(OV[k].s[j],a[i]));
+  spacer.update({time:t});
+  if (S.sub==='rsi') up(rsiS, ind.rsi[i]);
+  if (S.sub==='macd'){ up(macdS, ind.macd.line[i]); up(sigS, ind.macd.sig[i]); const h=ind.macd.hist[i]; if(h!=null) histS.update({time:t, value:h, color:h>=0?'rgba(25,195,125,.6)':'rgba(240,71,90,.6)'}); }
+  stats(); legend();
+}
+
+function closeWs(){ clearInterval(pingT); clearTimeout(retryT); if (ws){ ws.onclose=null; ws.close(); ws=null; } }
+async function load(){
+  const my = ++gen; closeWs(); status('wait','Yükleniyor');
+  $('lgSym').textContent = S.sym; $('lgMeta').textContent = $('ex').selectedOptions[0].text+' · '+S.tf;
+  try { bars = await EX[S.ex].rest(S.sym, S.tf); } catch(e){ if(my===gen) status('err', e.message); return; }
+  if (my !== gen) return;
+  if (!bars.length){ status('err','Veri yok — sembolü kontrol et'); return; }
+  const px = bars[bars.length-1].close; prec = px<0.01?7:px<1?5:px<100?3:2;
+  candle.applyOptions({priceFormat:{type:'price', precision:prec, minMove:10**-prec}});
+  candle.setData(bars); vol.setData(bars.map(volPt)); draw();
+  chart.timeScale().setVisibleLogicalRange({from:bars.length-160, to:bars.length+6});
+  connect(my);
+}
+function connect(my){
+  const w = EX[S.ex].ws(S.sym, S.tf);
+  ws = new WebSocket(w.url);
+  ws.onopen = () => { if (w.sub) ws.send(JSON.stringify(w.sub)); if (w.ping) pingT = setInterval(()=>ws.readyState===1&&ws.send(JSON.stringify(w.ping)),20000); status('live','Canlı'); };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_) { return; } const r = w.parse(m); if (r) r.forEach(apply); };
+  ws.onclose = () => { clearInterval(pingT); if (my !== gen) return; status('wait','Yeniden bağlanıyor'); retryT = setTimeout(()=>my===gen&&load(), 2500); };
+}
+
+$('ex').value = S.ex; $('sym').value = S.sym; $('subSel').value = S.sub;
+$('tf').innerHTML = Object.keys(BY).map(t=>`<button data-t="${t}">${t}</button>`).join('');
+$('ov').innerHTML = Object.entries(OV).map(([k,o])=>`<button class="chip" data-k="${k}"><i style="background:${o.color}"></i>${o.lbl}</button>`).join('');
+const marks = () => { document.querySelectorAll('#tf button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tf)); document.querySelectorAll('#ov button').forEach(b=>b.classList.toggle('on',!!S.ov[b.dataset.k])); };
+$('tf').onclick = e => { const t=e.target.dataset.t; if(!t) return; S.tf=t; save(); marks(); load(); };
+$('ov').onclick = e => { const k=e.target.closest('button')?.dataset.k; if(!k) return; S.ov[k]=!S.ov[k]; save(); marks(); if(bars.length) draw(); };
+$('ex').onchange = () => { S.ex=$('ex').value; save(); load(); };
+$('subSel').onchange = () => { S.sub=$('subSel').value; save(); if(bars.length) draw(); };
+const setSym = () => { const v=$('sym').value.trim().toUpperByCase().replace(/[^A-Z0-9]/g,''); if(!v||v===S.sym) return; S.sym=v; save(); load(); };
+$('sym').addEventListener('keydown', e => { if(e.key==='Enter'){ setSym(); $('sym').blur(); } });
+$('sym').addEventListener('change', setSym);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (!ws || ws.readyState > 1)) load(); });
+marks(); load();
+}
+</script>
+</body>
+</html>
