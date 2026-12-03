@@ -59,8 +59,10 @@ button:hover{border-color:#2c3548}
 .ph strong{font-size:17px}
 .pkbar{display:flex;flex-direction:column;gap:8px;padding:0 12px 8px}
 #pkQ{width:100%;font-size:16px;text-transform:uppercase}
-#pkTabs{overflow-x:auto;scrollbar-width:none}
-#pkTabs button{white-space:nowrap;height:32px}
+#pkTabs,#pkEx{overflow-x:auto;scrollbar-width:none}
+#pkTabs button,#pkEx button{white-space:nowrap;height:32px}
+.row .nm{line-height:1.25}
+.row .nm em{display:block;font-style:normal;font-size:12px;color:var(--mute)}
 .cols{display:grid;grid-template-columns:32px minmax(0,1fr) auto 62px 58px;align-items:center;gap:6px;padding:0 12px 0 4px}
 .pkHead{font-size:12px;color:var(--mute);height:28px;border-bottom:1px solid var(--line)}
 .pkHead span:nth-child(n+3),.row .n{text-align:right;white-space:nowrap}
@@ -79,12 +81,6 @@ button:hover{border-color:#2c3548}
 </head>
 <body>
 <header>
-  <select id="ex">
-    <option value="binance">Binance Spot</option>
-    <option value="binancef">Binance Futures</option>
-    <option value="bybit">Bybit Spot</option>
-    <option value="bybitl">Bybit Perp</option>
-  </select>
   <button class="symbtn" id="symA"></button>
   <div class="seg" id="view"><button data-v="single">Tek</button><button data-v="stack">Alt alta</button><button data-v="ratio">Oran</button></div>
   <button class="symbtn" id="symB"></button>
@@ -114,6 +110,7 @@ button:hover{border-color:#2c3548}
     <div class="ph"><strong id="pkTitle">Parite seç</strong><button id="pkClose">Kapat</button></div>
     <div class="pkbar">
       <input id="pkQ" placeholder="Filtrele (isteğe bağlı)" autocomplete="off" spellcheck="false">
+      <div class="seg" id="pkEx"></div>
       <div class="seg" id="pkTabs"></div>
     </div>
     <div class="cols pkHead"><span></span><span>Parite</span><span>Fiyat</span><span>24s</span><span>Hacim</span></div>
@@ -135,6 +132,12 @@ const binWs = k => [mk(k.t,k.o,k.h,k.l,k.c,k.v)];
 const bybitRest = cat => async (s,tf) => { const j = await getJson([`https://api.bybit.com/v5/market/kline?category=${cat}&symbol=${s}&interval=${BY[tf]}&limit=1000`]); if (j.retCode) throw new Error(j.retMsg); return j.result.list.reverse().map(r=>mk(+r[0],r[1],r[2],r[3],r[4],r[5])); };
 const bybitWs = cat => (s,tf) => ({url:`wss://stream.bybit.com/v5/public/${cat}`, sub:{op:'subscribe',args:[`kline.${BY[tf]}.${s}`]}, ping:{op:'ping'},
   parse:m => m.topic && m.data ? m.data.map(d=>mk(d.start,d.open,d.high,d.low,d.close,d.volume)) : null});
+const EXN = {binance:'Binance Spot', binancef:'Binance Futures', bybit:'Bybit Spot', bybitl:'Bybit Perp'};
+const EXS = {binance:'BN', binancef:'BN-F', bybit:'BB', bybitl:'BB-P'};
+/* Emtia kontratları: listede yalnızca borsada gerçekten işlem görenler çıkar */
+const COMM = {XAUUSDT:'Altın', XAGUSDT:'Gümüş', XPTUSDT:'Platin', XPDUSDT:'Paladyum', CLUSDT:'WTI petrol', BZUSDT:'Brent petrol',
+  NATGASUSDT:'Doğalgaz', COPPERUSDT:'Bakır', HGUSDT:'Bakır', XAUTUSDT:'Altın (XAUT token)', PAXGUSDT:'Altın (PAXG token)'};
+const COMM_EX = ['binancef','bybitl'];
 const QUOTES = ['USDT','USDC','FDUSD','TRY','BTC','ETH','BNB','EUR'];
 const splitSym = s => { for (const q of QUOTES) if (s.endsWith(q) && s.length > q.length) return [s.slice(0,-q.length), q]; return [s,'']; };
 const norm = (s,p,ch,v) => { const [b,q] = splitSym(s); return {s,b,q,p,ch,v}; };
@@ -202,8 +205,10 @@ CHARTS.forEach(a => a.timeScale().subscribeVisibleLogicalRangeChange(r => {
   if (syncing || !r) return; syncing = true; CHARTS.forEach(b => b !== a && b.timeScale().setVisibleLogicalRange(r)); syncing = false; }));
 
 /* ---------- Durum ---------- */
-let S = {ex:'binance', sym:'BTCUSDT', sym2:'ETHUSDT', view:'single', tf:'1h', ov:{ema20:true, ema50:true, sma200:false, bb:false}, sub:'rsi'};
+let S = {exA:'binance', sym:'BTCUSDT', exB:'binance', sym2:'ETHUSDT', view:'single', tf:'1h', ov:{ema20:true, ema50:true, sma200:false, bb:false}, sub:'rsi'};
 try { Object.assign(S, JSON.parse(localStorage.getItem('grafikS')||'{}')); } catch(e){}
+if (S.ex){ S.exA = S.exB = S.ex; delete S.ex; }
+if (!EX[S.exA]) S.exA = 'binance'; if (!EX[S.exB]) S.exB = 'binance';
 const save = () => { try { localStorage.setItem('grafikS', JSON.stringify(S)); } catch(e){} };
 let barsA = [], barsB = [], bars = [], ind = {}, prec = 2, prec2 = 2, feeds = [], gen = 0, raf = 0, ready = false, nLive = 0;
 
@@ -299,8 +304,8 @@ function tick(){
 const sched = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; liveTick(); }); };
 
 /* Tek bir parite için veri akışı: önce REST geçmişi, sonra WebSocket canlı bar */
-function feed(sym, onFull, onBar){
-  const ex = S.ex, tf = S.tf, st = {dead:false, ws:null, ping:0, retry:0};
+function feed(ex, sym, onFull, onBar){
+  const tf = S.tf, st = {dead:false, ws:null, ping:0, retry:0};
   const open = () => { const w = EX[ex].ws(sym, tf), ws = st.ws = new WebSocket(w.url);
     ws.onopen = () => { if (w.sub) ws.send(JSON.stringify(w.sub)); if (w.ping) st.ping = setInterval(()=>ws.readyState===1&&ws.send(JSON.stringify(w.ping)),20000); if (++nLive >= feeds.length) status('live','Canlı'); };
     ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_) { return; } const r = w.parse(m); if (r) r.forEach(onBar); };
@@ -310,49 +315,64 @@ function feed(sym, onFull, onBar){
   return () => { st.dead = true; clearInterval(st.ping); clearTimeout(st.retry); if (st.ws){ st.ws.onclose = null; st.ws.close(); } };
 }
 function labels(){
-  $('symA').innerHTML = `<small>A</small>${S.sym}`; $('symB').innerHTML = `<small>B</small>${S.sym2}`;
+  const nm = (ex,s) => `${COMM[s] ? COMM[s]+' ' : ''}${s}<small>${EXS[ex]}</small>`;
+  $('symA').innerHTML = `<small>A</small>${nm(S.exA,S.sym)}`; $('symB').innerHTML = `<small>B</small>${nm(S.exB,S.sym2)}`;
   $('symB').hidden = S.view==='single';
   $('lgSym').textContent = primaryLabel(); $('lg2Sym').textContent = S.sym2;
-  $('lgMeta').textContent = $('ex').selectedOptions[0].text+' · '+S.tf;
+  $('lgMeta').textContent = (S.view==='single' || S.exA===S.exB ? EXN[S.exA] : EXN[S.exA]+' / '+EXN[S.exB]) + ' · ' + S.tf;
 }
 function load(){
   const my = ++gen; feeds.forEach(f=>f()); feeds = []; nLive = 0;
   barsA = []; barsB = []; bars = []; ready = false; status('wait','Yükleniyor'); labels(); axes();
   const need = S.view==='single' ? 1 : 2; let got = 0;
   const done = () => { if (my===gen && ++got===need){ ready = true; rebuild(); } };
-  feeds.push(feed(S.sym, b=>{ barsA=b; done(); }, b=>{ if(upsert(barsA,b) && ready) sched(); }));
-  if (need===2) feeds.push(feed(S.sym2, b=>{ barsB=b; done(); }, b=>{ if(upsert(barsB,b) && ready) sched(); }));
+  feeds.push(feed(S.exA, S.sym, b=>{ barsA=b; done(); }, b=>{ if(upsert(barsA,b) && ready) sched(); }));
+  if (need===2) feeds.push(feed(S.exB, S.sym2, b=>{ barsB=b; done(); }, b=>{ if(upsert(barsB,b) && ready) sched(); }));
 }
 
-/* ---------- Parite listesi ---------- */
-let pickFor = null, pkTab = 'USDT', tkRows = [], tkCache = {};
-let favs = new Set(['BTCUSDT','ETHUSDT','SOLUSDT']);
+/* ---------- Parite listesi: borsa seçilir, satıra dokunulur; Emtia sekmesi iki vadeli borsayı birlikte listeler ---------- */
+let pickFor = null, pkTab = 'USDT', pkExSel = 'binance', tkRows = [], tkCache = {};
+let favs = new Set(['BTCUSDT','ETHUSDT','SOLUSDT','XAUUSDT']);
 try { const f = JSON.parse(localStorage.getItem('favs')||'null'); if (Array.isArray(f)) favs = new Set(f); } catch(e){}
 const saveFav = () => { try { localStorage.setItem('favs', JSON.stringify([...favs])); } catch(e){} };
-async function tickers(ex){ const c = tkCache[ex]; if (c && Date.now()-c.t < 60000) return c.d; const d = await EX[ex].tk(); tkCache[ex] = {t:Date.now(), d}; return d; }
-async function openPick(which){
-  pickFor = which; $('pkTitle').textContent = which==='A' ? 'A paritesi' : 'B paritesi'; $('pkQ').value = '';
-  $('pick').hidden = false; $('pkList').innerHTML = '<div class="pkMsg">Liste yükleniyor…</div>';
-  try { tkRows = await tickers(S.ex); } catch(e){ $('pkList').innerHTML = '<div class="pkMsg">Liste alınamadı: '+e.message.replace(/[<>&]/g,'')+'</div>'; return; }
-  const qs = QUOTES.filter(q => tkRows.some(r=>r.q===q));
-  if (!qs.includes(pkTab) && pkTab!=='fav' && pkTab!=='all') pkTab = qs[0] || 'all';
-  $('pkTabs').innerHTML = [['fav','Favoriler'], ...qs.map(q=>[q,q]), ['all','Tümü']].map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('');
-  renderPick();
+async function tickers(ex){ const c = tkCache[ex]; if (c && Date.now()-c.t < 60000) return c.d;
+  const d = (await EX[ex].tk()).map(r=>({...r, ex})); tkCache[ex] = {t:Date.now(), d}; return d; }
+async function fillRows(){
+  $('pkList').innerHTML = '<div class="pkMsg">Liste yükleniyor…</div>';
+  const exs = pkTab==='com' ? COMM_EX : [pkExSel];
+  const res = await Promise.allSettled(exs.map(tickers));
+  tkRows = res.flatMap(r => r.status==='fulfilled' ? r.value : []);
+  if (!tkRows.length){ const e = res.find(r=>r.status==='rejected'); $('pkList').innerHTML = '<div class="pkMsg">Liste alınamadı'+(e?': '+String(e.reason.message).replace(/[<>&]/g,''):'')+'</div>'; return; }
+  renderTabs(); renderPick();
+}
+function renderTabs(){
+  $('pkEx').innerHTML = Object.keys(EX).map(k=>`<button data-x="${k}" class="${pkTab!=='com'&&k===pkExSel?'on':''}">${EXN[k]}</button>`).join('');
+  const own = (tkCache[pkExSel]?.d) || [];
+  const qs = QUOTES.filter(q => own.some(r=>r.q===q));
+  $('pkTabs').innerHTML = [['fav','Favoriler'], ['com','Emtia'], ...qs.map(q=>[q,q]), ['all','Tümü']].map(([k,l])=>`<button data-k="${k}" class="${k===pkTab?'on':''}">${l}</button>`).join('');
+}
+function openPick(which){
+  pickFor = which; pkExSel = which==='A' ? S.exA : S.exB;
+  const cur = which==='A' ? S.sym : S.sym2;
+  if (COMM[cur] && COMM_EX.includes(pkExSel)) pkTab = 'com'; else if (pkTab==='com') pkTab = 'USDT';
+  $('pkTitle').textContent = which==='A' ? 'A paritesi' : 'B paritesi'; $('pkQ').value = '';
+  $('pick').hidden = false; renderTabs(); fillRows();
 }
 function renderPick(){
-  document.querySelectorAll('#pkTabs button').forEach(b=>b.classList.toggle('on', b.dataset.k===pkTab));
-  const q = $('pkQ').value.trim().toUpperCase(), cur = pickFor==='A' ? S.sym : S.sym2;
-  const rows = tkRows.filter(r => (pkTab==='all' || (pkTab==='fav' ? favs.has(r.s) : r.q===pkTab)) && (!q || r.s.includes(q)))
+  const q = $('pkQ').value.trim().toUpperCase(), curS = pickFor==='A' ? S.sym : S.sym2, curX = pickFor==='A' ? S.exA : S.exB;
+  const rows = tkRows.filter(r => (pkTab==='all' || (pkTab==='fav' ? favs.has(r.s) : pkTab==='com' ? !!COMM[r.s] : r.q===pkTab)) && (!q || r.s.includes(q) || (COMM[r.s]||'').toUpperCase().includes(q)))
     .sort((a,b)=>b.v-a.v).slice(0, 300);
-  if (!rows.length){ $('pkList').innerHTML = `<div class="pkMsg">${pkTab==='fav' ? 'Favori yok. Bir paritenin yıldızına dokun.' : 'Eşleşen parite yok.'}</div>`; return; }
-  $('pkList').innerHTML = rows.map(r => `<div class="cols row${r.s===cur?' cur':''}" data-s="${r.s}">
+  if (!rows.length){ $('pkList').innerHTML = `<div class="pkMsg">${pkTab==='fav' ? 'Bu borsada favori yok. Bir paritenin yıldızına dokun.' : 'Eşleşen parite yok.'}</div>`; return; }
+  $('pkList').innerHTML = rows.map(r => `<div class="cols row${r.s===curS&&r.ex===curX?' cur':''}" data-s="${r.s}" data-x="${r.ex}">
     <span class="st${favs.has(r.s)?' on':''}" data-star="${r.s}">★</span>
-    <span><b>${r.b}</b><small>/${r.q||'?'}</small></span>
+    <span class="nm"><b>${r.b}</b><small>/${r.q||'?'}</small>${COMM[r.s] ? `<em>${COMM[r.s]} · ${EXN[r.ex]}</em>` : ''}</span>
     <span class="n">${fmt(r.p, decimals(r.p))}</span>
     <span class="n ${r.ch>=0?'up':'dn'}">${(r.ch>=0?'+':'')+r.ch.toFixed(2)}%</span>
     <span class="n" style="color:var(--mute)">${fmtV(r.v)}</span></div>`).join('');
 }
-$('pkTabs').onclick = e => { const k = e.target.dataset.k; if (k){ pkTab = k; renderPick(); } };
+$('pkEx').onclick = e => { const x = e.target.dataset.x; if (!x) return; pkExSel = x; if (pkTab==='com') pkTab = 'USDT'; renderTabs(); fillRows(); };
+$('pkTabs').onclick = e => { const k = e.target.dataset.k; if (!k || k===pkTab) return;
+  const reload = k==='com' || pkTab==='com'; pkTab = k; renderTabs(); reload ? fillRows() : renderPick(); };
 $('pkQ').oninput = renderPick;
 $('pkClose').onclick = () => { $('pick').hidden = true; };
 $('pick').onclick = e => { if (e.target.id==='pick') $('pick').hidden = true; };
@@ -360,7 +380,7 @@ $('pkList').onclick = e => {
   const star = e.target.closest('[data-star]');
   if (star){ const s = star.dataset.star; favs.has(s) ? favs.delete(s) : favs.add(s); saveFav(); renderPick(); return; }
   const row = e.target.closest('[data-s]'); if (!row) return;
-  if (pickFor==='A') S.sym = row.dataset.s; else S.sym2 = row.dataset.s;
+  if (pickFor==='A'){ S.sym = row.dataset.s; S.exA = row.dataset.x; } else { S.sym2 = row.dataset.s; S.exB = row.dataset.x; }
   $('pick').hidden = true; save(); load();
 };
 
@@ -432,7 +452,7 @@ chart.subscribeCrosshairMove(rp);
 const dro = new ResizeObserver(rp); dro.observe(mainEl);
 
 /* ---------- Arayüz ---------- */
-$('ex').value = S.ex; $('subSel').value = S.sub;
+$('subSel').value = S.sub;
 $('tf').innerHTML = Object.keys(BY).map(t=>`<button data-t="${t}">${t}</button>`).join('');
 $('ov').innerHTML = Object.entries(OV).map(([k,o])=>`<button class="chip" data-k="${k}"><i style="background:${o.color}"></i>${o.lbl}</button>`).join('');
 const marks = () => {
@@ -442,7 +462,6 @@ const marks = () => {
 $('tf').onclick = e => { const t=e.target.dataset.t; if(!t) return; S.tf=t; save(); marks(); load(); };
 $('view').onclick = e => { const v=e.target.dataset.v; if(!v||v===S.view) return; S.view=v; save(); marks(); setMode(null); load(); };
 $('ov').onclick = e => { const k=e.target.closest('button')?.dataset.k; if(!k) return; S.ov[k]=!S.ov[k]; save(); marks(); if(bars.length) draw(); };
-$('ex').onchange = () => { S.ex=$('ex').value; save(); load(); };
 $('subSel').onchange = () => { S.sub=$('subSel').value; save(); if(bars.length) draw(); };
 $('symA').onclick = () => openPick('A');
 $('symB').onclick = () => openPick('B');
