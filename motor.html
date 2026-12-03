@@ -24,7 +24,8 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 #pane canvas{position:absolute;left:0;top:0}
 #base{pointer-events:none}
 #over{touch-action:none;cursor:crosshair}
-.legend{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:6px max(12px,env(safe-area-inset-left));border-bottom:1px solid var(--line);font-size:13px;line-height:1.45;background:var(--bg)}
+.legend.mini #lgH,.legend.mini #lgS{display:none}
+.legend{cursor:pointer;user-select:none;display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:6px max(12px,env(safe-area-inset-left));border-bottom:1px solid var(--line);font-size:13px;line-height:1.45;background:var(--bg)}
 .legend b{font-size:15px;margin-right:6px}
 .legend span{margin-right:8px;color:var(--mute);white-space:nowrap}
 .stat{flex-basis:100%;font-size:12px;color:var(--mute);line-height:1.45}
@@ -103,7 +104,7 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
   <button id="fitBtn">Sığdır</button>
   <div class="status"><div class="dot" id="dot"></div><span id="stTxt">—</span></div>
 </header>
-<div class="legend"><div><b id="lgSym"></b><span id="lgMeta"></span></div><div id="lgO"></div><div class="key" id="lgH"><i></i><span id="lgHt"></span></div><div class="stat" id="lgS"></div></div>
+<div class="legend" id="legend" title="Dokun: küçült / büyüt"><div><b id="lgSym"></b><span id="lgMeta"></span></div><div id="lgO"></div><div class="key" id="lgH"><i></i><span id="lgHt"></span></div><div class="stat" id="lgS"></div></div>
 <div id="pane">
   <canvas id="base"></canvas><canvas id="over"></canvas>
   <div class="tools" id="tools">
@@ -199,7 +200,7 @@ const ema = (v,n) => { const o=Array(v.length).fill(null), k=2/(n+1); let e=null
   for (let i=0;i<v.length;i++){ const x=v[i]; if(x==null) continue; if(e==null){ s+=x; if(++c===n){ e=s/n; o[i]=e; } } else { e=x*k+e*(1-k); o[i]=e; } } return o; };
 
 /* ---------- Durum ---------- */
-let S = {ex:'binancef', sym:'BTCUSDT', tf:'15m', hm:true, pr:true, dl:true, xr:true, cn:true};
+let S = {ex:'binancef', sym:'BTCUSDT', tf:'15m', hm:true, pr:true, dl:true, xr:true, cn:true, dhR:.26, nbR:.12, mini:false};   // dhR/nbR: baskı paneli ve nabız şeridinin yükseklik oranı (sürüklenerek ayarlanır)
 try { Object.assign(S, JSON.parse(localStorage.getItem('motorS')||'{}')); } catch(e){}
 const save = () => { try { localStorage.setItem('motorS', JSON.stringify(S)); } catch(e){} };
 let bars = [], e20 = [], e50 = [], prec = 2;
@@ -247,7 +248,11 @@ function resize(){
   for (const cv of [base, over]){ cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); cv.style.width = W+'px'; cv.style.height = H+'px'; }
   layout(); clampView(); dirty(true);
 }
-function layout(){ pw = W - AXW; nb = S.xr ? 46 : 0; dh = S.dl && hasD ? Math.round((H - AXH - nb) * .26) : 0; ph = H - AXH - dh - nb; ty = ph + dh; pBot = ph * (1 - VOLF); }
+function layout(){
+  const av = H - AXH; S.nbR = Math.max(.06, Math.min(.4, S.nbR || .12)); S.dhR = Math.max(.1, Math.min(.6, S.dhR || .26));
+  pw = W - AXW; nb = S.xr ? Math.max(34, Math.round(av * S.nbR)) : 0; dh = S.dl && hasD ? Math.max(50, Math.round((av - nb) * S.dhR)) : 0;
+  ph = H - AXH - dh - nb; ty = ph + dh; pBot = ph * (1 - VOLF);
+}
 const ro = new ResizeObserver(resize); ro.observe($('pane'));
 
 function timeTicks(){
@@ -319,6 +324,9 @@ function drawBase(){
   c.fillStyle = C.axis; c.fillRect(pw,0,AXW,H); c.fillRect(0,ty,pw,AXH); if (dh) drawDeltaAxis(c);
   c.strokeStyle = C.line; c.beginPath(); c.moveTo(pw+.5,0); c.lineTo(pw+.5,H); c.moveTo(0,ph+.5); c.lineTo(W,ph+.5); c.moveTo(0,ty+.5); c.lineTo(W,ty+.5); if (nb){ c.moveTo(0,ty+AXH+.5); c.lineTo(W,ty+AXH+.5); } c.stroke();
   if (nb) drawPulse(c);
+  /* sürüklenebilir ayırıcıların tutma çizgileri */
+  c.fillStyle = '#4a5570';
+  for (const y of [dh ? ph : null, nb ? ty + AXH : null]) if (y != null){ c.beginPath(); c.roundRect ? c.roundRect(pw/2 - 22, y - 2.5, 44, 5, 3) : c.rect(pw/2 - 22, y - 2.5, 44, 5); c.fill(); }
   c.font = '11px Inter, system-ui'; c.fillStyle = C.txt; c.textBaseline = 'middle'; c.textAlign = 'left';
   for (let p = Math.ceil(pLo/step)*step; p <= pHi; p += step){ const y = yOf(p); if (y > 8 && y < ph - 8 && Math.abs(y - ly) > 16) c.fillText(fmtP(p, dec), pw + 8, y); }
   c.textAlign = 'center';
@@ -356,6 +364,8 @@ const ptr = new Map(); let drag = null, pinch = null, lpTimer = 0;
 const posOf = e => { const r = over.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
 over.addEventListener('pointerdown', e => {
   const p = posOf(e); $('hint').hidden = true;
+  const sp = !ptr.size && sepAt(p);
+  if (sp){ over.setPointerCapture(e.pointerId); ptr.set(e.pointerId, p); drag = {sep: sp}; e.preventDefault(); return; }
   if (!ptr.size && drawTap(p)){ e.preventDefault(); return; }
   over.setPointerCapture(e.pointerId); ptr.set(e.pointerId, p);
   if (ptr.size === 2){
@@ -370,6 +380,8 @@ over.addEventListener('pointerdown', e => {
 over.addEventListener('pointermove', e => {
   const p = posOf(e);
   if (pend && e.pointerType === 'mouse'){ hover = toPt(p.x, p.y); dirty(true); }
+  if (e.pointerType === 'mouse' && !ptr.size) over.style.cursor = sepAt(p) ? 'row-resize' : '';
+  if (drag && drag.sep && ptr.has(e.pointerId)){ moveSep(p.y); return; }
   if (!ptr.has(e.pointerId)){ if (e.pointerType === 'mouse' && p.x < pw && p.y < ty){ cross.on = true; cross.x = p.x; cross.y = p.y; } else cross.on = false; dirty(false); return; }
   ptr.set(e.pointerId, p);
   if (pinch && ptr.size >= 2){
@@ -390,10 +402,23 @@ over.addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse'){ cross.on = true; cross.x = p.x; cross.y = p.y; }
   clampView(); dirty(true);
 });
+/* ayırıcıya yakın dokunuş: 'd' fiyat/baskı arası, 'n' nabız şeridinin üstü */
+function sepAt(p){
+  if (p.x > pw) return null;
+  if (dh && Math.abs(p.y - ph) < 14) return 'd';
+  if (nb && Math.abs(p.y - (ty + AXH)) < 14) return 'n';
+  return null;
+}
+function moveSep(y){
+  const av = H - AXH;
+  if (drag.sep === 'n'){ S.nbR = Math.max(34, Math.min(av * .4, H - y)) / av; }
+  else { const room = av - nb; S.dhR = Math.max(50, Math.min(room * .6, ty - y)) / room; }
+  layout(); clampView(); dirty(true);
+}
 const endPtr = e => {
   ptr.delete(e.pointerId); clearTimeout(lpTimer);
   if (ptr.size < 2) pinch = null;
-  if (ptr.size === 0){ if (drag && drag.touch) cross.on = false; drag = null; dirty(false); }
+  if (ptr.size === 0){ if (drag && drag.sep) save(); if (drag && drag.touch) cross.on = false; drag = null; dirty(false); }
 };
 over.addEventListener('pointerup', endPtr); over.addEventListener('pointercancel', endPtr);
 over.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptr.size){ cross.on = false; dirty(false); } });
@@ -900,6 +925,9 @@ $('tools').onclick = e => { const m = e.target.closest('button')?.dataset.m; if 
 $('tf').value = S.tf;
 const symLabel = () => { $('symBtn').innerHTML = `${COMM[S.sym] ? COMM[S.sym] + ' ' : ''}${S.sym}<small>${EXS[S.ex]}</small>`; };
 $('symBtn').onclick = openPick;
+const applyMini = () => $('legend').classList.toggle('mini', !!S.mini);
+$('legend').onclick = () => { S.mini = !S.mini; save(); applyMini(); };
+applyMini();
 const marks = () => { $('cnBtn').classList.toggle('on', S.cn); $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); $('dlBtn').classList.toggle('on', S.dl); $('xrBtn').classList.toggle('on', S.xr); };
 $('tf').onchange = () => { S.tf = $('tf').value; save(); load(); };
 $('hmBtn').onclick = () => { S.hm = !S.hm; save(); marks(); dirty(true); };
