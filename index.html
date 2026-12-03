@@ -42,6 +42,13 @@ button:hover{border-color:#2c3548}
 .stats small{display:block;color:var(--mute);font-size:12px}
 .stats strong{font-size:15px;font-weight:600;white-space:nowrap}
 .up{color:var(--up)}.dn{color:var(--dn)}
+#draw{position:absolute;left:0;top:0;z-index:2;pointer-events:none;touch-action:none}
+#draw.on{pointer-events:auto;cursor:crosshair}
+.tools{position:absolute;left:8px;top:62px;z-index:4;display:flex;flex-direction:column;gap:4px}
+.tools button{width:36px;height:36px;padding:0;display:grid;place-items:center;background:rgba(17,22,33,.92)}
+.tools button.on{background:#1a2740;border-color:var(--acc);color:#fff}
+.tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.tools hr{border:0;height:4px;margin:0}
 @media(max-width:600px){input{width:100px}.status span{display:none}.stats div{padding:6px 8px}.stats strong{font-size:14px}}
 </style>
 </head>
@@ -61,7 +68,16 @@ button:hover{border-color:#2c3548}
   <div class="status"><div class="dot" id="dot"></div><span id="stTxt">—</span></div>
 </header>
 <div class="charts">
-  <div id="main"><div class="legend"><div><b id="lgSym">—</b><span id="lgMeta" style="color:var(--mute)"></span></div><div class="ohlc" id="lgOhlc"></div></div></div>
+  <div id="main"><div class="legend"><div><b id="lgSym">—</b><span id="lgMeta" style="color:var(--mute)"></span></div><div class="ohlc" id="lgOhlc"></div></div>
+    <div class="tools" id="tools">
+      <button data-m="t" title="Trend çizgisi"><svg viewBox="0 0 20 20"><path d="M4 16L16 4"/><circle cx="4" cy="16" r="1.8"/><circle cx="16" cy="4" r="1.8"/></svg></button>
+      <button data-m="h" title="Yatay seviye"><svg viewBox="0 0 20 20"><path d="M2 10h16"/><circle cx="10" cy="10" r="1.8"/></svg></button>
+      <button data-m="r" title="Bölge"><svg viewBox="0 0 20 20"><rect x="3.5" y="6" width="13" height="8" rx="1"/></svg></button>
+      <hr>
+      <button data-m="del" title="Dokunduğunu sil"><svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg></button>
+      <button data-m="clr" title="Bu semboldeki tüm çizimleri sil"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+    </div>
+  </div>
   <div id="sub"><div class="sublbl" id="subLbl"></div></div>
 </div>
 <div class="stats" id="stats"></div>
@@ -196,7 +212,7 @@ function tick(){                                       // son bar için tüm hes
   spacer.update({time:t});
   if (S.sub==='rsi') up(rsiS, ind.rsi[i]);
   if (S.sub==='macd'){ up(macdS, ind.macd.line[i]); up(sigS, ind.macd.sig[i]); const h=ind.macd.hist[i]; if(h!=null) histS.update({time:t, value:h, color:h>=0?'rgba(25,195,125,.6)':'rgba(240,71,90,.6)'}); }
-  stats(); legend();
+  stats(); legend(); rp();
 }
 
 function closeWs(){ clearInterval(pingT); clearTimeout(retryT); if (ws){ ws.onclose=null; ws.close(); ws=null; } }
@@ -210,6 +226,7 @@ async function load(){
   candle.applyOptions({priceFormat:{type:'price', precision:prec, minMove:10**-prec}});
   candle.setData(bars); vol.setData(bars.map(volPt)); draw();
   chart.timeScale().setVisibleLogicalRange({from:bars.length-160, to:bars.length+6});
+  loadD(); rp();
   connect(my);
 }
 function connect(my){
@@ -219,6 +236,73 @@ function connect(my){
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_) { return; } const r = w.parse(m); if (r) r.forEach(apply); };
   ws.onclose = () => { clearInterval(pingT); if (my !== gen) return; status('wait','Yeniden bağlanıyor'); retryT = setTimeout(()=>my===gen&&load(), 2500); };
 }
+
+/* ---------- Çizim araçları: noktalar {t:zaman, p:fiyat} olarak saklanır, sembol başına localStorage ---------- */
+const BS = {'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400};
+const DC = {t:'#4c8dff', h:'#f5b301', r:'#b48cff'};
+const cv = document.createElement('canvas'); cv.id = 'draw'; mainEl.appendChild(cv);
+const cx = cv.getContext('2d');
+let drawings = [], mode = null, pend = null, hover = null, pr = 0;
+const dKey = () => 'cizim_' + S.sym;
+function loadD(){ try { drawings = JSON.parse(localStorage.getItem(dKey()) || '[]'); } catch(e){ drawings = []; } pend = null; }
+function saveD(){ try { localStorage.setItem(dKey(), JSON.stringify(drawings)); } catch(e){} }
+function toPt(x,y){ const n=bars.length-1; if(n<0) return null; const l=chart.timeScale().coordinateToLogical(x), p=candle.coordinateToPrice(y);
+  return l==null||p==null ? null : {t:bars[n].time+(l-n)*BS[S.tf], p}; }
+function toXY(pt){ const n=bars.length-1, x=chart.timeScale().logicalToCoordinate(n+(pt.t-bars[n].time)/BS[S.tf]), y=candle.priceToCoordinate(pt.p);
+  return x==null||y==null ? null : {x, y}; }
+const rp = () => { if (!pr) pr = requestAnimationFrame(() => { pr = 0; paint(); }); };
+function dot(a,c){ cx.fillStyle=c; cx.beginPath(); cx.arc(a.x,a.y,3.5,0,7); cx.fill(); }
+function shape(g,pw){
+  const c = DC[g.k]; cx.strokeStyle = c; cx.lineWidth = 1.5; cx.globalAlpha = g.ghost ? .6 : 1;
+  if (g.k === 'h'){ const y=candle.priceToCoordinate(g.a.p); if(y==null) return; cx.beginPath(); cx.moveTo(0,y); cx.lineTo(pw,y); cx.stroke(); return; }
+  const a=toXY(g.a), b=toXY(g.b); if(!a||!b) return;
+  if (g.k === 't'){ cx.beginPath(); cx.moveTo(a.x,a.y); cx.lineTo(b.x,b.y); cx.stroke(); dot(a,c); dot(b,c); }
+  else { cx.fillStyle = c; cx.globalAlpha = .13; cx.fillRect(a.x,a.y,b.x-a.x,b.y-a.y); cx.globalAlpha = g.ghost ? .6 : 1; cx.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y); }
+}
+function paint(){
+  const W=mainEl.clientWidth, H=mainEl.clientHeight, d=devicePixelRatio||1;
+  if (cv.width!==Math.round(W*d) || cv.height!==Math.round(H*d)){ cv.width=Math.round(W*d); cv.height=Math.round(H*d); cv.style.width=W+'px'; cv.style.height=H+'px'; }
+  cx.setTransform(d,0,0,d,0,0); cx.clearRect(0,0,W,H);
+  if (!bars.length) return;
+  const sw = chart.priceScale('right').width(), pw = W - sw;
+  cx.save(); cx.beginPath(); cx.rect(0,0,pw,H); cx.clip();
+  drawings.forEach(g=>shape(g,pw));
+  if (pend && hover) shape({...pend, b:hover, ghost:1}, pw);
+  else if (pend){ const a=toXY(pend.a); if(a) dot(a, DC[pend.k]); }
+  cx.restore(); cx.globalAlpha = 1;
+  cx.font = '600 12px Inter, system-ui'; cx.textBaseline = 'middle';
+  drawings.forEach(g => { if(g.k!=='h') return; const y=candle.priceToCoordinate(g.a.p); if(y==null||y<0||y>H) return;
+    cx.fillStyle=DC.h; cx.fillRect(pw,y-10,sw,20); cx.fillStyle='#0b0e14'; cx.fillText(fmt(g.a.p), pw+6, y); });
+}
+function segDist(x,y,a,b){ const dx=b.x-a.x, dy=b.y-a.y, l=dx*dx+dy*dy, t=l?Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/l)):0; return Math.hypot(x-a.x-t*dx, y-a.y-t*dy); }
+function hit(x,y){ let best=-1, bd=14;
+  drawings.forEach((g,i) => { let dd=1e9;
+    if (g.k==='h'){ const yy=candle.priceToCoordinate(g.a.p); if(yy!=null) dd=Math.abs(y-yy); }
+    else { const a=toXY(g.a), b=toXY(g.b); if(!a||!b) return;
+      if (g.k==='t') dd=segDist(x,y,a,b);
+      else if (x>=Math.min(a.x,b.x)-6 && x<=Math.max(a.x,b.x)+6 && y>=Math.min(a.y,b.y)-6 && y<=Math.max(a.y,b.y)+6) dd=0; }
+    if (dd<bd){ bd=dd; best=i; } });
+  return best; }
+function setMode(m){ mode = (m && mode !== m) ? m : null; pend = null; hover = null; cv.classList.toggle('on', !!mode);
+  document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on', b.dataset.m===mode)); rp(); }
+const pos = e => { const r=cv.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top]; };
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); const [x,y] = pos(e);
+  if (mode === 'del'){ const i=hit(x,y); if(i>=0){ drawings.splice(i,1); saveD(); rp(); } return; }
+  const pt = toPt(x,y); if (!pt) return;
+  if (mode === 'h'){ drawings.push({k:'h', a:pt}); saveD(); setMode(null); return; }
+  if (!pend){ pend = {k:mode, a:pt}; rp(); return; }
+  drawings.push({k:pend.k, a:pend.a, b:pt}); saveD(); setMode(null);
+});
+cv.addEventListener('pointermove', e => { if (pend && e.pointerType === 'mouse'){ hover = toPt(...pos(e)); rp(); } });
+$('tools').onclick = e => { const m = e.target.closest('button')?.dataset.m; if(!m) return;
+  if (m === 'clr'){ if (drawings.length && confirm(S.sym+' üzerindeki tüm çizimler silinsin mi?')){ drawings=[]; saveD(); rp(); } setMode(null); return; }
+  setMode(m); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setMode(null); });
+chart.timeScale().subscribeVisibleLogicalRangeChange(rp);
+chart.subscribeCrosshairMove(rp);
+['pointermove','wheel','touchmove'].forEach(ev => mainEl.addEventListener(ev, rp, {passive:true}));
+const dro = new ResizeObserver(rp); dro.observe(mainEl);
 
 /* ---------- Arayüz ---------- */
 $('ex').value = S.ex; $('sym').value = S.sym; $('subSel').value = S.sub;
