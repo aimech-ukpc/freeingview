@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Grafik Motoru</title>
+<meta http-equiv="Cache-Control" content="no-cache">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -138,6 +139,7 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 <script>
 {
 const $ = id => document.getElementById(id);
+const VER = '2026.12.03-2350';
 
 /* ---------- Veri adaptörleri: mum (rest + ws) ve emir defteri (depth) ---------- */
 const TZ = -new Date().getTimezoneOffset() * 60;
@@ -355,7 +357,8 @@ function legend(i){
   $('lgSym').textContent = S.sym; $('lgMeta').textContent = EXN[S.ex] + ' · ' + S.tf;
   const k = i == null ? null : bars[i];
   $('lgO').innerHTML = k ? [['A',k.open],['Y',k.high],['D',k.low],['K',k.close]].map(([l,v])=>`<span>${l} <em class="${k.close>=k.open?'up':'dn'}">${fmtP(v)}</em></span>`).join('') + `<span>Hcm <em>${fmtV(k.volume)}</em></span>` + (k.tb != null && k.volume ? `<span>Alıcı <em class="${k.tb*2>=k.volume?'up':'dn'}">%${Math.round(k.tb/k.volume*100)}</em></span><span>Δ <em class="${dlt[i]>=0?'up':'dn'}">${dlt[i]>=0?'+':'−'}${fmtV(Math.abs(dlt[i]))}</em></span>` : '') : '';
-  statLine(); { const cl = coneLine(); if (cl){ const el = $('lgS'); el.hidden = false; el.insertAdjacentHTML('beforeend', (el.textContent ? '<br>' : '') + cl.replace(/^ · /, '')); } }
+  { const html = [statHTML(), coneLine().replace(/^ · /, '')].filter(Boolean).join('<br>'), el = $('lgS');   // her seferinde tek hamlede, sıfırdan
+    if (el.innerHTML !== html) el.innerHTML = html; el.hidden = !html; }
   $('lgH').hidden = !S.hm; $('lgHt').textContent = `az → çok emir · ${Math.round(hm.snaps.length * 2 / 60)} dk birikti`;
 }
 
@@ -635,6 +638,7 @@ function renderFeed(){
       <span class="hd">${hhmm(e.t)} · <span style="color:${col}">${e.chg >= 0 ? '▲' : '▼'} %${Math.abs(e.chg * 100).toFixed(2).replace('.', ',')}</span> / 60 sn · ${fmtP(e.p)}</span>
       <ul>${e.parts.map(x => `<li>${x}</li>`).join('') || '<li>Ek veri yok</li>'}</ul></div>`; }).join('')
     : `<div class="feedEmpty">Henüz sert hareket olmadı.</div>`;
+  $('feedList').insertAdjacentHTML('beforeend', `<div class="feedEmpty">Sürüm ${VER}</div>`);
   $('feedList').insertAdjacentHTML('beforeend', `<div class="feedEmpty">Kart eşiği: 60 sn'de %${(fl ? fl.moveThr * 100 : .3).toFixed(2).replace('.', ',')} hareket · Baloncuk: ${fl && fl.thr ? usdF(fl.thr) + ' ve üzeri işlem (son işlemlerin en büyük %1\'i)' : 'eşik hesaplanıyor'}${HAS_LIQ[S.ex] ? ' · Elmas: likidasyon (pembe long, yeşil short)' : ''} · Sayfa açıkken izler, sessizdir.</div>`);
   renderFeedSum();
 }
@@ -746,15 +750,15 @@ function calcStat(){
   return {cur, rank, imb: imb[j], cnt, up: cnt ? up / cnt : 0, avg: cnt ? sum / cnt : 0};
 }
 const CAT = {buy:['Güçlü alıcı baskısı','#19c37d'], sell:['Güçlü satıcı baskısı','#f0475a'], bd:['Zirve ama baskı zayıf (uyumsuzluk)','#ff9f43'], bu:['Dip ama satış zayıf (uyumsuzluk)','#4cc9f0']};
-function statLine(){
-  const el = $('lgS');
-  if (!S.dl){ el.innerHTML = ''; el.hidden = true; return; } el.hidden = false;   // her çağrıda içerik baştan kurulur (birikmesin)
-  if (!hasD){ el.textContent = 'Bu borsa mum verisinde alıcı/satıcı ayrımı vermiyor. Baskı paneli için Binance Spot ya da Futures seç.'; return; }
-  if (!stat){ el.textContent = ''; return; }
+/* İstatistik satırının HTML'i (DOM'a yazmaz; legend tek seferde yazar) */
+function statHTML(){
+  if (!S.dl) return '';
+  if (!hasD) return 'Bu borsa mum verisinde alıcı/satıcı ayrımı vermiyor. Baskı paneli için Binance Spot ya da Futures seç.';
+  if (!stat) return '';
   const pct = v => (v >= 0 ? '+' : '−') + '%' + Math.abs(v * 100).toFixed(2).replace('.', ',');
-  if (!stat.cur){ el.innerHTML = `Son kapanan mum: belirgin baskı yok · alıcı-satıcı dengesi son ${bars.length - 1} mumun %${stat.rank}'inden güçlü`; return; }
+  if (!stat.cur) return `Son kapanan mum: belirgin baskı yok · alıcı-satıcı dengesi son ${bars.length - 1} mumun %${stat.rank}'inden güçlü`;
   const [lbl, col] = CAT[stat.cur];
-  el.innerHTML = `<span class="tag" style="background:${col}22;color:${col}">${lbl}</span>Son ${bars.length - 1} mumda <b>${stat.cnt} kez</b> oluştu; ${FWD} mum sonra fiyat <b>%${Math.round(stat.up * 100)}</b> oranında yükseldi, ortalama <b>${pct(stat.avg)}</b>. Geçmiş, geleceğin garantisi değildir.`;
+  return `<span class="tag" style="background:${col}22;color:${col}">${lbl}</span>Son ${bars.length - 1} mumda <b>${stat.cnt} kez</b> oluştu; ${FWD} mum sonra fiyat <b>%${Math.round(stat.up * 100)}</b> oranında yükseldi, ortalama <b>${pct(stat.avg)}</b>. Geçmiş, geleceğin garantisi değildir.`;
 }
 /* Baskı paneli: delta çubukları (sıfır çizgisinin üstü alıcı, altı satıcı) ve mor CVD çizgisi */
 function drawDelta(c, a, b){
