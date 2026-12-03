@@ -13,7 +13,8 @@
 html,body{height:100%;margin:0}
 body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
 header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line)}
-select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;height:34px;padding:0 8px}
+select,button,input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;height:34px;padding:0 8px}
+#pkQ::placeholder{text-transform:none;color:var(--mute)}
 button{cursor:pointer}
 button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 .status{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;white-space:nowrap}
@@ -34,6 +35,38 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 .legend em{font-style:normal}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .hint{position:absolute;left:10px;top:8px;right:90px;z-index:2;pointer-events:none;font-size:12px;color:var(--mute)}
+.seg{display:flex}
+.seg button{border-radius:0;margin-left:-1px;padding:0 9px}
+.seg button:first-child{border-radius:6px 0 0 6px;margin-left:0}
+.seg button:last-child{border-radius:0 6px 6px 0}
+.seg button.on{position:relative;z-index:1}
+.symbtn{font-weight:700;display:flex;align-items:center;gap:8px}
+.symbtn::after{content:"";border:5px solid transparent;border-top-color:var(--mute);margin-top:5px}
+.symbtn small{font-weight:500;color:var(--mute)}
+#pick{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);display:flex;justify-content:center;align-items:flex-end}
+#pick[hidden]{display:none}
+.sheet{width:min(560px,100%);height:min(88vh,760px);background:var(--panel);border:1px solid var(--line);border-radius:14px 14px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 12px 8px}
+.ph strong{font-size:17px}
+.pkbar{display:flex;flex-direction:column;gap:8px;padding:0 12px 8px}
+#pkQ{width:100%;font-size:16px;text-transform:uppercase}
+#pkTabs,#pkEx{overflow-x:auto;scrollbar-width:none}
+#pkTabs button,#pkEx button{white-space:nowrap;height:32px}
+.row .nm{line-height:1.25}
+.row .nm em{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:32px minmax(0,1fr) auto 62px 58px;align-items:center;gap:6px;padding:0 12px 0 4px}
+.pkHead{font-size:12px;color:var(--mute);height:28px;border-bottom:1px solid var(--line)}
+.pkHead span:nth-child(n+3),.row .n{text-align:right;white-space:nowrap}
+#pkList{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.row{height:48px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:hover{background:#151b28}
+.row.cur{background:#152036}
+.row b{font-weight:600}
+.row small{color:var(--mute);margin-left:2px}
+.st{width:32px;height:48px;display:grid;place-items:center;color:#3a4358;font-size:17px}
+.st.on{color:#f5b301}
+.pkMsg{padding:24px 16px;color:var(--mute)}
+@media(min-width:700px){#pick{align-items:center}.sheet{border-radius:14px}}
 #feed{border-top:1px solid var(--line);background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
 #feed[hidden]{display:none}
 #feedHead{width:100%;height:auto;min-height:40px;border:0;border-radius:0;background:transparent;display:flex;align-items:center;gap:10px;padding:8px max(12px,env(safe-area-inset-left));text-align:left;font-size:13px}
@@ -55,16 +88,7 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 </head>
 <body>
 <header>
-  <select id="ex">
-    <option value="binance">Binance Spot</option>
-    <option value="binancef">Binance Futures</option>
-    <option value="bybit">Bybit Spot</option>
-    <option value="bybitl">Bybit Perp</option>
-  </select>
-  <select id="sym">
-    <option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>XRPUSDT</option><option>DOGEUSDT</option>
-    <option value="XAUUSDT">XAUUSDT (altın)</option><option value="XAGUSDT">XAGUSDT (gümüş)</option><option value="CLUSDT">CLUSDT (petrol)</option>
-  </select>
+  <button class="symbtn" id="symBtn"></button>
   <select id="tf"><option>1m</option><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1d</option></select>
   <button id="hmBtn">Isı</button>
   <button id="prBtn">Derinlik</button>
@@ -77,6 +101,18 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 <div id="pane">
   <canvas id="base"></canvas><canvas id="over"></canvas>
   <div class="hint" id="hint">Sürükle: kaydır · İki parmak / tekerlek: yakınlaştır · Basılı tut: imleç · Fiyat eksenini sürükle: dikey ölçek</div>
+</div>
+<div id="pick" hidden>
+  <div class="sheet">
+    <div class="ph"><strong id="pkTitle">Parite seç</strong><button id="pkClose">Kapat</button></div>
+    <div class="pkbar">
+      <input id="pkQ" placeholder="Filtrele (isteğe bağlı)" autocomplete="off" spellcheck="false">
+      <div class="seg" id="pkEx"></div>
+      <div class="seg" id="pkTabs"></div>
+    </div>
+    <div class="cols pkHead"><span></span><span>Parite</span><span>Fiyat</span><span>24s</span><span>Hacim</span></div>
+    <div id="pkList"></div>
+  </div>
 </div>
 <div id="feed">
   <button id="feedHead"><b>Olay akışı</b><span id="feedN"></span><span id="feedSum"></span><i id="feedArr">▴</i></button>
@@ -99,15 +135,31 @@ const bybitWs = cat => (s,tf) => ({url:`wss://stream.bybit.com/v5/public/${cat}`
   parse:m => m.topic && m.data ? m.data.map(d=>mk(d.start,d.open,d.high,d.low,d.close,d.volume)) : null});
 const bybitDepth = (cat,lim) => async s => { const j = await getJson([`https://api.bybit.com/v5/market/orderbook?category=${cat}&symbol=${s}&limit=${lim}`]); return {b:lv(j.result.b), a:lv(j.result.a)}; };
 const binK = (u1,u2) => async (s,tf) => (await getJson([u1(s,tf), u2 && u2(s,tf)].filter(Boolean))).map(r=>mk(r[0],r[1],r[2],r[3],r[4],r[5],r[9]));
+const EXN = {binance:'Binance Spot', binancef:'Binance Futures', bybit:'Bybit Spot', bybitl:'Bybit Perp'};
+const EXS = {binance:'BN', binancef:'BN-F', bybit:'BB', bybitl:'BB-P'};
+/* Emtia kontratları: listede yalnızca borsada gerçekten işlem görenler çıkar */
+const COMM = {XAUUSDT:'Altın', XAGUSDT:'Gümüş', XPTUSDT:'Platin', XPDUSDT:'Paladyum', CLUSDT:'WTI petrol', BZUSDT:'Brent petrol',
+  NATGASUSDT:'Doğalgaz', COPPERUSDT:'Bakır', HGUSDT:'Bakır', XAUTUSDT:'Altın (XAUT token)', PAXGUSDT:'Altın (PAXG token)'};
+const COMM_EX = ['binancef','bybitl'];
+const QUOTES = ['USDT','USDC','FDUSD','TRY','BTC','ETH','BNB','EUR'];
+const splitSym = s => { for (const q of QUOTES) if (s.endsWith(q) && s.length > q.length) return [s.slice(0,-q.length), q]; return [s,'']; };
+const norm = (s,p,ch,v) => { const [b,q] = splitSym(s); return {s,b,q,p,ch,v}; };
+const okSym = s => /^[A-Z0-9]{3,20}$/.test(s);
+const bybitTk = cat => async () => { const j = await getJson([`https://api.bybit.com/v5/market/tickers?category=${cat}`]);
+  return j.result.list.filter(x=>okSym(x.symbol) && +x.turnover24h>0).map(x=>norm(x.symbol,+x.lastPrice,+x.price24hPcnt*100,+x.turnover24h)); };
 const EX = {
   binance:{ rest:binK((s,tf)=>`https://api.binance.com/api/v3/klines?symbol=${s}&interval=${tf}&limit=1000`,(s,tf)=>`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${tf}&limit=1000`),
     ws:(s,tf)=>({url:`wss://stream.binance.com:9443/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?[mk(m.k.t,m.k.o,m.k.h,m.k.l,m.k.c,m.k.v,m.k.V)]:null}),
-    depth: async s => { const j = await getJson([`https://api.binance.com/api/v3/depth?symbol=${s}&limit=1000`,`https://data-api.binance.vision/api/v3/depth?symbol=${s}&limit=1000`]); return {b:lv(j.bids), a:lv(j.asks)}; } },
+    depth: async s => { const j = await getJson([`https://api.binance.com/api/v3/depth?symbol=${s}&limit=1000`,`https://data-api.binance.vision/api/v3/depth?symbol=${s}&limit=1000`]); return {b:lv(j.bids), a:lv(j.asks)}; },
+    tk: async () => (await getJson(['https://api.binance.com/api/v3/ticker/24hr?type=MINI','https://data-api.binance.vision/api/v3/ticker/24hr?type=MINI']))
+          .filter(x=>okSym(x.symbol) && +x.quoteVolume>0).map(x=>norm(x.symbol,+x.lastPrice,(x.lastPrice/x.openPrice-1)*100,+x.quoteVolume)) },
   binancef:{ rest:binK((s,tf)=>`https://fapi.binance.com/fapi/v1/klines?symbol=${s}&interval=${tf}&limit=1500`),
     ws:(s,tf)=>({url:`wss://fstream.binance.com/market/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?[mk(m.k.t,m.k.o,m.k.h,m.k.l,m.k.c,m.k.v,m.k.V)]:null}),
-    depth: async s => { const j = await getJson([`https://fapi.binance.com/fapi/v1/depth?symbol=${s}&limit=1000`]); return {b:lv(j.bids), a:lv(j.asks)}; } },
-  bybit:{ rest:bybitRest('spot'), ws:bybitWs('spot'), depth:bybitDepth('spot',200) },
-  bybitl:{ rest:bybitRest('linear'), ws:bybitWs('linear'), depth:bybitDepth('linear',500) },
+    depth: async s => { const j = await getJson([`https://fapi.binance.com/fapi/v1/depth?symbol=${s}&limit=1000`]); return {b:lv(j.bids), a:lv(j.asks)}; },
+    tk: async () => (await getJson(['https://fapi.binance.com/fapi/v1/ticker/24hr']))
+          .filter(x=>okSym(x.symbol) && +x.quoteVolume>0).map(x=>norm(x.symbol,+x.lastPrice,+x.priceChangePercent,+x.quoteVolume)) },
+  bybit:{ rest:bybitRest('spot'), ws:bybitWs('spot'), depth:bybitDepth('spot',200), tk:bybitTk('spot') },
+  bybitl:{ rest:bybitRest('linear'), ws:bybitWs('linear'), depth:bybitDepth('linear',500), tk:bybitTk('linear') },
 };
 /* İşlem ve likidasyon akışı. side: +1 agresif alış, −1 agresif satış. Likidasyonda 'long' = long pozisyon zorla kapatıldı (piyasaya satış) */
 const bnTrade = d => ({t:d.T, p:+d.p, q:+d.q, side: d.m ? -1 : 1});
@@ -268,7 +320,7 @@ function drawOver(){
   legend(i);
 }
 function legend(i){
-  $('lgSym').textContent = S.sym; $('lgMeta').textContent = $('ex').selectedOptions[0].text + ' · ' + S.tf;
+  $('lgSym').textContent = S.sym; $('lgMeta').textContent = EXN[S.ex] + ' · ' + S.tf;
   const k = i == null ? null : bars[i];
   $('lgO').innerHTML = k ? [['A',k.open],['Y',k.high],['D',k.low],['K',k.close]].map(([l,v])=>`<span>${l} <em class="${k.close>=k.open?'up':'dn'}">${fmtP(v)}</em></span>`).join('') + `<span>Hcm <em>${fmtV(k.volume)}</em></span>` + (k.tb != null && k.volume ? `<span>Alıcı <em class="${k.tb*2>=k.volume?'up':'dn'}">%${Math.round(k.tb/k.volume*100)}</em></span><span>Δ <em class="${dlt[i]>=0?'up':'dn'}">${dlt[i]>=0?'+':'−'}${fmtV(Math.abs(dlt[i]))}</em></span>` : '') : '';
   statLine();
@@ -619,7 +671,7 @@ function drawDivMarks(c, a, b){
   }
 }
 async function load(){
-  const my = ++gen; stop(); status('wait','Yükleniyor'); bars = []; dirty(true);
+  const my = ++gen; stop(); status('wait','Yükleniyor'); bars = []; symLabel(); dirty(true);
   try { bars = await EX[S.ex].rest(S.sym, S.tf); } catch(e){ if (my === gen) status('err', S.sym + ': ' + e.message); return; }
   if (my !== gen) return;
   if (!bars.length){ status('err','Veri yok'); return; }
@@ -641,11 +693,65 @@ function connect(my){
   ws.onclose = () => { clearInterval(pingT); clearInterval(wdT); if (my !== gen) return; status('wait','Yeniden bağlanıyor'); retryT = setTimeout(() => my === gen && load(), 2500); };
 }
 
+/* ---------- Parite listesi: borsa seçilir, satıra dokunulur; Emtia sekmesi iki vadeli borsayı birlikte listeler ---------- */
+let pkTab = 'USDT', pkExSel = 'binance', tkRows = [], tkCache = {};
+let favs = new Set(['BTCUSDT','ETHUSDT','SOLUSDT','XAUUSDT']);
+try { const f = JSON.parse(localStorage.getItem('favs')||'null'); if (Array.isArray(f)) favs = new Set(f); } catch(e){}
+const saveFav = () => { try { localStorage.setItem('favs', JSON.stringify([...favs])); } catch(e){} };
+async function tickers(ex){ const c = tkCache[ex]; if (c && Date.now()-c.t < 60000) return c.d;
+  const d = (await EX[ex].tk()).map(r=>({...r, ex})); tkCache[ex] = {t:Date.now(), d}; return d; }
+async function fillRows(){
+  $('pkList').innerHTML = '<div class="pkMsg">Liste yükleniyor…</div>';
+  const exs = pkTab==='com' ? COMM_EX : [pkExSel];
+  const res = await Promise.allSettled(exs.map(tickers));
+  tkRows = res.flatMap(r => r.status==='fulfilled' ? r.value : []);
+  if (!tkRows.length){ const e = res.find(r=>r.status==='rejected'); $('pkList').innerHTML = '<div class="pkMsg">Liste alınamadı'+(e?': '+String(e.reason.message).replace(/[<>&]/g,''):'')+'</div>'; return; }
+  renderTabs(); renderPick();
+}
+function renderTabs(){
+  $('pkEx').innerHTML = Object.keys(EX).map(k=>`<button data-x="${k}" class="${pkTab!=='com'&&k===pkExSel?'on':''}">${EXN[k]}</button>`).join('');
+  const own = (tkCache[pkExSel]?.d) || [];
+  const qs = QUOTES.filter(q => own.some(r=>r.q===q));
+  $('pkTabs').innerHTML = [['fav','Favoriler'], ['com','Emtia'], ...qs.map(q=>[q,q]), ['all','Tümü']].map(([k,l])=>`<button data-k="${k}" class="${k===pkTab?'on':''}">${l}</button>`).join('');
+}
+function openPick(){
+  pkExSel = S.ex;
+  const cur = S.sym;
+  if (COMM[cur] && COMM_EX.includes(pkExSel)) pkTab = 'com'; else if (pkTab==='com') pkTab = 'USDT';
+  $('pkTitle').textContent = 'Parite seç'; $('pkQ').value = '';
+  $('pick').hidden = false; renderTabs(); fillRows();
+}
+function renderPick(){
+  const q = $('pkQ').value.trim().toUpperCase(), curS = S.sym, curX = S.ex;
+  const rows = tkRows.filter(r => (pkTab==='all' || (pkTab==='fav' ? favs.has(r.s) : pkTab==='com' ? !!COMM[r.s] : r.q===pkTab)) && (!q || r.s.includes(q) || (COMM[r.s]||'').toUpperCase().includes(q)))
+    .sort((a,b)=>b.v-a.v).slice(0, 300);
+  if (!rows.length){ $('pkList').innerHTML = `<div class="pkMsg">${pkTab==='fav' ? 'Bu borsada favori yok. Bir paritenin yıldızına dokun.' : 'Eşleşen parite yok.'}</div>`; return; }
+  $('pkList').innerHTML = rows.map(r => `<div class="cols row${r.s===curS&&r.ex===curX?' cur':''}" data-s="${r.s}" data-x="${r.ex}">
+    <span class="st${favs.has(r.s)?' on':''}" data-star="${r.s}">★</span>
+    <span class="nm"><b>${r.b}</b><small>/${r.q||'?'}</small>${COMM[r.s] ? `<em>${COMM[r.s]} · ${EXN[r.ex]}</em>` : ''}</span>
+    <span class="n">${fmtP(r.p, decimals(r.p))}</span>
+    <span class="n ${r.ch>=0?'up':'dn'}">${(r.ch>=0?'+':'')+r.ch.toFixed(2).replace('.', ',')}%</span>
+    <span class="n" style="color:var(--mute)">${fmtV(r.v)}</span></div>`).join('');
+}
+$('pkEx').onclick = e => { const x = e.target.dataset.x; if (!x) return; pkExSel = x; if (pkTab==='com') pkTab = 'USDT'; renderTabs(); fillRows(); };
+$('pkTabs').onclick = e => { const k = e.target.dataset.k; if (!k || k===pkTab) return;
+  const reload = k==='com' || pkTab==='com'; pkTab = k; renderTabs(); reload ? fillRows() : renderPick(); };
+$('pkQ').oninput = renderPick;
+$('pkClose').onclick = () => { $('pick').hidden = true; };
+$('pick').onclick = e => { if (e.target.id==='pick') $('pick').hidden = true; };
+$('pkList').onclick = e => {
+  const star = e.target.closest('[data-star]');
+  if (star){ const s = star.dataset.star; favs.has(s) ? favs.delete(s) : favs.add(s); saveFav(); renderPick(); return; }
+  const row = e.target.closest('[data-s]'); if (!row) return;
+  S.sym = row.dataset.s; S.ex = row.dataset.x;
+  $('pick').hidden = true; save(); load();
+};
+
 /* ---------- Arayüz ---------- */
-$('ex').value = S.ex; $('sym').value = S.sym; $('tf').value = S.tf;
+$('tf').value = S.tf;
+const symLabel = () => { $('symBtn').innerHTML = `${COMM[S.sym] ? COMM[S.sym] + ' ' : ''}${S.sym}<small>${EXS[S.ex]}</small>`; };
+$('symBtn').onclick = openPick;
 const marks = () => { $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); $('dlBtn').classList.toggle('on', S.dl); $('xrBtn').classList.toggle('on', S.xr); };
-$('ex').onchange = () => { S.ex = $('ex').value; save(); load(); };
-$('sym').onchange = () => { S.sym = $('sym').value; save(); load(); };
 $('tf').onchange = () => { S.tf = $('tf').value; save(); load(); };
 $('hmBtn').onclick = () => { S.hm = !S.hm; save(); marks(); dirty(true); };
 $('prBtn').onclick = () => { S.pr = !S.pr; save(); marks(); fit(); };
@@ -655,6 +761,7 @@ $('dlBtn').onclick = () => { S.dl = !S.dl; save(); marks(); layout(); clampView(
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (!ws || ws.readyState > 1)) load(); });
 marks(); renderFeed(); load();
 setTimeout(() => { $('hint').hidden = true; }, 6000);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('pick').hidden = true; });
 }
 </script>
 </body>
