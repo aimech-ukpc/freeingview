@@ -23,13 +23,15 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 #pane canvas{position:absolute;left:0;top:0}
 #base{pointer-events:none}
 #over{touch-action:none;cursor:crosshair}
-.legend{position:absolute;left:10px;top:8px;z-index:2;pointer-events:none;font-size:13px;line-height:1.5;text-shadow:0 0 4px #0b0e14}
-.legend b{font-size:16px;margin-right:6px}
-.legend span{margin-right:9px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:6px max(12px,env(safe-area-inset-left));border-bottom:1px solid var(--line);font-size:13px;line-height:1.45;background:var(--bg)}
+.legend b{font-size:15px;margin-right:6px}
+.legend span{margin-right:8px;color:var(--mute);white-space:nowrap}
+.key{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px}
+.key i{display:inline-block;width:70px;height:8px;border-radius:2px;background:linear-gradient(90deg,#1e3caa,#00a0d2,#f0c83c,#fffaeb)}
 .legend em{font-style:normal}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .hint{position:absolute;left:10px;bottom:34px;z-index:2;pointer-events:none;font-size:12px;color:var(--mute)}
-@media(max-width:600px){.status span{display:none}}
+@media(max-width:600px){.status span{display:none}.legend{font-size:12px}.legend b{font-size:14px}header select,header button{height:32px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -50,9 +52,9 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
   <button id="fitBtn">Sığdır</button>
   <div class="status"><div class="dot" id="dot"></div><span id="stTxt">—</span></div>
 </header>
+<div class="legend"><div><b id="lgSym"></b><span id="lgMeta"></span></div><div id="lgO"></div><div class="key" id="lgH"><i></i><span id="lgHt"></span></div></div>
 <div id="pane">
   <canvas id="base"></canvas><canvas id="over"></canvas>
-  <div class="legend"><div><b id="lgSym"></b><span id="lgMeta"></span></div><div id="lgO"></div><div id="lgH" style="color:var(--mute);font-size:12px"></div></div>
   <div class="hint" id="hint">Sürükle: kaydır · İki parmak / tekerlek: yakınlaştır · Basılı tut: imleç · Fiyat eksenini sürükle: dikey ölçek</div>
 </div>
 
@@ -193,7 +195,7 @@ function drawBase(){
   c.fillStyle = C.axis; c.fillRect(pw,0,AXW,H); c.fillRect(0,ph,pw,AXH);
   c.strokeStyle = C.line; c.beginPath(); c.moveTo(pw+.5,0); c.lineTo(pw+.5,H); c.moveTo(0,ph+.5); c.lineTo(W,ph+.5); c.stroke();
   c.font = '11px Inter, system-ui'; c.fillStyle = C.txt; c.textBaseline = 'middle'; c.textAlign = 'left';
-  for (let p = Math.ceil(pLo/step)*step; p <= pHi; p += step){ const y = yOf(p); if (y > 8 && y < ph - 8) c.fillText(fmtP(p, dec), pw + 8, y); }
+  for (let p = Math.ceil(pLo/step)*step; p <= pHi; p += step){ const y = yOf(p); if (y > 8 && y < ph - 8 && Math.abs(y - ly) > 16) c.fillText(fmtP(p, dec), pw + 8, y); }
   c.textAlign = 'center';
   for (const t of ticks) if (t.x > 20 && t.x < pw - 20) c.fillText(t.s, t.x, ph + AXH/2);
   if (ly >= 0 && ly <= ph){ c.fillStyle = lc; c.fillRect(pw, ly - 10, AXW, 20); c.fillStyle = '#fff'; c.textAlign = 'left'; c.font = '600 11px Inter, system-ui'; c.fillText(fmtP(last.close), pw + 8, ly); }
@@ -219,7 +221,7 @@ function legend(i){
   $('lgSym').textContent = S.sym; $('lgMeta').textContent = $('ex').selectedOptions[0].text + ' · ' + S.tf;
   const k = i == null ? null : bars[i];
   $('lgO').innerHTML = k ? [['A',k.open],['Y',k.high],['D',k.low],['K',k.close]].map(([l,v])=>`<span>${l} <em class="${k.close>=k.open?'up':'dn'}">${fmtP(v)}</em></span>`).join('') + `<span>Hcm <em>${fmtV(k.volume)}</em></span>` : '';
-  $('lgH').textContent = S.hm || S.pr ? `Emir defteri: ${hm.snaps.length} görüntü${hm.bs ? ' · kova ' + fmtP(hm.bs, decOf(hm.bs)) : ''} · sayfa açıkken birikir` : '';
+  $('lgH').hidden = !S.hm; $('lgHt').textContent = `az → çok emir · ${Math.round(hm.snaps.length * 2 / 60)} dk birikti`;
 }
 
 /* ---------- Etkileşim: kaydırma, yakınlaştırma, iki parmak, uzun basma imleci, eksen sürükleme ---------- */
@@ -297,30 +299,44 @@ function hmStart(my){
   const tick = async () => { if (my !== gen || document.hidden || !(S.hm || S.pr)) return; let d; try { d = await EX[S.ex].depth(S.sym); } catch(e){ return; } if (my !== gen) return; addSnap(d); dirty(true); };
   tick(); hm.timer = setInterval(tick, 2000);
 }
+/* Kovaları ekrandaki yüksekliğe göre birleştir: her hücre en az 5 px olsun (yakınlaştırınca ince, uzaklaşınca kalın) */
+function mergeK(){ const pxPer = (pBot - pTop) / (ps.max - ps.min); return Math.max(1, Math.ceil(5 / (hm.bs * pxPer))); }
+function merge(side, B){ const m = new Map(); for (const [p,v] of side){ const k = Math.floor(p / B + 1e-9) * B; m.set(k, (m.get(k) || 0) + v); } return m; }
 function drawHeat(c){
   const sn = hm.snaps; if (!sn.length) return;
-  const n = bars.length - 1, bs = BS[S.tf], tL = bars[n].time, xT = t => xOf(n - .5 + (t - tL) / bs), step = hm.bs, ref = hm.ref;
+  const n = bars.length - 1, bs = BS[S.tf], tL = bars[n].time, xT = t => xOf(n - .5 + (t - tL) / bs);
+  const k = mergeK(), B = hm.bs * k, ref = hm.ref * k;
   let lastX = -1e9;
-  for (let k=0;k<sn.length;k++){
-    const s = sn[k], x = xT(s.t), nx = k + 1 < sn.length ? xT(sn[k+1].t) : x + Math.max(3, 2 / bs * view.bw);
+  for (let j=0;j<sn.length;j++){
+    const s = sn[j], x = xT(s.t), nx = j + 1 < sn.length ? xT(sn[j+1].t) : x + Math.max(3, 2 / bs * view.bw);
     if (nx < 0) continue; if (x > pw) break;
-    if (k + 1 < sn.length && x < lastX + 2) continue;
-    lastX = x; const w = Math.max(2, nx - x);
-    for (const side of [s.b, s.a]) for (const [p,v] of side){
-      const ci = Math.min(255, (Math.log2(v / ref) + 1) / 4 * 255 | 0); if (ci < 10) continue;   // medyan/2 → görünmez, medyan → koyu mavi, 8× medyan → beyaz
-      const y1 = yOf(p + step), y2 = yOf(p); if (y2 < 0 || y1 > ph) continue;
-      c.fillStyle = PAL[ci]; c.fillRect(x, y1, w, Math.max(1, y2 - y1));
+    if (j + 1 < sn.length && x < lastX + 3) continue;
+    lastX = x; const w = Math.max(3, nx - x) + .5;
+    for (const side of [s.b, s.a]) for (const [p,v] of merge(side, B)){
+      const ci = Math.min(255, Math.log2(v / ref) / 3 * 255 | 0); if (ci < 20) continue;   // medyan ve altı çizilmez; 2× koyu mavi, 8× ve üstü beyaz
+      const y1 = yOf(p + B), y2 = yOf(p); if (y2 < 0 || y1 > ph) continue;
+      c.fillStyle = PAL[ci]; c.fillRect(x, y1, w, y2 - y1);
     }
   }
 }
 function drawProfile(c){
   const s = hm.snaps[hm.snaps.length-1]; if (!s) return;
-  let mx = 0; for (const side of [s.b, s.a]) for (const [,v] of side) if (v > mx) mx = v;
-  const L = Math.min(110, pw * .28);
-  for (const [side,col] of [[s.b,'rgba(25,195,125,.55)'],[s.a,'rgba(240,71,90,.55)']]){
-    c.fillStyle = col;
-    for (const [p,v] of side){ const y1 = yOf(p + hm.bs), y2 = yOf(p), len = v / mx * L; if (y2 < 0 || y1 > ph) continue; c.fillRect(pw - len, y1, len, Math.max(1, y2 - y1 - .5)); }
+  const B = hm.bs * mergeK(), sides = [[merge(s.b,B),'rgba(25,195,125,.4)',C.up],[merge(s.a,B),'rgba(240,71,90,.4)',C.dn]];
+  let mx = 0; for (const [m] of sides) for (const v of m.values()) if (v > mx) mx = v;
+  const L = Math.min(90, pw * .25);
+  c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'right';
+  for (const [m,col,ink] of sides){
+    let top = null; c.fillStyle = col;
+    for (const [p,v] of m){ const y1 = yOf(p + B), y2 = yOf(p); if (y2 < 0 || y1 > ph) continue;
+      const len = v / mx * L; c.fillRect(pw - len, y1 + .5, len, Math.max(1, y2 - y1 - 1));
+      if (!top || v > top.v) top = {p, v, y:(y1 + y2) / 2, len}; }
+    if (top){                                         // en büyük duvar: fiyat ve dolar büyüklüğü
+      const t = `${fmtP(top.p + B/2, decOf(B))} · $${fmtV(top.v)}`, tw = c.measureText(t).width + 12, x = pw - top.len - 6;
+      c.fillStyle = 'rgba(11,14,20,.85)'; c.fillRect(x - tw, top.y - 9, tw, 18);
+      c.fillStyle = ink; c.fillText(t, x - 6, top.y); c.fillStyle = col;
+    }
   }
+  c.textAlign = 'left';
 }
 
 /* ---------- Veri akışı ---------- */
