@@ -25,6 +25,8 @@ button:hover{border-color:#2c3548}
 .msec small{color:var(--mute);font-size:12px}
 .msec .seg button{flex:1}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
+.note{margin:0;padding-top:10px;border-top:1px solid var(--line);font-size:12px;line-height:1.5;color:var(--mute)}
+.note a{color:var(--ink)}
 .symbtn{font-weight:700;display:flex;align-items:center;gap:8px}
 .symbtn::after{content:"";border:5px solid transparent;border-top-color:var(--mute);margin-top:5px}
 .symbtn small{font-weight:500;color:var(--mute)}
@@ -100,6 +102,7 @@ button:hover{border-color:#2c3548}
     <div class="msec"><small>Zaman dilimi</small><div class="seg" id="tf"></div></div>
     <div class="msec"><small>Göstergeler</small><div class="chips" id="ov"></div></div>
     <div class="msec"><small>Alt panel</small><div class="seg" id="subSeg"><button data-s="rsi">RSI 14</button><button data-s="macd">MACD</button><button data-s="none">Kapalı</button></div></div>
+    <p class="note">Yatırım tavsiyesi değildir. Veriler borsalardan doğrudan alınır; gecikme veya hata olabilir. Oran mumlarında yüksek/düşük yaklaşıktır.<br>Grafik motoru: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a> — Copyright © TradingView, Inc. (Apache 2.0)</p>
   </div>
 </header>
 <div class="charts">
