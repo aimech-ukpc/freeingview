@@ -34,7 +34,23 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 .legend em{font-style:normal}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .hint{position:absolute;left:10px;top:8px;right:90px;z-index:2;pointer-events:none;font-size:12px;color:var(--mute)}
-@media(max-width:600px){.status span{display:none}.legend{font-size:12px}.legend b{font-size:14px}header select,header button{height:32px;font-size:13px}}
+#feed{border-top:1px solid var(--line);background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
+#feed[hidden]{display:none}
+#feedHead{width:100%;height:auto;min-height:40px;border:0;border-radius:0;background:transparent;display:flex;align-items:center;gap:10px;padding:8px max(12px,env(safe-area-inset-left));text-align:left;font-size:13px}
+#feedHead b{white-space:nowrap}
+#feedN{background:#f5b301;color:#0b0e14;border-radius:10px;padding:0 7px;font-weight:700;font-size:12px}
+#feedN:empty{display:none}
+#feedSum{color:var(--mute);font-size:12px;flex:1;line-height:1.4}
+#feedArr{font-style:normal;color:var(--mute)}
+#feedList{max-height:38vh;overflow-y:auto;border-top:1px solid var(--line)}
+.ev{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:10px max(12px,env(safe-area-inset-left));border-bottom:1px solid var(--line);cursor:pointer}
+.ev:hover{background:#151b28}
+.ev .no{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-weight:700;font-size:12px;color:#0b0e14}
+.ev .hd{font-weight:600}
+.ev ul{grid-column:2;margin:0;padding-left:16px;color:var(--mute);font-size:13px;line-height:1.5}
+.ev ul b{color:var(--ink);font-weight:600}
+.feedEmpty{padding:14px max(12px,env(safe-area-inset-left));color:var(--mute);font-size:13px}
+@media(max-width:600px){header button{padding:0 7px}.status span{display:none}.legend{font-size:12px}.legend b{font-size:14px}header select,header button{height:32px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -50,9 +66,10 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
     <option value="XAUUSDT">XAUUSDT (altın)</option><option value="XAGUSDT">XAGUSDT (gümüş)</option><option value="CLUSDT">CLUSDT (petrol)</option>
   </select>
   <select id="tf"><option>1m</option><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1d</option></select>
-  <button id="hmBtn">Isı haritası</button>
+  <button id="hmBtn">Isı</button>
   <button id="prBtn">Derinlik</button>
   <button id="dlBtn">Baskı</button>
+  <button id="xrBtn">Röntgen</button>
   <button id="fitBtn">Sığdır</button>
   <div class="status"><div class="dot" id="dot"></div><span id="stTxt">—</span></div>
 </header>
@@ -60,6 +77,10 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 <div id="pane">
   <canvas id="base"></canvas><canvas id="over"></canvas>
   <div class="hint" id="hint">Sürükle: kaydır · İki parmak / tekerlek: yakınlaştır · Basılı tut: imleç · Fiyat eksenini sürükle: dikey ölçek</div>
+</div>
+<div id="feed">
+  <button id="feedHead"><b>Olay akışı</b><span id="feedN"></span><span id="feedSum"></span><i id="feedArr">▴</i></button>
+  <div id="feedList" hidden></div>
 </div>
 
 <script>
@@ -88,11 +109,30 @@ const EX = {
   bybit:{ rest:bybitRest('spot'), ws:bybitWs('spot'), depth:bybitDepth('spot',200) },
   bybitl:{ rest:bybitRest('linear'), ws:bybitWs('linear'), depth:bybitDepth('linear',500) },
 };
+/* İşlem ve likidasyon akışı. side: +1 agresif alış, −1 agresif satış. Likidasyonda 'long' = long pozisyon zorla kapatıldı (piyasaya satış) */
+const bnTrade = d => ({t:d.T, p:+d.p, q:+d.q, side: d.m ? -1 : 1});
+const FLOW = {
+  binance: s => ({url:`wss://stream.binance.com:9443/stream?streams=${s.toLowerCase()}@aggTrade`,
+    parse: m => m.data && m.data.e === 'aggTrade' ? {tr:[bnTrade(m.data)]} : null}),
+  binancef: s => ({url:`wss://fstream.binance.com/market/stream?streams=${s.toLowerCase()}@aggTrade/${s.toLowerCase()}@forceOrder`,
+    parse: m => { const d = m.data; if (!d) return null;
+      if (d.e === 'aggTrade') return {tr:[bnTrade(d)]};
+      if (d.e === 'forceOrder'){ const o = d.o, px = +o.ap || +o.p, q = +o.z || +o.q; return {lq:[{t:o.T, p:px, usd:px*q, side: o.S === 'SELL' ? 'long' : 'short'}]}; }
+      return null; }}),
+  bybit: s => ({url:'wss://stream.bybit.com/v5/public/spot', sub:{op:'subscribe', args:[`publicTrade.${s}`]}, ping:{op:'ping'},
+    parse: m => m.topic && m.topic.startsWith('publicTrade') ? {tr:m.data.map(d=>({t:d.T, p:+d.p, q:+d.v, side: d.S === 'Buy' ? 1 : -1}))} : null}),
+  bybitl: s => ({url:'wss://stream.bybit.com/v5/public/linear', sub:{op:'subscribe', args:[`publicTrade.${s}`, `allLiquidation.${s}`]}, ping:{op:'ping'},
+    parse: m => { if (!m.topic || !m.data) return null;
+      if (m.topic.startsWith('publicTrade')) return {tr:m.data.map(d=>({t:d.T, p:+d.p, q:+d.v, side: d.S === 'Buy' ? 1 : -1}))};
+      if (m.topic.startsWith('allLiquidation')) return {lq:m.data.map(d=>({t:d.T, p:+d.p, usd:+d.p*+d.v, side: d.S === 'Buy' ? 'long' : 'short'}))};
+      return null; }}),
+};
+const HAS_LIQ = {binancef:true, bybitl:true};
 const ema = (v,n) => { const o=Array(v.length).fill(null), k=2/(n+1); let e=null,s=0,c=0;
   for (let i=0;i<v.length;i++){ const x=v[i]; if(x==null) continue; if(e==null){ s+=x; if(++c===n){ e=s/n; o[i]=e; } } else { e=x*k+e*(1-k); o[i]=e; } } return o; };
 
 /* ---------- Durum ---------- */
-let S = {ex:'binancef', sym:'BTCUSDT', tf:'15m', hm:true, pr:true, dl:true};
+let S = {ex:'binancef', sym:'BTCUSDT', tf:'15m', hm:true, pr:true, dl:true, xr:true};
 try { Object.assign(S, JSON.parse(localStorage.getItem('motorS')||'{}')); } catch(e){}
 const save = () => { try { localStorage.setItem('motorS', JSON.stringify(S)); } catch(e){} };
 let bars = [], e20 = [], e50 = [], prec = 2;
@@ -107,7 +147,7 @@ const MON = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas'
 const pad2 = n => String(n).padStart(2,'0');
 const decimals = px => px > 0 ? Math.min(8, Math.max(2, 4 - Math.floor(Math.log10(px)))) : 2;
 const fmtP = (p,d=prec) => p.toLocaleString('tr-TR',{minimumFractionDigits:d, maximumFractionDigits:d});
-const fmtV = x => x>=1e9?(x/1e9).toFixed(2)+'B':x>=1e6?(x/1e6).toFixed(2)+'M':x>=1e3?(x/1e3).toFixed(1)+'K':x.toFixed(2);
+const fmtV = x => (x>=1e9?(x/1e9).toFixed(2)+'B':x>=1e6?(x/1e6).toFixed(2)+'M':x>=1e3?(x/1e3).toFixed(1)+'K':x.toFixed(2)).replace('.', ',');
 const status = (cls,txt) => { $('dot').className='dot '+cls; $('stTxt').textContent=txt; };
 
 /* ---------- Koordinat dönüşümleri ---------- */
@@ -195,6 +235,7 @@ function drawBase(){
     c.stroke(); }
   if (S.pr) drawProfile(c);
   if (dh) drawDivMarks(c, a, b);
+  if (S.xr) drawFlow(c);
   c.restore();
   if (dh) drawDelta(c, a, b);
 
@@ -373,9 +414,132 @@ function drawProfile(c){
   c.textAlign = 'left';
 }
 
+/* ---------- Hareket röntgeni ----------
+   İşlem akışından: büyük işlemler (eşik = son 3000 işlemin en büyük %1'i, en az 300 örnek sonrası),
+   saniyelik agresif alış/satış toplamı, likidasyonlar. Her saniye: son 60 sn'deki fiyat değişimi
+   paritenin olağan oynaklığının 3 katını aşarsa olay kartı üretilir. */
+let fl = null;
+function flReset(){
+  if (fl){ clearInterval(fl.tick); clearInterval(fl.ping); clearInterval(fl.wd); clearTimeout(fl.retry); if (fl.ws){ fl.ws.onclose = null; fl.ws.close(); } }
+  fl = {ws:null, tick:0, ping:0, wd:0, retry:0, last:0, ring:[], ri:0, nTr:0, thr:0, big:[], liq:[], sec:new Map(), px:[], lastP:0, events:[], lastEvt:0, moveThr:.003};
+}
+const nowLoc = () => Date.now() / 1000 + TZ;
+function onTrades(list){
+  for (const t of list){
+    const usd = t.p * t.q, sec = Math.floor(t.t / 1000), b = fl.sec.get(sec) || {b:0, s:0};
+    t.side > 0 ? b.b += usd : b.s += usd; fl.sec.set(sec, b); fl.lastP = t.p;
+    if (fl.ring.length < 3000) fl.ring.push(usd); else { fl.ring[fl.ri] = usd; fl.ri = (fl.ri + 1) % 3000; }
+    if (++fl.nTr % 250 === 0 && fl.ring.length >= 300){ const r = fl.ring.slice().sort((x,y) => x - y); fl.thr = r[Math.floor(r.length * .99)]; }
+    if (fl.thr && usd >= fl.thr){ fl.big.push({t: t.t / 1000 + TZ, p: t.p, usd, side: t.side}); if (fl.big.length > 3000) fl.big.shift(); dirty(true); }
+  }
+}
+function onLiqs(list){ for (const l of list){ fl.liq.push({t: l.t / 1000 + TZ, p: l.p, usd: l.usd, side: l.side}); if (fl.liq.length > 2000) fl.liq.shift(); } dirty(true); }
+function flStart(my){
+  flReset(); if (!S.xr) return renderFeed();
+  /* olağan oynaklık: son 300 mumun medyan |kapanış/açılış−1| değeri, 1 dakikaya ölçeklenmiş */
+  const r = bars.slice(-300).map(b => Math.abs(b.close / b.open - 1)).sort((x,y) => x - y), med = r[Math.floor(r.length / 2)] || .001;
+  fl.moveThr = Math.max(.0015, 3 * med / Math.sqrt(BS[S.tf] / 60));
+  const w = FLOW[S.ex](S.sym), ws = fl.ws = new WebSocket(w.url), f = fl;
+  ws.onopen = () => { if (w.sub) ws.send(JSON.stringify(w.sub)); if (w.ping) f.ping = setInterval(() => ws.readyState === 1 && ws.send(JSON.stringify(w.ping)), 20000);
+    f.last = Date.now(); f.wd = setInterval(() => { if (Date.now() - f.last > 30000) ws.close(); }, 5000); };
+  ws.onmessage = e => { if (my !== gen) return; let m; try { m = JSON.parse(e.data); } catch(_){ return; } const r = w.parse(m); if (!r) return; f.last = Date.now();
+    if (r.tr) onTrades(r.tr); if (r.lq) onLiqs(r.lq); };
+  ws.onclose = () => { clearInterval(f.ping); clearInterval(f.wd); if (my !== gen || f !== fl) return; f.retry = setTimeout(() => { if (my === gen && f === fl){ const keep = {big:f.big, liq:f.liq, events:f.events, sec:f.sec}; flStart(my); Object.assign(fl, keep); } }, 3000); };
+  fl.tick = setInterval(() => flSecond(my), 1000);
+  renderFeed();
+}
+/* saniyelik kontrol: fiyat geçmişi, eski kayıtları temizle, olay tespiti */
+function flSecond(my){
+  if (my !== gen || !fl.lastP) return;
+  const now = Date.now() / 1000; fl.px.push({t: now, p: fl.lastP}); while (fl.px.length && fl.px[0].t < now - 300) fl.px.shift();
+  for (const k of fl.sec.keys()) if (k < now - 600) fl.sec.delete(k);
+  const old = fl.px.find(x => x.t >= now - 61); if (!old || now - old.t < 55) { renderFeedSum(); return; }
+  const chg = fl.lastP / old.p - 1;
+  if (Math.abs(chg) >= fl.moveThr && now - fl.lastEvt > 90){ fl.lastEvt = now; makeEvent(chg, now); }
+  renderFeedSum();
+}
+const usdF = v => '$' + fmtV(v);
+function flowSum(from, to){ let b = 0, s = 0; for (const [k,v] of fl.sec) if (k >= from && k <= to){ b += v.b; s += v.s; } return {b, s}; }
+function makeEvent(chg, now){
+  const from = now - 60, loc0 = from + TZ, parts = [];
+  const lq = fl.liq.filter(l => l.t >= loc0), lL = lq.filter(l => l.side === 'long').reduce((a,l) => a + l.usd, 0), lS = lq.filter(l => l.side === 'short').reduce((a,l) => a + l.usd, 0);
+  if (lL + lS > 0){ const em = (on, t) => on ? `<b>${t}</b>` : t; parts.push(`Likidasyon: ${em(lL >= lS, 'long ' + usdF(lL))} · ${em(lS > lL, 'short ' + usdF(lS))}`); }
+  const fs = flowSum(from, now), tot = fs.b + fs.s;
+  if (tot > 0) parts.push(`Agresif işlem: alış ${usdF(fs.b)} · satış ${usdF(fs.s)} (<b>${fs.b >= fs.s ? 'alıcı' : 'satıcı'} %${Math.round(Math.max(fs.b, fs.s) / tot * 100)}</b>)`);
+  const bg = fl.big.filter(x => x.t >= loc0);
+  if (bg.length){ const bb = bg.filter(x => x.side > 0).reduce((a,x) => a + x.usd, 0), bs = bg.filter(x => x.side < 0).reduce((a,x) => a + x.usd, 0), mx = bg.reduce((a,x) => x.usd > a.usd ? x : a);
+    parts.push(`Büyük işlem: ${bg.length} adet · en büyüğü <b>${usdF(mx.usd)} ${mx.side > 0 ? 'alış' : 'satış'}</b> (${fmtP(mx.p)}) · toplam alış ${usdF(bb)} / satış ${usdF(bs)}`); }
+  parts.push(...wallChanges(now));
+  const ev = {no: fl.events.length + 1, t: now + TZ, chg, p: fl.lastP, parts};
+  fl.events.unshift(ev); if (fl.events.length > 50) fl.events.pop();
+  feedUnseen++; renderFeed(); dirty(true);
+}
+/* Duvar değişimi: ~30 sn önceki emir defteriyle karşılaştır; fiyatın ±%1,5'i içindeki büyük duvarlar */
+function wallChanges(now){
+  const sn = hm.snaps; if (sn.length < 5) return [];
+  const loc = now + TZ, prev = [...sn].reverse().find(x => x.t <= loc - 25), cur = sn[sn.length-1]; if (!prev || prev === cur) return [];
+  const px = fl.lastP, out = [], B = hm.bs * 5;
+  for (const [side,name] of [['b','alış'],['a','satış']]){
+    const m0 = merge(prev[side], B), m1 = merge(cur[side], B);
+    for (const [p,v] of m0){
+      if (v < hm.ref * 5 * 6 || Math.abs(p / px - 1) > .015) continue;
+      const v1 = m1.get(p) || 0; if (v1 > v * .3) continue;
+      const crossed = side === 'b' ? px <= p + B : px >= p;
+      out.push({v, txt:`${fmtP(p + B/2, decOf(B))} civarındaki <b>${usdF(v)} ${name} duvarı</b> ${crossed ? 'fiyat tarafından yenildi' : 'fiyat gelmeden çekildi'}`});
+    }
+  }
+  return out.sort((a,b) => b.v - a.v).slice(0, 2).map(x => x.txt);
+}
+/* Grafikte: büyük işlem baloncukları, likidasyon elmasları, olay bayrakları */
+function drawFlow(c){
+  if (!fl) return;
+  const n = bars.length - 1, bs = BS[S.tf], tL = bars[n].time, xT = t => xOf(n - .5 + (t - tL) / bs);
+  for (const b of fl.big){ const x = xT(b.t); if (x < -20 || x > pw + 20) continue; const y = yOf(b.p), r = Math.min(18, 3 + Math.sqrt(b.usd / fl.thr) * 3);
+    c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = b.side > 0 ? 'rgba(25,195,125,.28)' : 'rgba(240,71,90,.28)'; c.fill();
+    c.lineWidth = 1.2; c.strokeStyle = b.side > 0 ? C.up : C.dn; c.stroke(); }
+  if (fl.liq.length){ const mx = fl.liq.reduce((a,l) => Math.max(a, l.usd), 1);
+    for (const l of fl.liq){ const x = xT(l.t); if (x < -20 || x > pw + 20) continue; const y = yOf(l.p), r = 4 + Math.sqrt(l.usd / mx) * 8;
+      c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath();
+      c.fillStyle = l.side === 'long' ? '#ff5c8a' : '#7ee787'; c.globalAlpha = .9; c.fill(); c.globalAlpha = 1; c.strokeStyle = '#0b0e14'; c.lineWidth = 1; c.stroke(); } }
+  c.font = '700 11px Inter, system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const placed = [];
+  for (const e of [...fl.events].reverse()){ const x = xT(e.t); if (x < 0 || x > pw) continue; const col = e.chg >= 0 ? C.up : C.dn;
+    let row = 0; while (placed.some(q => q.row === row && Math.abs(q.x - x) < 24)) row++; placed.push({x, row}); const y = 4 + row * 21;
+    c.strokeStyle = col; c.globalAlpha = .45; c.setLineDash([2,3]); c.beginPath(); c.moveTo(Math.round(x) + .5, y + 18); c.lineTo(Math.round(x) + .5, ph); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    c.fillStyle = col; c.fillRect(x - 10, y, 20, 18); c.fillStyle = '#0b0e14'; c.fillText(String(e.no), x, y + 9.5); }
+  c.textAlign = 'left';
+}
+/* Olay akışı paneli (sessiz) */
+let feedOpen = false, feedUnseen = 0;
+const hhmm = t => { const d = new Date(t * 1000); return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`; };
+function renderFeedSum(){
+  if (!fl || !S.xr) return; const now = Date.now() / 1000, f5 = flowSum(now - 300, now), loc = now + TZ - 300;
+  const lq = fl.liq.filter(l => l.t >= loc), lL = lq.filter(l => l.side === 'long').reduce((a,l) => a + l.usd, 0), lS = lq.filter(l => l.side === 'short').reduce((a,l) => a + l.usd, 0);
+  $('feedSum').textContent = !fl.lastP ? 'İşlem akışı bekleniyor…' :
+    `5 dk · alış ${usdF(f5.b)} / satış ${usdF(f5.s)}` + (HAS_LIQ[S.ex] ? ` · lik. L ${usdF(lL)} / S ${usdF(lS)}` : '');
+}
+function renderFeed(){
+  $('feed').hidden = !S.xr; if (!S.xr) return;
+  $('feedN').textContent = feedUnseen && !feedOpen ? String(feedUnseen) : '';
+  $('feedArr').textContent = feedOpen ? '▾' : '▴'; $('feedList').hidden = !feedOpen;
+  if (!feedOpen) return renderFeedSum();
+  const ev = fl ? fl.events : [];
+  $('feedList').innerHTML = ev.length ? ev.map(e => { const col = e.chg >= 0 ? C.up : C.dn;
+    return `<div class="ev" data-t="${e.t}"><span class="no" style="background:${col}">${e.no}</span>
+      <span class="hd">${hhmm(e.t)} · <span style="color:${col}">${e.chg >= 0 ? '▲' : '▼'} %${Math.abs(e.chg * 100).toFixed(2).replace('.', ',')}</span> / 60 sn · ${fmtP(e.p)}</span>
+      <ul>${e.parts.map(x => `<li>${x}</li>`).join('') || '<li>Ek veri yok</li>'}</ul></div>`; }).join('')
+    : `<div class="feedEmpty">Henüz sert hareket olmadı.</div>`;
+  $('feedList').insertAdjacentHTML('beforeend', `<div class="feedEmpty">Kart eşiği: 60 sn'de %${(fl ? fl.moveThr * 100 : .3).toFixed(2).replace('.', ',')} hareket · Baloncuk: ${fl && fl.thr ? usdF(fl.thr) + ' ve üzeri işlem (son işlemlerin en büyük %1\'i)' : 'eşik hesaplanıyor'}${HAS_LIQ[S.ex] ? ' · Elmas: likidasyon (pembe long, yeşil short)' : ''} · Sayfa açıkken izler, sessizdir.</div>`);
+  renderFeedSum();
+}
+$('feedHead').onclick = () => { feedOpen = !feedOpen; if (feedOpen) feedUnseen = 0; renderFeed(); };
+$('feedList').onclick = e => { const el = e.target.closest('.ev'); if (!el || !bars.length) return;
+  const t = +el.dataset.t, n = bars.length - 1, i = n + (t - bars[n].time) / BS[S.tf];
+  view.end = i + Math.min(pw / view.bw * .35, 30); ps.auto = true; clampView(); dirty(true); };
+
 /* ---------- Veri akışı ---------- */
 let gen = 0, ws = null, pingT = 0, retryT = 0, wdT = 0, lastMsg = 0, gotMsg = false;
-function stop(){ clearInterval(pingT); clearInterval(wdT); clearTimeout(retryT); hmReset(); if (ws){ ws.onclose = null; ws.close(); ws = null; } }
+function stop(){ clearInterval(pingT); clearInterval(wdT); clearTimeout(retryT); hmReset(); flReset(); feedUnseen = 0; if (ws){ ws.onclose = null; ws.close(); ws = null; } }
 function calc(){ const c = bars.map(b => b.close); e20 = ema(c,20); e50 = ema(c,50); calcDelta(); }
 
 /* ---------- Alıcı-satıcı baskısı ----------
@@ -460,7 +624,7 @@ async function load(){
   if (my !== gen) return;
   if (!bars.length){ status('err','Veri yok'); return; }
   prec = decimals(bars[bars.length-1].close); calc(); fit();
-  connect(my); hmStart(my);
+  connect(my); hmStart(my); flStart(my);
 }
 function connect(my){
   const w = EX[S.ex].ws(S.sym, S.tf); ws = new WebSocket(w.url);
@@ -479,16 +643,18 @@ function connect(my){
 
 /* ---------- Arayüz ---------- */
 $('ex').value = S.ex; $('sym').value = S.sym; $('tf').value = S.tf;
-const marks = () => { $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); $('dlBtn').classList.toggle('on', S.dl); };
+const marks = () => { $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); $('dlBtn').classList.toggle('on', S.dl); $('xrBtn').classList.toggle('on', S.xr); };
 $('ex').onchange = () => { S.ex = $('ex').value; save(); load(); };
 $('sym').onchange = () => { S.sym = $('sym').value; save(); load(); };
 $('tf').onchange = () => { S.tf = $('tf').value; save(); load(); };
 $('hmBtn').onclick = () => { S.hm = !S.hm; save(); marks(); dirty(true); };
 $('prBtn').onclick = () => { S.pr = !S.pr; save(); marks(); fit(); };
 $('fitBtn').onclick = fit;
+$('xrBtn').onclick = () => { S.xr = !S.xr; save(); marks(); if (bars.length) flStart(gen); renderFeed(); dirty(true); };
 $('dlBtn').onclick = () => { S.dl = !S.dl; save(); marks(); layout(); clampView(); dirty(true); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (!ws || ws.readyState > 1)) load(); });
-marks(); load();
+marks(); renderFeed(); load();
+setTimeout(() => { $('hint').hidden = true; }, 6000);
 }
 </script>
 </body>
