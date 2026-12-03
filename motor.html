@@ -26,11 +26,14 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 .legend{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:6px max(12px,env(safe-area-inset-left));border-bottom:1px solid var(--line);font-size:13px;line-height:1.45;background:var(--bg)}
 .legend b{font-size:15px;margin-right:6px}
 .legend span{margin-right:8px;color:var(--mute);white-space:nowrap}
+.stat{flex-basis:100%;font-size:12px;color:var(--mute);line-height:1.45}
+.stat b{font-size:12px;color:var(--ink);font-weight:600;margin:0}
+.stat .tag{display:inline-block;padding:0 6px;border-radius:4px;font-weight:600;margin-right:4px}
 .key{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px}
 .key i{display:inline-block;width:70px;height:8px;border-radius:2px;background:linear-gradient(90deg,#1e3caa,#00a0d2,#f0c83c,#fffaeb)}
 .legend em{font-style:normal}
 .up{color:var(--up)}.dn{color:var(--dn)}
-.hint{position:absolute;left:10px;bottom:34px;z-index:2;pointer-events:none;font-size:12px;color:var(--mute)}
+.hint{position:absolute;left:10px;top:8px;right:90px;z-index:2;pointer-events:none;font-size:12px;color:var(--mute)}
 @media(max-width:600px){.status span{display:none}.legend{font-size:12px}.legend b{font-size:14px}header select,header button{height:32px;font-size:13px}}
 </style>
 </head>
@@ -49,10 +52,11 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
   <select id="tf"><option>1m</option><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1d</option></select>
   <button id="hmBtn">Isı haritası</button>
   <button id="prBtn">Derinlik</button>
+  <button id="dlBtn">Baskı</button>
   <button id="fitBtn">Sığdır</button>
   <div class="status"><div class="dot" id="dot"></div><span id="stTxt">—</span></div>
 </header>
-<div class="legend"><div><b id="lgSym"></b><span id="lgMeta"></span></div><div id="lgO"></div><div class="key" id="lgH"><i></i><span id="lgHt"></span></div></div>
+<div class="legend"><div><b id="lgSym"></b><span id="lgMeta"></span></div><div id="lgO"></div><div class="key" id="lgH"><i></i><span id="lgHt"></span></div><div class="stat" id="lgS"></div></div>
 <div id="pane">
   <canvas id="base"></canvas><canvas id="over"></canvas>
   <div class="hint" id="hint">Sürükle: kaydır · İki parmak / tekerlek: yakınlaştır · Basılı tut: imleç · Fiyat eksenini sürükle: dikey ölçek</div>
@@ -64,7 +68,7 @@ const $ = id => document.getElementById(id);
 
 /* ---------- Veri adaptörleri: mum (rest + ws) ve emir defteri (depth) ---------- */
 const TZ = -new Date().getTimezoneOffset() * 60;
-const mk = (t,o,h,l,c,v) => ({time:Math.floor(t/1000)+TZ, open:+o, high:+h, low:+l, close:+c, volume:+v});
+const mk = (t,o,h,l,c,v,tb) => ({time:Math.floor(t/1000)+TZ, open:+o, high:+h, low:+l, close:+c, volume:+v, tb: tb == null ? null : +tb});   // tb: agresif alıcı hacmi (Binance verir, Bybit vermez)
 const BY = {'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240','1d':'D'};
 const BS = {'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400};
 const getJson = async urls => { let last; for (const u of urls) { try { const r = await fetch(u); if (r.ok) return await r.json(); last = r.status; } catch(e){ last = e.message; } } throw new Error('REST hatası: '+last); };
@@ -73,13 +77,13 @@ const bybitRest = cat => async (s,tf) => { const j = await getJson([`https://api
 const bybitWs = cat => (s,tf) => ({url:`wss://stream.bybit.com/v5/public/${cat}`, sub:{op:'subscribe',args:[`kline.${BY[tf]}.${s}`]}, ping:{op:'ping'},
   parse:m => m.topic && m.data ? m.data.map(d=>mk(d.start,d.open,d.high,d.low,d.close,d.volume)) : null});
 const bybitDepth = (cat,lim) => async s => { const j = await getJson([`https://api.bybit.com/v5/market/orderbook?category=${cat}&symbol=${s}&limit=${lim}`]); return {b:lv(j.result.b), a:lv(j.result.a)}; };
-const binK = (u1,u2) => async (s,tf) => (await getJson([u1(s,tf), u2 && u2(s,tf)].filter(Boolean))).map(r=>mk(r[0],r[1],r[2],r[3],r[4],r[5]));
+const binK = (u1,u2) => async (s,tf) => (await getJson([u1(s,tf), u2 && u2(s,tf)].filter(Boolean))).map(r=>mk(r[0],r[1],r[2],r[3],r[4],r[5],r[9]));
 const EX = {
   binance:{ rest:binK((s,tf)=>`https://api.binance.com/api/v3/klines?symbol=${s}&interval=${tf}&limit=1000`,(s,tf)=>`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${tf}&limit=1000`),
-    ws:(s,tf)=>({url:`wss://stream.binance.com:9443/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?[mk(m.k.t,m.k.o,m.k.h,m.k.l,m.k.c,m.k.v)]:null}),
+    ws:(s,tf)=>({url:`wss://stream.binance.com:9443/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?[mk(m.k.t,m.k.o,m.k.h,m.k.l,m.k.c,m.k.v,m.k.V)]:null}),
     depth: async s => { const j = await getJson([`https://api.binance.com/api/v3/depth?symbol=${s}&limit=1000`,`https://data-api.binance.vision/api/v3/depth?symbol=${s}&limit=1000`]); return {b:lv(j.bids), a:lv(j.asks)}; } },
   binancef:{ rest:binK((s,tf)=>`https://fapi.binance.com/fapi/v1/klines?symbol=${s}&interval=${tf}&limit=1500`),
-    ws:(s,tf)=>({url:`wss://fstream.binance.com/market/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?[mk(m.k.t,m.k.o,m.k.h,m.k.l,m.k.c,m.k.v)]:null}),
+    ws:(s,tf)=>({url:`wss://fstream.binance.com/market/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?[mk(m.k.t,m.k.o,m.k.h,m.k.l,m.k.c,m.k.v,m.k.V)]:null}),
     depth: async s => { const j = await getJson([`https://fapi.binance.com/fapi/v1/depth?symbol=${s}&limit=1000`]); return {b:lv(j.bids), a:lv(j.asks)}; } },
   bybit:{ rest:bybitRest('spot'), ws:bybitWs('spot'), depth:bybitDepth('spot',200) },
   bybitl:{ rest:bybitRest('linear'), ws:bybitWs('linear'), depth:bybitDepth('linear',500) },
@@ -88,15 +92,16 @@ const ema = (v,n) => { const o=Array(v.length).fill(null), k=2/(n+1); let e=null
   for (let i=0;i<v.length;i++){ const x=v[i]; if(x==null) continue; if(e==null){ s+=x; if(++c===n){ e=s/n; o[i]=e; } } else { e=x*k+e*(1-k); o[i]=e; } } return o; };
 
 /* ---------- Durum ---------- */
-let S = {ex:'binancef', sym:'BTCUSDT', tf:'1m', hm:true, pr:true};
+let S = {ex:'binancef', sym:'BTCUSDT', tf:'15m', hm:true, pr:true, dl:true};
 try { Object.assign(S, JSON.parse(localStorage.getItem('motorS')||'{}')); } catch(e){}
 const save = () => { try { localStorage.setItem('motorS', JSON.stringify(S)); } catch(e){} };
 let bars = [], e20 = [], e50 = [], prec = 2;
+let dlt = [], imb = [], cvd = [], dv = [], hasD = false, stat = null;   // baskı verileri
 const view = {end:0, bw:8};                 // end: sağ kenardaki bar indeksi (ondalıklı), bw: bar genişliği px
 const ps = {auto:true, min:0, max:1};       // fiyat ölçeği
 const C = {bg:'#0b0e14', grid:'#141924', txt:'#7f8a9c', axis:'#0d1119', line:'#1c2230', up:'#19c37d', dn:'#f0475a', upA:'rgba(25,195,125,.35)', dnA:'rgba(240,71,90,.35)'};
 const AXW = 76, AXH = 26, VOLF = .2;
-let W=0, H=0, pw=0, ph=0, pTop=12, pBot=0, dpr=1;
+let W=0, H=0, pw=0, ph=0, pTop=12, pBot=0, dpr=1, dh=0, ty=0;   // dh: baskı paneli yüksekliği, ty: zaman ekseninin üst kenarı
 const base = $('base'), over = $('over'), bx = base.getContext('2d'), ox = over.getContext('2d');
 const MON = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
 const pad2 = n => String(n).padStart(2,'0');
@@ -133,8 +138,9 @@ function frame(){ rq = 0; if (dB){ dB = false; drawBase(); } if (dO){ dO = false
 function resize(){
   const r = $('pane').getBoundingClientRect(); dpr = devicePixelRatio || 1; W = r.width; H = r.height;
   for (const cv of [base, over]){ cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); cv.style.width = W+'px'; cv.style.height = H+'px'; }
-  pw = W - AXW; ph = H - AXH; pBot = ph * (1 - VOLF); clampView(); dirty(true);
+  layout(); clampView(); dirty(true);
 }
+function layout(){ pw = W - AXW; dh = S.dl && hasD ? Math.round((H - AXH) * .26) : 0; ph = H - AXH - dh; ty = ph + dh; pBot = ph * (1 - VOLF); }
 const ro = new ResizeObserver(resize); ro.observe($('pane'));
 
 function timeTicks(){
@@ -165,7 +171,7 @@ function drawBase(){
   const pHi = pOf(0), pLo = pOf(ph), ticks = timeTicks();
   c.strokeStyle = C.grid; c.lineWidth = 1; c.beginPath();
   for (let p = Math.ceil(pLo/step)*step; p <= pHi; p += step){ const y = Math.round(yOf(p)) + .5; c.moveTo(0,y); c.lineTo(pw,y); }
-  for (const t of ticks){ const x = Math.round(t.x) + .5; c.moveTo(x,0); c.lineTo(x,ph); }
+  for (const t of ticks){ const x = Math.round(t.x) + .5; c.moveTo(x,0); c.lineTo(x,ty); }
   c.stroke();
 
   c.save(); c.beginPath(); c.rect(0,0,pw,ph); c.clip();
@@ -188,17 +194,19 @@ function drawBase(){
     for (let i=a;i<=b;i++){ const v = arr[i]; if (v == null) continue; const x = xOf(i), y = yOf(v); st ? c.lineTo(x,y) : c.moveTo(x,y); st = true; }
     c.stroke(); }
   if (S.pr) drawProfile(c);
+  if (dh) drawDivMarks(c, a, b);
   c.restore();
+  if (dh) drawDelta(c, a, b);
 
   const last = bars[bars.length-1], lc = last.close >= last.open ? C.up : C.dn, ly = yOf(last.close);
   if (ly >= 0 && ly <= ph){ c.setLineDash([3,3]); c.strokeStyle = lc; c.lineWidth = 1; c.beginPath(); c.moveTo(0, Math.round(ly)+.5); c.lineTo(pw, Math.round(ly)+.5); c.stroke(); c.setLineDash([]); }
 
-  c.fillStyle = C.axis; c.fillRect(pw,0,AXW,H); c.fillRect(0,ph,pw,AXH);
-  c.strokeStyle = C.line; c.beginPath(); c.moveTo(pw+.5,0); c.lineTo(pw+.5,H); c.moveTo(0,ph+.5); c.lineTo(W,ph+.5); c.stroke();
+  c.fillStyle = C.axis; c.fillRect(pw,0,AXW,H); c.fillRect(0,ty,pw,AXH); if (dh) drawDeltaAxis(c);
+  c.strokeStyle = C.line; c.beginPath(); c.moveTo(pw+.5,0); c.lineTo(pw+.5,H); c.moveTo(0,ph+.5); c.lineTo(W,ph+.5); c.moveTo(0,ty+.5); c.lineTo(W,ty+.5); c.stroke();
   c.font = '11px Inter, system-ui'; c.fillStyle = C.txt; c.textBaseline = 'middle'; c.textAlign = 'left';
   for (let p = Math.ceil(pLo/step)*step; p <= pHi; p += step){ const y = yOf(p); if (y > 8 && y < ph - 8 && Math.abs(y - ly) > 16) c.fillText(fmtP(p, dec), pw + 8, y); }
   c.textAlign = 'center';
-  for (const t of ticks) if (t.x > 20 && t.x < pw - 20) c.fillText(t.s, t.x, ph + AXH/2);
+  for (const t of ticks) if (t.x > 20 && t.x < pw - 20) c.fillText(t.s, t.x, ty + AXH/2);
   if (ly >= 0 && ly <= ph){ c.fillStyle = lc; c.fillRect(pw, ly - 10, AXW, 20); c.fillStyle = '#fff'; c.textAlign = 'left'; c.font = '600 11px Inter, system-ui'; c.fillText(fmtP(last.close), pw + 8, ly); }
 }
 
@@ -208,20 +216,21 @@ function drawOver(){
   const c = ox; c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H);
   if (!bars.length){ legend(null); return; }
   if (!cross.on){ legend(bars.length-1); return; }
-  const i = Math.max(0, Math.min(bars.length-1, Math.round(iOf(cross.x)))), x = Math.round(xOf(i)) + .5, y = Math.max(0, Math.min(ph, cross.y));
+  const i = Math.max(0, Math.min(bars.length-1, Math.round(iOf(cross.x)))), x = Math.round(xOf(i)) + .5, y = Math.max(0, Math.min(ty, cross.y)), inP = y <= ph;
   c.strokeStyle = 'rgba(200,210,230,.45)'; c.lineWidth = 1; c.setLineDash([4,4]); c.beginPath();
-  c.moveTo(x,0); c.lineTo(x,ph); c.moveTo(0,Math.round(y)+.5); c.lineTo(pw,Math.round(y)+.5); c.stroke(); c.setLineDash([]);
+  c.moveTo(x,0); c.lineTo(x,ty); if (inP){ c.moveTo(0,Math.round(y)+.5); c.lineTo(pw,Math.round(y)+.5); } c.stroke(); c.setLineDash([]);
   c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle';
-  c.fillStyle = '#2a3245'; c.fillRect(pw, y - 10, AXW, 20); c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(fmtP(pOf(y)), pw + 8, y);
+  if (inP){ c.fillStyle = '#2a3245'; c.fillRect(pw, y - 10, AXW, 20); c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(fmtP(pOf(y)), pw + 8, y); }
   const ts = fmtFull(bars[i].time), tw = c.measureText(ts).width + 16;
-  c.fillStyle = '#2a3245'; c.fillRect(Math.max(0, Math.min(pw - tw, x - tw/2)), ph + 1, tw, AXH - 2); c.fillStyle = '#fff'; c.textAlign = 'center';
-  c.fillText(ts, Math.max(tw/2, Math.min(pw - tw/2, x)), ph + AXH/2);
+  c.fillStyle = '#2a3245'; c.fillRect(Math.max(0, Math.min(pw - tw, x - tw/2)), ty + 1, tw, AXH - 2); c.fillStyle = '#fff'; c.textAlign = 'center';
+  c.fillText(ts, Math.max(tw/2, Math.min(pw - tw/2, x)), ty + AXH/2);
   legend(i);
 }
 function legend(i){
   $('lgSym').textContent = S.sym; $('lgMeta').textContent = $('ex').selectedOptions[0].text + ' · ' + S.tf;
   const k = i == null ? null : bars[i];
-  $('lgO').innerHTML = k ? [['A',k.open],['Y',k.high],['D',k.low],['K',k.close]].map(([l,v])=>`<span>${l} <em class="${k.close>=k.open?'up':'dn'}">${fmtP(v)}</em></span>`).join('') + `<span>Hcm <em>${fmtV(k.volume)}</em></span>` : '';
+  $('lgO').innerHTML = k ? [['A',k.open],['Y',k.high],['D',k.low],['K',k.close]].map(([l,v])=>`<span>${l} <em class="${k.close>=k.open?'up':'dn'}">${fmtP(v)}</em></span>`).join('') + `<span>Hcm <em>${fmtV(k.volume)}</em></span>` + (k.tb != null && k.volume ? `<span>Alıcı <em class="${k.tb*2>=k.volume?'up':'dn'}">%${Math.round(k.tb/k.volume*100)}</em></span><span>Δ <em class="${dlt[i]>=0?'up':'dn'}">${dlt[i]>=0?'+':'−'}${fmtV(Math.abs(dlt[i]))}</em></span>` : '') : '';
+  statLine();
   $('lgH').hidden = !S.hm; $('lgHt').textContent = `az → çok emir · ${Math.round(hm.snaps.length * 2 / 60)} dk birikti`;
 }
 
@@ -236,12 +245,12 @@ over.addEventListener('pointerdown', e => {
     pinch = {d: Math.hypot(a.x-b.x, a.y-b.y) || 1, bw: view.bw, mi: iOf(mx), mx};
     return;
   }
-  drag = {x:p.x, y:p.y, end:view.end, bw:view.bw, min:ps.min, max:ps.max, axis: p.x > pw, time: p.y > ph, moved:false, touch: e.pointerType !== 'mouse'};
+  drag = {x:p.x, y:p.y, end:view.end, bw:view.bw, min:ps.min, max:ps.max, axis: p.x > pw && p.y < ph, time: p.y > ty, moved:false, touch: e.pointerType !== 'mouse'};
   if (drag.touch && !drag.axis && !drag.time){ lpTimer = setTimeout(() => { if (drag && !drag.moved){ drag.cross = true; cross.on = true; cross.x = p.x; cross.y = p.y; dirty(false); } }, 400); }
 });
 over.addEventListener('pointermove', e => {
   const p = posOf(e);
-  if (!ptr.has(e.pointerId)){ if (e.pointerType === 'mouse' && p.x < pw && p.y < ph){ cross.on = true; cross.x = p.x; cross.y = p.y; } else cross.on = false; dirty(false); return; }
+  if (!ptr.has(e.pointerId)){ if (e.pointerType === 'mouse' && p.x < pw && p.y < ty){ cross.on = true; cross.x = p.x; cross.y = p.y; } else cross.on = false; dirty(false); return; }
   ptr.set(e.pointerId, p);
   if (pinch && ptr.size >= 2){
     const [a,b] = [...ptr.values()], d = Math.hypot(a.x-b.x, a.y-b.y) || 1;
@@ -270,7 +279,7 @@ over.addEventListener('pointerup', endPtr); over.addEventListener('pointercancel
 over.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptr.size){ cross.on = false; dirty(false); } });
 over.addEventListener('wheel', e => {
   e.preventDefault(); const p = posOf(e);
-  if (p.x > pw){ ps.auto = false; zoomPrice(ps.min, ps.max, Math.exp(e.deltaY * .0015)); dirty(true); return; }
+  if (p.x > pw && p.y < ph){ ps.auto = false; zoomPrice(ps.min, ps.max, Math.exp(e.deltaY * .0015)); dirty(true); return; }
   if (Math.abs(e.deltaX) > Math.abs(e.deltaY)){ view.end += e.deltaX / view.bw; clampView(); dirty(true); return; }
   const ic = iOf(Math.min(p.x, pw)); view.bw *= Math.exp(-e.deltaY * .0015); view.bw = Math.max(1.2, Math.min(60, view.bw));
   view.end = ic + (pw - Math.min(p.x, pw)) / view.bw; clampView(); dirty(true);
@@ -367,7 +376,84 @@ function drawProfile(c){
 /* ---------- Veri akışı ---------- */
 let gen = 0, ws = null, pingT = 0, retryT = 0, wdT = 0, lastMsg = 0, gotMsg = false;
 function stop(){ clearInterval(pingT); clearInterval(wdT); clearTimeout(retryT); hmReset(); if (ws){ ws.onclose = null; ws.close(); ws = null; } }
-function calc(){ const c = bars.map(b => b.close); e20 = ema(c,20); e50 = ema(c,50); }
+function calc(){ const c = bars.map(b => b.close); e20 = ema(c,20); e50 = ema(c,50); calcDelta(); }
+
+/* ---------- Alıcı-satıcı baskısı ----------
+   delta = agresif alış − agresif satış = 2·tb − hacim (baz birim)
+   dengesizlik (imb) = delta / hacim  ∈ [−1, 1]
+   CVD = deltaların kümülatif toplamı
+   Uyumsuzluk: kapanış son 20 mumun zirvesini aştı ama CVD aşamadı (−1) ya da dibini kırdı ama CVD kırmadı (+1) */
+const LB = 20, FWD = 4;
+function calcDelta(){
+  const n = bars.length, had = hasD; hasD = n > 0 && bars.every(b => b.tb != null);
+  if (had !== hasD) layout();
+  dlt = []; imb = []; cvd = []; dv = []; stat = null;
+  if (!hasD) return;
+  let acc = 0;
+  for (let i=0;i<n;i++){ const b = bars[i], d = 2 * b.tb - b.volume; dlt.push(d); imb.push(b.volume ? d / b.volume : 0); acc += d; cvd.push(acc); }
+  for (let i=0;i<n;i++){
+    let f = 0;
+    if (i >= LB){ let cmx = -Infinity, cmn = Infinity, vmx = -Infinity, vmn = Infinity;
+      for (let j=i-LB;j<i;j++){ const cj = bars[j].close; if (cj > cmx) cmx = cj; if (cj < cmn) cmn = cj; if (cvd[j] > vmx) vmx = cvd[j]; if (cvd[j] < vmn) vmn = cvd[j]; }
+      const ci = bars[i].close;
+      if (ci > cmx && cvd[i] < vmx) f = -1; else if (ci < cmn && cvd[i] > vmn) f = 1; }
+    dv.push(f && dv[i-1] !== f ? f : 0);
+  }
+  stat = calcStat();
+}
+/* Son kapanan mumun durumu ve geçmişte aynı durumun ardından FWD mum sonraki fiyat hareketi */
+function calcStat(){
+  const n = bars.length, j = n - 2; if (j < LB + FWD) return null;
+  const srt = imb.slice(0, n - 1).sort((a,b) => a - b), q10 = srt[Math.floor(srt.length * .1)], q90 = srt[Math.floor(srt.length * .9)];
+  const cat = i => dv[i] === -1 ? 'bd' : dv[i] === 1 ? 'bu' : imb[i] >= q90 ? 'buy' : imb[i] <= q10 ? 'sell' : null;
+  const rank = Math.round(srt.filter(v => v <= imb[j]).length / srt.length * 100);
+  const cur = cat(j); if (!cur) return {cur, rank, imb: imb[j]};
+  let cnt = 0, up = 0, sum = 0;
+  for (let i=LB;i<=n-2-FWD;i++){ if (cat(i) !== cur) continue; const r = bars[i+FWD].close / bars[i].close - 1; cnt++; if (r > 0) up++; sum += r; }
+  return {cur, rank, imb: imb[j], cnt, up: cnt ? up / cnt : 0, avg: cnt ? sum / cnt : 0};
+}
+const CAT = {buy:['Güçlü alıcı baskısı','#19c37d'], sell:['Güçlü satıcı baskısı','#f0475a'], bd:['Zirve ama baskı zayıf (uyumsuzluk)','#ff9f43'], bu:['Dip ama satış zayıf (uyumsuzluk)','#4cc9f0']};
+function statLine(){
+  const el = $('lgS');
+  if (!S.dl){ el.hidden = true; return; } el.hidden = false;
+  if (!hasD){ el.textContent = 'Bu borsa mum verisinde alıcı/satıcı ayrımı vermiyor. Baskı paneli için Binance Spot ya da Futures seç.'; return; }
+  if (!stat){ el.textContent = ''; return; }
+  const pct = v => (v >= 0 ? '+' : '−') + '%' + Math.abs(v * 100).toFixed(2).replace('.', ',');
+  if (!stat.cur){ el.innerHTML = `Son kapanan mum: belirgin baskı yok · alıcı-satıcı dengesi son ${bars.length - 1} mumun %${stat.rank}'inden güçlü`; return; }
+  const [lbl, col] = CAT[stat.cur];
+  el.innerHTML = `<span class="tag" style="background:${col}22;color:${col}">${lbl}</span>Son ${bars.length - 1} mumda <b>${stat.cnt} kez</b> oluştu; ${FWD} mum sonra fiyat <b>%${Math.round(stat.up * 100)}</b> oranında yükseldi, ortalama <b>${pct(stat.avg)}</b>. Geçmiş, geleceğin garantisi değildir.`;
+}
+/* Baskı paneli: delta çubukları (sıfır çizgisinin üstü alıcı, altı satıcı) ve mor CVD çizgisi */
+function drawDelta(c, a, b){
+  const y0 = ph, H2 = dh, mid = y0 + H2 / 2, half = H2 / 2 - 8, body = Math.max(1, view.bw * .7);
+  c.save(); c.beginPath(); c.rect(0, y0, pw, H2); c.clip();
+  let mx = 0, vmn = Infinity, vmx = -Infinity;
+  for (let i=a;i<=b;i++){ const d = Math.abs(dlt[i]); if (d > mx) mx = d; if (cvd[i] < vmn) vmn = cvd[i]; if (cvd[i] > vmx) vmx = cvd[i]; }
+  c.strokeStyle = C.line; c.beginPath(); c.moveTo(0, Math.round(mid) + .5); c.lineTo(pw, Math.round(mid) + .5); c.stroke();
+  for (let i=a;i<=b;i++){ const d = dlt[i], h = mx ? d / mx * half : 0; c.fillStyle = d >= 0 ? 'rgba(25,195,125,.6)' : 'rgba(240,71,90,.6)'; c.fillRect(xOf(i) - body/2, d >= 0 ? mid - h : mid, body, Math.abs(h) || 1); }
+  if (vmx > vmn){ const yv = v => y0 + 8 + (vmx - v) / (vmx - vmn) * (H2 - 16);
+    c.strokeStyle = '#b48cff'; c.lineWidth = 1.6; c.beginPath();
+    for (let i=a;i<=b;i++){ const x = xOf(i), y = yv(cvd[i]); i === a ? c.moveTo(x,y) : c.lineTo(x,y); } c.stroke(); c.lineWidth = 1; }
+  c.font = '600 11px Inter, system-ui'; c.textBaseline = 'top'; c.textAlign = 'left';
+  const t1 = 'Baskı (Δ alıcı − satıcı) ', w1 = c.measureText(t1).width, w2 = c.measureText('— CVD').width;
+  c.fillStyle = 'rgba(11,14,20,.85)'; c.fillRect(4, y0 + 3, w1 + w2 + 10, 17);
+  c.fillStyle = C.txt; c.fillText(t1, 8, y0 + 5); c.fillStyle = '#b48cff'; c.fillText('— CVD', 8 + w1, y0 + 5);
+  c.restore(); dhMax = mx;
+}
+let dhMax = 0;
+function drawDeltaAxis(c){
+  c.font = '11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = C.txt;
+  const mid = ph + dh / 2; c.fillText('0', pw + 8, mid);
+  if (dhMax){ c.fillText('+' + fmtV(dhMax), pw + 8, ph + 10); c.fillText('−' + fmtV(dhMax), pw + 8, ty - 10); }
+}
+/* Uyumsuzluk işaretleri: fiyat grafiğinde mumun üstünde turuncu (zirvede zayıf alım) / altında camgöbeği (dipte zayıf satış) üçgen */
+function drawDivMarks(c, a, b){
+  for (let i=a;i<=b;i++){ const f = dv[i]; if (!f) continue;
+    const x = xOf(i), s = Math.max(4, Math.min(7, view.bw * .45));
+    if (f < 0){ const y = yOf(bars[i].high) - 6; c.fillStyle = '#ff9f43'; c.beginPath(); c.moveTo(x - s, y - s * 1.4); c.lineTo(x + s, y - s * 1.4); c.lineTo(x, y); c.fill(); }
+    else { const y = yOf(bars[i].low) + 6; c.fillStyle = '#4cc9f0'; c.beginPath(); c.moveTo(x - s, y + s * 1.4); c.lineTo(x + s, y + s * 1.4); c.lineTo(x, y); c.fill(); }
+  }
+}
 async function load(){
   const my = ++gen; stop(); status('wait','Yükleniyor'); bars = []; dirty(true);
   try { bars = await EX[S.ex].rest(S.sym, S.tf); } catch(e){ if (my === gen) status('err', S.sym + ': ' + e.message); return; }
@@ -393,13 +479,14 @@ function connect(my){
 
 /* ---------- Arayüz ---------- */
 $('ex').value = S.ex; $('sym').value = S.sym; $('tf').value = S.tf;
-const marks = () => { $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); };
+const marks = () => { $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); $('dlBtn').classList.toggle('on', S.dl); };
 $('ex').onchange = () => { S.ex = $('ex').value; save(); load(); };
 $('sym').onchange = () => { S.sym = $('sym').value; save(); load(); };
 $('tf').onchange = () => { S.tf = $('tf').value; save(); load(); };
 $('hmBtn').onclick = () => { S.hm = !S.hm; save(); marks(); dirty(true); };
 $('prBtn').onclick = () => { S.pr = !S.pr; save(); marks(); fit(); };
 $('fitBtn').onclick = fit;
+$('dlBtn').onclick = () => { S.dl = !S.dl; save(); marks(); layout(); clampView(); dirty(true); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (!ws || ws.readyState > 1)) load(); });
 marks(); load();
 }
