@@ -9,12 +9,22 @@
 <style>
 :root{--bg:#0b0e14;--panel:#111621;--line:#1c2230;--ink:#d7dce4;--mute:#7f8a9c;--up:#19c37d;--dn:#f0475a;--acc:#4c8dff}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
-header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line)}
+header{position:relative;z-index:10;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line)}
 select,input,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;height:34px;padding:0 10px}
 button{cursor:pointer}
 button:hover{border-color:#2c3548}
+.menubtn{display:flex;align-items:center;gap:6px;font-weight:600}
+.menubtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.menubtn[aria-expanded=true]{background:#1a2740;border-color:var(--acc);color:#fff}
+#menu{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(100% + 6px);width:min(380px,calc(100vw - 24px));background:var(--panel);border:1px solid #2a3245;border-radius:12px;padding:14px;box-shadow:0 14px 36px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:14px}
+#menu[hidden]{display:none}
+.msec{display:flex;flex-direction:column;gap:6px}
+.msec small{color:var(--mute);font-size:12px}
+.msec .seg button{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
 .symbtn{font-weight:700;display:flex;align-items:center;gap:8px}
 .symbtn::after{content:"";border:5px solid transparent;border-top-color:var(--mute);margin-top:5px}
 .symbtn small{font-weight:500;color:var(--mute)}
@@ -76,18 +86,21 @@ button:hover{border-color:#2c3548}
 .st.on{color:#f5b301}
 .pkMsg{padding:24px 16px;color:var(--mute)}
 @media(min-width:700px){#pick{align-items:center}.sheet{border-radius:14px}}
-@media(max-width:600px){.status span{display:none}.stats div{padding:6px 8px}.stats strong{font-size:14px}}
+@media(max-width:600px){header{gap:6px}.symbtn,.menubtn{padding:0 8px;gap:5px}.status span{display:none}.stats div{padding:6px 8px}.stats strong{font-size:14px}}
 </style>
 </head>
 <body>
 <header>
   <button class="symbtn" id="symA"></button>
-  <div class="seg" id="view"><button data-v="single">Tek</button><button data-v="stack">Alt alta</button><button data-v="ratio">Oran</button></div>
   <button class="symbtn" id="symB"></button>
-  <div class="seg" id="tf"></div>
-  <div class="seg" id="ov"></div>
-  <select id="subSel"><option value="rsi">RSI 14</option><option value="macd">MACD</option><option value="none">Alt panel yok</option></select>
   <div class="status"><div class="dot" id="dot"></div><span id="stTxt">—</span></div>
+  <button class="menubtn" id="menuBtn" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 20 20"><path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg><span id="menuTf"></span></button>
+  <div id="menu" hidden>
+    <div class="msec"><small>Görünüm</small><div class="seg" id="view"><button data-v="single">Tek</button><button data-v="stack">Alt alta</button><button data-v="ratio">Oran</button></div></div>
+    <div class="msec"><small>Zaman dilimi</small><div class="seg" id="tf"></div></div>
+    <div class="msec"><small>Göstergeler</small><div class="chips" id="ov"></div></div>
+    <div class="msec"><small>Alt panel</small><div class="seg" id="subSeg"><button data-s="rsi">RSI 14</button><button data-s="macd">MACD</button><button data-s="none">Kapalı</button></div></div>
+  </div>
 </header>
 <div class="charts">
   <div id="main"><div class="legend"><div><b id="lgSym">—</b><span id="lgMeta" style="color:var(--mute)"></span></div><div class="ohlc" id="lgOhlc"></div></div>
@@ -445,24 +458,29 @@ cv.addEventListener('pointermove', e => { if (pend && e.pointerType === 'mouse')
 $('tools').onclick = e => { const m = e.target.closest('button')?.dataset.m; if(!m) return;
   if (m === 'clr'){ if (drawings.length && confirm(primaryLabel()+' üzerindeki tüm çizimler silinsin mi?')){ drawings=[]; saveD(); rp(); } setMode(null); return; }
   setMode(m); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape'){ setMode(null); $('pick').hidden = true; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ setMode(null); $('pick').hidden = true; menu(false); } });
 chart.timeScale().subscribeVisibleLogicalRangeChange(rp);
 chart.subscribeCrosshairMove(rp);
 ['pointermove','wheel','touchmove'].forEach(ev => mainEl.addEventListener(ev, rp, {passive:true}));
 const dro = new ResizeObserver(rp); dro.observe(mainEl);
 
 /* ---------- Arayüz ---------- */
-$('subSel').value = S.sub;
+
 $('tf').innerHTML = Object.keys(BY).map(t=>`<button data-t="${t}">${t}</button>`).join('');
 $('ov').innerHTML = Object.entries(OV).map(([k,o])=>`<button class="chip" data-k="${k}"><i style="background:${o.color}"></i>${o.lbl}</button>`).join('');
 const marks = () => {
   document.querySelectorAll('#tf button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tf));
   document.querySelectorAll('#view button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
-  document.querySelectorAll('#ov button').forEach(b=>b.classList.toggle('on',!!S.ov[b.dataset.k])); };
+  document.querySelectorAll('#ov button').forEach(b=>b.classList.toggle('on',!!S.ov[b.dataset.k]));
+  document.querySelectorAll('#subSeg button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.sub));
+  $('menuTf').textContent = S.tf; };
 $('tf').onclick = e => { const t=e.target.dataset.t; if(!t) return; S.tf=t; save(); marks(); load(); };
 $('view').onclick = e => { const v=e.target.dataset.v; if(!v||v===S.view) return; S.view=v; save(); marks(); setMode(null); load(); };
 $('ov').onclick = e => { const k=e.target.closest('button')?.dataset.k; if(!k) return; S.ov[k]=!S.ov[k]; save(); marks(); if(bars.length) draw(); };
-$('subSel').onchange = () => { S.sub=$('subSel').value; save(); if(bars.length) draw(); };
+$('subSeg').onclick = e => { const v=e.target.dataset.s; if(!v||v===S.sub) return; S.sub=v; save(); marks(); if(bars.length) draw(); };
+const menu = open => { $('menu').hidden = !open; $('menuBtn').setAttribute('aria-expanded', open); };
+$('menuBtn').onclick = e => { e.stopPropagation(); menu($('menu').hidden); };
+document.addEventListener('pointerdown', e => { if (!$('menu').hidden && !e.target.closest('#menu,#menuBtn')) menu(false); });
 $('symA').onclick = () => openPick('A');
 $('symB').onclick = () => openPick('B');
 document.addEventListener('visibilitychange', () => { if (!document.hidden && feeds.length && nLive < feeds.length) load(); });
