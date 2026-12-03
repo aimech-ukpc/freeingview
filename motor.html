@@ -170,6 +170,7 @@ function drawBase(){
 
   c.save(); c.beginPath(); c.rect(0,0,pw,ph); c.clip();
   if (S.hm) drawHeat(c);
+  if (S.pr) drawBands(c);
   const [a,b] = visRange(), bw = view.bw, body = Math.max(1, bw * .7);
   let vmax = 0; for (let i=a;i<=b;i++) if (bars[i].volume > vmax) vmax = bars[i].volume;
   const vh = ph * VOLF * .9;
@@ -252,8 +253,7 @@ over.addEventListener('pointermove', e => {
   if (Math.abs(dx) + Math.abs(dy) > 6){ drag.moved = true; clearTimeout(lpTimer); }
   if (drag.cross){ cross.x = p.x; cross.y = p.y; dirty(false); return; }
   if (drag.axis){                                  // fiyat ekseni: dikey ölçek
-    const f = Math.exp(dy * .006), mid = (drag.min + drag.max) / 2, half = (drag.max - drag.min) / 2 * f;
-    ps.auto = false; ps.min = mid - half; ps.max = mid + half; dirty(true); return;
+    const f = Math.exp(dy * .006); ps.auto = false; zoomPrice(drag.min, drag.max, f); dirty(true); return;
   }
   if (drag.time){ view.bw = drag.bw * Math.exp(-dx * .01); view.end = drag.end; clampView(); dirty(true); return; }
   view.end = drag.end - dx / view.bw;
@@ -270,7 +270,7 @@ over.addEventListener('pointerup', endPtr); over.addEventListener('pointercancel
 over.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptr.size){ cross.on = false; dirty(false); } });
 over.addEventListener('wheel', e => {
   e.preventDefault(); const p = posOf(e);
-  if (p.x > pw){ const f = Math.exp(e.deltaY * .0015), mid = (ps.min + ps.max) / 2, half = (ps.max - ps.min) / 2 * f; ps.auto = false; ps.min = mid - half; ps.max = mid + half; dirty(true); return; }
+  if (p.x > pw){ ps.auto = false; zoomPrice(ps.min, ps.max, Math.exp(e.deltaY * .0015)); dirty(true); return; }
   if (Math.abs(e.deltaX) > Math.abs(e.deltaY)){ view.end += e.deltaX / view.bw; clampView(); dirty(true); return; }
   const ic = iOf(Math.min(p.x, pw)); view.bw *= Math.exp(-e.deltaY * .0015); view.bw = Math.max(1.2, Math.min(60, view.bw));
   view.end = ic + (pw - Math.min(p.x, pw)) / view.bw; clampView(); dirty(true);
@@ -279,6 +279,11 @@ over.addEventListener('dblclick', () => fit());
 /* Derinlik profili genişliği: ekranın ~%42'si, en fazla 240 px */
 const profW = () => S.pr ? Math.min(240, pw * .42) : 0;
 /* Sığdır: son mumlar profil alanının soluna gelsin */
+/* Dikey yakınlaştırma: son fiyat ekrandaysa onu sabit tutarak ölçekle, değilse ortadan */
+function zoomPrice(min, max, f){
+  const lc = bars.length ? bars[bars.length-1].close : (min + max) / 2, a = lc > min && lc < max ? lc : (min + max) / 2;
+  ps.min = a - (a - min) * f; ps.max = a + (max - a) * f;
+}
 function fit(){ ps.auto = true; view.bw = W < 600 ? 6 : 8; view.end = bars.length - 1 + Math.max(6, (profW() + 12) / view.bw); clampView(); dirty(true); }
 
 /* ---------- Likidite ısı haritası: emir defteri her 2 sn'de fiyat kovalarına toplanır (USD değeri); renk, son 20 görüntünün medyanına göre ---------- */
@@ -320,6 +325,23 @@ function drawHeat(c){
       const y1 = yOf(p + B), y2 = yOf(p); if (y2 < 0 || y1 > ph) continue;
       c.fillStyle = PAL[ci]; c.fillRect(x, y1, w, y2 - y1);
     }
+  }
+}
+/* Anlık emir defterini grafik boyunca, mumların arkasına yatay bant olarak uzat.
+   Sadece medyanın 2 katından büyük seviyeler; büyüklükçe koyulaşır. En büyük alış ve satış duvarı ince çizgiyle işaretlenir. */
+function drawBands(c){
+  const s = hm.snaps[hm.snaps.length-1]; if (!s) return;
+  const k = mergeK(), B = hm.bs * k, ref = hm.ref * k;
+  for (const [side,rgb,line] of [[s.b,'25,195,125',C.up],[s.a,'240,71,90',C.dn]]){
+    let top = null;
+    for (const [p,v] of merge(side, B)){
+      const r = Math.min(1, Math.log2(v / ref) / 3); if (!top || v > top.v) top = {p, v};
+      if (r <= .2) continue;
+      const y1 = yOf(p + B), y2 = yOf(p); if (y2 < 0 || y1 > ph) continue;
+      c.fillStyle = `rgba(${rgb},${(.06 + r * .28).toFixed(3)})`; c.fillRect(0, y1, pw, y2 - y1);
+    }
+    if (top){ const y = Math.round(yOf(top.p + B/2)) + .5;
+      if (y > 0 && y < ph){ c.strokeStyle = line; c.globalAlpha = .55; c.lineWidth = 1; c.beginPath(); c.moveTo(0, y); c.lineTo(pw, y); c.stroke(); c.globalAlpha = 1; } }
   }
 }
 function drawProfile(c){
