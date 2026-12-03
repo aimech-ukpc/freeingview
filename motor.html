@@ -77,7 +77,7 @@ const EX = {
     ws:(s,tf)=>({url:`wss://stream.binance.com:9443/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?[mk(m.k.t,m.k.o,m.k.h,m.k.l,m.k.c,m.k.v)]:null}),
     depth: async s => { const j = await getJson([`https://api.binance.com/api/v3/depth?symbol=${s}&limit=1000`,`https://data-api.binance.vision/api/v3/depth?symbol=${s}&limit=1000`]); return {b:lv(j.bids), a:lv(j.asks)}; } },
   binancef:{ rest:binK((s,tf)=>`https://fapi.binance.com/fapi/v1/klines?symbol=${s}&interval=${tf}&limit=1500`),
-    ws:(s,tf)=>({url:`wss://fstream.binance.com/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?[mk(m.k.t,m.k.o,m.k.h,m.k.l,m.k.c,m.k.v)]:null}),
+    ws:(s,tf)=>({url:`wss://fstream.binance.com/market/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?[mk(m.k.t,m.k.o,m.k.h,m.k.l,m.k.c,m.k.v)]:null}),
     depth: async s => { const j = await getJson([`https://fapi.binance.com/fapi/v1/depth?symbol=${s}&limit=1000`]); return {b:lv(j.bids), a:lv(j.asks)}; } },
   bybit:{ rest:bybitRest('spot'), ws:bybitWs('spot'), depth:bybitDepth('spot',200) },
   bybitl:{ rest:bybitRest('linear'), ws:bybitWs('linear'), depth:bybitDepth('linear',500) },
@@ -299,7 +299,7 @@ function hmStart(my){
 }
 function drawHeat(c){
   const sn = hm.snaps; if (!sn.length) return;
-  const n = bars.length - 1, bs = BS[S.tf], tL = bars[n].time, xT = t => xOf(n + (t - tL) / bs), step = hm.bs, ref = hm.ref;
+  const n = bars.length - 1, bs = BS[S.tf], tL = bars[n].time, xT = t => xOf(n - .5 + (t - tL) / bs), step = hm.bs, ref = hm.ref;
   let lastX = -1e9;
   for (let k=0;k<sn.length;k++){
     const s = sn[k], x = xT(s.t), nx = k + 1 < sn.length ? xT(sn[k+1].t) : x + Math.max(3, 2 / bs * view.bw);
@@ -324,8 +324,8 @@ function drawProfile(c){
 }
 
 /* ---------- Veri akışı ---------- */
-let gen = 0, ws = null, pingT = 0, retryT = 0;
-function stop(){ clearInterval(pingT); clearTimeout(retryT); hmReset(); if (ws){ ws.onclose = null; ws.close(); ws = null; } }
+let gen = 0, ws = null, pingT = 0, retryT = 0, wdT = 0, lastMsg = 0, gotMsg = false;
+function stop(){ clearInterval(pingT); clearInterval(wdT); clearTimeout(retryT); hmReset(); if (ws){ ws.onclose = null; ws.close(); ws = null; } }
 function calc(){ const c = bars.map(b => b.close); e20 = ema(c,20); e50 = ema(c,50); }
 async function load(){
   const my = ++gen; stop(); status('wait','Yükleniyor'); bars = []; dirty(true);
@@ -337,13 +337,17 @@ async function load(){
 }
 function connect(my){
   const w = EX[S.ex].ws(S.sym, S.tf); ws = new WebSocket(w.url);
-  ws.onopen = () => { if (w.sub) ws.send(JSON.stringify(w.sub)); if (w.ping) pingT = setInterval(() => ws.readyState === 1 && ws.send(JSON.stringify(w.ping)), 20000); status('live','Canlı'); };
-  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_){ return; } const r = w.parse(m); if (!r) return;
+  ws.onopen = () => { if (w.sub) ws.send(JSON.stringify(w.sub)); if (w.ping) pingT = setInterval(() => ws.readyState === 1 && ws.send(JSON.stringify(w.ping)), 20000);
+    lastMsg = Date.now(); gotMsg = false; status('wait','Bağlandı, veri bekleniyor');
+    /* Bekçi: bağlantı açık ama 30 sn veri yoksa uyar ve yeniden bağlan */
+    wdT = setInterval(() => { if (Date.now() - lastMsg > 30000){ status('err','Canlı veri gelmiyor, yeniden bağlanılıyor'); ws.close(); } }, 5000); };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_){ return; } const r = w.parse(m); if (!r || !r.length) return;
+    lastMsg = Date.now(); if (!gotMsg){ gotMsg = true; status('live','Canlı'); }
     for (const b of r){ const l = bars[bars.length-1];
       if (b.time > l.time){ const edge = view.end >= bars.length - 1; bars.push(b); if (edge) view.end += 1; }
       else if (b.time === l.time) bars[bars.length-1] = b; }
     calc(); dirty(true); };
-  ws.onclose = () => { clearInterval(pingT); if (my !== gen) return; status('wait','Yeniden bağlanıyor'); retryT = setTimeout(() => my === gen && load(), 2500); };
+  ws.onclose = () => { clearInterval(pingT); clearInterval(wdT); if (my !== gen) return; status('wait','Yeniden bağlanıyor'); retryT = setTimeout(() => my === gen && load(), 2500); };
 }
 
 /* ---------- Arayüz ---------- */
