@@ -13,9 +13,11 @@ html,body{height:100%;margin:0}
 body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
 header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line)}
 select,input,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;height:34px;padding:0 10px}
-input{width:120px;text-transform:uppercase;font-weight:600}
 button{cursor:pointer}
 button:hover{border-color:#2c3548}
+.symbtn{font-weight:700;display:flex;align-items:center;gap:8px}
+.symbtn::after{content:"";border:5px solid transparent;border-top-color:var(--mute);margin-top:5px}
+.symbtn small{font-weight:500;color:var(--mute)}
 .seg{display:flex}
 .seg button{border-radius:0;margin-left:-1px;padding:0 9px}
 .seg button:first-child{border-radius:6px 0 0 6px;margin-left:0}
@@ -29,9 +31,10 @@ button:hover{border-color:#2c3548}
 .dot.err{background:var(--dn)}
 .dot.wait{background:#f5b301}
 .charts{flex:1;display:flex;flex-direction:column;min-height:0}
-#main{flex:1;position:relative;min-height:200px}
-#sub{height:24%;min-height:100px;border-top:1px solid var(--line);position:relative}
-#sub[hidden]{display:none}
+#main{flex:1 1 0;position:relative;min-height:160px}
+#main2{flex:1 1 0;position:relative;min-height:130px;border-top:2px solid var(--line)}
+#sub{height:22%;min-height:90px;border-top:1px solid var(--line);position:relative}
+#sub[hidden],#main2[hidden]{display:none}
 .legend{position:absolute;left:12px;top:8px;z-index:3;pointer-events:none;font-size:13px;line-height:1.5}
 .legend b{font-size:16px;font-weight:700;margin-right:8px}
 .legend .ohlc span{margin-right:10px;color:var(--mute)}
@@ -49,7 +52,29 @@ button:hover{border-color:#2c3548}
 .tools button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 .tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 .tools hr{border:0;height:4px;margin:0}
-@media(max-width:600px){input{width:100px}.status span{display:none}.stats div{padding:6px 8px}.stats strong{font-size:14px}}
+#pick{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);display:flex;justify-content:center;align-items:flex-end}
+#pick[hidden]{display:none}
+.sheet{width:min(560px,100%);height:min(88vh,760px);background:var(--panel);border:1px solid var(--line);border-radius:14px 14px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 12px 8px}
+.ph strong{font-size:17px}
+.pkbar{display:flex;flex-direction:column;gap:8px;padding:0 12px 8px}
+#pkQ{width:100%;font-size:16px;text-transform:uppercase}
+#pkTabs{overflow-x:auto;scrollbar-width:none}
+#pkTabs button{white-space:nowrap;height:32px}
+.cols{display:grid;grid-template-columns:32px minmax(0,1fr) auto 62px 58px;align-items:center;gap:6px;padding:0 12px 0 4px}
+.pkHead{font-size:12px;color:var(--mute);height:28px;border-bottom:1px solid var(--line)}
+.pkHead span:nth-child(n+3),.row .n{text-align:right;white-space:nowrap}
+#pkList{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.row{height:48px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:hover{background:#151b28}
+.row.cur{background:#152036}
+.row b{font-weight:600}
+.row small{color:var(--mute);margin-left:2px}
+.st{width:32px;height:48px;display:grid;place-items:center;color:#3a4358;font-size:17px}
+.st.on{color:#f5b301}
+.pkMsg{padding:24px 16px;color:var(--mute)}
+@media(min-width:700px){#pick{align-items:center}.sheet{border-radius:14px}}
+@media(max-width:600px){.status span{display:none}.stats div{padding:6px 8px}.stats strong{font-size:14px}}
 </style>
 </head>
 <body>
@@ -60,8 +85,9 @@ button:hover{border-color:#2c3548}
     <option value="bybit">Bybit Spot</option>
     <option value="bybitl">Bybit Perp</option>
   </select>
-  <input id="sym" list="syms" value="BTCUSDT" autocomplete="off" spellcheck="false">
-  <datalist id="syms"><option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>BNBUSDT</option><option>XRPUSDT</option><option>DOGEUSDT</option><option>AVAXUSDT</option></datalist>
+  <button class="symbtn" id="symA"></button>
+  <div class="seg" id="view"><button data-v="single">Tek</button><button data-v="stack">Alt alta</button><button data-v="ratio">Oran</button></div>
+  <button class="symbtn" id="symB"></button>
   <div class="seg" id="tf"></div>
   <div class="seg" id="ov"></div>
   <select id="subSel"><option value="rsi">RSI 14</option><option value="macd">MACD</option><option value="none">Alt panel yok</option></select>
@@ -75,18 +101,33 @@ button:hover{border-color:#2c3548}
       <button data-m="r" title="Bölge"><svg viewBox="0 0 20 20"><rect x="3.5" y="6" width="13" height="8" rx="1"/></svg></button>
       <hr>
       <button data-m="del" title="Dokunduğunu sil"><svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg></button>
-      <button data-m="clr" title="Bu semboldeki tüm çizimleri sil"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+      <button data-m="clr" title="Bu grafikteki tüm çizimleri sil"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
     </div>
   </div>
+  <div id="main2" hidden><div class="legend"><div><b id="lg2Sym">—</b></div><div class="ohlc" id="lg2Ohlc"></div></div></div>
   <div id="sub"><div class="sublbl" id="subLbl"></div></div>
 </div>
 <div class="stats" id="stats"></div>
 
+<div id="pick" hidden>
+  <div class="sheet">
+    <div class="ph"><strong id="pkTitle">Parite seç</strong><button id="pkClose">Kapat</button></div>
+    <div class="pkbar">
+      <input id="pkQ" placeholder="Filtrele (isteğe bağlı)" autocomplete="off" spellcheck="false">
+      <div class="seg" id="pkTabs"></div>
+    </div>
+    <div class="cols pkHead"><span></span><span>Parite</span><span>Fiyat</span><span>24s</span><span>Hacim</span></div>
+    <div id="pkList"></div>
+  </div>
+</div>
+
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 {
-/* ---------- Borsa adaptörleri: yeni borsa eklemek için buraya bir giriş yaz ---------- */
-const TZ = -new Date().getTimezoneOffset() * 60;            // grafiği yerel saatte göster
+const $ = id => document.getElementById(id);
+
+/* ---------- Borsa adaptörleri: mum (rest + ws) ve parite listesi (tickers) ---------- */
+const TZ = -new Date().getTimezoneOffset() * 60;
 const mk = (t,o,h,l,c,v) => ({time:Math.floor(t/1000)+TZ, open:+o, high:+h, low:+l, close:+c, volume:+v});
 const BY = {'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240','1d':'D'};
 const getJson = async urls => { let last; for (const u of urls) { try { const r = await fetch(u); if (r.ok) return await r.json(); last = r.status; } catch(e){ last = e.message; } } throw new Error('REST hatası: '+last); };
@@ -94,16 +135,26 @@ const binWs = k => [mk(k.t,k.o,k.h,k.l,k.c,k.v)];
 const bybitRest = cat => async (s,tf) => { const j = await getJson([`https://api.bybit.com/v5/market/kline?category=${cat}&symbol=${s}&interval=${BY[tf]}&limit=1000`]); if (j.retCode) throw new Error(j.retMsg); return j.result.list.reverse().map(r=>mk(+r[0],r[1],r[2],r[3],r[4],r[5])); };
 const bybitWs = cat => (s,tf) => ({url:`wss://stream.bybit.com/v5/public/${cat}`, sub:{op:'subscribe',args:[`kline.${BY[tf]}.${s}`]}, ping:{op:'ping'},
   parse:m => m.topic && m.data ? m.data.map(d=>mk(d.start,d.open,d.high,d.low,d.close,d.volume)) : null});
+const QUOTES = ['USDT','USDC','FDUSD','TRY','BTC','ETH','BNB','EUR'];
+const splitSym = s => { for (const q of QUOTES) if (s.endsWith(q) && s.length > q.length) return [s.slice(0,-q.length), q]; return [s,'']; };
+const norm = (s,p,ch,v) => { const [b,q] = splitSym(s); return {s,b,q,p,ch,v}; };
+const okSym = s => /^[A-Z0-9]{3,20}$/.test(s);
+const bybitTk = cat => async () => { const j = await getJson([`https://api.bybit.com/v5/market/tickers?category=${cat}`]);
+  return j.result.list.filter(x=>okSym(x.symbol) && +x.turnover24h>0).map(x=>norm(x.symbol,+x.lastPrice,+x.price24hPcnt*100,+x.turnover24h)); };
 const EX = {
   binance:{ rest: async (s,tf) => (await getJson([`https://api.binance.com/api/v3/klines?symbol=${s}&interval=${tf}&limit=1000`,`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${tf}&limit=1000`])).map(r=>mk(r[0],r[1],r[2],r[3],r[4],r[5])),
-            ws:(s,tf)=>({url:`wss://stream.binance.com:9443/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?binWs(m.k):null}) },
+            ws:(s,tf)=>({url:`wss://stream.binance.com:9443/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?binWs(m.k):null}),
+            tk: async () => (await getJson(['https://api.binance.com/api/v3/ticker/24hr?type=MINI','https://data-api.binance.vision/api/v3/ticker/24hr?type=MINI']))
+                  .filter(x=>okSym(x.symbol) && +x.quoteVolume>0).map(x=>norm(x.symbol,+x.lastPrice,(x.lastPrice/x.openPrice-1)*100,+x.quoteVolume)) },
   binancef:{ rest: async (s,tf) => (await getJson([`https://fapi.binance.com/fapi/v1/klines?symbol=${s}&interval=${tf}&limit=1500`])).map(r=>mk(r[0],r[1],r[2],r[3],r[4],r[5])),
-            ws:(s,tf)=>({url:`wss://fstream.binance.com/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?binWs(m.k):null}) },
-  bybit:{ rest:bybitRest('spot'), ws:bybitWs('spot') },
-  bybitl:{ rest:bybitRest('linear'), ws:bybitWs('linear') },
+            ws:(s,tf)=>({url:`wss://fstream.binance.com/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?binWs(m.k):null}),
+            tk: async () => (await getJson(['https://fapi.binance.com/fapi/v1/ticker/24hr']))
+                  .filter(x=>okSym(x.symbol) && +x.quoteVolume>0).map(x=>norm(x.symbol,+x.lastPrice,+x.priceChangePercent,+x.quoteVolume)) },
+  bybit:{ rest:bybitRest('spot'), ws:bybitWs('spot'), tk:bybitTk('spot') },
+  bybitl:{ rest:bybitRest('linear'), ws:bybitWs('linear'), tk:bybitTk('linear') },
 };
 
-/* ---------- Hesaplamalar: tamamı burada, borsadan hazır indikatör alınmaz ---------- */
+/* ---------- Hesaplamalar ---------- */
 const sma = (v,n) => { const o=Array(v.length).fill(null); let s=0; for (let i=0;i<v.length;i++){ s+=v[i]; if(i>=n) s-=v[i-n]; if(i>=n-1) o[i]=s/n; } return o; };
 const ema = (v,n) => { const o=Array(v.length).fill(null), k=2/(n+1); let e=null,s=0,c=0;
   for (let i=0;i<v.length;i++){ const x=v[i]; if(x==null) continue; if(e==null){ s+=x; if(++c===n){ e=s/n; o[i]=e; } } else { e=x*k+e*(1-k); o[i]=e; } } return o; };
@@ -117,18 +168,21 @@ const boll = (c,n=20,k=2) => { const m=sma(c,n), up=[], lo=[];
 const macd = (c,f=12,s=26,g=9) => { const a=ema(c,f), b=ema(c,s), line=a.map((x,i)=>x==null||b[i]==null?null:x-b[i]), sig=ema(line,g);
   return {line, sig, hist:line.map((x,i)=>x==null||sig[i]==null?null:x-sig[i])}; };
 const atr = (b,n=14) => rma(b.map((x,i)=>i?Math.max(x.high-x.low,Math.abs(x.high-b[i-1].close),Math.abs(x.low-b[i-1].close)):x.high-x.low),n);
+/* Oran mumu: açılış ve kapanış kesin; yüksek/düşük yaklaşık (A.yüksek/B.yüksek, A.düşük/B.düşük) */
+const ratioBar = (a,b) => { const o=a.open/b.open, c=a.close/b.close; return {time:a.time, open:o, close:c, high:Math.max(o,c,a.high/b.high), low:Math.min(o,c,a.low/b.low), volume:0}; };
 
 /* ---------- Grafikler ---------- */
 const LC = LightweightCharts, C = {up:'#19c37d', dn:'#f0475a', grid:'#141924', txt:'#7f8a9c', line:'#1c2230'};
 const base = {autoSize:true, layout:{background:{type:'solid',color:'#0b0e14'}, textColor:C.txt, fontFamily:'Inter, system-ui'},
   grid:{vertLines:{color:C.grid}, horzLines:{color:C.grid}}, crosshair:{mode:0},
   rightPriceScale:{borderColor:C.line, minimumWidth:72}, timeScale:{borderColor:C.line, timeVisible:true, secondsVisible:false, rightOffset:6}};
-const mainEl = document.getElementById('main'), subEl = document.getElementById('sub');
-const chart = LC.createChart(mainEl, base), sub = LC.createChart(subEl, base);
-const candle = chart.addCandlestickSeries({upColor:C.up, downColor:C.dn, borderVisible:false, wickUpColor:C.up, wickDownColor:C.dn});
-candle.priceScale().applyOptions({scaleMargins:{top:.08, bottom:.22}});
-const vol = chart.addHistogramSeries({priceFormat:{type:'volume'}, priceScaleId:'vol', lastValueVisible:false, priceLineVisible:false});
-chart.priceScale('vol').applyOptions({scaleMargins:{top:.82, bottom:0}});
+const mainEl = $('main'), main2El = $('main2'), subEl = $('sub');
+const chart = LC.createChart(mainEl, base), chart2 = LC.createChart(main2El, base), sub = LC.createChart(subEl, base);
+const candleOpt = {upColor:C.up, downColor:C.dn, borderVisible:false, wickUpColor:C.up, wickDownColor:C.dn};
+const volOpt = {priceFormat:{type:'volume'}, priceScaleId:'vol', lastValueVisible:false, priceLineVisible:false};
+const candle = chart.addCandlestickSeries(candleOpt), vol = chart.addHistogramSeries(volOpt);
+const candle2 = chart2.addCandlestickSeries(candleOpt), vol2 = chart2.addHistogramSeries(volOpt);
+[[chart,candle],[chart2,candle2]].forEach(([ch,s]) => { s.priceScale().applyOptions({scaleMargins:{top:.1, bottom:.22}}); ch.priceScale('vol').applyOptions({scaleMargins:{top:.82, bottom:0}}); });
 const lineOpt = (color,w=1.5) => ({color, lineWidth:w, lastValueVisible:false, priceLineVisible:false, crosshairMarkerVisible:false});
 const OV = {
   ema20:{lbl:'EMA 20', color:'#f5b301', s:[chart.addLineSeries(lineOpt('#f5b301'))]},
@@ -136,33 +190,45 @@ const OV = {
   sma200:{lbl:'SMA 200', color:'#c678dd', s:[chart.addLineSeries(lineOpt('#c678dd',2))]},
   bb:{lbl:'BB 20·2', color:'#8a96ab', s:['#8a96ab','#8a96ab','#56607a'].map((c,i)=>chart.addLineSeries({...lineOpt(c,1), lineStyle:i===2?2:0}))},
 };
-const spacer = sub.addLineSeries({visible:false});                         // tüm zamanları taşır, eksen senkronu için
+const spacer = sub.addLineSeries({visible:false});
 const rsiS = sub.addLineSeries(lineOpt('#b48cff',1.5));
 [70,30].forEach(p=>rsiS.createPriceLine({price:p, color:'#3a4358', lineWidth:1, lineStyle:2, axisLabelVisible:false}));
 const histS = sub.addHistogramSeries({lastValueVisible:false, priceLineVisible:false});
 const macdS = sub.addLineSeries(lineOpt('#4c8dff')), sigS = sub.addLineSeries(lineOpt('#f5b301'));
 
 let syncing = false;
-const link = (a,b) => a.timeScale().subscribeVisibleLogicalRangeChange(r => { if(syncing||!r) return; syncing=true; b.timeScale().setVisibleLogicalRange(r); syncing=false; });
-link(chart,sub); link(sub,chart);
+const CHARTS = [chart, chart2, sub];
+CHARTS.forEach(a => a.timeScale().subscribeVisibleLogicalRangeChange(r => {
+  if (syncing || !r) return; syncing = true; CHARTS.forEach(b => b !== a && b.timeScale().setVisibleLogicalRange(r)); syncing = false; }));
 
 /* ---------- Durum ---------- */
-const $ = id => document.getElementById(id);
-let S = {ex:'binance', sym:'BTCUSDT', tf:'1h', ov:{ema20:true, ema50:true, sma200:false, bb:false}, sub:'rsi'};
+let S = {ex:'binance', sym:'BTCUSDT', sym2:'ETHUSDT', view:'single', tf:'1h', ov:{ema20:true, ema50:true, sma200:false, bb:false}, sub:'rsi'};
 try { Object.assign(S, JSON.parse(localStorage.getItem('grafikS')||'{}')); } catch(e){}
 const save = () => { try { localStorage.setItem('grafikS', JSON.stringify(S)); } catch(e){} };
-let bars = [], ind = {}, prec = 2, ws = null, pingT = null, retryT = null, gen = 0, raf = 0;
+let barsA = [], barsB = [], bars = [], ind = {}, prec = 2, prec2 = 2, feeds = [], gen = 0, raf = 0, ready = false, nLive = 0;
 
+const decimals = px => px > 0 ? Math.min(8, Math.max(2, 4 - Math.floor(Math.log10(px)))) : 2;
 const fmt = (x,p=prec) => x==null||isNaN(x) ? '—' : x.toLocaleString('tr-TR',{minimumFractionDigits:p, maximumFractionDigits:p});
 const fmtV = x => x>=1e9?(x/1e9).toFixed(2)+'B':x>=1e6?(x/1e6).toFixed(2)+'M':x>=1e3?(x/1e3).toFixed(1)+'K':x.toFixed(2);
 const pts = a => { const o=[]; for (let i=0;i<a.length;i++) if(a[i]!=null) o.push({time:bars[i].time, value:a[i]}); return o; };
 const volPt = b => ({time:b.time, value:b.volume, color:b.close>=b.open?'rgba(25,195,125,.35)':'rgba(240,71,90,.35)'});
 const histPts = a => pts(a).map(p=>({...p, color:p.value>=0?'rgba(25,195,125,.6)':'rgba(240,71,90,.6)'}));
 const status = (cls,txt) => { $('dot').className='dot '+cls; $('stTxt').textContent=txt; };
+const upsert = (arr,b) => { const l=arr[arr.length-1]; if(!l||b.time>l.time){ arr.push(b); return true; } if(b.time===l.time){ arr[arr.length-1]=b; return true; } return false; };
+const findB = t => { for (let i=barsB.length-1; i>=Math.max(0,barsB.length-5); i--) if (barsB[i].time===t) return barsB[i]; return null; };
+const buildRatio = () => { const m=new Map(barsB.map(b=>[b.time,b])), o=[]; for (const a of barsA){ const b=m.get(a.time); if(b) o.push(ratioBar(a,b)); } return o; };
+const alignB = () => { const m=new Map(barsB.map(b=>[b.time,b])); return barsA.map(a=>m.get(a.time)||{time:a.time}); };
+const primaryLabel = () => S.view==='ratio' ? S.sym+' / '+S.sym2 : S.sym;
 
 function compute(){
   const c = bars.map(b=>b.close), bb = boll(c);
   ind = {ema20:ema(c,20), ema50:ema(c,50), sma200:sma(c,200), bb:[bb.up,bb.lo,bb.m], rsi:rsi(c), macd:macd(c), atr:atr(bars)};
+}
+function axes(){
+  const st = S.view==='stack', sb = S.sub!=='none';
+  main2El.hidden = !st; subEl.hidden = !sb;
+  chart.applyOptions({timeScale:{visible:!st && !sb}});
+  chart2.applyOptions({timeScale:{visible:st && !sb}});
 }
 function draw(){
   compute();
@@ -172,9 +238,8 @@ function draw(){
   rsiS.setData(r?pts(ind.rsi):[]); rsiS.applyOptions({visible:r});
   histS.setData(m?histPts(ind.macd.hist):[]); macdS.setData(m?pts(ind.macd.line):[]); sigS.setData(m?pts(ind.macd.sig):[]);
   [histS,macdS,sigS].forEach(s=>s.applyOptions({visible:m}));
-  subEl.hidden = S.sub==='none';
-  chart.applyOptions({timeScale:{visible:S.sub==='none'}});
-  $('subLbl').textContent = r ? 'RSI 14' : m ? 'MACD 12 26 9' : '';
+  axes();
+  $('subLbl').textContent = (r ? 'RSI 14' : m ? 'MACD 12 26 9' : '') + (S.view==='ratio' ? ' · oran üzerinden' : '');
   stats(); legend();
 }
 function stats(){
@@ -183,30 +248,47 @@ function stats(){
   const [u,l,m]=ind.bb.map(a=>a[i]), e20=ind.ema20[i], e50=ind.ema50[i];
   const trend = e20==null||e50==null ? '—' : e20>e50 ? 'Yükseliş' : 'Düşüş';
   const rows = [
-    ['Son fiyat', fmt(b.close), ch>=0?'up':'dn'],
+    [S.view==='ratio'?'Son oran':'Son fiyat', fmt(b.close), ch>=0?'up':'dn'],
     ['Önceki bara göre', (ch>=0?'+':'')+ch.toFixed(2)+'%', ch>=0?'up':'dn'],
     ['RSI 14', R==null?'—':R.toFixed(1), R>70?'dn':R<30?'up':''],
     ['MACD hist.', H==null?'—':fmt(H), H>=0?'up':'dn'],
-    ['ATR 14', A==null?'—':fmt(A)+' · '+(A/b.close*100).toFixed(2)+'%', ''],
+    ['ATR 14', A==null?'—':(A/b.close*100).toFixed(2)+'%', ''],
     ['BB genişlik', m==null?'—':((u-l)/m*100).toFixed(2)+'%', ''],
     ['EMA 20/50', trend, trend==='Yükseliş'?'up':trend==='Düşüş'?'dn':''],
   ];
   $('stats').innerHTML = rows.map(([k,v,c])=>`<div><small>${k}</small><strong class="${c}">${v}</strong></div>`).join('');
 }
-function legend(b){
-  b = b || bars[bars.length-1]; if(!b) return;
-  const c = b.close>=b.open?'up':'dn';
-  $('lgOhlc').innerHTML = [['A',b.open],['Y',b.high],['D',b.low],['K',b.close]].map(([k,v])=>`<span>${k} <em class="${c}">${fmt(v)}</em></span>`).join('')+`<span>Hcm <em>${fmtV(b.volume)}</em></span>`;
-}
+const ohlc = (b,p,vol) => { const c = b.close>=b.open?'up':'dn';
+  return [['A',b.open],['Y',b.high],['D',b.low],['K',b.close]].map(([k,v])=>`<span>${k} <em class="${c}">${fmt(v,p)}</em></span>`).join('') + (vol ? `<span>Hcm <em>${fmtV(b.volume)}</em></span>` : ''); };
+function legend(b){ b = b || bars[bars.length-1]; if(b) $('lgOhlc').innerHTML = ohlc(b, prec, S.view!=='ratio'); }
+function legend2(b){ b = b || barsB[barsB.length-1]; if(b && b.open!=null) $('lg2Ohlc').innerHTML = ohlc(b, prec2, true); }
 chart.subscribeCrosshairMove(p => legend(p.time ? p.seriesData.get(candle) : null));
+chart2.subscribeCrosshairMove(p => legend2(p.time ? p.seriesData.get(candle2) : null));
 
-function apply(b){
-  const last = bars[bars.length-1];
-  if (!last || b.time > last.time) bars.push(b); else if (b.time === last.time) bars[bars.length-1] = b; else return;
-  candle.update(b); vol.update(volPt(b));
-  if (!raf) raf = requestAnimationFrame(() => { raf = 0; tick(); });
+function rebuild(){
+  bars = S.view==='ratio' ? buildRatio() : barsA;
+  if (!bars.length){ status('err', S.view==='ratio' ? 'İki paritenin ortak barı yok' : 'Veri yok'); return; }
+  prec = decimals(bars[bars.length-1].close);
+  candle.applyOptions({priceFormat:{type:'price', precision:prec, minMove:10**-prec}});
+  candle.setData(bars); vol.setData(S.view==='ratio' ? [] : bars.map(volPt));
+  if (S.view==='stack'){
+    const al = alignB(), lb = barsB[barsB.length-1]; prec2 = lb ? decimals(lb.close) : 2;
+    candle2.applyOptions({priceFormat:{type:'price', precision:prec2, minMove:10**-prec2}});
+    candle2.setData(al); vol2.setData(al.filter(b=>b.open!=null).map(volPt)); legend2();
+  } else { candle2.setData([]); vol2.setData([]); }
+  draw();
+  chart.timeScale().setVisibleLogicalRange({from:bars.length-160, to:bars.length+6});
+  loadD(); rp();
 }
-function tick(){                                       // son bar için tüm hesapları yeniden yap, sadece son noktayı güncelle
+function liveTick(){
+  if (!bars.length) return;
+  if (S.view==='ratio'){
+    for (const a of barsA.slice(-2)){ const b=findB(a.time); if(b){ const r=ratioBar(a,b); if(upsert(bars,r)) candle.update(r); } }
+  } else { const a=barsA[barsA.length-1]; candle.update(a); vol.update(volPt(a)); }
+  if (S.view==='stack'){ const a=barsA[barsA.length-1], b=findB(a.time)||{time:a.time}; candle2.update(b); if(b.open!=null){ vol2.update(volPt(b)); } legend2(); }
+  tick();
+}
+function tick(){
   compute(); const i=bars.length-1, t=bars[i].time, up=(s,v)=>v!=null&&s.update({time:t,value:v});
   for (const k in OV) if (S.ov[k]) (k==='bb'?ind.bb:[ind[k]]).forEach((a,j)=>up(OV[k].s[j],a[i]));
   spacer.update({time:t});
@@ -214,36 +296,81 @@ function tick(){                                       // son bar için tüm hes
   if (S.sub==='macd'){ up(macdS, ind.macd.line[i]); up(sigS, ind.macd.sig[i]); const h=ind.macd.hist[i]; if(h!=null) histS.update({time:t, value:h, color:h>=0?'rgba(25,195,125,.6)':'rgba(240,71,90,.6)'}); }
   stats(); legend(); rp();
 }
+const sched = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; liveTick(); }); };
 
-function closeWs(){ clearInterval(pingT); clearTimeout(retryT); if (ws){ ws.onclose=null; ws.close(); ws=null; } }
-async function load(){
-  const my = ++gen; closeWs(); status('wait','Yükleniyor');
-  $('lgSym').textContent = S.sym; $('lgMeta').textContent = $('ex').selectedOptions[0].text+' · '+S.tf;
-  try { bars = await EX[S.ex].rest(S.sym, S.tf); } catch(e){ if(my===gen) status('err', e.message); return; }
-  if (my !== gen) return;
-  if (!bars.length){ status('err','Veri yok — sembolü kontrol et'); return; }
-  const px = bars[bars.length-1].close; prec = px<0.01?7:px<1?5:px<100?3:2;
-  candle.applyOptions({priceFormat:{type:'price', precision:prec, minMove:10**-prec}});
-  candle.setData(bars); vol.setData(bars.map(volPt)); draw();
-  chart.timeScale().setVisibleLogicalRange({from:bars.length-160, to:bars.length+6});
-  loadD(); rp();
-  connect(my);
+/* Tek bir parite için veri akışı: önce REST geçmişi, sonra WebSocket canlı bar */
+function feed(sym, onFull, onBar){
+  const ex = S.ex, tf = S.tf, st = {dead:false, ws:null, ping:0, retry:0};
+  const open = () => { const w = EX[ex].ws(sym, tf), ws = st.ws = new WebSocket(w.url);
+    ws.onopen = () => { if (w.sub) ws.send(JSON.stringify(w.sub)); if (w.ping) st.ping = setInterval(()=>ws.readyState===1&&ws.send(JSON.stringify(w.ping)),20000); if (++nLive >= feeds.length) status('live','Canlı'); };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_) { return; } const r = w.parse(m); if (r) r.forEach(onBar); };
+    ws.onclose = () => { clearInterval(st.ping); if (st.dead) return; status('wait','Yeniden bağlanıyor'); st.retry = setTimeout(()=>!st.dead&&load(), 2500); }; };
+  (async () => { let b; try { b = await EX[ex].rest(sym, tf); } catch(e){ if(!st.dead) status('err', sym+': '+e.message); return; }
+    if (st.dead) return; onFull(b); open(); })();
+  return () => { st.dead = true; clearInterval(st.ping); clearTimeout(st.retry); if (st.ws){ st.ws.onclose = null; st.ws.close(); } };
 }
-function connect(my){
-  const w = EX[S.ex].ws(S.sym, S.tf);
-  ws = new WebSocket(w.url);
-  ws.onopen = () => { if (w.sub) ws.send(JSON.stringify(w.sub)); if (w.ping) pingT = setInterval(()=>ws.readyState===1&&ws.send(JSON.stringify(w.ping)),20000); status('live','Canlı'); };
-  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_) { return; } const r = w.parse(m); if (r) r.forEach(apply); };
-  ws.onclose = () => { clearInterval(pingT); if (my !== gen) return; status('wait','Yeniden bağlanıyor'); retryT = setTimeout(()=>my===gen&&load(), 2500); };
+function labels(){
+  $('symA').innerHTML = `<small>A</small>${S.sym}`; $('symB').innerHTML = `<small>B</small>${S.sym2}`;
+  $('symB').hidden = S.view==='single';
+  $('lgSym').textContent = primaryLabel(); $('lg2Sym').textContent = S.sym2;
+  $('lgMeta').textContent = $('ex').selectedOptions[0].text+' · '+S.tf;
+}
+function load(){
+  const my = ++gen; feeds.forEach(f=>f()); feeds = []; nLive = 0;
+  barsA = []; barsB = []; bars = []; ready = false; status('wait','Yükleniyor'); labels(); axes();
+  const need = S.view==='single' ? 1 : 2; let got = 0;
+  const done = () => { if (my===gen && ++got===need){ ready = true; rebuild(); } };
+  feeds.push(feed(S.sym, b=>{ barsA=b; done(); }, b=>{ if(upsert(barsA,b) && ready) sched(); }));
+  if (need===2) feeds.push(feed(S.sym2, b=>{ barsB=b; done(); }, b=>{ if(upsert(barsB,b) && ready) sched(); }));
 }
 
-/* ---------- Çizim araçları: noktalar {t:zaman, p:fiyat} olarak saklanır, sembol başına localStorage ---------- */
+/* ---------- Parite listesi ---------- */
+let pickFor = null, pkTab = 'USDT', tkRows = [], tkCache = {};
+let favs = new Set(['BTCUSDT','ETHUSDT','SOLUSDT']);
+try { const f = JSON.parse(localStorage.getItem('favs')||'null'); if (Array.isArray(f)) favs = new Set(f); } catch(e){}
+const saveFav = () => { try { localStorage.setItem('favs', JSON.stringify([...favs])); } catch(e){} };
+async function tickers(ex){ const c = tkCache[ex]; if (c && Date.now()-c.t < 60000) return c.d; const d = await EX[ex].tk(); tkCache[ex] = {t:Date.now(), d}; return d; }
+async function openPick(which){
+  pickFor = which; $('pkTitle').textContent = which==='A' ? 'A paritesi' : 'B paritesi'; $('pkQ').value = '';
+  $('pick').hidden = false; $('pkList').innerHTML = '<div class="pkMsg">Liste yükleniyor…</div>';
+  try { tkRows = await tickers(S.ex); } catch(e){ $('pkList').innerHTML = '<div class="pkMsg">Liste alınamadı: '+e.message.replace(/[<>&]/g,'')+'</div>'; return; }
+  const qs = QUOTES.filter(q => tkRows.some(r=>r.q===q));
+  if (!qs.includes(pkTab) && pkTab!=='fav' && pkTab!=='all') pkTab = qs[0] || 'all';
+  $('pkTabs').innerHTML = [['fav','Favoriler'], ...qs.map(q=>[q,q]), ['all','Tümü']].map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('');
+  renderPick();
+}
+function renderPick(){
+  document.querySelectorAll('#pkTabs button').forEach(b=>b.classList.toggle('on', b.dataset.k===pkTab));
+  const q = $('pkQ').value.trim().toUpperCase(), cur = pickFor==='A' ? S.sym : S.sym2;
+  const rows = tkRows.filter(r => (pkTab==='all' || (pkTab==='fav' ? favs.has(r.s) : r.q===pkTab)) && (!q || r.s.includes(q)))
+    .sort((a,b)=>b.v-a.v).slice(0, 300);
+  if (!rows.length){ $('pkList').innerHTML = `<div class="pkMsg">${pkTab==='fav' ? 'Favori yok. Bir paritenin yıldızına dokun.' : 'Eşleşen parite yok.'}</div>`; return; }
+  $('pkList').innerHTML = rows.map(r => `<div class="cols row${r.s===cur?' cur':''}" data-s="${r.s}">
+    <span class="st${favs.has(r.s)?' on':''}" data-star="${r.s}">★</span>
+    <span><b>${r.b}</b><small>/${r.q||'?'}</small></span>
+    <span class="n">${fmt(r.p, decimals(r.p))}</span>
+    <span class="n ${r.ch>=0?'up':'dn'}">${(r.ch>=0?'+':'')+r.ch.toFixed(2)}%</span>
+    <span class="n" style="color:var(--mute)">${fmtV(r.v)}</span></div>`).join('');
+}
+$('pkTabs').onclick = e => { const k = e.target.dataset.k; if (k){ pkTab = k; renderPick(); } };
+$('pkQ').oninput = renderPick;
+$('pkClose').onclick = () => { $('pick').hidden = true; };
+$('pick').onclick = e => { if (e.target.id==='pick') $('pick').hidden = true; };
+$('pkList').onclick = e => {
+  const star = e.target.closest('[data-star]');
+  if (star){ const s = star.dataset.star; favs.has(s) ? favs.delete(s) : favs.add(s); saveFav(); renderPick(); return; }
+  const row = e.target.closest('[data-s]'); if (!row) return;
+  if (pickFor==='A') S.sym = row.dataset.s; else S.sym2 = row.dataset.s;
+  $('pick').hidden = true; save(); load();
+};
+
+/* ---------- Çizim araçları: noktalar {t:zaman, p:fiyat}, grafik başına localStorage ---------- */
 const BS = {'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400};
 const DC = {t:'#4c8dff', h:'#f5b301', r:'#b48cff'};
 const cv = document.createElement('canvas'); cv.id = 'draw'; mainEl.appendChild(cv);
 const cx = cv.getContext('2d');
 let drawings = [], mode = null, pend = null, hover = null, pr = 0;
-const dKey = () => 'cizim_' + S.sym;
+const dKey = () => 'cizim_' + (S.view==='ratio' ? S.sym+'_'+S.sym2 : S.sym);
 function loadD(){ try { drawings = JSON.parse(localStorage.getItem(dKey()) || '[]'); } catch(e){ drawings = []; } pend = null; }
 function saveD(){ try { localStorage.setItem(dKey(), JSON.stringify(drawings)); } catch(e){} }
 function toPt(x,y){ const n=bars.length-1; if(n<0) return null; const l=chart.timeScale().coordinateToLogical(x), p=candle.coordinateToPrice(y);
@@ -296,27 +423,30 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('pointermove', e => { if (pend && e.pointerType === 'mouse'){ hover = toPt(...pos(e)); rp(); } });
 $('tools').onclick = e => { const m = e.target.closest('button')?.dataset.m; if(!m) return;
-  if (m === 'clr'){ if (drawings.length && confirm(S.sym+' üzerindeki tüm çizimler silinsin mi?')){ drawings=[]; saveD(); rp(); } setMode(null); return; }
+  if (m === 'clr'){ if (drawings.length && confirm(primaryLabel()+' üzerindeki tüm çizimler silinsin mi?')){ drawings=[]; saveD(); rp(); } setMode(null); return; }
   setMode(m); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') setMode(null); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ setMode(null); $('pick').hidden = true; } });
 chart.timeScale().subscribeVisibleLogicalRangeChange(rp);
 chart.subscribeCrosshairMove(rp);
 ['pointermove','wheel','touchmove'].forEach(ev => mainEl.addEventListener(ev, rp, {passive:true}));
 const dro = new ResizeObserver(rp); dro.observe(mainEl);
 
 /* ---------- Arayüz ---------- */
-$('ex').value = S.ex; $('sym').value = S.sym; $('subSel').value = S.sub;
+$('ex').value = S.ex; $('subSel').value = S.sub;
 $('tf').innerHTML = Object.keys(BY).map(t=>`<button data-t="${t}">${t}</button>`).join('');
 $('ov').innerHTML = Object.entries(OV).map(([k,o])=>`<button class="chip" data-k="${k}"><i style="background:${o.color}"></i>${o.lbl}</button>`).join('');
-const marks = () => { document.querySelectorAll('#tf button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tf)); document.querySelectorAll('#ov button').forEach(b=>b.classList.toggle('on',!!S.ov[b.dataset.k])); };
+const marks = () => {
+  document.querySelectorAll('#tf button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tf));
+  document.querySelectorAll('#view button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
+  document.querySelectorAll('#ov button').forEach(b=>b.classList.toggle('on',!!S.ov[b.dataset.k])); };
 $('tf').onclick = e => { const t=e.target.dataset.t; if(!t) return; S.tf=t; save(); marks(); load(); };
+$('view').onclick = e => { const v=e.target.dataset.v; if(!v||v===S.view) return; S.view=v; save(); marks(); setMode(null); load(); };
 $('ov').onclick = e => { const k=e.target.closest('button')?.dataset.k; if(!k) return; S.ov[k]=!S.ov[k]; save(); marks(); if(bars.length) draw(); };
 $('ex').onchange = () => { S.ex=$('ex').value; save(); load(); };
 $('subSel').onchange = () => { S.sub=$('subSel').value; save(); if(bars.length) draw(); };
-const setSym = () => { const v=$('sym').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''); if(!v||v===S.sym) return; S.sym=v; save(); load(); };
-$('sym').addEventListener('keydown', e => { if(e.key==='Enter'){ setSym(); $('sym').blur(); } });
-$('sym').addEventListener('change', setSym);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && (!ws || ws.readyState > 1)) load(); });
+$('symA').onclick = () => openPick('A');
+$('symB').onclick = () => openPick('B');
+document.addEventListener('visibilitychange', () => { if (!document.hidden && feeds.length && nLive < feeds.length) load(); });
 marks(); load();
 }
 </script>
