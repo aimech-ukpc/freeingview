@@ -3,7 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Grafik Motoru</title>
+<title>TFA · Trading for All</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111621">
+<meta name="application-name" content="TFA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TFA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
 <meta http-equiv="Cache-Control" content="no-cache">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -25,6 +34,14 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 #pane canvas{position:absolute;left:0;top:0}
 #base{pointer-events:none}
 #over{touch-action:none;cursor:crosshair}
+#inst{display:flex;align-items:center;gap:10px;padding:8px max(12px,env(safe-area-inset-left));background:#14203a;border-bottom:1px solid #2a3d66;font-size:13px;line-height:1.4}
+#inst[hidden]{display:none}
+#inst img{width:32px;height:32px;border-radius:8px;flex:none}
+#instTxt{flex:1}
+#instTxt b{font-weight:600}
+#inst button{height:32px;flex:none}
+#instGo{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+#instX{width:32px;padding:0;background:transparent;border-color:transparent;color:var(--mute)}
 .legend.mini #lgH,.legend.mini #lgS{display:none}
 .legend{cursor:pointer;user-select:none;display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:6px max(12px,env(safe-area-inset-left));border-bottom:1px solid var(--line);font-size:13px;line-height:1.45;background:var(--bg)}
 .legend b{font-size:15px;margin-right:6px}
@@ -55,6 +72,8 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 #layMenu .seg button{min-height:34px;height:34px;flex:1;align-items:center;padding:0 6px}
 #layMenu p{margin:2px 4px 0;font-size:12px;color:var(--mute)}
 #layMenu p:empty{display:none}
+#layMenu p.brand{border-top:1px solid var(--line);padding-top:8px}
+#layMenu p.brand b{color:var(--ink)}
 #layBtn[aria-expanded=true]{background:#1a2740;border-color:var(--acc);color:#fff}
 .seg{display:flex}
 .seg button{border-radius:0;margin-left:-1px;padding:0 9px}
@@ -124,8 +143,10 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
     <button id="cnBtn"><b>Koni</b><span>Gelecek konisi ve seviyeye ulaşma oranı</span></button>
     <div class="seg" id="cnH" title="Koni ufku"><button disabled style="opacity:1">Ufuk</button><button data-h="5">5 mum</button><button data-h="10">10 mum</button><button data-h="20">20 mum</button></div>
     <p id="layNote"></p>
+    <p class="brand"><b>TFA</b> · Trading for All · Veriler borsalardan doğrudan alınır. Yatırım tavsiyesi değildir.</p>
   </div>
 </header>
+<div id="inst" hidden><img src="icons/favicon-64.png" alt=""><div id="instTxt"></div><button id="instGo" hidden>Kur</button><button id="instX" aria-label="Kapat">✕</button></div>
 <div class="legend" id="legend" title="Dokun: küçült / büyüt"><div><b id="lgSym"></b><span id="lgMeta"></span></div><div id="lgO"></div><div id="lgB"></div><div class="key" id="lgH"><i></i><span id="lgHt"></span></div><div class="stat" id="lgS"></div></div>
 <div id="pane">
   <canvas id="base"></canvas><canvas id="over"></canvas>
@@ -160,7 +181,7 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 <script>
 {
 const $ = id => document.getElementById(id);
-const VER = '2026.12.04-0110';
+const VER = '2026.12.04-0120';
 
 /* ---------- Veri adaptörleri: mum (rest + ws) ve emir defteri (depth) ---------- */
 const TZ = -new Date().getTimezoneOffset() * 60;
@@ -675,7 +696,7 @@ function renderFeed(){
       <span class="hd">${hhmm(e.t)} · <span style="color:${col}">${e.chg >= 0 ? '▲' : '▼'} %${Math.abs(e.chg * 100).toFixed(2).replace('.', ',')}</span> / 60 sn · ${fmtP(e.p)}</span>
       <ul>${e.parts.map(x => `<li>${x}</li>`).join('') || '<li>Ek veri yok</li>'}</ul></div>`; }).join('')
     : `<div class="feedEmpty">Henüz sert hareket olmadı.</div>`;
-  $('feedList').insertAdjacentHTML('beforeend', `<div class="feedEmpty">Sürüm ${VER}</div>`);
+  $('feedList').insertAdjacentHTML('beforeend', `<div class="feedEmpty">TFA · Trading for All · sürüm ${VER}</div>`);
   $('feedList').insertAdjacentHTML('beforeend', `<div class="feedEmpty">Kart eşiği: 60 sn'de %${(fl ? fl.moveThr * 100 : .3).toFixed(2).replace('.', ',')} hareket · Baloncuk: ${fl && fl.thr ? usdF(fl.thr) + ' ve üzeri işlem (son işlemlerin en büyük %1\'i)' : 'eşik hesaplanıyor'}${HAS_LIQ[S.ex] ? ' · Elmas: likidasyon (pembe long, yeşil short)' : ''} · Sayfa açıkken izler, sessizdir.</div>`);
   renderFeedSum();
 }
@@ -1132,6 +1153,20 @@ $('dlBtn').onclick = () => { S.dl = !S.dl; save(); marks(); layout(); clampView(
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (!ws || ws.readyState > 1)) load(); });
 marks(); renderFeed(); load();
 setTimeout(() => { $('hint').hidden = true; }, 6000);
+/* ---------- Uygulama (PWA): service worker ve ana ekrana kurulum yönlendirmesi ---------- */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+{
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let dismissed = false; try { dismissed = localStorage.getItem('tfaInstX') === '1'; } catch(e){}
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  let deferred = null;
+  const show = html => { if (standalone || dismissed) return; $('instTxt').innerHTML = html; $('inst').hidden = false; };
+  if (ios) show('<b>TFA\'yı uygulama olarak kur:</b> alttaki Paylaş <b>⬆︎</b> düğmesine dokun → <b>Ana Ekrana Ekle</b>.');
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('instGo').hidden = false; show('<b>TFA\'yı uygulama olarak kur:</b> ana ekrandan tam ekran açılır.'); });
+  $('instGo').onclick = async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch(e){} deferred = null; $('inst').hidden = true; };
+  $('instX').onclick = () => { $('inst').hidden = true; try { localStorage.setItem('tfaInstX', '1'); } catch(e){} };
+  addEventListener('appinstalled', () => { $('inst').hidden = true; });
+}
 document.addEventListener('keydown', e => { if (e.key === 'Escape'){ $('pick').hidden = true; setMode(null); } });
 }
 </script>

@@ -1,0 +1,16 @@
+{
+  "name": "TFA — Trading for All",
+  "short_name": "TFA",
+  "description": "Kendi grafik motoruyla piyasanın içini gösteren grafik uygulaması: ısı haritası, alıcı-satıcı baskısı, hareket röntgeni, gelecek konisi.",
+  "lang": "tr",
+  "start_url": "./motor.html?src=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0e14",
+  "theme_color": "#111621",
+  "icons": [
+    { "src": "icons/tfa-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/tfa-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/tfa-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
