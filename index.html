@@ -108,6 +108,8 @@ button:hover{border-color:#2c3548}
 <div class="charts">
   <div id="main"><div class="legend"><div><b id="lgSym">—</b><span id="lgMeta" style="color:var(--mute)"></span></div><div class="ohlc" id="lgOhlc"></div></div>
     <div class="tools" id="tools">
+      <button data-m="fit" title="Ekrana sığdır"><svg viewBox="0 0 20 20"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>
+      <hr>
       <button data-m="t" title="Trend çizgisi"><svg viewBox="0 0 20 20"><path d="M4 16L16 4"/><circle cx="4" cy="16" r="1.8"/><circle cx="16" cy="4" r="1.8"/></svg></button>
       <button data-m="h" title="Yatay seviye"><svg viewBox="0 0 20 20"><path d="M2 10h16"/><circle cx="10" cy="10" r="1.8"/></svg></button>
       <button data-m="r" title="Bölge"><svg viewBox="0 0 20 20"><rect x="3.5" y="6" width="13" height="8" rx="1"/></svg></button>
@@ -298,8 +300,15 @@ function rebuild(){
     candle2.setData(al); vol2.setData(al.filter(b=>b.open!=null).map(volPt)); legend2();
   } else { candle2.setData([]); vol2.setData([]); }
   draw();
-  chart.timeScale().setVisibleLogicalRange({from:bars.length-160, to:bars.length+6});
+  fit();
   loadD(); rp();
+}
+/* Ölçeği sıfırla: fiyat eksenlerini otomatiğe al, son 160 bara odaklan */
+function fit(){
+  [chart, chart2, sub].forEach(c => c.priceScale('right').applyOptions({autoScale:true}));
+  chart.priceScale('vol').applyOptions({autoScale:true}); chart2.priceScale('vol').applyOptions({autoScale:true});
+  if (bars.length) chart.timeScale().setVisibleLogicalRange({from:bars.length-160, to:bars.length+6});
+  rp();
 }
 function liveTick(){
   if (!bars.length) return;
@@ -459,6 +468,7 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('pointermove', e => { if (pend && e.pointerType === 'mouse'){ hover = toPt(...pos(e)); rp(); } });
 $('tools').onclick = e => { const m = e.target.closest('button')?.dataset.m; if(!m) return;
+  if (m === 'fit'){ setMode(null); fit(); return; }
   if (m === 'clr'){ if (drawings.length && confirm(primaryLabel()+' üzerindeki tüm çizimler silinsin mi?')){ drawings=[]; saveD(); rp(); } setMode(null); return; }
   setMode(m); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape'){ setMode(null); $('pick').hidden = true; menu(false); } });
