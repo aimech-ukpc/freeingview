@@ -41,7 +41,10 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 .tools button{width:36px;height:36px;padding:0;display:grid;place-items:center;background:rgba(17,22,33,.92)}
 .tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 .tools hr{border:0;height:4px;margin:0}
-#over.drawing{cursor:copy}
+#over.drawing{cursor:crosshair}
+#selBar{position:absolute;z-index:5;display:flex;gap:6px;transform:translate(-50%,-100%)}
+#selBar button{height:34px;padding:0 14px;background:rgba(17,22,33,.95);border-color:#3a4358;font-weight:600}
+#selBar #selDel{color:#ff8a98;border-color:#5a2a33}
 #layMenu{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(100% + 6px);width:min(340px,calc(100vw - 24px));background:var(--panel);border:1px solid #2a3245;border-radius:12px;padding:10px;box-shadow:0 14px 36px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:6px;z-index:15}
 #layMenu[hidden]{display:none}
 #layMenu button{height:auto;min-height:48px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:6px 12px;text-align:left}
@@ -134,7 +137,7 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
       <button data-m="del" title="Dokunduğunu sil"><svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg></button>
       <button data-m="clr" title="Bu grafikteki tüm çizimleri sil"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
     </div>
-  </div>
+  <div id="selBar" hidden><button id="selDel">Sil</button><button id="selOk">Tamam</button></div>
   <div class="hint" id="hint">Sürükle: kaydır · İki parmak / tekerlek: yakınlaştır · Basılı tut: imleç · Fiyat eksenini sürükle: dikey ölçek</div>
 </div>
 <div id="pick" hidden>
@@ -157,7 +160,7 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 <script>
 {
 const $ = id => document.getElementById(id);
-const VER = '2026.12.04-0030';
+const VER = '2026.12.04-0110';
 
 /* ---------- Veri adaptörleri: mum (rest + ws) ve emir defteri (depth) ---------- */
 const TZ = -new Date().getTimezoneOffset() * 60;
@@ -363,6 +366,8 @@ function drawBase(){
 const cross = {on:false, x:0, y:0};
 function drawOver(){
   const c = ox; c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H);
+  if (cur){ drawCursor(c); legend(bars.length - 1); return; }
+  if (sel != null && (!gest)) updSelBar();
   if (!bars.length){ legend(null); return; }
   if (!cross.on){ legend(bars.length-1); return; }
   const i = Math.max(0, Math.min(bars.length-1, Math.round(iOf(cross.x)))), x = Math.round(xOf(i)) + .5, y = Math.max(0, Math.min(ty, cross.y)), inP = y <= ph;
@@ -393,11 +398,12 @@ function legend(i){
 const ptr = new Map(); let drag = null, pinch = null, lpTimer = 0;
 const posOf = e => { const r = over.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
 over.addEventListener('pointerdown', e => {
+  e.pointerType && (lastPtrType = e.pointerType);
   const p = posOf(e); $('hint').hidden = true;
   const sp = !ptr.size && sepAt(p);
-  if (sp){ over.setPointerCapture(e.pointerId); ptr.set(e.pointerId, p); drag = {sep: sp}; e.preventDefault(); return; }
-  if (!ptr.size && drawTap(p)){ e.preventDefault(); return; }
-  over.setPointerCapture(e.pointerId); ptr.set(e.pointerId, p);
+  if (sp){ try { over.setPointerCapture(e.pointerId); } catch(_){}; ptr.set(e.pointerId, p); drag = {sep: sp}; e.preventDefault(); return; }
+  if (!ptr.size && drawDown(p, e)){ try { over.setPointerCapture(e.pointerId); } catch(_){}; e.preventDefault(); return; }
+  try { over.setPointerCapture(e.pointerId); } catch(_){}; ptr.set(e.pointerId, p);
   if (ptr.size === 2){
     clearTimeout(lpTimer); drag = null; cross.on = false;
     const [a,b] = [...ptr.values()], mx = (a.x + b.x) / 2;
@@ -409,9 +415,10 @@ over.addEventListener('pointerdown', e => {
 });
 over.addEventListener('pointermove', e => {
   const p = posOf(e);
-  if (pend && e.pointerType === 'mouse'){ hover = toPt(p.x, p.y); dirty(true); }
+  if (dmode && !gest && e.pointerType === 'mouse' && p.x < pw && p.y < ph){ cur = {...cursorAt(p, false), fx: null, fy: null}; dirty(false); }
   if (e.pointerType === 'mouse' && !ptr.size) over.style.cursor = sepAt(p) ? 'row-resize' : '';
   if (drag && drag.sep && ptr.has(e.pointerId)){ moveSep(p.y); return; }
+  if (gest && gest.pid === e.pointerId){ drawMove(p); return; }
   if (!ptr.has(e.pointerId)){ if (e.pointerType === 'mouse' && p.x < pw && p.y < ty){ cross.on = true; cross.x = p.x; cross.y = p.y; } else cross.on = false; dirty(false); return; }
   ptr.set(e.pointerId, p);
   if (pinch && ptr.size >= 2){
@@ -448,9 +455,10 @@ function moveSep(y){
   layout(); clampView(); dirty(true);
 }
 const endPtr = e => {
+  if (gest && gest.pid === e.pointerId){ drawUp(); return; }
   ptr.delete(e.pointerId); clearTimeout(lpTimer);
   if (ptr.size < 2) pinch = null;
-  if (ptr.size === 0){ if (drag && drag.sep) save(); if (drag && drag.touch) cross.on = false; drag = null; dirty(false); }
+  if (ptr.size === 0){ if (drag && drag.sep) save(); if (drag && !drag.sep && !drag.moved && !drag.cross && !drag.axis && !drag.time) selectAt(drag.x, drag.y); if (drag && drag.touch) cross.on = false; drag = null; dirty(false); }
 };
 over.addEventListener('pointerup', endPtr); over.addEventListener('pointercancel', endPtr);
 over.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptr.size){ cross.on = false; dirty(false); } });
@@ -973,13 +981,13 @@ $('pkList').onclick = e => {
 const DC = {t:'#4c8dff', h:'#f5b301', r:'#b48cff'};
 let drawings = [], dmode = null, pend = null, hover = null;
 const dKey = () => 'cizim_' + (S.view === 'ratio' ? S.sym + '_' + S.sym2 : S.sym);
-function loadD(){ try { drawings = JSON.parse(localStorage.getItem(dKey()) || '[]'); } catch(e){ drawings = []; } pend = null; }
+function loadD(){ try { drawings = JSON.parse(localStorage.getItem(dKey()) || '[]'); } catch(e){ drawings = []; } pend = null; sel = null; gest = null; cur = null; if ($('selBar')) $('selBar').hidden = true; }
 function saveD(){ try { localStorage.setItem(dKey(), JSON.stringify(drawings)); } catch(e){} }
 function toPt(x, y){ const n = bars.length - 1; if (n < 0) return null; return {t: bars[n].time + (iOf(x) - n) * BS[S.tf], p: pOf(y)}; }
 function toXY(pt){ const n = bars.length - 1; return {x: xOf(n + (pt.t - bars[n].time) / BS[S.tf]), y: yOf(pt.p)}; }
 const pctTxt = p => { const c = bars[bars.length-1].close, d = (p / c - 1) * 100; return (d >= 0 ? '+' : '−') + '%' + Math.abs(d).toFixed(2).replace('.', ','); };
 function shape(c, g){
-  const col = DC[g.k]; c.strokeStyle = col; c.lineWidth = 1.5; c.globalAlpha = g.ghost ? .6 : 1;
+  const col = DC[g.k]; c.strokeStyle = col; c.lineWidth = g.sel ? 2.5 : 1.5; c.globalAlpha = g.ghost ? .7 : 1;
   if (g.k === 'h'){ const y = Math.round(yOf(g.a.p)) + .5; c.beginPath(); c.moveTo(0, y); c.lineTo(pw, y); c.stroke();
     /* güncel fiyata uzaklık etiketi */
     const pr = S.cn ? touchProb(g.a.p) : null, t = pctTxt(g.a.p) + (pr == null ? '' : ` · ${CN} mumda %${Math.round(pr * 100)}`); c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'right'; const tw = c.measureText(t).width + 10;
@@ -990,12 +998,86 @@ function shape(c, g){
   else { c.fillStyle = col; c.globalAlpha = .13; c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y); c.globalAlpha = g.ghost ? .6 : 1; c.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y); }
   c.globalAlpha = 1;
 }
+/* Dokunmatikte çizim noktası parmağın OFF px yukarısında: parmak noktayı kapatmasın */
+const OFF = 64; let lastPtrType = 'mouse';
+let gest = null;      // aktif çizim/düzenleme hareketi
+let sel = null;       // seçili çizimin indeksi
+let cur = null;       // imleç noktası {x, y, p, snap} (çizerken gösterilir)
+/* Parmak konumundan imleç noktası: yukarı kaydır, mum merkezine ve yakın OHLC fiyatına yapıştır (mıknatıs) */
+function cursorAt(p, touch){
+  const n = bars.length - 1, y0 = p.y - (touch ? OFF : 0), i = Math.max(0, Math.round(iOf(p.x)));
+  const x = i <= n ? xOf(i) : p.x;
+  let y = Math.max(2, Math.min(ph - 2, y0)), snap = null;
+  if (i <= n){ const k = bars[i]; let best = 12;
+    for (const [nm, v] of [['Y', k.high], ['D', k.low], ['A', k.open], ['K', k.close]]){ const d = Math.abs(yOf(v) - y); if (d < best){ best = d; snap = nm; y = yOf(v); } } }
+  return {x, y, snap, pt: toPt(x, y)};
+}
 function drawDrawings(c){
   if (!bars.length) return;
-  for (const g of drawings) shape(c, g);
-  if (pend && hover) shape(c, {...pend, b: hover, ghost: true});
-  else if (pend){ const a = toXY(pend.a); c.fillStyle = DC[pend.k]; c.beginPath(); c.arc(a.x, a.y, 4, 0, 7); c.fill(); }
+  drawings.forEach((g, i) => shape(c, i === sel ? {...g, sel: true} : g));
+  if (gest && gest.kind === 'new' && gest.b){ shape(c, gest.k === 'h' ? {k:'h', a: gest.b, ghost: true} : {k: gest.k, a: gest.a, b: gest.b, ghost: true}); }
+  /* seçili çizimin tutamakları */
+  if (sel != null && drawings[sel]){ for (const h of handles(drawings[sel])){ c.beginPath(); c.arc(h.x, h.y, 9, 0, 7); c.fillStyle = '#0b0e14'; c.fill(); c.lineWidth = 2; c.strokeStyle = DC[drawings[sel].k]; c.stroke(); c.beginPath(); c.arc(h.x, h.y, 3, 0, 7); c.fillStyle = '#fff'; c.fill(); } }
 }
+/* tutamak konumları: trend/bölge iki uç; yatay seviyede tek tutamak (çizgi ortasında) */
+function handles(g){ if (g.k === 'h') return [{w:'a', x: (pw - profW()) * .45, y: yOf(g.a.p)}]; const a = toXY(g.a), b = toXY(g.b); return [{w:'a', ...a}, {w:'b', ...b}]; }
+/* imleç: halka + artı, kılavuz çizgiler, fiyat etiketi (üst katmanda çizilir) */
+function drawCursor(c){
+  if (!cur || !bars.length) return; const col = DC[(gest && gest.k) || dmode] || '#fff';
+  c.save(); c.setLineDash([3,4]); c.strokeStyle = 'rgba(220,228,245,.45)'; c.lineWidth = 1; c.beginPath();
+  c.moveTo(0, Math.round(cur.y) + .5); c.lineTo(pw, Math.round(cur.y) + .5); c.moveTo(Math.round(cur.x) + .5, 0); c.lineTo(Math.round(cur.x) + .5, ph); c.stroke(); c.setLineDash([]);
+  if (cur.fy != null){ c.strokeStyle = 'rgba(220,228,245,.25)'; c.beginPath(); c.moveTo(cur.fx, cur.fy); c.lineTo(cur.x, cur.y + 12); c.stroke(); }
+  c.beginPath(); c.arc(cur.x, cur.y, 11, 0, 7); c.lineWidth = 2; c.strokeStyle = col; c.stroke();
+  c.beginPath(); c.moveTo(cur.x - 5, cur.y); c.lineTo(cur.x + 5, cur.y); c.moveTo(cur.x, cur.y - 5); c.lineTo(cur.x, cur.y + 5); c.lineWidth = 1.5; c.stroke();
+  const t = `${fmtP(cur.pt.p)} · ${pctTxt(cur.pt.p)}${cur.snap ? ' · ' + cur.snap : ''}`; c.font = '600 12px Inter, system-ui'; const tw = c.measureText(t).width + 14;
+  let bx = Math.min(pw - tw - 4, Math.max(4, cur.x - tw / 2)), by = cur.y - 40; if (by < 4) by = cur.y + 18;
+  c.fillStyle = 'rgba(11,14,20,.92)'; c.fillRect(bx, by, tw, 22); c.strokeStyle = col; c.lineWidth = 1; c.strokeRect(bx + .5, by + .5, tw - 1, 21);
+  c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText(t, bx + 7, by + 11);
+  c.fillStyle = '#2a3245'; c.fillRect(pw, cur.y - 10, AXW, 20); c.fillStyle = '#fff'; c.font = '600 11px Inter, system-ui'; c.fillText(fmtP(cur.pt.p), pw + 8, cur.y);
+  c.restore();
+}
+/* parmak/fare basıldı: çizim modundaysa yeni çizim başlar; seçili çizimin tutamağına ya da gövdesine basıldıysa düzenleme başlar */
+function drawDown(p, e){
+  if (p.x > pw || p.y > ph || !bars.length) return false;
+  const touch = e.pointerType !== 'mouse';
+  if (dmode === 'del'){ const i = hitD(p.x, p.y); if (i >= 0){ drawings.splice(i, 1); sel = null; saveD(); updSelBar(); dirty(true); } return true; }
+  if (dmode){ const c0 = cursorAt(p, touch); cur = {...c0, fx: touch ? p.x : null, fy: touch ? p.y : null};
+    gest = {kind:'new', k: dmode, pid: e.pointerId, touch, a: c0.pt, b: dmode === 'h' ? c0.pt : null, ax: c0.x, ay: c0.y}; dirty(true); return true; }
+  if (sel != null && drawings[sel]){
+    const g = drawings[sel];
+    for (const h of handles(g)) if (Math.hypot(p.x - h.x, p.y - h.y) < 24){ gest = {kind:'handle', w: h.w, pid: e.pointerId, touch, dx: h.x - p.x, dy: h.y - p.y}; $('selBar').hidden = true; return true; }
+    if (hitD(p.x, p.y) === sel){ const s0 = toPt(p.x, p.y); gest = {kind:'move', pid: e.pointerId, touch, s0, orig: JSON.parse(JSON.stringify(g))}; $('selBar').hidden = true; return true; }
+  }
+  return false;
+}
+function drawMove(p){
+  const g = gest;
+  if (g.kind === 'new'){ const c0 = cursorAt(p, g.touch); cur = {...c0, fx: g.touch ? p.x : null, fy: g.touch ? p.y : null};
+    if (g.k === 'h') g.b = c0.pt; else if (Math.hypot(c0.x - g.ax, c0.y - g.ay) > 4) g.b = c0.pt; dirty(true); return; }
+  const d = drawings[sel]; if (!d) return;
+  if (g.kind === 'handle'){ const c0 = cursorAt({x: p.x + g.dx, y: p.y + g.dy}, false); cur = {...c0, fx: null, fy: null}; d[g.w] = c0.pt; dirty(true); return; }
+  if (g.kind === 'move'){ const s1 = toPt(p.x, p.y), dt = s1.t - g.s0.t, dp = s1.p - g.s0.p;
+    d.a = {t: g.orig.a.t + dt, p: g.orig.a.p + dp}; if (g.orig.b) d.b = {t: g.orig.b.t + dt, p: g.orig.b.p + dp}; dirty(true); }
+}
+function drawUp(){
+  const g = gest; gest = null; cur = null; ptr.clear();
+  if (g.kind === 'new'){
+    if (g.k === 'h'){ drawings.push({k:'h', a: g.b}); sel = drawings.length - 1; }
+    else if (g.b){ const a = toXY(g.a), b = toXY(g.b); if (Math.hypot(a.x - b.x, a.y - b.y) > 10){ drawings.push({k: g.k, a: g.a, b: g.b}); sel = drawings.length - 1; } }
+    saveD(); setMode(null);
+  } else saveD();
+  updSelBar(); dirty(true);
+}
+/* dokun (kaydırmadan): çizimi seç / seçimi kaldır */
+function selectAt(x, y){ if (dmode || y > ph || x > pw) return; const i = hitD(x, y); sel = i >= 0 ? i : null; updSelBar(); dirty(true); }
+/* Sil/Tamam çubuğu: seçili çizimin üstünde */
+function updSelBar(){
+  const bar = $('selBar'); if (sel == null || !drawings[sel] || !bars.length){ bar.hidden = true; return; }
+  const hs = handles(drawings[sel]), x = hs.reduce((a,h) => a + h.x, 0) / hs.length, y = Math.min(...hs.map(h => h.y)) - 18;
+  bar.style.left = Math.max(70, Math.min(pw - 70, x)) + 'px'; bar.style.top = Math.max(48, y) + 'px'; bar.hidden = false;
+}
+$('selDel').onclick = () => { if (sel != null){ drawings.splice(sel, 1); saveD(); } sel = null; updSelBar(); dirty(true); };
+$('selOk').onclick = () => { sel = null; updSelBar(); dirty(true); };
 /* yatay seviyelerin fiyat etiketleri, fiyat ekseninde */
 function drawHLabels(c){
   c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'left';
@@ -1011,17 +1093,8 @@ function hitD(x, y){ let best = -1, bd = 14;
       else if (x >= Math.min(a.x, b.x) - 6 && x <= Math.max(a.x, b.x) + 6 && y >= Math.min(a.y, b.y) - 6 && y <= Math.max(a.y, b.y) + 6) d = 0; }
     if (d < bd){ bd = d; best = i; } });
   return best; }
-function setMode(m){ dmode = (m && dmode !== m) ? m : null; pend = null; hover = null; over.classList.toggle('drawing', !!dmode);
+function setMode(m){ dmode = (m && dmode !== m) ? m : null; pend = null; hover = null; cur = null; if (dmode){ sel = null; updSelBar(); } over.classList.toggle('drawing', !!dmode);
   document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.m === dmode)); dirty(true); }
-/* çizim modunda grafiğe dokunuş: true dönerse kaydırma başlamaz */
-function drawTap(p){
-  if (!dmode || p.x > pw || p.y > ph || !bars.length) return false;
-  if (dmode === 'del'){ const i = hitD(p.x, p.y); if (i >= 0){ drawings.splice(i, 1); saveD(); dirty(true); } return true; }
-  const pt = toPt(p.x, p.y);
-  if (dmode === 'h'){ drawings.push({k:'h', a:pt}); saveD(); setMode(null); return true; }
-  if (!pend){ pend = {k: dmode, a: pt}; dirty(true); return true; }
-  drawings.push({k: pend.k, a: pend.a, b: pt}); saveD(); setMode(null); return true;
-}
 $('tools').onclick = e => { const m = e.target.closest('button')?.dataset.m; if (!m) return;
   if (m === 'clr'){ if (drawings.length && confirm(S.sym + ' üzerindeki tüm çizimler silinsin mi?')){ drawings = []; saveD(); } setMode(null); return; }
   setMode(m); };
