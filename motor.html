@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Grafik Motoru</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0e14;--panel:#111621;--line:#1c2230;--ink:#d7dce4;--mute:#7f8a9c;--up:#19c37d;--dn:#f0475a;--acc:#4c8dff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line)}
+select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;height:34px;padding:0 8px}
+button{cursor:pointer}
+button.on{background:#1a2740;border-color:var(--acc);color:#fff}
+.status{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#555}
+.dot.live{background:var(--up)}.dot.err{background:var(--dn)}.dot.wait{background:#f5b301}
+#pane{flex:1;position:relative;min-height:0}
+#pane canvas{position:absolute;left:0;top:0}
+#base{pointer-events:none}
+#over{touch-action:none;cursor:crosshair}
+.legend{position:absolute;left:10px;top:8px;z-index:2;pointer-events:none;font-size:13px;line-height:1.5;text-shadow:0 0 4px #0b0e14}
+.legend b{font-size:16px;margin-right:6px}
+.legend span{margin-right:9px;color:var(--mute)}
+.legend em{font-style:normal}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.hint{position:absolute;left:10px;bottom:34px;z-index:2;pointer-events:none;font-size:12px;color:var(--mute)}
+@media(max-width:600px){.status span{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <select id="ex">
+    <option value="binance">Binance Spot</option>
+    <option value="binancef">Binance Futures</option>
+    <option value="bybit">Bybit Spot</option>
+    <option value="bybitl">Bybit Perp</option>
+  </select>
+  <select id="sym">
+    <option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>XRPUSDT</option><option>DOGEUSDT</option>
+    <option value="XAUUSDT">XAUUSDT (altın)</option><option value="XAGUSDT">XAGUSDT (gümüş)</option><option value="CLUSDT">CLUSDT (petrol)</option>
+  </select>
+  <select id="tf"><option>1m</option><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1d</option></select>
+  <button id="hmBtn">Isı haritası</button>
+  <button id="prBtn">Derinlik</button>
+  <button id="fitBtn">Sığdır</button>
+  <div class="status"><div class="dot" id="dot"></div><span id="stTxt">—</span></div>
+</header>
+<div id="pane">
+  <canvas id="base"></canvas><canvas id="over"></canvas>
+  <div class="legend"><div><b id="lgSym"></b><span id="lgMeta"></span></div><div id="lgO"></div><div id="lgH" style="color:var(--mute);font-size:12px"></div></div>
+  <div class="hint" id="hint">Sürükle: kaydır · İki parmak / tekerlek: yakınlaştır · Basılı tut: imleç · Fiyat eksenini sürükle: dikey ölçek</div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+
+/* ---------- Veri adaptörleri: mum (rest + ws) ve emir defteri (depth) ---------- */
+const TZ = -new Date().getTimezoneOffset() * 60;
+const mk = (t,o,h,l,c,v) => ({time:Math.floor(t/1000)+TZ, open:+o, high:+h, low:+l, close:+c, volume:+v});
+const BY = {'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240','1d':'D'};
+const BS = {'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400};
+const getJson = async urls => { let last; for (const u of urls) { try { const r = await fetch(u); if (r.ok) return await r.json(); last = r.status; } catch(e){ last = e.message; } } throw new Error('REST hatası: '+last); };
+const lv = a => a.map(([p,q]) => [+p, +q]);
+const bybitRest = cat => async (s,tf) => { const j = await getJson([`https://api.bybit.com/v5/market/kline?category=${cat}&symbol=${s}&interval=${BY[tf]}&limit=1000`]); if (j.retCode) throw new Error(j.retMsg); return j.result.list.reverse().map(r=>mk(+r[0],r[1],r[2],r[3],r[4],r[5])); };
+const bybitWs = cat => (s,tf) => ({url:`wss://stream.bybit.com/v5/public/${cat}`, sub:{op:'subscribe',args:[`kline.${BY[tf]}.${s}`]}, ping:{op:'ping'},
+  parse:m => m.topic && m.data ? m.data.map(d=>mk(d.start,d.open,d.high,d.low,d.close,d.volume)) : null});
+const bybitDepth = (cat,lim) => async s => { const j = await getJson([`https://api.bybit.com/v5/market/orderbook?category=${cat}&symbol=${s}&limit=${lim}`]); return {b:lv(j.result.b), a:lv(j.result.a)}; };
+const binK = (u1,u2) => async (s,tf) => (await getJson([u1(s,tf), u2 && u2(s,tf)].filter(Boolean))).map(r=>mk(r[0],r[1],r[2],r[3],r[4],r[5]));
+const EX = {
+  binance:{ rest:binK((s,tf)=>`https://api.binance.com/api/v3/klines?symbol=${s}&interval=${tf}&limit=1000`,(s,tf)=>`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${tf}&limit=1000`),
+    ws:(s,tf)=>({url:`wss://stream.binance.com:9443/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?[mk(m.k.t,m.k.o,m.k.h,m.k.l,m.k.c,m.k.v)]:null}),
+    depth: async s => { const j = await getJson([`https://api.binance.com/api/v3/depth?symbol=${s}&limit=1000`,`https://data-api.binance.vision/api/v3/depth?symbol=${s}&limit=1000`]); return {b:lv(j.bids), a:lv(j.asks)}; } },
+  binancef:{ rest:binK((s,tf)=>`https://fapi.binance.com/fapi/v1/klines?symbol=${s}&interval=${tf}&limit=1500`),
+    ws:(s,tf)=>({url:`wss://fstream.binance.com/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?[mk(m.k.t,m.k.o,m.k.h,m.k.l,m.k.c,m.k.v)]:null}),
+    depth: async s => { const j = await getJson([`https://fapi.binance.com/fapi/v1/depth?symbol=${s}&limit=1000`]); return {b:lv(j.bids), a:lv(j.asks)}; } },
+  bybit:{ rest:bybitRest('spot'), ws:bybitWs('spot'), depth:bybitDepth('spot',200) },
+  bybitl:{ rest:bybitRest('linear'), ws:bybitWs('linear'), depth:bybitDepth('linear',500) },
+};
+const ema = (v,n) => { const o=Array(v.length).fill(null), k=2/(n+1); let e=null,s=0,c=0;
+  for (let i=0;i<v.length;i++){ const x=v[i]; if(x==null) continue; if(e==null){ s+=x; if(++c===n){ e=s/n; o[i]=e; } } else { e=x*k+e*(1-k); o[i]=e; } } return o; };
+
+/* ---------- Durum ---------- */
+let S = {ex:'binancef', sym:'BTCUSDT', tf:'1m', hm:true, pr:true};
+try { Object.assign(S, JSON.parse(localStorage.getItem('motorS')||'{}')); } catch(e){}
+const save = () => { try { localStorage.setItem('motorS', JSON.stringify(S)); } catch(e){} };
+let bars = [], e20 = [], e50 = [], prec = 2;
+const view = {end:0, bw:8};                 // end: sağ kenardaki bar indeksi (ondalıklı), bw: bar genişliği px
+const ps = {auto:true, min:0, max:1};       // fiyat ölçeği
+const C = {bg:'#0b0e14', grid:'#141924', txt:'#7f8a9c', axis:'#0d1119', line:'#1c2230', up:'#19c37d', dn:'#f0475a', upA:'rgba(25,195,125,.35)', dnA:'rgba(240,71,90,.35)'};
+const AXW = 76, AXH = 26, VOLF = .2;
+let W=0, H=0, pw=0, ph=0, pTop=12, pBot=0, dpr=1;
+const base = $('base'), over = $('over'), bx = base.getContext('2d'), ox = over.getContext('2d');
+const MON = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+const pad2 = n => String(n).padStart(2,'0');
+const decimals = px => px > 0 ? Math.min(8, Math.max(2, 4 - Math.floor(Math.log10(px)))) : 2;
+const fmtP = (p,d=prec) => p.toLocaleString('tr-TR',{minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtV = x => x>=1e9?(x/1e9).toFixed(2)+'B':x>=1e6?(x/1e6).toFixed(2)+'M':x>=1e3?(x/1e3).toFixed(1)+'K':x.toFixed(2);
+const status = (cls,txt) => { $('dot').className='dot '+cls; $('stTxt').textContent=txt; };
+
+/* ---------- Koordinat dönüşümleri ---------- */
+const xOf = i => pw - (view.end - i) * view.bw;
+const iOf = x => view.end - (pw - x) / view.bw;
+const yOf = p => pTop + (ps.max - p) / (ps.max - ps.min) * (pBot - pTop);
+const pOf = y => ps.max - (y - pTop) / (pBot - pTop) * (ps.max - ps.min);
+const visRange = () => [Math.max(0, Math.floor(iOf(0))), Math.min(bars.length-1, Math.ceil(iOf(pw)))];
+const niceStep = raw => { const m = 10 ** Math.floor(Math.log10(raw)), f = raw / m; return (f<1.5?1:f<3?2:f<7?5:10) * m; };
+const decOf = step => Math.max(0, Math.min(8, -Math.floor(Math.log10(step) + 1e-9)));
+function clampView(){
+  view.bw = Math.max(1.2, Math.min(60, view.bw));
+  view.end = Math.max(5, Math.min(bars.length - 1 + pw / view.bw * .7, view.end));
+}
+function autoscale(){
+  if (!ps.auto || !bars.length) return;
+  const [a,b] = visRange(); let lo = Infinity, hi = -Infinity;
+  for (let i=a;i<=b;i++){ if (bars[i].low < lo) lo = bars[i].low; if (bars[i].high > hi) hi = bars[i].high; }
+  if (!isFinite(lo)) return;
+  if (hi === lo){ hi += hi*.001 || 1; lo -= lo*.001 || 1; }
+  const pad = (hi - lo) * .06; ps.min = lo - pad; ps.max = hi + pad;
+}
+
+/* ---------- Çizim döngüsü: alt katman (grafik) ve üst katman (imleç) ayrı ---------- */
+let dB = false, dO = false, rq = 0;
+function dirty(b){ if (b) dB = true; dO = true; if (!rq) rq = requestAnimationFrame(frame); }
+function frame(){ rq = 0; if (dB){ dB = false; drawBase(); } if (dO){ dO = false; drawOver(); } }
+function resize(){
+  const r = $('pane').getBoundingClientRect(); dpr = devicePixelRatio || 1; W = r.width; H = r.height;
+  for (const cv of [base, over]){ cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); cv.style.width = W+'px'; cv.style.height = H+'px'; }
+  pw = W - AXW; ph = H - AXH; pBot = ph * (1 - VOLF); clampView(); dirty(true);
+}
+const ro = new ResizeObserver(resize); ro.observe($('pane'));
+
+function timeTicks(){
+  const bs = BS[S.tf], minStep = (90 / view.bw) * bs;
+  const CAND = [60,300,900,1800,3600,7200,14400,21600,43200,86400,172800,604800,1209600,2592000,7776000,31536000];
+  const step = CAND.find(s => s >= minStep) || CAND[CAND.length-1];
+  const key = t => { if (step >= 2592000){ const d = new Date(t*1000); return Math.floor((d.getUTCFullYear()*12 + d.getUTCMonth()) / (step/2592000)); } return Math.floor(t/step); };
+  const [a,b] = visRange(), out = []; let prev = null, lastX = -1e9;
+  for (let i=a;i<=b;i++){ const t = bars[i].time, k = key(t);
+    if (prev !== null && k !== prev){ const x = xOf(i); if (x - lastX >= 60){ out.push({x, s:fmtT(t, step)}); lastX = x; } }
+    prev = k; }
+  return out;
+}
+function fmtT(t, step){
+  const d = new Date(t*1000), m = d.getUTCMonth(), day = d.getUTCDate(), hh = d.getUTCHours(), mm = d.getUTCMinutes();
+  if (step >= 2592000) return m === 0 ? String(d.getUTCFullYear()) : MON[m];
+  if (step >= 86400) return day === 1 ? MON[m] : `${day} ${MON[m]}`;
+  if (hh === 0 && mm === 0) return `${day} ${MON[m]}`;
+  return `${pad2(hh)}:${pad2(mm)}`;
+}
+const fmtFull = t => { const d = new Date(t*1000); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`; };
+
+function drawBase(){
+  const c = bx; c.setTransform(dpr,0,0,dpr,0,0); c.fillStyle = C.bg; c.fillRect(0,0,W,H);
+  if (!bars.length || pw <= 0) return;
+  autoscale();
+  const step = niceStep((ps.max - ps.min) / Math.max(2, (pBot - pTop) / 60)), dec = decOf(step);
+  const pHi = pOf(0), pLo = pOf(ph), ticks = timeTicks();
+  c.strokeStyle = C.grid; c.lineWidth = 1; c.beginPath();
+  for (let p = Math.ceil(pLo/step)*step; p <= pHi; p += step){ const y = Math.round(yOf(p)) + .5; c.moveTo(0,y); c.lineTo(pw,y); }
+  for (const t of ticks){ const x = Math.round(t.x) + .5; c.moveTo(x,0); c.lineTo(x,ph); }
+  c.stroke();
+
+  c.save(); c.beginPath(); c.rect(0,0,pw,ph); c.clip();
+  if (S.hm) drawHeat(c);
+  const [a,b] = visRange(), bw = view.bw, body = Math.max(1, bw * .7);
+  let vmax = 0; for (let i=a;i<=b;i++) if (bars[i].volume > vmax) vmax = bars[i].volume;
+  const vh = ph * VOLF * .9;
+  for (const up of [true,false]){
+    c.fillStyle = up ? C.upA : C.dnA;
+    for (let i=a;i<=b;i++){ const k = bars[i]; if ((k.close >= k.open) !== up) continue; const h = vmax ? k.volume / vmax * vh : 0; c.fillRect(xOf(i) - body/2, ph - h, body, h); }
+    c.fillStyle = up ? C.up : C.dn;
+    for (let i=a;i<=b;i++){ const k = bars[i]; if ((k.close >= k.open) !== up) continue;
+      const x = xOf(i), yh = yOf(k.high), yl = yOf(k.low), y1 = yOf(Math.max(k.open,k.close)), y2 = yOf(Math.min(k.open,k.close));
+      c.fillRect(Math.round(x) - .5, yh, 1, yl - yh);
+      c.fillRect(x - body/2, y1, body, Math.max(1, y2 - y1)); }
+  }
+  for (const [arr,col] of [[e20,'#f5b301'],[e50,'#4c8dff']]){
+    c.strokeStyle = col; c.lineWidth = 1.5; c.beginPath(); let st = false;
+    for (let i=a;i<=b;i++){ const v = arr[i]; if (v == null) continue; const x = xOf(i), y = yOf(v); st ? c.lineTo(x,y) : c.moveTo(x,y); st = true; }
+    c.stroke(); }
+  if (S.pr) drawProfile(c);
+  c.restore();
+
+  const last = bars[bars.length-1], lc = last.close >= last.open ? C.up : C.dn, ly = yOf(last.close);
+  if (ly >= 0 && ly <= ph){ c.setLineDash([3,3]); c.strokeStyle = lc; c.lineWidth = 1; c.beginPath(); c.moveTo(0, Math.round(ly)+.5); c.lineTo(pw, Math.round(ly)+.5); c.stroke(); c.setLineDash([]); }
+
+  c.fillStyle = C.axis; c.fillRect(pw,0,AXW,H); c.fillRect(0,ph,pw,AXH);
+  c.strokeStyle = C.line; c.beginPath(); c.moveTo(pw+.5,0); c.lineTo(pw+.5,H); c.moveTo(0,ph+.5); c.lineTo(W,ph+.5); c.stroke();
+  c.font = '11px Inter, system-ui'; c.fillStyle = C.txt; c.textBaseline = 'middle'; c.textAlign = 'left';
+  for (let p = Math.ceil(pLo/step)*step; p <= pHi; p += step){ const y = yOf(p); if (y > 8 && y < ph - 8) c.fillText(fmtP(p, dec), pw + 8, y); }
+  c.textAlign = 'center';
+  for (const t of ticks) if (t.x > 20 && t.x < pw - 20) c.fillText(t.s, t.x, ph + AXH/2);
+  if (ly >= 0 && ly <= ph){ c.fillStyle = lc; c.fillRect(pw, ly - 10, AXW, 20); c.fillStyle = '#fff'; c.textAlign = 'left'; c.font = '600 11px Inter, system-ui'; c.fillText(fmtP(last.close), pw + 8, ly); }
+}
+
+/* ---------- İmleç ---------- */
+const cross = {on:false, x:0, y:0};
+function drawOver(){
+  const c = ox; c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H);
+  if (!bars.length){ legend(null); return; }
+  if (!cross.on){ legend(bars.length-1); return; }
+  const i = Math.max(0, Math.min(bars.length-1, Math.round(iOf(cross.x)))), x = Math.round(xOf(i)) + .5, y = Math.max(0, Math.min(ph, cross.y));
+  c.strokeStyle = 'rgba(200,210,230,.45)'; c.lineWidth = 1; c.setLineDash([4,4]); c.beginPath();
+  c.moveTo(x,0); c.lineTo(x,ph); c.moveTo(0,Math.round(y)+.5); c.lineTo(pw,Math.round(y)+.5); c.stroke(); c.setLineDash([]);
+  c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle';
+  c.fillStyle = '#2a3245'; c.fillRect(pw, y - 10, AXW, 20); c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(fmtP(pOf(y)), pw + 8, y);
+  const ts = fmtFull(bars[i].time), tw = c.measureText(ts).width + 16;
+  c.fillStyle = '#2a3245'; c.fillRect(Math.max(0, Math.min(pw - tw, x - tw/2)), ph + 1, tw, AXH - 2); c.fillStyle = '#fff'; c.textAlign = 'center';
+  c.fillText(ts, Math.max(tw/2, Math.min(pw - tw/2, x)), ph + AXH/2);
+  legend(i);
+}
+function legend(i){
+  $('lgSym').textContent = S.sym; $('lgMeta').textContent = $('ex').selectedOptions[0].text + ' · ' + S.tf;
+  const k = i == null ? null : bars[i];
+  $('lgO').innerHTML = k ? [['A',k.open],['Y',k.high],['D',k.low],['K',k.close]].map(([l,v])=>`<span>${l} <em class="${k.close>=k.open?'up':'dn'}">${fmtP(v)}</em></span>`).join('') + `<span>Hcm <em>${fmtV(k.volume)}</em></span>` : '';
+  $('lgH').textContent = S.hm || S.pr ? `Emir defteri: ${hm.snaps.length} görüntü${hm.bs ? ' · kova ' + fmtP(hm.bs, decOf(hm.bs)) : ''} · sayfa açıkken birikir` : '';
+}
+
+/* ---------- Etkileşim: kaydırma, yakınlaştırma, iki parmak, uzun basma imleci, eksen sürükleme ---------- */
+const ptr = new Map(); let drag = null, pinch = null, lpTimer = 0;
+const posOf = e => { const r = over.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
+over.addEventListener('pointerdown', e => {
+  over.setPointerCapture(e.pointerId); const p = posOf(e); ptr.set(e.pointerId, p); $('hint').hidden = true;
+  if (ptr.size === 2){
+    clearTimeout(lpTimer); drag = null; cross.on = false;
+    const [a,b] = [...ptr.values()], mx = (a.x + b.x) / 2;
+    pinch = {d: Math.hypot(a.x-b.x, a.y-b.y) || 1, bw: view.bw, mi: iOf(mx), mx};
+    return;
+  }
+  drag = {x:p.x, y:p.y, end:view.end, bw:view.bw, min:ps.min, max:ps.max, axis: p.x > pw, time: p.y > ph, moved:false, touch: e.pointerType !== 'mouse'};
+  if (drag.touch && !drag.axis && !drag.time){ lpTimer = setTimeout(() => { if (drag && !drag.moved){ drag.cross = true; cross.on = true; cross.x = p.x; cross.y = p.y; dirty(false); } }, 400); }
+});
+over.addEventListener('pointermove', e => {
+  const p = posOf(e);
+  if (!ptr.has(e.pointerId)){ if (e.pointerType === 'mouse' && p.x < pw && p.y < ph){ cross.on = true; cross.x = p.x; cross.y = p.y; } else cross.on = false; dirty(false); return; }
+  ptr.set(e.pointerId, p);
+  if (pinch && ptr.size >= 2){
+    const [a,b] = [...ptr.values()], d = Math.hypot(a.x-b.x, a.y-b.y) || 1;
+    view.bw = pinch.bw * d / pinch.d; view.bw = Math.max(1.2, Math.min(60, view.bw));
+    view.end = pinch.mi + (pw - pinch.mx) / view.bw; clampView(); dirty(true); return;
+  }
+  if (!drag) return;
+  const dx = p.x - drag.x, dy = p.y - drag.y;
+  if (Math.abs(dx) + Math.abs(dy) > 6){ drag.moved = true; clearTimeout(lpTimer); }
+  if (drag.cross){ cross.x = p.x; cross.y = p.y; dirty(false); return; }
+  if (drag.axis){                                  // fiyat ekseni: dikey ölçek
+    const f = Math.exp(dy * .006), mid = (drag.min + drag.max) / 2, half = (drag.max - drag.min) / 2 * f;
+    ps.auto = false; ps.min = mid - half; ps.max = mid + half; dirty(true); return;
+  }
+  if (drag.time){ view.bw = drag.bw * Math.exp(-dx * .01); view.end = drag.end; clampView(); dirty(true); return; }
+  view.end = drag.end - dx / view.bw;
+  if (!ps.auto){ const k = (drag.max - drag.min) / (pBot - pTop); ps.min = drag.min + dy * k; ps.max = drag.max + dy * k; }
+  if (e.pointerType === 'mouse'){ cross.on = true; cross.x = p.x; cross.y = p.y; }
+  clampView(); dirty(true);
+});
+const endPtr = e => {
+  ptr.delete(e.pointerId); clearTimeout(lpTimer);
+  if (ptr.size < 2) pinch = null;
+  if (ptr.size === 0){ if (drag && drag.touch) cross.on = false; drag = null; dirty(false); }
+};
+over.addEventListener('pointerup', endPtr); over.addEventListener('pointercancel', endPtr);
+over.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptr.size){ cross.on = false; dirty(false); } });
+over.addEventListener('wheel', e => {
+  e.preventDefault(); const p = posOf(e);
+  if (p.x > pw){ const f = Math.exp(e.deltaY * .0015), mid = (ps.min + ps.max) / 2, half = (ps.max - ps.min) / 2 * f; ps.auto = false; ps.min = mid - half; ps.max = mid + half; dirty(true); return; }
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)){ view.end += e.deltaX / view.bw; clampView(); dirty(true); return; }
+  const ic = iOf(Math.min(p.x, pw)); view.bw *= Math.exp(-e.deltaY * .0015); view.bw = Math.max(1.2, Math.min(60, view.bw));
+  view.end = ic + (pw - Math.min(p.x, pw)) / view.bw; clampView(); dirty(true);
+}, {passive:false});
+over.addEventListener('dblclick', () => fit());
+function fit(){ ps.auto = true; view.bw = W < 600 ? 6 : 8; view.end = bars.length - 1 + 6; clampView(); dirty(true); }
+
+/* ---------- Likidite ısı haritası: emir defteri her 2 sn'de fiyat kovalarına toplanır (USD değeri); renk, son 20 görüntünün medyanına göre ---------- */
+let hm = {snaps:[], bs:0, ref:1, timer:0};
+const PAL = (() => { const st = [[0,[20,30,80,0]],[.2,[30,60,170,.45]],[.45,[0,160,210,.7]],[.7,[240,200,60,.85]],[1,[255,250,235,1]]], out = [];
+  for (let i=0;i<256;i++){ const t = i/255; let k = 0; while (k < st.length-2 && t > st[k+1][0]) k++;
+    const [t0,a] = st[k], [t1,b] = st[k+1], f = (t - t0) / (t1 - t0), m = j => a[j] + (b[j] - a[j]) * f;
+    out.push(`rgba(${m(0)|0},${m(1)|0},${m(2)|0},${m(3).toFixed(3)})`); }
+  return out; })();
+function hmReset(){ clearInterval(hm.timer); hm = {snaps:[], bs:0, ref:1, timer:0}; }
+function bucket(side){ const m = new Map(); for (const [p,q] of side){ const k = Math.floor(p / hm.bs) * hm.bs; m.set(k, (m.get(k) || 0) + p * q); } return [...m]; }
+function addSnap(d){
+  if (!d.b.length || !d.a.length) return;
+  if (!hm.bs){ const mid = (d.b[0][0] + d.a[0][0]) / 2; hm.bs = niceStep(mid * .00005); }
+  hm.snaps.push({t: Math.floor(Date.now()/1000) + TZ, b: bucket(d.b), a: bucket(d.a)});
+  if (hm.snaps.length > 3600) hm.snaps.shift();
+  const vals = []; for (const s of hm.snaps.slice(-20)) for (const side of [s.b, s.a]) for (const [,v] of side) vals.push(v);
+  vals.sort((x,y) => x - y); hm.ref = vals[Math.floor(vals.length * .5)] || 1;   // medyan
+}
+function hmStart(my){
+  const tick = async () => { if (my !== gen || document.hidden || !(S.hm || S.pr)) return; let d; try { d = await EX[S.ex].depth(S.sym); } catch(e){ return; } if (my !== gen) return; addSnap(d); dirty(true); };
+  tick(); hm.timer = setInterval(tick, 2000);
+}
+function drawHeat(c){
+  const sn = hm.snaps; if (!sn.length) return;
+  const n = bars.length - 1, bs = BS[S.tf], tL = bars[n].time, xT = t => xOf(n + (t - tL) / bs), step = hm.bs, ref = hm.ref;
+  let lastX = -1e9;
+  for (let k=0;k<sn.length;k++){
+    const s = sn[k], x = xT(s.t), nx = k + 1 < sn.length ? xT(sn[k+1].t) : x + Math.max(3, 2 / bs * view.bw);
+    if (nx < 0) continue; if (x > pw) break;
+    if (k + 1 < sn.length && x < lastX + 2) continue;
+    lastX = x; const w = Math.max(2, nx - x);
+    for (const side of [s.b, s.a]) for (const [p,v] of side){
+      const ci = Math.min(255, (Math.log2(v / ref) + 1) / 4 * 255 | 0); if (ci < 10) continue;   // medyan/2 → görünmez, medyan → koyu mavi, 8× medyan → beyaz
+      const y1 = yOf(p + step), y2 = yOf(p); if (y2 < 0 || y1 > ph) continue;
+      c.fillStyle = PAL[ci]; c.fillRect(x, y1, w, Math.max(1, y2 - y1));
+    }
+  }
+}
+function drawProfile(c){
+  const s = hm.snaps[hm.snaps.length-1]; if (!s) return;
+  let mx = 0; for (const side of [s.b, s.a]) for (const [,v] of side) if (v > mx) mx = v;
+  const L = Math.min(110, pw * .28);
+  for (const [side,col] of [[s.b,'rgba(25,195,125,.55)'],[s.a,'rgba(240,71,90,.55)']]){
+    c.fillStyle = col;
+    for (const [p,v] of side){ const y1 = yOf(p + hm.bs), y2 = yOf(p), len = v / mx * L; if (y2 < 0 || y1 > ph) continue; c.fillRect(pw - len, y1, len, Math.max(1, y2 - y1 - .5)); }
+  }
+}
+
+/* ---------- Veri akışı ---------- */
+let gen = 0, ws = null, pingT = 0, retryT = 0;
+function stop(){ clearInterval(pingT); clearTimeout(retryT); hmReset(); if (ws){ ws.onclose = null; ws.close(); ws = null; } }
+function calc(){ const c = bars.map(b => b.close); e20 = ema(c,20); e50 = ema(c,50); }
+async function load(){
+  const my = ++gen; stop(); status('wait','Yükleniyor'); bars = []; dirty(true);
+  try { bars = await EX[S.ex].rest(S.sym, S.tf); } catch(e){ if (my === gen) status('err', S.sym + ': ' + e.message); return; }
+  if (my !== gen) return;
+  if (!bars.length){ status('err','Veri yok'); return; }
+  prec = decimals(bars[bars.length-1].close); calc(); fit();
+  connect(my); hmStart(my);
+}
+function connect(my){
+  const w = EX[S.ex].ws(S.sym, S.tf); ws = new WebSocket(w.url);
+  ws.onopen = () => { if (w.sub) ws.send(JSON.stringify(w.sub)); if (w.ping) pingT = setInterval(() => ws.readyState === 1 && ws.send(JSON.stringify(w.ping)), 20000); status('live','Canlı'); };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_){ return; } const r = w.parse(m); if (!r) return;
+    for (const b of r){ const l = bars[bars.length-1];
+      if (b.time > l.time){ const edge = view.end >= bars.length - 1; bars.push(b); if (edge) view.end += 1; }
+      else if (b.time === l.time) bars[bars.length-1] = b; }
+    calc(); dirty(true); };
+  ws.onclose = () => { clearInterval(pingT); if (my !== gen) return; status('wait','Yeniden bağlanıyor'); retryT = setTimeout(() => my === gen && load(), 2500); };
+}
+
+/* ---------- Arayüz ---------- */
+$('ex').value = S.ex; $('sym').value = S.sym; $('tf').value = S.tf;
+const marks = () => { $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); };
+$('ex').onchange = () => { S.ex = $('ex').value; save(); load(); };
+$('sym').onchange = () => { S.sym = $('sym').value; save(); load(); };
+$('tf').onchange = () => { S.tf = $('tf').value; save(); load(); };
+$('hmBtn').onclick = () => { S.hm = !S.hm; save(); marks(); dirty(true); };
+$('prBtn').onclick = () => { S.pr = !S.pr; save(); marks(); dirty(true); };
+$('fitBtn').onclick = fit;
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (!ws || ws.readyState > 1)) load(); });
+marks(); load();
+}
+</script>
+</body>
+</html>
