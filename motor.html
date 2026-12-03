@@ -723,7 +723,7 @@ function calcStat(){
 const CAT = {buy:['Güçlü alıcı baskısı','#19c37d'], sell:['Güçlü satıcı baskısı','#f0475a'], bd:['Zirve ama baskı zayıf (uyumsuzluk)','#ff9f43'], bu:['Dip ama satış zayıf (uyumsuzluk)','#4cc9f0']};
 function statLine(){
   const el = $('lgS');
-  if (!S.dl){ el.hidden = true; return; } el.hidden = false;
+  if (!S.dl){ el.innerHTML = ''; el.hidden = true; return; } el.hidden = false;   // her çağrıda içerik baştan kurulur (birikmesin)
   if (!hasD){ el.textContent = 'Bu borsa mum verisinde alıcı/satıcı ayrımı vermiyor. Baskı paneli için Binance Spot ya da Futures seç.'; return; }
   if (!stat){ el.textContent = ''; return; }
   const pct = v => (v >= 0 ? '+' : '−') + '%' + Math.abs(v * 100).toFixed(2).replace('.', ',');
