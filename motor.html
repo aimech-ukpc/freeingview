@@ -49,6 +49,7 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 #layMenu button span{font-size:12px;color:var(--mute)}
 #layMenu button.on span{color:#c9d6f2}
 #layMenu button:disabled{opacity:.4}
+#layMenu .seg button{min-height:34px;height:34px;flex:1;align-items:center;padding:0 6px}
 #layMenu p{margin:2px 4px 0;font-size:12px;color:var(--mute)}
 #layMenu p:empty{display:none}
 #layBtn[aria-expanded=true]{background:#1a2740;border-color:var(--acc);color:#fff}
@@ -118,6 +119,7 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
     <button id="dlBtn"><b>Baskı</b><span>Delta paneli, CVD, baskı mumu</span></button>
     <button id="xrBtn"><b>Röntgen</b><span>Büyük işlem, likidasyon, olaylar, nabız</span></button>
     <button id="cnBtn"><b>Koni</b><span>Gelecek konisi ve seviyeye ulaşma oranı</span></button>
+    <div class="seg" id="cnH" title="Koni ufku"><button disabled style="opacity:1">Ufuk</button><button data-h="5">5 mum</button><button data-h="10">10 mum</button><button data-h="20">20 mum</button></div>
     <p id="layNote"></p>
   </div>
 </header>
@@ -155,7 +157,7 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 <script>
 {
 const $ = id => document.getElementById(id);
-const VER = '2026.12.03-2350';
+const VER = '2026.12.04-0030';
 
 /* ---------- Veri adaptörleri: mum (rest + ws) ve emir defteri (depth) ---------- */
 const TZ = -new Date().getTimezoneOffset() * 60;
@@ -685,9 +687,10 @@ function calc(){ const c = bars.map(b => b.close); e20 = ema(c,20); e50 = ema(c,
    Son kapanan mumla aynı baskı durumundaki örnekler en az 60 ise yalnızca onlar, değilse tüm geçmiş kullanılır.
    Her ufuk için %2,5 / 10 / 25 / 50 / 75 / 90 / 97,5'lik dilimler güncel ATR ile fiyata çevrilir.
    Ulaşma oranı: o örneklerin kaçında fiyat CN mum içinde (yüksek/düşük ile) seviyeye dokundu. */
-const CN = 10, QS = [.025, .1, .25, .5, .75, .9, .975];
+let CN = 10; const QS = [.025, .1, .25, .5, .75, .9, .975];
 let cone = null, catFn = null;
 function calcCone(){
+  CN = [5,10,20].includes(S.cnH) ? S.cnH : 10;
   cone = null; const n = bars.length; if (n < 120) return;
   const tr = bars.map((b,i) => i ? Math.max(b.high - b.low, Math.abs(b.high - bars[i-1].close), Math.abs(b.low - bars[i-1].close)) : b.high - b.low);
   const at = Array(n).fill(null); let r = 0; for (let i=0;i<n;i++){ if (i < 14){ r += tr[i]; if (i === 13) at[i] = r / 14; } else { at[i] = (at[i-1] * 13 + tr[i]) / 14; } }
@@ -701,7 +704,12 @@ function calcCone(){
     for (let k=1;k<=CN;k++){ const b = bars[j+k]; rk[k].push((b.close - c0) / a); mu = Math.max(mu, (b.high - c0) / a); md = Math.max(md, (c0 - b.low) / a); }
     up.push(mu); dn.push(md); }
   const q = rk.map((arr,k) => { if (!k) return QS.map(() => 0); arr.sort((x,y) => x - y); return QS.map(f => arr[Math.min(arr.length - 1, Math.floor(f * arr.length))]); });
-  cone = {i0: n - 1, c0: bars[n-1].close, a0: at[n-1], q, up: up.sort((x,y) => x - y), dn: dn.sort((x,y) => x - y), cnt: js.length, cond};
+  /* İsabet ölçümü: son 300 tamamlanmış pencerede gerçek kapanış bantların içinde kaldı mı? (bantlar tüm geçmişten; son dönem oynaklığı farklıysa burada görünür) */
+  const recent = [], inside = [0,0,0];
+  for (let j=Math.max(14, n-1-CN-300); j<=n-1-CN; j++){ if (!at[j]) continue; recent.push(j); const z = (bars[j+CN].close - bars[j].close) / at[j];
+    if (z >= q[CN][2] && z <= q[CN][4]) inside[0]++; if (z >= q[CN][1] && z <= q[CN][5]) inside[1]++; if (z >= q[CN][0] && z <= q[CN][6]) inside[2]++; }
+  const cov = recent.length >= 50 ? inside.map(v => v / recent.length) : null;
+  cone = {i0: n - 1, c0: bars[n-1].close, a0: at[n-1], q, up: up.sort((x,y) => x - y), dn: dn.sort((x,y) => x - y), cnt: js.length, cond, cov, covN: recent.length};
 }
 /* seviyeye CN mum içinde dokunma oranı */
 function touchProb(L){
@@ -722,7 +730,11 @@ function drawCone(c){
 function coneLine(){
   if (!S.cn || !cone) return '';
   const lab = cone.cond ? CAT[cone.cond][0].toLowerCase() + ' sonrası' : 'tüm geçmiş';
-  return ` · <span class="tag" style="background:#7aa2ff22;color:#a9c1ff">Koni</span>${CN} mum ufuk · %50 / %80 / %95 bantları · ${cone.cnt} örnek (${lab})`;
+  let iz = '';
+  if (cone.cov){ const [c5, c8, c9] = cone.cov.map(v => Math.round(v * 100)), wide = c8 < 70, narrow = c8 > 90;
+    iz = ` · son ${cone.covN} mumda isabet: %50→<b>%${c5}</b>, %80→<b style="color:${wide ? '#f5b301' : narrow ? '#a9c1ff' : 'inherit'}">%${c8}</b>, %95→<b>%${c9}</b>`
+      + (wide ? ' (piyasa geçmişe göre daha oynak, bantlar dar kalıyor)' : narrow ? ' (piyasa geçmişe göre sakin, bantlar geniş)' : ''); }
+  return ` · <span class="tag" style="background:#7aa2ff22;color:#a9c1ff">Koni</span>${CN} mum ufuk · ${cone.cnt} örnek (${lab})${iz}`;
 }
 
 /* ---------- B paneli (alt alta görünüm): A'nın zaman eksenine eşlenmiş B mumları, kendi fiyat ölçeğiyle ---------- */
@@ -1035,13 +1047,14 @@ $('symBtn').onclick = () => openPick('A');
 const applyMini = () => $('legend').classList.toggle('mini', !!S.mini);
 $('legend').onclick = () => { S.mini = !S.mini; save(); applyMini(); };
 applyMini();
-const marks = () => { $('cnBtn').classList.toggle('on', S.cn); $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); $('dlBtn').classList.toggle('on', S.dl); $('xrBtn').classList.toggle('on', S.xr); };
+const marks = () => { document.querySelectorAll('#cnH [data-h]').forEach(b => b.classList.toggle('on', +b.dataset.h === ([5,10,20].includes(S.cnH) ? S.cnH : 10))); $('cnBtn').classList.toggle('on', S.cn); $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); $('dlBtn').classList.toggle('on', S.dl); $('xrBtn').classList.toggle('on', S.xr); };
 $('tf').onchange = () => { S.tf = $('tf').value; save(); load(); };
 $('hmBtn').onclick = () => { S.hm = !S.hm; save(); marks(); dirty(true); };
 $('prBtn').onclick = () => { S.pr = !S.pr; save(); marks(); fit(); };
 $('fitBtn').onclick = fit;
 $('xrBtn').onclick = () => { S.xr = !S.xr; save(); marks(); layout(); clampView(); if (bars.length) flStart(gen); renderFeed(); dirty(true); };
 $('cnBtn').onclick = () => { S.cn = !S.cn; save(); marks(); fit(); };
+$('cnH').onclick = e => { const h = +e.target.dataset.h; if (!h) return; S.cnH = h; save(); marks(); if (bars.length){ calc(); fit(); } };
 $('dlBtn').onclick = () => { S.dl = !S.dl; save(); marks(); layout(); clampView(); dirty(true); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (!ws || ws.readyState > 1)) load(); });
 marks(); renderFeed(); load();
