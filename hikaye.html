@@ -1,0 +1,1462 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TFA · Hikâye</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111621">
+<meta name="application-name" content="TFA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TFA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<meta http-equiv="Cache-Control" content="no-cache">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0e14;--panel:#111621;--line:#1c2230;--ink:#d7dce4;--mute:#7f8a9c;--up:#19c37d;--dn:#f0475a;--acc:#4c8dff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
+header{position:relative;z-index:10;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line)}
+select,button,input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;height:34px;padding:0 8px}
+#pkQ::placeholder{text-transform:none;color:var(--mute)}
+button{cursor:pointer}
+button.on{background:#1a2740;border-color:var(--acc);color:#fff}
+.status{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#555}
+.dot.live{background:var(--up)}.dot.err{background:var(--dn)}.dot.wait{background:#f5b301}
+#story{flex:1;min-height:0;position:relative;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+#story::-webkit-scrollbar{display:none}
+#stage{position:sticky;top:0;height:var(--h,100%);z-index:0}
+#pane{position:absolute;inset:0}
+.card{position:relative;height:var(--h,100%);scroll-snap-align:start;scroll-snap-stop:always;pointer-events:none;z-index:1}
+.card:first-of-type{margin-top:calc(-1 * var(--h,100%))}
+.nar{position:absolute;left:0;right:0;top:0;padding:8px max(12px,env(safe-area-inset-left)) 9px;background:#0b0e14;border-bottom:1px solid var(--line);pointer-events:auto;cursor:pointer;user-select:none}
+.nar .tt{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--mute)}
+.nar .tt b{color:var(--ink);font-size:13px;font-weight:700}
+.ns{font-size:15px;line-height:1.38;font-weight:500;margin-top:3px}
+.ns b{font-weight:700}
+.nd{font-size:12px;color:var(--mute);margin-top:7px;line-height:1.55}
+.nd b{color:var(--ink);font-weight:600}
+#legend{display:none!important}
+#dots{display:flex;gap:5px;align-items:center;margin-left:4px}
+#dots button{width:8px;height:8px;min-width:0;padding:0;border-radius:4px;border:0;background:#3a4358;transition:width .2s}
+#dots button.on{width:22px;background:var(--acc)}
+.card #feed{position:absolute;left:0;right:0;top:var(--lt,55%);bottom:0;overflow-y:auto;pointer-events:auto;border-top:1px solid var(--line)}
+.card #feedHead{display:none}
+.card #feedList{max-height:none;border-top:0}
+#pane canvas{position:absolute;left:0;top:0}
+#base{pointer-events:none}
+#over{touch-action:pan-y;cursor:crosshair}
+#over.lock{touch-action:none}
+#inst{display:flex;align-items:center;gap:10px;padding:8px max(12px,env(safe-area-inset-left));background:#14203a;border-bottom:1px solid #2a3d66;font-size:13px;line-height:1.4}
+#inst[hidden]{display:none}
+#inst img{width:32px;height:32px;border-radius:8px;flex:none}
+#instTxt{flex:1}
+#instTxt b{font-weight:600}
+#inst button{height:32px;flex:none}
+#instGo{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+#instX{width:32px;padding:0;background:transparent;border-color:transparent;color:var(--mute)}
+.legend.mini #lgH,.legend.mini #lgS{display:none}
+.legend{cursor:pointer;user-select:none;display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:6px max(12px,env(safe-area-inset-left));border-bottom:1px solid var(--line);font-size:13px;line-height:1.45;background:var(--bg)}
+.legend b{font-size:15px;margin-right:6px}
+.legend span{margin-right:8px;color:var(--mute);white-space:nowrap}
+.stat{flex-basis:100%;font-size:12px;color:var(--mute);line-height:1.45}
+.stat b{font-size:12px;color:var(--ink);font-weight:600;margin:0}
+.stat .tag{display:inline-block;padding:0 6px;border-radius:4px;font-weight:600;margin-right:4px}
+.key{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px}
+.key i{display:inline-block;width:70px;height:8px;border-radius:2px;background:linear-gradient(90deg,#1e3caa,#00a0d2,#f0c83c,#fffaeb)}
+.legend em{font-style:normal}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.hint{position:absolute;left:10px;bottom:36px;right:90px;z-index:2;pointer-events:none;font-size:12px;color:var(--mute)}
+.tools{position:absolute;left:8px;top:calc(var(--nar,60px) + 6px);z-index:4;display:flex;flex-direction:column;gap:4px}
+.tools button{width:36px;height:36px;padding:0;display:grid;place-items:center;background:rgba(17,22,33,.92)}
+.tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.tools hr{border:0;height:4px;margin:0}
+#over.drawing{cursor:crosshair}
+#selBar{position:absolute;z-index:5;display:flex;gap:6px;transform:translate(-50%,-100%)}
+#selBar button{height:34px;padding:0 14px;background:rgba(17,22,33,.95);border-color:#3a4358;font-weight:600}
+#selBar #selDel{color:#ff8a98;border-color:#5a2a33}
+#layMenu{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(100% + 6px);width:min(340px,calc(100vw - 24px));background:var(--panel);border:1px solid #2a3245;border-radius:12px;padding:10px;box-shadow:0 14px 36px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:6px;z-index:15}
+#layMenu[hidden]{display:none}
+#layMenu button{height:auto;min-height:48px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:6px 12px;text-align:left}
+#layMenu button b{font-weight:600}
+#layMenu button span{font-size:12px;color:var(--mute)}
+#layMenu button.on span{color:#c9d6f2}
+#layMenu button:disabled{opacity:.4}
+#layMenu .seg button{min-height:34px;height:34px;flex:1;align-items:center;padding:0 6px}
+#layMenu p{margin:2px 4px 0;font-size:12px;color:var(--mute)}
+#layMenu p:empty{display:none}
+#layMenu p.brand{border-top:1px solid var(--line);padding-top:8px}
+#layMenu p.brand b{color:var(--ink)}
+#layBtn[aria-expanded=true]{background:#1a2740;border-color:var(--acc);color:#fff}
+.seg{display:flex}
+.seg button{border-radius:0;margin-left:-1px;padding:0 9px}
+.seg button:first-child{border-radius:6px 0 0 6px;margin-left:0}
+.seg button:last-child{border-radius:0 6px 6px 0}
+.seg button.on{position:relative;z-index:1}
+.symbtn{font-weight:700;display:flex;align-items:center;gap:8px}
+.symbtn::after{content:"";border:5px solid transparent;border-top-color:var(--mute);margin-top:5px}
+.symbtn small{font-weight:500;color:var(--mute)}
+#pick{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);display:flex;justify-content:center;align-items:flex-end}
+#pick[hidden]{display:none}
+.sheet{width:min(560px,100%);height:min(88vh,760px);background:var(--panel);border:1px solid var(--line);border-radius:14px 14px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 12px 8px}
+.ph strong{font-size:17px}
+.pkbar{display:flex;flex-direction:column;gap:8px;padding:0 12px 8px}
+#pkQ{width:100%;font-size:16px;text-transform:uppercase}
+#pkTabs,#pkEx{overflow-x:auto;scrollbar-width:none}
+#pkTabs button,#pkEx button{white-space:nowrap;height:32px}
+.row .nm{line-height:1.25}
+.row .nm em{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:32px minmax(0,1fr) auto 62px 58px;align-items:center;gap:6px;padding:0 12px 0 4px}
+.pkHead{font-size:12px;color:var(--mute);height:28px;border-bottom:1px solid var(--line)}
+.pkHead span:nth-child(n+3),.row .n{text-align:right;white-space:nowrap}
+#pkList{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.row{height:48px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:hover{background:#151b28}
+.row.cur{background:#152036}
+.row b{font-weight:600}
+.row small{color:var(--mute);margin-left:2px}
+.st{width:32px;height:48px;display:grid;place-items:center;color:#3a4358;font-size:17px}
+.st.on{color:#f5b301}
+.pkMsg{padding:24px 16px;color:var(--mute)}
+@media(min-width:700px){#pick{align-items:center}.sheet{border-radius:14px}}
+#feed{border-top:1px solid var(--line);background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
+#feed[hidden]{display:none}
+#feedHead{width:100%;height:auto;min-height:40px;border:0;border-radius:0;background:transparent;display:flex;align-items:center;gap:10px;padding:8px max(12px,env(safe-area-inset-left));text-align:left;font-size:13px}
+#feedHead b{white-space:nowrap}
+#feedN{background:#f5b301;color:#0b0e14;border-radius:10px;padding:0 7px;font-weight:700;font-size:12px}
+#feedN:empty{display:none}
+#feedSum{color:var(--mute);font-size:12px;flex:1;line-height:1.4}
+#feedArr{font-style:normal;color:var(--mute)}
+#feedList{max-height:38vh;overflow-y:auto;border-top:1px solid var(--line)}
+.ev{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:10px max(12px,env(safe-area-inset-left));border-bottom:1px solid var(--line);cursor:pointer}
+.ev:hover{background:#151b28}
+.ev .no{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-weight:700;font-size:12px;color:#0b0e14}
+.ev .hd{font-weight:600}
+.ev ul{grid-column:2;margin:0;padding-left:16px;color:var(--mute);font-size:13px;line-height:1.5}
+.ev ul b{color:var(--ink);font-weight:600}
+.feedEmpty{padding:14px max(12px,env(safe-area-inset-left));color:var(--mute);font-size:13px}
+@media(max-width:600px){header button{padding:0 7px}.status span{display:none}.legend{font-size:12px}.legend b{font-size:14px}header select,header button{height:32px;font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+  <button class="symbtn" id="symBtn"></button>
+  <button class="symbtn" id="symBtn2" hidden></button>
+  <select id="tf"><option>1m</option><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1d</option></select>
+  <select id="view" hidden><option value="single">Tek</option><option value="stack">Alt alta</option><option value="ratio">Oran</option></select>
+  <button id="layBtn" aria-expanded="false" hidden>Katmanlar ▾</button>
+  <button id="fitBtn">Sığdır</button>
+  <nav id="dots" aria-label="Kartlar"></nav>
+  <div class="status"><div class="dot" id="dot"></div><span id="stTxt">—</span></div>
+  <div id="layMenu" hidden>
+    <button id="hmBtn"><b>Isı haritası</b><span>Emir defterinin zaman içindeki yoğunluğu</span></button>
+    <button id="prBtn"><b>Derinlik</b><span>Anlık alış/satış duvarları ve bantlar</span></button>
+    <button id="dlBtn"><b>Baskı</b><span>Delta paneli, CVD, baskı mumu</span></button>
+    <button id="xrBtn"><b>Röntgen</b><span>Büyük işlem, likidasyon, olaylar, nabız</span></button>
+    <button id="oiBtn"><b>Pozisyon</b><span>Açık pozisyon, fonlama, büyük trader long/short (Binance Futures)</span></button>
+    <button id="cnBtn"><b>Koni</b><span>Gelecek konisi ve seviyeye ulaşma oranı</span></button>
+    <div class="seg" id="cnH" title="Koni ufku"><button disabled style="opacity:1">Ufuk</button><button data-h="5">5 mum</button><button data-h="10">10 mum</button><button data-h="20">20 mum</button></div>
+    <p id="layNote"></p>
+    <p class="brand"><b>TFA</b> · Trading for All · Veriler borsalardan doğrudan alınır. Yatırım tavsiyesi değildir.</p>
+  </div>
+</header>
+<div id="inst" hidden><img src="icons/favicon-64.png" alt=""><div id="instTxt"></div><button id="instGo" hidden>Kur</button><button id="instX" aria-label="Kapat">✕</button></div>
+<div class="legend" id="legend" title="Dokun: küçült / büyüt"><div><b id="lgSym"></b><span id="lgMeta"></span></div><div id="lgO"></div><div id="lgB"></div><div class="key" id="lgH"><i></i><span id="lgHt"></span></div><div class="stat" id="lgS"></div></div>
+<div id="story">
+<div id="stage">
+<div id="pane">
+  <canvas id="base"></canvas><canvas id="over"></canvas>
+  <div class="tools" id="tools">
+      <button data-m="t" title="Trend çizgisi"><svg viewBox="0 0 20 20"><path d="M4 16L16 4"/><circle cx="4" cy="16" r="1.8"/><circle cx="16" cy="4" r="1.8"/></svg></button>
+      <button data-m="h" title="Yatay seviye"><svg viewBox="0 0 20 20"><path d="M2 10h16"/><circle cx="10" cy="10" r="1.8"/></svg></button>
+      <button data-m="r" title="Bölge"><svg viewBox="0 0 20 20"><rect x="3.5" y="6" width="13" height="8" rx="1"/></svg></button>
+      <hr>
+      <button data-m="del" title="Dokunduğunu sil"><svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg></button>
+      <button data-m="clr" title="Bu grafikteki tüm çizimleri sil"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+    </div>
+  <div id="selBar" hidden><button id="selDel">Sil</button><button id="selOk">Tamam</button></div>
+  <div class="hint" id="hint">Sürükle: kaydır · İki parmak / tekerlek: yakınlaştır · Basılı tut: imleç · Fiyat eksenini sürükle: dikey ölçek</div>
+</div>
+</div>
+  <section class="card" data-l="0"><div class="nar" data-l="0"><div class="tt"><b>Fiyat</b><span>↓ Akış</span></div><div class="ns"></div><div class="nd" hidden></div></div></section>
+  <section class="card" data-l="1"><div class="nar" data-l="1"><div class="tt"><b>Akış</b><span>↓ Pozisyon</span></div><div class="ns"></div><div class="nd" hidden></div></div></section>
+  <section class="card" data-l="2"><div class="nar" data-l="2"><div class="tt"><b>Pozisyon</b><span>↓ Gelecek</span></div><div class="ns"></div><div class="nd" hidden></div></div></section>
+  <section class="card" data-l="3"><div class="nar" data-l="3"><div class="tt"><b>Gelecek</b><span>↓ Olaylar</span></div><div class="ns"></div><div class="nd" hidden></div></div></section>
+  <section class="card" data-l="4"><div class="nar" data-l="4"><div class="tt"><b>Olaylar</b><span>↑ Fiyat</span></div><div class="ns"></div><div class="nd" hidden></div></div></section>
+</div>
+<div id="pick" hidden>
+  <div class="sheet">
+    <div class="ph"><strong id="pkTitle">Parite seç</strong><button id="pkClose">Kapat</button></div>
+    <div class="pkbar">
+      <input id="pkQ" placeholder="Filtrele (isteğe bağlı)" autocomplete="off" spellcheck="false">
+      <div class="seg" id="pkEx"></div>
+      <div class="seg" id="pkTabs"></div>
+    </div>
+    <div class="cols pkHead"><span></span><span>Parite</span><span>Fiyat</span><span>24s</span><span>Hacim</span></div>
+    <div id="pkList"></div>
+  </div>
+</div>
+<div id="feed">
+  <button id="feedHead"><b>Olay akışı</b><span id="feedN"></span><span id="feedSum"></span><i id="feedArr">▴</i></button>
+  <div id="feedList" hidden></div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const VER = 'hikaye-2026.12.04-1730';
+
+/* ---------- Veri adaptörleri: mum (rest + ws) ve emir defteri (depth) ---------- */
+const TZ = -new Date().getTimezoneOffset() * 60;
+const mk = (t,o,h,l,c,v,tb) => ({time:Math.floor(t/1000)+TZ, open:+o, high:+h, low:+l, close:+c, volume:+v, tb: tb == null ? null : +tb});   // tb: agresif alıcı hacmi (Binance verir, Bybit vermez)
+const BY = {'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240','1d':'D'};
+const BS = {'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400};
+const getJson = async urls => { let last; for (const u of urls) { try { const r = await fetch(u); if (r.ok) return await r.json(); last = r.status; } catch(e){ last = e.message; } } throw new Error('REST hatası: '+last); };
+const lv = a => a.map(([p,q]) => [+p, +q]);
+const bybitRest = cat => async (s,tf) => { const j = await getJson([`https://api.bybit.com/v5/market/kline?category=${cat}&symbol=${s}&interval=${BY[tf]}&limit=1000`]); if (j.retCode) throw new Error(j.retMsg); return j.result.list.reverse().map(r=>mk(+r[0],r[1],r[2],r[3],r[4],r[5])); };
+const bybitWs = cat => (s,tf) => ({url:`wss://stream.bybit.com/v5/public/${cat}`, sub:{op:'subscribe',args:[`kline.${BY[tf]}.${s}`]}, ping:{op:'ping'},
+  parse:m => m.topic && m.data ? m.data.map(d=>mk(d.start,d.open,d.high,d.low,d.close,d.volume)) : null});
+const bybitDepth = (cat,lim) => async s => { const j = await getJson([`https://api.bybit.com/v5/market/orderbook?category=${cat}&symbol=${s}&limit=${lim}`]); return {b:lv(j.result.b), a:lv(j.result.a)}; };
+const binK = (u1,u2) => async (s,tf) => (await getJson([u1(s,tf), u2 && u2(s,tf)].filter(Boolean))).map(r=>mk(r[0],r[1],r[2],r[3],r[4],r[5],r[9]));
+const EXN = {binance:'Binance Spot', binancef:'Binance Futures', bybit:'Bybit Spot', bybitl:'Bybit Perp'};
+const EXS = {binance:'BN', binancef:'BN-F', bybit:'BB', bybitl:'BB-P'};
+/* Emtia kontratları: listede yalnızca borsada gerçekten işlem görenler çıkar */
+const COMM = {XAUUSDT:'Altın', XAGUSDT:'Gümüş', XPTUSDT:'Platin', XPDUSDT:'Paladyum', CLUSDT:'WTI petrol', BZUSDT:'Brent petrol',
+  NATGASUSDT:'Doğalgaz', COPPERUSDT:'Bakır', HGUSDT:'Bakır', XAUTUSDT:'Altın (XAUT token)', PAXGUSDT:'Altın (PAXG token)'};
+const COMM_EX = ['binancef','bybitl'];
+const QUOTES = ['USDT','USDC','FDUSD','TRY','BTC','ETH','BNB','EUR'];
+const splitSym = s => { for (const q of QUOTES) if (s.endsWith(q) && s.length > q.length) return [s.slice(0,-q.length), q]; return [s,'']; };
+const norm = (s,p,ch,v) => { const [b,q] = splitSym(s); return {s,b,q,p,ch,v}; };
+const okSym = s => /^[A-Z0-9]{3,20}$/.test(s);
+const bybitTk = cat => async () => { const j = await getJson([`https://api.bybit.com/v5/market/tickers?category=${cat}`]);
+  return j.result.list.filter(x=>okSym(x.symbol) && +x.turnover24h>0).map(x=>norm(x.symbol,+x.lastPrice,+x.price24hPcnt*100,+x.turnover24h)); };
+const EX = {
+  binance:{ rest:binK((s,tf)=>`https://api.binance.com/api/v3/klines?symbol=${s}&interval=${tf}&limit=1000`,(s,tf)=>`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${tf}&limit=1000`),
+    ws:(s,tf)=>({url:`wss://stream.binance.com:9443/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?[mk(m.k.t,m.k.o,m.k.h,m.k.l,m.k.c,m.k.v,m.k.V)]:null}),
+    depth: async s => { const j = await getJson([`https://api.binance.com/api/v3/depth?symbol=${s}&limit=1000`,`https://data-api.binance.vision/api/v3/depth?symbol=${s}&limit=1000`]); return {b:lv(j.bids), a:lv(j.asks)}; },
+    tk: async () => (await getJson(['https://api.binance.com/api/v3/ticker/24hr?type=MINI','https://data-api.binance.vision/api/v3/ticker/24hr?type=MINI']))
+          .filter(x=>okSym(x.symbol) && +x.quoteVolume>0).map(x=>norm(x.symbol,+x.lastPrice,(x.lastPrice/x.openPrice-1)*100,+x.quoteVolume)) },
+  binancef:{ rest:binK((s,tf)=>`https://fapi.binance.com/fapi/v1/klines?symbol=${s}&interval=${tf}&limit=1500`),
+    ws:(s,tf)=>({url:`wss://fstream.binance.com/market/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?[mk(m.k.t,m.k.o,m.k.h,m.k.l,m.k.c,m.k.v,m.k.V)]:null}),
+    depth: async s => { const j = await getJson([`https://fapi.binance.com/fapi/v1/depth?symbol=${s}&limit=1000`]); return {b:lv(j.bids), a:lv(j.asks)}; },
+    tk: async () => (await getJson(['https://fapi.binance.com/fapi/v1/ticker/24hr']))
+          .filter(x=>okSym(x.symbol) && +x.quoteVolume>0).map(x=>norm(x.symbol,+x.lastPrice,+x.priceChangePercent,+x.quoteVolume)) },
+  bybit:{ rest:bybitRest('spot'), ws:bybitWs('spot'), depth:bybitDepth('spot',200), tk:bybitTk('spot') },
+  bybitl:{ rest:bybitRest('linear'), ws:bybitWs('linear'), depth:bybitDepth('linear',500), tk:bybitTk('linear') },
+};
+/* İşlem ve likidasyon akışı. side: +1 agresif alış, −1 agresif satış. Likidasyonda 'long' = long pozisyon zorla kapatıldı (piyasaya satış) */
+const bnTrade = d => ({t:d.T, p:+d.p, q:+d.q, side: d.m ? -1 : 1});
+const FLOW = {
+  binance: s => ({url:`wss://stream.binance.com:9443/stream?streams=${s.toLowerCase()}@aggTrade`,
+    parse: m => m.data && m.data.e === 'aggTrade' ? {tr:[bnTrade(m.data)]} : null}),
+  binancef: s => ({url:`wss://fstream.binance.com/market/stream?streams=${s.toLowerCase()}@aggTrade/${s.toLowerCase()}@forceOrder`,
+    parse: m => { const d = m.data; if (!d) return null;
+      if (d.e === 'aggTrade') return {tr:[bnTrade(d)]};
+      if (d.e === 'forceOrder'){ const o = d.o, px = +o.ap || +o.p, q = +o.z || +o.q; return {lq:[{t:o.T, p:px, usd:px*q, side: o.S === 'SELL' ? 'long' : 'short'}]}; }
+      return null; }}),
+  bybit: s => ({url:'wss://stream.bybit.com/v5/public/spot', sub:{op:'subscribe', args:[`publicTrade.${s}`]}, ping:{op:'ping'},
+    parse: m => m.topic && m.topic.startsWith('publicTrade') ? {tr:m.data.map(d=>({t:d.T, p:+d.p, q:+d.v, side: d.S === 'Buy' ? 1 : -1}))} : null}),
+  bybitl: s => ({url:'wss://stream.bybit.com/v5/public/linear', sub:{op:'subscribe', args:[`publicTrade.${s}`, `allLiquidation.${s}`]}, ping:{op:'ping'},
+    parse: m => { if (!m.topic || !m.data) return null;
+      if (m.topic.startsWith('publicTrade')) return {tr:m.data.map(d=>({t:d.T, p:+d.p, q:+d.v, side: d.S === 'Buy' ? 1 : -1}))};
+      if (m.topic.startsWith('allLiquidation')) return {lq:m.data.map(d=>({t:d.T, p:+d.p, usd:+d.p*+d.v, side: d.S === 'Buy' ? 'long' : 'short'}))};
+      return null; }}),
+};
+const HAS_LIQ = {binancef:true, bybitl:true};
+const ema = (v,n) => { const o=Array(v.length).fill(null), k=2/(n+1); let e=null,s=0,c=0;
+  for (let i=0;i<v.length;i++){ const x=v[i]; if(x==null) continue; if(e==null){ s+=x; if(++c===n){ e=s/n; o[i]=e; } } else { e=x*k+e*(1-k); o[i]=e; } } return o; };
+
+/* ---------- Durum ---------- */
+let S = {oi:true, ohR:.2, ex:'binancef', sym:'BTCUSDT', tf:'15m', hm:true, pr:true, dl:true, xr:true, cn:true, dhR:.26, nbR:.12, mini:false, view:'single', sym2:'ETHUSDT', ex2:'binancef', stR:.55};   // dhR/nbR: baskı paneli ve nabız şeridinin yükseklik oranı (sürüklenerek ayarlanır)
+try { Object.assign(S, JSON.parse(localStorage.getItem('hikayeS')||'{}')); } catch(e){}
+if (S.oi === undefined) S.oi = true;
+S.view = 'single';   // hikâye denemesi: tek parite
+const save = () => { try { localStorage.setItem('hikayeS', JSON.stringify(S)); } catch(e){} };
+let bars = [], e20 = [], e50 = [], prec = 2;
+let rawA = [], barsB = [], mapB = new Map(), prec2 = 2;   // ikinci parite: rawA = oran modunda A'nın ham mumları
+let dlt = [], imb = [], cvd = [], dv = [], hasD = false, stat = null;   // baskı verileri
+const view = {end:0, bw:8};                 // end: sağ kenardaki bar indeksi (ondalıklı), bw: bar genişliği px
+const ps = {auto:true, min:0, max:1};       // fiyat ölçeği
+const C = {bg:'#0b0e14', grid:'#141924', txt:'#7f8a9c', axis:'#0d1119', line:'#1c2230', up:'#19c37d', dn:'#f0475a', upA:'rgba(25,195,125,.35)', dnA:'rgba(240,71,90,.35)'};
+const AXW = 76, AXH = 26, VOLF = .2;
+let W=0, H=0, pw=0, ph=0, pTop=12, pBot=0, dpr=1, dh=0, ty=0, nb=0, bh=0, pb=0, oh=0;   // oh: pozisyon paneli yüksekliği (baskı panelinin altında)   // bh: B paneli yüksekliği (alt alta), pb: B panelinin alt kenarı   // nb: nabız şeridi yüksekliği (zaman ekseninin altında)   // dh: baskı paneli yüksekliği, ty: zaman ekseninin üst kenarı
+const base = $('base'), over = $('over'), bx = base.getContext('2d'), ox = over.getContext('2d');
+const MON = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+const pad2 = n => String(n).padStart(2,'0');
+const decimals = px => px > 0 ? Math.min(8, Math.max(2, 4 - Math.floor(Math.log10(px)))) : 2;
+const fmtP = (p,d=prec) => p.toLocaleString('tr-TR',{minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtV = x => (x>=1e9?(x/1e9).toFixed(2)+'B':x>=1e6?(x/1e6).toFixed(2)+'M':x>=1e3?(x/1e3).toFixed(1)+'K':x.toFixed(2)).replace('.', ',');
+const status = (cls,txt) => { $('dot').className='dot '+cls; $('stTxt').textContent=txt; };
+
+/* ---------- Koordinat dönüşümleri ---------- */
+const xOf = i => pw - (view.end - i) * view.bw;
+const iOf = x => view.end - (pw - x) / view.bw;
+const yOf = p => pTop + (ps.max - p) / (ps.max - ps.min) * (pBot - pTop);
+const pOf = y => ps.max - (y - pTop) / (pBot - pTop) * (ps.max - ps.min);
+const visRange = () => [Math.max(0, Math.floor(iOf(0))), Math.min(bars.length-1, Math.ceil(iOf(pw)))];
+const niceStep = raw => { const m = 10 ** Math.floor(Math.log10(raw)), f = raw / m; return (f<1.5?1:f<3?2:f<7?5:10) * m; };
+const decOf = step => Math.max(0, Math.min(8, -Math.floor(Math.log10(step) + 1e-9)));
+function clampView(){
+  view.bw = Math.max(1.2, Math.min(60, view.bw));
+  view.end = Math.max(5, Math.min(bars.length - 1 + pw / view.bw * .7, view.end));
+}
+function autoscale(){
+  if (!ps.auto || !bars.length) return;
+  const [a,b] = visRange(); let lo = Infinity, hi = -Infinity;
+  for (let i=a;i<=b;i++){ if (bars[i].low < lo) lo = bars[i].low; if (bars[i].high > hi) hi = bars[i].high; }
+  if (!isFinite(lo)) return;
+  if (hi === lo){ hi += hi*.001 || 1; lo -= lo*.001 || 1; }
+  const pad = (hi - lo) * .06; ps.min = lo - pad; ps.max = hi + pad;
+}
+
+/* ---------- Çizim döngüsü: alt katman (grafik) ve üst katman (imleç) ayrı ---------- */
+let dB = false, dO = false, rq = 0;
+function dirty(b){ if (b) dB = true; dO = true; if (!rq) rq = requestAnimationFrame(frame); }
+function frame(){ rq = 0; if (dB){ dB = false; drawBase(); } if (dO){ dO = false; drawOver(); } }
+function resize(){
+  const r = $('pane').getBoundingClientRect(); dpr = devicePixelRatio || 1; W = r.width; H = r.height;
+  for (const cv of [base, over]){ cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); cv.style.width = W+'px'; cv.style.height = H+'px'; }
+  layout(); clampView(); dirty(true);
+}
+function layout(){
+  /* hikâye: alt panel yok, her şey fiyat düzleminde; üstteki anlatıcı kadar boşluk bırakılır */
+  const av = H - AXH, L = LENS[LZ], nar = document.querySelector(`.card[data-l="${LZ}"] .nar`);
+  pw = W - AXW; nb = 0; dh = 0; oh = 0; bh = 0;
+  pTop = (nar ? nar.offsetHeight : 56) + 10;
+  ph = L.list ? Math.round(av * .55) : av; pb = ph; ty = ph; pBot = ph - Math.max(46, (ph - pTop) * VOLF);
+  const st = $('story'); st.style.setProperty('--nar', pTop + 'px'); st.style.setProperty('--lt', (ty + AXH) + 'px');
+}
+const ro = new ResizeObserver(resize); ro.observe($('pane'));
+
+function timeTicks(){
+  const bs = BS[S.tf], minStep = (90 / view.bw) * bs;
+  const CAND = [60,300,900,1800,3600,7200,14400,21600,43200,86400,172800,604800,1209600,2592000,7776000,31536000];
+  const step = CAND.find(s => s >= minStep) || CAND[CAND.length-1];
+  const key = t => { if (step >= 2592000){ const d = new Date(t*1000); return Math.floor((d.getUTCFullYear()*12 + d.getUTCMonth()) / (step/2592000)); } return Math.floor(t/step); };
+  const [a,b] = visRange(), out = []; let prev = null, lastX = -1e9;
+  for (let i=a;i<=b;i++){ const t = bars[i].time, k = key(t);
+    if (prev !== null && k !== prev){ const x = xOf(i); if (x - lastX >= 60){ out.push({x, s:fmtT(t, step)}); lastX = x; } }
+    prev = k; }
+  return out;
+}
+function fmtT(t, step){
+  const d = new Date(t*1000), m = d.getUTCMonth(), day = d.getUTCDate(), hh = d.getUTCHours(), mm = d.getUTCMinutes();
+  if (step >= 2592000) return m === 0 ? String(d.getUTCFullYear()) : MON[m];
+  if (step >= 86400) return day === 1 ? MON[m] : `${day} ${MON[m]}`;
+  if (hh === 0 && mm === 0) return `${day} ${MON[m]}`;
+  return `${pad2(hh)}:${pad2(mm)}`;
+}
+const fmtFull = t => { const d = new Date(t*1000); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`; };
+
+function drawBase(){
+  const c = bx; c.setTransform(dpr,0,0,dpr,0,0); c.fillStyle = C.bg; c.fillRect(0,0,W,H);
+  if (!bars.length || pw <= 0) return;
+  autoscale();
+  const step = niceStep((ps.max - ps.min) / Math.max(2, (pBot - pTop) / 60)), dec = decOf(step);
+  const pHi = pOf(0), pLo = pOf(ph), ticks = timeTicks();
+  c.strokeStyle = C.grid; c.lineWidth = 1; c.beginPath();
+  for (let p = Math.ceil(pLo/step)*step; p <= pHi; p += step){ const y = Math.round(yOf(p)) + .5; c.moveTo(0,y); c.lineTo(pw,y); }
+  for (const t of ticks){ const x = Math.round(t.x) + .5; c.moveTo(x,0); c.lineTo(x,ty); }
+  c.stroke();
+
+  c.save(); c.beginPath(); c.rect(0,0,pw,ph); c.clip();
+  if (S.hm) drawHeat(c);
+  if (S.pr) drawBands(c);
+  const [a,b] = visRange(), bw = view.bw, body = Math.max(1, bw * .7), bc = S.dl && hasD;
+  let vmax = 0; for (let i=a;i<=b;i++) if (bars[i].volume > vmax) vmax = bars[i].volume;
+  const vh = (ph - pBot) * .9;
+  if (LZ === 2) drawPozBg(c);
+  const showVol = !(LZ === 1 && hasD) && LZ !== 2;
+  for (const up of [true,false]){
+    c.fillStyle = up ? C.upA : C.dnA;
+    if (showVol) for (let i=a;i<=b;i++){ const k = bars[i]; if ((k.close >= k.open) !== up) continue; const h = vmax ? k.volume / vmax * vh : 0; c.fillRect(xOf(i) - body/2, ph - h, body, h); }
+    c.fillStyle = up ? C.up : C.dn;
+    for (let i=a;i<=b;i++){ const k = bars[i]; if ((k.close >= k.open) !== up) continue;
+      const x = xOf(i), yh = yOf(k.high), yl = yOf(k.low), y1 = yOf(Math.max(k.open,k.close)), y2 = yOf(Math.min(k.open,k.close));
+      c.fillRect(Math.round(x) - .5, yh, 1, yl - yh);
+      const bh = Math.max(1, y2 - y1);
+      if (bc && k.volume && bh > 3){
+        const sh = up ? k.tb / k.volume : 1 - k.tb / k.volume, fh = bh * Math.max(0, Math.min(1, sh));
+        /* gövdenin tamamı her zaman görünür: yarı saydam dolgu + tam renkli çerçeve; parlak kısım = yönü destekleyen agresif hacim payı */
+        c.globalAlpha = .42; c.fillRect(x - body/2, y1, body, bh); c.globalAlpha = 1;
+        up ? c.fillRect(x - body/2, y2 - fh, body, fh) : c.fillRect(x - body/2, y1, body, fh);
+        if (body >= 3){ c.strokeStyle = up ? C.up : C.dn; c.lineWidth = 1; c.strokeRect(x - body/2 + .5, y1 + .5, body - 1, bh - 1); }
+      } else c.fillRect(x - body/2, y1, body, bh); }
+  }
+  for (const [arr,col] of [[e20,'#f5b301'],[e50,'#4c8dff']]){
+    c.strokeStyle = col; c.lineWidth = 1.5; c.beginPath(); let st = false;
+    for (let i=a;i<=b;i++){ const v = arr[i]; if (v == null) continue; const x = xOf(i), y = yOf(v); st ? c.lineTo(x,y) : c.moveTo(x,y); st = true; }
+    c.stroke(); }
+  if (S.pr) drawProfile(c);
+  if (S.dl && hasD) drawDivMarks(c, a, b);
+  if (LZ === 1 && hasD){ drawDeltaPlane(c, a, b); drawCvdPlane(c, a, b); }
+  if (LZ === 1) drawPulseGlow(c);
+  if (LZ === 2) drawPozLine(c);
+  if (S.xr) drawFlow(c);
+  if (S.cn) drawCone(c);
+  drawDrawings(c);
+  c.restore();
+  if (dh) drawDelta(c, a, b);
+  if (oh) drawPoz(c);
+
+  const last = bars[bars.length-1], lc = last.close >= last.open ? C.up : C.dn, ly = yOf(last.close);
+  if (ly >= 0 && ly <= ph){ c.setLineDash([3,3]); c.strokeStyle = lc; c.lineWidth = 1; c.beginPath(); c.moveTo(0, Math.round(ly)+.5); c.lineTo(pw, Math.round(ly)+.5); c.stroke(); c.setLineDash([]); }
+
+  c.fillStyle = C.axis; c.fillRect(pw,0,AXW,H); c.fillRect(0,ty,pw,AXH); if (dh) drawDeltaAxis(c); if (oh) drawPozAxis(c);
+  c.strokeStyle = C.line; c.beginPath(); c.moveTo(pw+.5,0); c.lineTo(pw+.5,H); c.moveTo(0,ph+.5); c.lineTo(W,ph+.5); if (bh){ c.moveTo(0,pb+.5); c.lineTo(W,pb+.5); } if (oh && dh){ c.moveTo(0,pb+dh+.5); c.lineTo(W,pb+dh+.5); } c.moveTo(0,ty+.5); c.lineTo(W,ty+.5); if (nb){ c.moveTo(0,ty+AXH+.5); c.lineTo(W,ty+AXH+.5); } c.stroke();
+  if (nb) drawPulse(c);
+  if (bh) drawPaneB(c);
+  /* sürüklenebilir ayırıcıların tutma çizgileri */
+  c.fillStyle = '#4a5570';
+  for (const y of [bh ? ph : null, dh ? pb : null, oh ? pb + dh : null, nb ? ty + AXH : null]) if (y != null){ c.beginPath(); c.roundRect ? c.roundRect(pw/2 - 22, y - 2.5, 44, 5, 3) : c.rect(pw/2 - 22, y - 2.5, 44, 5); c.fill(); }
+  c.font = '11px Inter, system-ui'; c.fillStyle = C.txt; c.textBaseline = 'middle'; c.textAlign = 'left';
+  for (let p = Math.ceil(pLo/step)*step; p <= pHi; p += step){ const y = yOf(p); if (y > 8 && y < ph - 8 && Math.abs(y - ly) > 16) c.fillText(fmtP(p, dec), pw + 8, y); }
+  c.textAlign = 'center';
+  for (const t of ticks) if (t.x > 20 && t.x < pw - 20) c.fillText(t.s, t.x, ty + AXH/2);
+  drawHLabels(c);
+  if (ly >= 0 && ly <= ph){ c.fillStyle = lc; c.fillRect(pw, ly - 10, AXW, 20); c.fillStyle = '#fff'; c.textAlign = 'left'; c.font = '600 11px Inter, system-ui'; c.fillText(fmtP(last.close), pw + 8, ly); }
+}
+
+/* ---------- İmleç ---------- */
+const cross = {on:false, x:0, y:0};
+function drawOver(){
+  const c = ox; c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H);
+  if (cur){ drawCursor(c); legend(bars.length - 1); return; }
+  if (sel != null && (!gest)) updSelBar();
+  if (!bars.length){ legend(null); return; }
+  if (!cross.on){ legend(bars.length-1); return; }
+  const i = Math.max(0, Math.min(bars.length-1, Math.round(iOf(cross.x)))), x = Math.round(xOf(i)) + .5, y = Math.max(0, Math.min(ty, cross.y)), inP = y <= ph;
+  c.strokeStyle = 'rgba(200,210,230,.45)'; c.lineWidth = 1; c.setLineDash([4,4]); c.beginPath();
+  const inB = bh && y > ph && y <= pb && sB;
+  c.moveTo(x,0); c.lineTo(x,ty); if (inP || inB){ c.moveTo(0,Math.round(y)+.5); c.lineTo(pw,Math.round(y)+.5); } c.stroke(); c.setLineDash([]);
+  c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle';
+  if (inP || inB){ c.fillStyle = '#2a3245'; c.fillRect(pw, y - 10, AXW, 20); c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(inP ? fmtP(pOf(y)) : fmtP(sB.p(y), prec2), pw + 8, y); }
+  const ts = fmtFull(bars[i].time), tw = c.measureText(ts).width + 16;
+  c.fillStyle = '#2a3245'; c.fillRect(Math.max(0, Math.min(pw - tw, x - tw/2)), ty + 1, tw, AXH - 2); c.fillStyle = '#fff'; c.textAlign = 'center';
+  c.fillText(ts, Math.max(tw/2, Math.min(pw - tw/2, x)), ty + AXH/2);
+  legend(i);
+}
+function legend(i){
+  $('lgSym').textContent = S.view === 'ratio' ? S.sym + ' / ' + S.sym2 : S.sym;
+  $('lgMeta').textContent = (S.view === 'single' || S.ex === S.ex2 ? EXN[S.ex] : EXN[S.ex] + ' / ' + EXN[S.ex2]) + ' · ' + S.tf + (S.view === 'ratio' ? ' · oran' : '');
+  { const kb = S.view === 'stack' && i != null && bars[i] ? mapB.get(bars[i].time) : null, el = $('lgB');
+    el.hidden = S.view !== 'stack';
+    el.innerHTML = kb ? `<span><b style="font-size:13px">B ${S.sym2}</b></span>` + [['A',kb.open],['Y',kb.high],['D',kb.low],['K',kb.close]].map(([l,v])=>`<span>${l} <em class="${kb.close>=kb.open?'up':'dn'}">${fmtP(v, prec2)}</em></span>`).join('') : (S.view === 'stack' ? `<span><b style="font-size:13px">B ${S.sym2}</b> bu mumda veri yok</span>` : ''); }
+  const k = i == null ? null : bars[i];
+  $('lgO').innerHTML = k ? [['A',k.open],['Y',k.high],['D',k.low],['K',k.close]].map(([l,v])=>`<span>${l} <em class="${k.close>=k.open?'up':'dn'}">${fmtP(v)}</em></span>`).join('') + (S.view === 'ratio' ? '' : `<span>Hcm <em>${fmtV(k.volume)}</em></span>`) + (k.tb != null && k.volume ? `<span>Alıcı <em class="${k.tb*2>=k.volume?'up':'dn'}">%${Math.round(k.tb/k.volume*100)}</em></span><span>Δ <em class="${dlt[i]>=0?'up':'dn'}">${dlt[i]>=0?'+':'−'}${fmtV(Math.abs(dlt[i]))}</em></span>` : '') : '';
+  { const html = [statHTML(), coneLine().replace(/^ · /, ''), pozHTML()].filter(Boolean).join('<br>'), el = $('lgS');   // her seferinde tek hamlede, sıfırdan
+    if (el.innerHTML !== html) el.innerHTML = html; el.hidden = !html; }
+  narrUpdate();
+  $('lgH').hidden = !S.hm || S.view === 'ratio'; $('lgHt').textContent = `az → çok emir · ${Math.round(hm.snaps.length * 2 / 60)} dk birikti`;
+}
+
+/* ---------- Etkileşim: kaydırma, yakınlaştırma, iki parmak, uzun basma imleci, eksen sürükleme ---------- */
+const ptr = new Map(); let drag = null, pinch = null, lpTimer = 0;
+const posOf = e => { const r = over.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
+over.addEventListener('pointerdown', e => {
+  e.pointerType && (lastPtrType = e.pointerType);
+  const p = posOf(e); $('hint').hidden = true;
+  const sp = !ptr.size && sepAt(p);
+  if (sp){ try { over.setPointerCapture(e.pointerId); } catch(_){}; ptr.set(e.pointerId, p); drag = {sep: sp}; e.preventDefault(); return; }
+  if (!ptr.size && drawDown(p, e)){ try { over.setPointerCapture(e.pointerId); } catch(_){}; e.preventDefault(); return; }
+  try { over.setPointerCapture(e.pointerId); } catch(_){}; ptr.set(e.pointerId, p);
+  if (ptr.size === 2){
+    clearTimeout(lpTimer); drag = null; cross.on = false;
+    const [a,b] = [...ptr.values()], mx = (a.x + b.x) / 2;
+    pinch = {d: Math.hypot(a.x-b.x, a.y-b.y) || 1, bw: view.bw, mi: iOf(mx), mx};
+    return;
+  }
+  drag = {x:p.x, y:p.y, end:view.end, bw:view.bw, min:ps.min, max:ps.max, axis: p.x > pw && p.y < ph, time: p.y > ty && p.y < ty + AXH, moved:false, touch: e.pointerType !== 'mouse'};
+  if (drag.touch && !drag.axis && !drag.time){ lpTimer = setTimeout(() => { if (drag && !drag.moved){ drag.cross = true; cross.on = true; cross.x = p.x; cross.y = p.y; dirty(false); } }, 400); }
+});
+over.addEventListener('pointermove', e => {
+  const p = posOf(e);
+  if (dmode && !gest && e.pointerType === 'mouse' && p.x < pw && p.y < ph){ cur = {...cursorAt(p, false), fx: null, fy: null}; dirty(false); }
+  if (e.pointerType === 'mouse' && !ptr.size) over.style.cursor = sepAt(p) ? 'row-resize' : '';
+  if (drag && drag.sep && ptr.has(e.pointerId)){ moveSep(p.y); return; }
+  if (gest && gest.pid === e.pointerId){ drawMove(p); return; }
+  if (!ptr.has(e.pointerId)){ if (e.pointerType === 'mouse' && p.x < pw && p.y < ty){ cross.on = true; cross.x = p.x; cross.y = p.y; } else cross.on = false; dirty(false); return; }
+  ptr.set(e.pointerId, p);
+  if (pinch && ptr.size >= 2){
+    const [a,b] = [...ptr.values()], d = Math.hypot(a.x-b.x, a.y-b.y) || 1;
+    view.bw = pinch.bw * d / pinch.d; view.bw = Math.max(1.2, Math.min(60, view.bw));
+    view.end = pinch.mi + (pw - pinch.mx) / view.bw; clampView(); dirty(true); return;
+  }
+  if (!drag) return;
+  const dx = p.x - drag.x, dy = p.y - drag.y;
+  if (Math.abs(dx) + Math.abs(dy) > 6){ drag.moved = true; clearTimeout(lpTimer); }
+  if (drag.cross){ cross.x = p.x; cross.y = p.y; dirty(false); return; }
+  if (drag.axis){                                  // fiyat ekseni: dikey ölçek
+    const f = Math.exp(dy * .006); ps.auto = false; zoomPrice(drag.min, drag.max, f); dirty(true); return;
+  }
+  if (drag.time){ view.bw = drag.bw * Math.exp(-dx * .01); view.end = drag.end; clampView(); dirty(true); return; }
+  view.end = drag.end - dx / view.bw;
+  if (!ps.auto){ const k = (drag.max - drag.min) / (pBot - pTop); ps.min = drag.min + dy * k; ps.max = drag.max + dy * k; }
+  if (e.pointerType === 'mouse'){ cross.on = true; cross.x = p.x; cross.y = p.y; }
+  clampView(); dirty(true);
+});
+/* ayırıcıya yakın dokunuş: 'd' fiyat/baskı arası, 'n' nabız şeridinin üstü */
+function sepAt(p){
+  if (p.x > pw) return null;
+  if (bh && Math.abs(p.y - ph) < 14) return 's';
+  if (dh && Math.abs(p.y - pb) < 14) return 'd';
+  if (oh && Math.abs(p.y - (pb + dh)) < 14) return 'o';
+  if (nb && Math.abs(p.y - (ty + AXH)) < 14) return 'n';
+  return null;
+}
+function moveSep(y){
+  const av = H - AXH;
+  if (drag.sep === 's'){ S.stR = Math.max(.3, Math.min(.8, y / pb)); }
+  else if (drag.sep === 'o'){ const room = av - nb; S.ohR = Math.max(48, Math.min(room * .5, ty - y)) / room; }
+  else if (drag.sep === 'n'){ S.nbR = Math.max(34, Math.min(av * .4, H - y)) / av; }
+  else { const room = av - nb; S.dhR = Math.max(50, Math.min(room * .6, ty - oh - y)) / room; }
+  layout(); clampView(); dirty(true);
+}
+const endPtr = e => {
+  if (gest && gest.pid === e.pointerId){ drawUp(); return; }
+  ptr.delete(e.pointerId); clearTimeout(lpTimer);
+  if (ptr.size < 2) pinch = null;
+  if (ptr.size === 0){ if (drag && drag.sep) save(); if (drag && !drag.sep && !drag.moved && !drag.cross && !drag.axis && !drag.time) selectAt(drag.x, drag.y); if (drag && drag.touch) cross.on = false; drag = null; dirty(false); }
+};
+over.addEventListener('pointerup', endPtr); over.addEventListener('pointercancel', endPtr);
+over.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptr.size){ cross.on = false; dirty(false); } });
+over.addEventListener('wheel', e => {
+  e.preventDefault(); const p = posOf(e);
+  if (p.x > pw && p.y < ph){ ps.auto = false; zoomPrice(ps.min, ps.max, Math.exp(e.deltaY * .0015)); dirty(true); return; }
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)){ view.end += e.deltaX / view.bw; clampView(); dirty(true); return; }
+  const ic = iOf(Math.min(p.x, pw)); view.bw *= Math.exp(-e.deltaY * .0015); view.bw = Math.max(1.2, Math.min(60, view.bw));
+  view.end = ic + (pw - Math.min(p.x, pw)) / view.bw; clampView(); dirty(true);
+}, {passive:false});
+over.addEventListener('dblclick', () => fit());
+/* Derinlik profili genişliği: ekranın ~%42'si, en fazla 240 px */
+const profW = () => S.pr ? Math.min(240, pw * .42) : 0;
+/* Sığdır: son mumlar profil alanının soluna gelsin */
+/* Dikey yakınlaştırma: son fiyat ekrandaysa onu sabit tutarak ölçekle, değilse ortadan */
+function zoomPrice(min, max, f){
+  const lc = bars.length ? bars[bars.length-1].close : (min + max) / 2, a = lc > min && lc < max ? lc : (min + max) / 2;
+  ps.min = a - (a - min) * f; ps.max = a + (max - a) * f;
+}
+function fit(){ ps.auto = true; view.bw = W < 600 ? 6 : 8; view.end = bars.length - 1 + Math.max(6, (profW() + 12) / view.bw, S.cn ? CN + 5 : 0); clampView(); dirty(true); }
+
+/* ---------- Likidite ısı haritası: emir defteri her 2 sn'de fiyat kovalarına toplanır (USD değeri); renk, son 20 görüntünün medyanına göre ---------- */
+let hm = {snaps:[], bs:0, ref:1, timer:0};
+const PAL = (() => { const st = [[0,[20,30,80,0]],[.2,[30,60,170,.45]],[.45,[0,160,210,.7]],[.7,[240,200,60,.85]],[1,[255,250,235,1]]], out = [];
+  for (let i=0;i<256;i++){ const t = i/255; let k = 0; while (k < st.length-2 && t > st[k+1][0]) k++;
+    const [t0,a] = st[k], [t1,b] = st[k+1], f = (t - t0) / (t1 - t0), m = j => a[j] + (b[j] - a[j]) * f;
+    out.push(`rgba(${m(0)|0},${m(1)|0},${m(2)|0},${m(3).toFixed(3)})`); }
+  return out; })();
+function hmReset(){ clearInterval(hm.timer); hm = {snaps:[], bs:0, ref:1, timer:0}; }
+function bucket(side){ const m = new Map(); for (const [p,q] of side){ const k = Math.floor(p / hm.bs) * hm.bs; m.set(k, (m.get(k) || 0) + p * q); } return [...m]; }
+function addSnap(d){
+  if (!d.b.length || !d.a.length) return;
+  if (!hm.bs){ const mid = (d.b[0][0] + d.a[0][0]) / 2; hm.bs = niceStep(mid * .00005); }
+  hm.snaps.push({t: Math.floor(Date.now()/1000) + TZ, b: bucket(d.b), a: bucket(d.a)});
+  if (hm.snaps.length > 3600) hm.snaps.shift();
+  const vals = []; for (const s of hm.snaps.slice(-20)) for (const side of [s.b, s.a]) for (const [,v] of side) vals.push(v);
+  vals.sort((x,y) => x - y); hm.ref = vals[Math.floor(vals.length * .5)] || 1;   // medyan
+}
+function hmStart(my){
+  const tick = async () => { if (my !== gen || document.hidden) return; let d; try { d = await EX[S.ex].depth(S.sym); } catch(e){ return; } if (my !== gen) return; addSnap(d); dirty(true); };
+  tick(); hm.timer = setInterval(tick, 2000);
+}
+/* Kovaları ekrandaki yüksekliğe göre birleştir: her hücre en az 5 px olsun (yakınlaştırınca ince, uzaklaşınca kalın) */
+function mergeK(){ const pxPer = (pBot - pTop) / (ps.max - ps.min); return Math.max(1, Math.ceil(5 / (hm.bs * pxPer))); }
+function merge(side, B){ const m = new Map(); for (const [p,v] of side){ const k = Math.floor(p / B + 1e-9) * B; m.set(k, (m.get(k) || 0) + v); } return m; }
+function drawHeat(c){
+  const sn = hm.snaps; if (!sn.length) return;
+  const n = bars.length - 1, bs = BS[S.tf], tL = bars[n].time, xT = t => xOf(n - .5 + (t - tL) / bs);
+  const k = mergeK(), B = hm.bs * k, ref = hm.ref * k;
+  let lastX = -1e9;
+  for (let j=0;j<sn.length;j++){
+    const s = sn[j], x = xT(s.t), nx = j + 1 < sn.length ? xT(sn[j+1].t) : x + Math.max(3, 2 / bs * view.bw);
+    if (nx < 0) continue; if (x > pw) break;
+    if (j + 1 < sn.length && x < lastX + 3) continue;
+    lastX = x; const w = Math.max(3, nx - x) + .5;
+    for (const side of [s.b, s.a]) for (const [p,v] of merge(side, B)){
+      const ci = Math.min(255, Math.log2(v / ref) / 3 * 255 | 0); if (ci < 20) continue;   // medyan ve altı çizilmez; 2× koyu mavi, 8× ve üstü beyaz
+      const y1 = yOf(p + B), y2 = yOf(p); if (y2 < 0 || y1 > ph) continue;
+      c.fillStyle = PAL[ci]; c.fillRect(x, y1, w, y2 - y1);
+    }
+  }
+}
+/* Anlık emir defterini grafik boyunca, mumların arkasına yatay bant olarak uzat.
+   Sadece medyanın 2 katından büyük seviyeler; büyüklükçe koyulaşır. En büyük alış ve satış duvarı ince çizgiyle işaretlenir. */
+function drawBands(c){
+  const s = hm.snaps[hm.snaps.length-1]; if (!s) return;
+  const k = mergeK(), B = hm.bs * k, ref = hm.ref * k;
+  for (const [side,rgb,line] of [[s.b,'25,195,125',C.up],[s.a,'240,71,90',C.dn]]){
+    let top = null;
+    for (const [p,v] of merge(side, B)){
+      const r = Math.min(1, Math.log2(v / ref) / 3); if (!top || v > top.v) top = {p, v};
+      if (r <= .2) continue;
+      const y1 = yOf(p + B), y2 = yOf(p); if (y2 < 0 || y1 > ph) continue;
+      c.fillStyle = `rgba(${rgb},${(.06 + r * .28).toFixed(3)})`; c.fillRect(0, y1, pw, y2 - y1);
+    }
+    if (top){ const y = Math.round(yOf(top.p + B/2)) + .5;
+      if (y > 0 && y < ph){ c.strokeStyle = line; c.globalAlpha = .55; c.lineWidth = 1; c.beginPath(); c.moveTo(0, y); c.lineTo(pw, y); c.stroke(); c.globalAlpha = 1; } }
+  }
+}
+function drawProfile(c){
+  const s = hm.snaps[hm.snaps.length-1]; if (!s) return;
+  const B = hm.bs * mergeK(), sides = [[merge(s.b,B),'rgba(25,195,125,.32)',C.up],[merge(s.a,B),'rgba(240,71,90,.32)',C.dn]];
+  let mx = 0; for (const [m] of sides) for (const v of m.values()) if (v > mx) mx = v;
+  const L = profW();
+  c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'right';
+  for (const [m,col,ink] of sides){
+    let top = null; c.fillStyle = col;
+    for (const [p,v] of m){ const y1 = yOf(p + B), y2 = yOf(p); if (y2 < 0 || y1 > ph) continue;
+      const len = v / mx * L; c.fillRect(pw - len, y1 + .5, len, Math.max(1, y2 - y1 - 1));
+      if (!top || v > top.v) top = {p, v, y:(y1 + y2) / 2, len}; }
+    if (top){                                         // en büyük duvar: fiyat ve dolar büyüklüğü
+      const t = `${fmtP(top.p + B/2, decOf(B))} · $${fmtV(top.v)}`, tw = c.measureText(t).width + 12, x = pw - top.len - 6;
+      c.fillStyle = 'rgba(11,14,20,.85)'; c.fillRect(x - tw, top.y - 9, tw, 18);
+      c.fillStyle = ink; c.fillText(t, x - 6, top.y); c.fillStyle = col;
+    }
+  }
+  c.textAlign = 'left';
+}
+
+/* ---------- Hareket röntgeni ----------
+   İşlem akışından: büyük işlemler (eşik = son 3000 işlemin en büyük %1'i, en az 300 örnek sonrası),
+   saniyelik agresif alış/satış toplamı, likidasyonlar. Her saniye: son 60 sn'deki fiyat değişimi
+   paritenin olağan oynaklığının 3 katını aşarsa olay kartı üretilir. */
+let fl = null;
+function flReset(){
+  if (fl){ clearInterval(fl.tick); clearInterval(fl.ping); clearInterval(fl.wd); clearTimeout(fl.retry); if (fl.ws){ fl.ws.onclose = null; fl.ws.close(); } }
+  fl = {ws:null, tick:0, ping:0, wd:0, retry:0, last:0, ring:[], ri:0, nTr:0, thr:0, big:[], liq:[], sec:new Map(), px:[], lastP:0, events:[], lastEvt:0, moveThr:.003};
+}
+const nowLoc = () => Date.now() / 1000 + TZ;
+function onTrades(list){
+  for (const t of list){
+    const usd = t.p * t.q, sec = Math.floor(t.t / 1000), b = fl.sec.get(sec) || {b:0, s:0};
+    t.side > 0 ? b.b += usd : b.s += usd; b.c = (b.c || 0) + 1; fl.sec.set(sec, b); fl.lastP = t.p; if (!fl.t0) fl.t0 = sec;
+    if (fl.ring.length < 3000) fl.ring.push(usd); else { fl.ring[fl.ri] = usd; fl.ri = (fl.ri + 1) % 3000; }
+    if (++fl.nTr % 250 === 0 && fl.ring.length >= 300){ const r = fl.ring.slice().sort((x,y) => x - y); fl.thr = r[Math.floor(r.length * .99)]; }
+    if (fl.thr && usd >= fl.thr){ fl.big.push({t: t.t / 1000 + TZ, p: t.p, usd, side: t.side}); if (fl.big.length > 3000) fl.big.shift(); dirty(true); }
+  }
+}
+function onLiqs(list){ for (const l of list){ fl.liq.push({t: l.t / 1000 + TZ, p: l.p, usd: l.usd, side: l.side}); if (fl.liq.length > 2000) fl.liq.shift(); } dirty(true); }
+function flStart(my){
+  flReset();
+  /* olağan oynaklık: son 300 mumun medyan |kapanış/açılış−1| değeri, 1 dakikaya ölçeklenmiş */
+  const r = bars.slice(-300).map(b => Math.abs(b.close / b.open - 1)).sort((x,y) => x - y), med = r[Math.floor(r.length / 2)] || .001;
+  fl.moveThr = Math.max(.0015, 3 * med / Math.sqrt(BS[S.tf] / 60));
+  const w = FLOW[S.ex](S.sym), ws = fl.ws = new WebSocket(w.url), f = fl;
+  ws.onopen = () => { if (w.sub) ws.send(JSON.stringify(w.sub)); if (w.ping) f.ping = setInterval(() => ws.readyState === 1 && ws.send(JSON.stringify(w.ping)), 20000);
+    f.last = Date.now(); f.wd = setInterval(() => { if (Date.now() - f.last > 30000) ws.close(); }, 5000); };
+  ws.onmessage = e => { if (my !== gen) return; let m; try { m = JSON.parse(e.data); } catch(_){ return; } const r = w.parse(m); if (!r) return; f.last = Date.now();
+    if (r.tr) onTrades(r.tr); if (r.lq) onLiqs(r.lq); };
+  ws.onclose = () => { clearInterval(f.ping); clearInterval(f.wd); if (my !== gen || f !== fl) return; f.retry = setTimeout(() => { if (my === gen && f === fl){ const keep = {big:f.big, liq:f.liq, events:f.events, sec:f.sec}; flStart(my); Object.assign(fl, keep); } }, 3000); };
+  fl.tick = setInterval(() => flSecond(my), 1000);
+  renderFeed();
+}
+/* saniyelik kontrol: fiyat geçmişi, eski kayıtları temizle, olay tespiti */
+function flSecond(my){
+  if (my !== gen || !fl.lastP) return;
+  const now = Date.now() / 1000; fl.px.push({t: now, p: fl.lastP}); while (fl.px.length && fl.px[0].t < now - 300) fl.px.shift();
+  for (const k of fl.sec.keys()) if (k < now - 600) fl.sec.delete(k);
+  const old = fl.px.find(x => x.t >= now - 61); if (!old || now - old.t < 55) { renderFeedSum(); return; }
+  const chg = fl.lastP / old.p - 1;
+  if (Math.abs(chg) >= fl.moveThr && now - fl.lastEvt > 90){ fl.lastEvt = now; makeEvent(chg, now); }
+  renderFeedSum();
+}
+/* her saniye nabız şeridini yenile */
+setInterval(() => { if (LZ === 1 && fl && fl.lastP) dirty(true); }, 1000);   // nabız parlaması
+const usdF = v => '$' + fmtV(v);
+function flowSum(from, to){ let b = 0, s = 0; for (const [k,v] of fl.sec) if (k >= from && k <= to){ b += v.b; s += v.s; } return {b, s}; }
+function makeEvent(chg, now){
+  const from = now - 60, loc0 = from + TZ, parts = [];
+  const lq = fl.liq.filter(l => l.t >= loc0), lL = lq.filter(l => l.side === 'long').reduce((a,l) => a + l.usd, 0), lS = lq.filter(l => l.side === 'short').reduce((a,l) => a + l.usd, 0);
+  if (lL + lS > 0){ const em = (on, t) => on ? `<b>${t}</b>` : t; parts.push(`Likidasyon: ${em(lL >= lS, 'long ' + usdF(lL))} · ${em(lS > lL, 'short ' + usdF(lS))}`); }
+  const fs = flowSum(from, now), tot = fs.b + fs.s;
+  if (tot > 0) parts.push(`Agresif işlem: alış ${usdF(fs.b)} · satış ${usdF(fs.s)} (<b>${fs.b >= fs.s ? 'alıcı' : 'satıcı'} %${Math.round(Math.max(fs.b, fs.s) / tot * 100)}</b>)`);
+  const bg = fl.big.filter(x => x.t >= loc0);
+  if (bg.length){ const bb = bg.filter(x => x.side > 0).reduce((a,x) => a + x.usd, 0), bs = bg.filter(x => x.side < 0).reduce((a,x) => a + x.usd, 0), mx = bg.reduce((a,x) => x.usd > a.usd ? x : a);
+    parts.push(`Büyük işlem: ${bg.length} adet · en büyüğü <b>${usdF(mx.usd)} ${mx.side > 0 ? 'alış' : 'satış'}</b> (${fmtP(mx.p)}) · toplam alış ${usdF(bb)} / satış ${usdF(bs)}`); }
+  if (poz && poz.live.length > 2){ const cur = poz.live[poz.live.length-1], old = [...poz.live].reverse().find(x => x.ts <= now - 60) || poz.live[0];
+    if (cur !== old && old.q){ const dq = cur.q / old.q - 1, q = oiQuad(chg, cur.q - old.q, old.q);
+      parts.push(`Açık pozisyon: <b>${pctS(dq)}</b> (${dq >= 0 ? '+' : '−'}$${fmtV(Math.abs(cur.q - old.q) * cur.v / cur.q)})` + (q ? ` → <b style="color:${OIQ[q][1]}">${OIQ[q][0]}</b>` : ' → belirgin değişim yok')); } }
+  parts.push(...wallChanges(now));
+  const ev = {no: fl.events.length + 1, t: now + TZ, chg, p: fl.lastP, parts};
+  fl.events.unshift(ev); if (fl.events.length > 50) fl.events.pop();
+  feedUnseen++; renderFeed(); dirty(true);
+}
+/* Duvar değişimi: ~30 sn önceki emir defteriyle karşılaştır; fiyatın ±%1,5'i içindeki büyük duvarlar */
+function wallChanges(now){
+  const sn = hm.snaps; if (sn.length < 5) return [];
+  const loc = now + TZ, prev = [...sn].reverse().find(x => x.t <= loc - 25), cur = sn[sn.length-1]; if (!prev || prev === cur) return [];
+  const px = fl.lastP, out = [], B = hm.bs * 5;
+  for (const [side,name] of [['b','alış'],['a','satış']]){
+    const m0 = merge(prev[side], B), m1 = merge(cur[side], B);
+    for (const [p,v] of m0){
+      if (v < hm.ref * 5 * 6 || Math.abs(p / px - 1) > .015) continue;
+      const v1 = m1.get(p) || 0; if (v1 > v * .3) continue;
+      const crossed = side === 'b' ? px <= p + B : px >= p;
+      out.push({v, txt:`${fmtP(p + B/2, decOf(B))} civarındaki <b>${usdF(v)} ${name} duvarı</b> ${crossed ? 'fiyat tarafından yenildi' : 'fiyat gelmeden çekildi'}`});
+    }
+  }
+  return out.sort((a,b) => b.v - a.v).slice(0, 2).map(x => x.txt);
+}
+/* Grafikte: büyük işlem baloncukları, likidasyon elmasları, olay bayrakları */
+function drawFlow(c){
+  if (!fl) return;
+  const n = bars.length - 1, bs = BS[S.tf], tL = bars[n].time, xT = t => xOf(n - .5 + (t - tL) / bs);
+  for (const b of fl.big){ const x = xT(b.t); if (x < -20 || x > pw + 20) continue; const y = yOf(b.p), r = Math.min(18, 3 + Math.sqrt(b.usd / fl.thr) * 3);
+    c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = b.side > 0 ? 'rgba(25,195,125,.28)' : 'rgba(240,71,90,.28)'; c.fill();
+    c.lineWidth = 1.2; c.strokeStyle = b.side > 0 ? C.up : C.dn; c.stroke(); }
+  if (fl.liq.length){ const mx = fl.liq.reduce((a,l) => Math.max(a, l.usd), 1);
+    for (const l of fl.liq){ const x = xT(l.t); if (x < -20 || x > pw + 20) continue; const y = yOf(l.p), r = 4 + Math.sqrt(l.usd / mx) * 8;
+      c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath();
+      c.fillStyle = l.side === 'long' ? '#ff5c8a' : '#7ee787'; c.globalAlpha = .9; c.fill(); c.globalAlpha = 1; c.strokeStyle = '#0b0e14'; c.lineWidth = 1; c.stroke(); } }
+  c.font = '700 11px Inter, system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const placed = [];
+  for (const e of [...fl.events].reverse()){ const x = xT(e.t); if (x < 0 || x > pw) continue; const col = e.chg >= 0 ? C.up : C.dn;
+    let row = 0; while (placed.some(q => q.row === row && Math.abs(q.x - x) < 24)) row++; placed.push({x, row}); const y = 4 + row * 21;
+    c.strokeStyle = col; c.globalAlpha = .45; c.setLineDash([2,3]); c.beginPath(); c.moveTo(Math.round(x) + .5, y + 18); c.lineTo(Math.round(x) + .5, ph); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    c.fillStyle = col; c.fillRect(x - 10, y, 20, 18); c.fillStyle = '#0b0e14'; c.fillText(String(e.no), x, y + 9.5); }
+  c.textAlign = 'left';
+}
+/* Olay akışı paneli (sessiz) */
+let feedOpen = false, feedUnseen = 0;
+const hhmm = t => { const d = new Date(t * 1000); return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`; };
+function renderFeedSum(){
+  if (!fl || !S.xr) return; const now = Date.now() / 1000, f5 = flowSum(now - 300, now), loc = now + TZ - 300;
+  const lq = fl.liq.filter(l => l.t >= loc), lL = lq.filter(l => l.side === 'long').reduce((a,l) => a + l.usd, 0), lS = lq.filter(l => l.side === 'short').reduce((a,l) => a + l.usd, 0);
+  $('feedSum').textContent = !fl.lastP ? 'İşlem akışı bekleniyor…' :
+    `5 dk · alış ${usdF(f5.b)} / satış ${usdF(f5.s)}` + (HAS_LIQ[S.ex] ? ` · lik. L ${usdF(lL)} / S ${usdF(lS)}` : '');
+}
+function renderFeed(){
+  $('feed').hidden = false; feedOpen = true;
+  $('feedN').textContent = feedUnseen && !feedOpen ? String(feedUnseen) : '';
+  $('feedArr').textContent = feedOpen ? '▾' : '▴'; $('feedList').hidden = !feedOpen;
+  if (!feedOpen) return renderFeedSum();
+  const ev = fl ? fl.events : [];
+  $('feedList').innerHTML = ev.length ? ev.map(e => { const col = e.chg >= 0 ? C.up : C.dn;
+    return `<div class="ev" data-t="${e.t}"><span class="no" style="background:${col}">${e.no}</span>
+      <span class="hd">${hhmm(e.t)} · <span style="color:${col}">${e.chg >= 0 ? '▲' : '▼'} %${Math.abs(e.chg * 100).toFixed(2).replace('.', ',')}</span> / 60 sn · ${fmtP(e.p)}</span>
+      <ul>${e.parts.map(x => `<li>${x}</li>`).join('') || '<li>Ek veri yok</li>'}</ul></div>`; }).join('')
+    : `<div class="feedEmpty">Henüz sert hareket olmadı.</div>`;
+  $('feedList').insertAdjacentHTML('beforeend', `<div class="feedEmpty">TFA · Trading for All · sürüm ${VER}</div>`);
+  $('feedList').insertAdjacentHTML('beforeend', `<div class="feedEmpty">Kart eşiği: 60 sn'de %${(fl ? fl.moveThr * 100 : .3).toFixed(2).replace('.', ',')} hareket · Baloncuk: ${fl && fl.thr ? usdF(fl.thr) + ' ve üzeri işlem (son işlemlerin en büyük %1\'i)' : 'eşik hesaplanıyor'}${HAS_LIQ[S.ex] ? ' · Elmas: likidasyon (pembe long, yeşil short)' : ''} · Sayfa açıkken izler, sessizdir.</div>`);
+  renderFeedSum();
+}
+$('feedHead').onclick = () => { feedOpen = !feedOpen; if (feedOpen) feedUnseen = 0; renderFeed(); };
+$('feedList').onclick = e => { const el = e.target.closest('.ev'); if (!el || !bars.length) return;
+  const t = +el.dataset.t, n = bars.length - 1, i = n + (t - bars[n].time) / BS[S.tf];
+  view.end = i + Math.min(pw / view.bw * .35, 30); ps.auto = true; clampView(); dirty(true); };
+
+/* ---------- Veri akışı ---------- */
+let gen = 0, ws = null, pingT = 0, retryT = 0, wdT = 0, lastMsg = 0, gotMsg = false;
+function stop(){ pozReset(); clearInterval(pingT); clearInterval(wdT); clearInterval(pingB); clearInterval(wdB); clearTimeout(retryT); hmReset(); flReset(); feedUnseen = 0;
+  if (ws){ ws.onclose = null; ws.close(); ws = null; } if (wsB){ wsB.onclose = null; wsB.close(); wsB = null; } }
+function calc(){ const c = bars.map(b => b.close); e20 = ema(c,20); e50 = ema(c,50); calcDelta(); calcCone(); }
+
+/* ---------- Gelecek konisi ----------
+   Geçmişteki her mumdan sonraki 1..CN mumluk getiriler ATR(14) birimine çevrilir (oynaklıktan bağımsız olsun diye).
+   Son kapanan mumla aynı baskı durumundaki örnekler en az 60 ise yalnızca onlar, değilse tüm geçmiş kullanılır.
+   Her ufuk için %2,5 / 10 / 25 / 50 / 75 / 90 / 97,5'lik dilimler güncel ATR ile fiyata çevrilir.
+   Ulaşma oranı: o örneklerin kaçında fiyat CN mum içinde (yüksek/düşük ile) seviyeye dokundu. */
+let CN = 10; const QS = [.025, .1, .25, .5, .75, .9, .975];
+let cone = null, catFn = null;
+function calcCone(){
+  CN = [5,10,20].includes(S.cnH) ? S.cnH : 10;
+  cone = null; const n = bars.length; if (n < 120) return;
+  const tr = bars.map((b,i) => i ? Math.max(b.high - b.low, Math.abs(b.high - bars[i-1].close), Math.abs(b.low - bars[i-1].close)) : b.high - b.low);
+  const at = Array(n).fill(null); let r = 0; for (let i=0;i<n;i++){ if (i < 14){ r += tr[i]; if (i === 13) at[i] = r / 14; } else { at[i] = (at[i-1] * 13 + tr[i]) / 14; } }
+  const curCat = catFn ? catFn(n - 2) : null;
+  const pick = useCat => { const js = []; for (let j=14;j<=n-1-CN;j++){ if (!at[j]) continue; if (useCat && catFn(j) !== curCat) continue; js.push(j); } return js; };
+  let js = curCat ? pick(true) : [], cond = curCat;
+  if (js.length < 60){ js = pick(false); cond = null; }
+  if (js.length < 60) return;
+  const rk = Array.from({length: CN + 1}, () => []), up = [], dn = [];
+  for (const j of js){ const c0 = bars[j].close, a = at[j]; let mu = 0, md = 0;
+    for (let k=1;k<=CN;k++){ const b = bars[j+k]; rk[k].push((b.close - c0) / a); mu = Math.max(mu, (b.high - c0) / a); md = Math.max(md, (c0 - b.low) / a); }
+    up.push(mu); dn.push(md); }
+  const q = rk.map((arr,k) => { if (!k) return QS.map(() => 0); arr.sort((x,y) => x - y); return QS.map(f => arr[Math.min(arr.length - 1, Math.floor(f * arr.length))]); });
+  /* İsabet ölçümü: son 300 tamamlanmış pencerede gerçek kapanış bantların içinde kaldı mı? (bantlar tüm geçmişten; son dönem oynaklığı farklıysa burada görünür) */
+  const recent = [], inside = [0,0,0];
+  for (let j=Math.max(14, n-1-CN-300); j<=n-1-CN; j++){ if (!at[j]) continue; recent.push(j); const z = (bars[j+CN].close - bars[j].close) / at[j];
+    if (z >= q[CN][2] && z <= q[CN][4]) inside[0]++; if (z >= q[CN][1] && z <= q[CN][5]) inside[1]++; if (z >= q[CN][0] && z <= q[CN][6]) inside[2]++; }
+  const cov = recent.length >= 50 ? inside.map(v => v / recent.length) : null;
+  cone = {i0: n - 1, c0: bars[n-1].close, a0: at[n-1], q, up: up.sort((x,y) => x - y), dn: dn.sort((x,y) => x - y), cnt: js.length, cond, cov, covN: recent.length};
+}
+/* seviyeye CN mum içinde dokunma oranı */
+function touchProb(L){
+  if (!cone || !cone.a0) return null; const d = (L - cone.c0) / cone.a0, arr = d >= 0 ? cone.up : cone.dn, x = Math.abs(d);
+  let lo = 0, hi = arr.length; while (lo < hi){ const m = (lo + hi) >> 1; arr[m] < x ? lo = m + 1 : hi = m; }
+  return (arr.length - lo) / arr.length;
+}
+function drawCone(c){
+  if (!cone) return; const {i0, c0, a0, q} = cone, P = k => xOf(i0 + k), Y = (k,j) => yOf(c0 + q[k][j] * a0);
+  for (const [lo,hi,al] of [[0,6,.10],[1,5,.14],[2,4,.2]]){
+    c.beginPath(); c.moveTo(P(0), Y(0,hi)); for (let k=1;k<=CN;k++) c.lineTo(P(k), Y(k,hi)); for (let k=CN;k>=0;k--) c.lineTo(P(k), Y(k,lo)); c.closePath();
+    c.fillStyle = `rgba(122,162,255,${al})`; c.fill(); }
+  c.strokeStyle = 'rgba(160,190,255,.9)'; c.lineWidth = 1.2; c.setLineDash([4,3]); c.beginPath(); c.moveTo(P(0), Y(0,3)); for (let k=1;k<=CN;k++) c.lineTo(P(k), Y(k,3)); c.stroke(); c.setLineDash([]);
+  /* uçta %80 aralığı etiketleri */
+  c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = '#a9c1ff';
+  const xe = P(CN) + 4; c.fillText(fmtP(c0 + q[CN][5] * a0), xe, Y(CN,5)); c.fillText(fmtP(c0 + q[CN][1] * a0), xe, Y(CN,1));
+}
+function coneLine(){
+  if (!S.cn || !cone) return '';
+  const lab = cone.cond ? CAT[cone.cond][0].toLowerCase() + ' sonrası' : 'tüm geçmiş';
+  let iz = '';
+  if (cone.cov){ const [c5, c8, c9] = cone.cov.map(v => Math.round(v * 100)), wide = c8 < 70, narrow = c8 > 90;
+    iz = ` · son ${cone.covN} mumda isabet: %50→<b>%${c5}</b>, %80→<b style="color:${wide ? '#f5b301' : narrow ? '#a9c1ff' : 'inherit'}">%${c8}</b>, %95→<b>%${c9}</b>`
+      + (wide ? ' (piyasa geçmişe göre daha oynak, bantlar dar kalıyor)' : narrow ? ' (piyasa geçmişe göre sakin, bantlar geniş)' : ''); }
+  return ` · <span class="tag" style="background:#7aa2ff22;color:#a9c1ff">Koni</span>${CN} mum ufuk · ${cone.cnt} örnek (${lab})${iz}`;
+}
+
+/* ---------- B paneli (alt alta görünüm): A'nın zaman eksenine eşlenmiş B mumları, kendi fiyat ölçeğiyle ---------- */
+let sB = null;   // B ölçeği: imleç için {p(y)}
+function drawPaneB(c){
+  const y0 = ph, y1 = pb, top = y0 + 22, bot = y1 - 8, [a,b] = visRange();
+  c.fillStyle = C.bg; c.fillRect(0, y0 + 1, pw, bh - 1);
+  let lo = Infinity, hi = -Infinity;
+  for (let i=a;i<=b;i++){ const k = mapB.get(bars[i].time); if (!k) continue; if (k.low < lo) lo = k.low; if (k.high > hi) hi = k.high; }
+  c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'left';
+  const name = `B · ${COMM[S.sym2] ? COMM[S.sym2] + ' ' : ''}${S.sym2} · ${EXN[S.ex2]}`, nw = c.measureText(name).width + 12;
+  if (!isFinite(lo)){ sB = null; c.fillStyle = C.txt; c.fillText(name + ' — bu aralıkta veri yok', 8, y0 + 12); return; }
+  if (hi === lo){ hi += hi * .001 || 1; lo -= lo * .001 || 1; }
+  const pad = (hi - lo) * .06; lo -= pad; hi += pad;
+  const yB = p => top + (hi - p) / (hi - lo) * (bot - top); sB = {p: y => hi - (y - top) / (bot - top) * (hi - lo)};
+  const step = niceStep((hi - lo) / Math.max(2, (bot - top) / 50)), dec = Math.max(decOf(step), 0);
+  c.save(); c.beginPath(); c.rect(0, y0 + 1, pw, bh - 1); c.clip();
+  c.strokeStyle = C.grid; c.beginPath();
+  for (let p = Math.ceil(lo / step) * step; p <= hi; p += step){ const y = Math.round(yB(p)) + .5; c.moveTo(0, y); c.lineTo(pw, y); } c.stroke();
+  const body = Math.max(1, view.bw * .7);
+  for (let i=a;i<=b;i++){ const k = mapB.get(bars[i].time); if (!k) continue; const x = xOf(i), up = k.close >= k.open;
+    c.fillStyle = up ? C.up : C.dn; const yh = yB(k.high), yl = yB(k.low), t1 = yB(Math.max(k.open, k.close)), t2 = yB(Math.min(k.open, k.close));
+    c.fillRect(Math.round(x) - .5, yh, 1, yl - yh); c.fillRect(x - body/2, t1, body, Math.max(1, t2 - t1)); }
+  c.fillStyle = 'rgba(11,14,20,.85)'; c.fillRect(50, y0 + 4, nw, 17); c.fillStyle = C.txt; c.fillText(name, 56, y0 + 12.5);   // sol araç çubuğunun sağında
+  c.restore();
+  /* sağ eksen etiketleri ve son fiyat */
+  c.fillStyle = C.axis; c.fillRect(pw + 1, y0 + 1, AXW - 1, bh - 1); c.fillStyle = C.txt; c.font = '11px Inter, system-ui';
+  const lb = barsB[barsB.length - 1], ly = lb ? yB(lb.close) : -1;
+  for (let p = Math.ceil(lo / step) * step; p <= hi; p += step){ const y = yB(p); if (y > y0 + 8 && y < y1 - 8 && Math.abs(y - ly) > 16) c.fillText(fmtP(p, dec), pw + 8, y); }
+  if (lb && ly > y0 && ly < y1){ const lc = lb.close >= lb.open ? C.up : C.dn; c.fillStyle = lc; c.fillRect(pw, ly - 10, AXW, 20); c.fillStyle = '#fff'; c.font = '600 11px Inter, system-ui'; c.fillText(fmtP(lb.close, prec2), pw + 8, ly); }
+}
+
+/* ---------- Pozisyon katmanı (yalnızca Binance Futures): açık pozisyon (OI), fonlama, büyük trader long/short ----------
+   Sınıflandırma kontrat adediyle yapılır (USD değeri fiyatla birlikte değişeceği için yanıltır):
+   fiyat↑ OI↑ yeni long girişi · fiyat↑ OI↓ short kapanışı · fiyat↓ OI↑ yeni short girişi · fiyat↓ OI↓ long kapanışı */
+const OIP = {'1m':'5m','5m':'5m','15m':'15m','1h':'1h','4h':'4h','1d':'1d'}, PSEC = {'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400};
+const OIQ = {nl:['Yeni long girişi','#19c37d'], sc:['Short kapanışı','#4cc9f0'], ns:['Yeni short girişi','#f0475a'], lc:['Long kapanışı','#ff9f43']};
+const pctS = v => (v >= 0 ? '+' : '−') + '%' + Math.abs(v * 100).toFixed(2).replace('.', ',');
+const durTxt = sec => sec < 3600 ? `${Math.max(1, Math.round(sec / 60))} dk` : sec < 86400 ? `${Math.round(sec / 3600)} sa` : `${Math.round(sec / 86400)} gün`;
+const cdTxt = sec => { const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h ? `${h} sa ${m} dk` : `${m} dk`; };
+const oiQuad = (dP, dQ, q0) => !q0 || Math.abs(dQ) / q0 < .0005 ? null : dP >= 0 ? (dQ > 0 ? 'nl' : 'sc') : (dQ > 0 ? 'ns' : 'lc');
+let poz = null;
+const pozOn = () => S.ex === 'binancef';
+function pozReset(){ if (poz) clearInterval(poz.timer); poz = null; }
+/* son kapanışı t anına göre bul (ikili arama) */
+function priceAt(t){ let lo = 0, hi = bars.length - 1, r = -1; while (lo <= hi){ const m = (lo + hi) >> 1; if (bars[m].time <= t){ r = m; lo = m + 1; } else hi = m - 1; } return r < 0 ? null : bars[r].close; }
+async function pozStart(my){
+  pozReset(); layout(); clampView(); dirty(true); if (!pozOn()) return;
+  const sym = S.sym, per = OIP[S.tf], get = u => getJson(['https://fapi.binance.com' + u]);
+  const p = poz = {sym, per, oi:[], ls:[], fund:null, live:[], err:null, timer:0, ready:false};
+  try {
+    const [oi, ls, pi] = await Promise.all([
+      get(`/futures/data/openInterestHist?symbol=${sym}&period=${per}&limit=500`),
+      get(`/futures/data/topLongShortPositionRatio?symbol=${sym}&period=${per}&limit=500`).catch(() => []),
+      get(`/fapi/v1/premiumIndex?symbol=${sym}`).catch(() => null)]);
+    if (my !== gen || p !== poz) return;
+    p.oi = oi.map(r => ({t: Math.floor(r.timestamp / 1000) + TZ, q: +r.sumOpenInterest, v: +r.sumOpenInterestValue}));
+    p.ls = ls.map(r => ({t: Math.floor(r.timestamp / 1000) + TZ, r: +r.longShortRatio, l: +r.longAccount}));
+    if (pi) p.fund = {r: +pi.lastFundingRate, next: +pi.nextFundingTime};
+  } catch(e){ if (p === poz) p.err = String(e.message || e); }
+  p.ready = true; dirty(true);
+  /* canlı: 15 sn'de bir anlık OI ve fonlama */
+  const tick = async () => { if (my !== gen || p !== poz || document.hidden) return;
+    try { const [o, pi] = await Promise.all([get(`/fapi/v1/openInterest?symbol=${sym}`), get(`/fapi/v1/premiumIndex?symbol=${sym}`)]);
+      if (p !== poz) return; const q = +o.openInterest, mk = +pi.markPrice;
+      p.live.push({ts: Date.now() / 1000, q, v: q * mk}); if (p.live.length > 400) p.live.shift();
+      p.fund = {r: +pi.lastFundingRate, next: +pi.nextFundingTime}; dirty(true);
+    } catch(e){} };
+  tick(); p.timer = setInterval(tick, 15000);
+}
+/* geçmiş + son canlı nokta */
+function pozPts(){
+  const p = poz; if (!p) return []; const pts = p.oi.slice(), L = p.live[p.live.length - 1];
+  if (L){ const t = Math.floor(L.ts) + TZ; if (!pts.length || t > pts[pts.length - 1].t) pts.push({t, q: L.q, v: L.v}); }
+  return pts;
+}
+let pozAx = null;   // eksen etiketleri için
+function drawPoz(c){
+  const y0 = pb + dh, h = oh, two = pw < 420, key = h >= (two ? 128 : 110), top = y0 + (key ? (two ? 58 : 44) : 26), bot = y0 + h - 16, p = poz, base = splitSym(S.sym)[0];   // two: dar ekranda anahtar iki satır
+  c.save(); c.beginPath(); c.rect(0, y0 + 1, pw, h - 1); c.clip(); c.fillStyle = C.bg; c.fillRect(0, y0 + 1, pw, h - 1);
+  c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'left'; pozAx = null;
+  const label = t => { const w = c.measureText(t).width + 12; c.fillStyle = 'rgba(11,14,20,.85)'; c.fillRect(4, y0 + 4, w, 17); c.fillStyle = C.txt; c.fillText(t, 10, y0 + 12.5); };
+  const pts = pozPts();
+  if (!p || !p.ready || p.err || pts.length < 2){ label(p && p.err ? 'Pozisyon verisi alınamadı: ' + p.err : 'Pozisyon verisi yükleniyor…'); c.restore(); return; }
+  const n = bars.length - 1, bs = BS[S.tf], tL = bars[n].time, xT = t => xOf(n - .5 + (t - tL) / bs), nowT = Date.now() / 1000 + TZ;
+  let lo = Infinity, hi = -Infinity, k0 = -1, k1 = -1;
+  for (let k=0;k<pts.length;k++){ const x = xT(pts[k].t); if (x < -30 || x > pw + 30) continue; if (k0 < 0) k0 = k; k1 = k; lo = Math.min(lo, pts[k].q); hi = Math.max(hi, pts[k].q); }
+  if (k0 < 0){ label('Bu aralıkta pozisyon verisi yok (son 500 periyot)'); c.restore(); return; }
+  if (hi === lo){ hi *= 1.001; lo *= .999; }
+  const yv = q => top + (hi - q) / (hi - lo) * (bot - top);
+  /* alt şerit: büyük trader long payı (yeşil long, kırmızı short ağırlıklı; koyuluk = ağırlık) */
+  for (let k=0;k<p.ls.length;k++){ const a = p.ls[k], x1 = xT(a.t), x2 = k + 1 < p.ls.length ? xT(p.ls[k+1].t) : xT(nowT); if (x2 < 0 || x1 > pw) continue;
+    const d = a.l - .5, al = Math.min(.9, .18 + Math.abs(d) * 3).toFixed(2); c.fillStyle = d >= 0 ? `rgba(25,195,125,${al})` : `rgba(240,71,90,${al})`; c.fillRect(x1, y0 + h - 9, Math.max(1, x2 - x1), 6); }
+  /* OI çizgisi: her parça fiyat ve OI'nin birlikte yönüne göre renkli */
+  c.lineWidth = 2.2; c.lineCap = 'round';
+  for (let k=Math.max(1, k0); k<=Math.min(pts.length - 1, k1 + 1); k++){ const a = pts[k-1], b = pts[k], pa = priceAt(a.t), pz = priceAt(b.t), q = pa && pz ? oiQuad(pz - pa, b.q - a.q, a.q) : null;
+    c.strokeStyle = q ? OIQ[q][1] : '#6b768c'; c.beginPath(); c.moveTo(xT(a.t), yv(a.q)); c.lineTo(xT(b.t), yv(b.q)); c.stroke(); }
+  c.lineCap = 'butt'; c.lineWidth = 1;
+  const L = pts[pts.length - 1]; label(`Açık pozisyon · ${fmtV(L.q)} ${base} · $${fmtV(L.v)}`);
+  /* renk anahtarı (panel yeterince yüksekse) */
+  if (key){ c.font = '500 10.5px Inter, system-ui'; let x = 10, y = y0 + 33;
+    ['nl','sc','ns','lc'].forEach((k, j) => { if (two && j === 2){ x = 10; y += 14; } const [t, col] = OIQ[k]; c.fillStyle = col; c.beginPath(); c.arc(x + 4, y, 3.5, 0, 7); c.fill(); c.fillStyle = C.txt; c.fillText(t, x + 11, y + .5); x += 11 + c.measureText(t).width + 12; }); }
+  pozAx = {hi, lo, top, bot, base};
+  c.restore();
+}
+function drawPozAxis(c){
+  if (!pozAx) return; const {hi, lo, top, bot, base} = pozAx;
+  c.font = '11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = C.txt;
+  c.fillText(fmtV(hi), pw + 8, top); c.fillText(fmtV(lo), pw + 8, bot); c.fillText(base, pw + 8, (top + bot) / 2);
+}
+/* bilgi şeridi satırı */
+function pozHTML(){
+  if (!pozOn() || !poz || !poz.ready) return '';
+  const tag = '<span class="tag" style="background:#c9a7ff22;color:#d4b8ff">Pozisyon</span>';
+  if (poz.err) return tag + 'veri alınamadı (' + poz.err.replace(/[<>&]/g, '') + ')';
+  const pts = pozPts(); if (pts.length < 2 || !bars.length) return '';
+  const last = pts[pts.length - 1], win = 12 * PSEC[poz.per], b = [...pts].reverse().find(x => x.t <= last.t - win) || pts[0];
+  const pa = priceAt(b.t), pc = bars[bars.length - 1].close, dq = last.q / b.q - 1, dP = pa ? pc / pa - 1 : 0, q = pa ? oiQuad(pc - pa, last.q - b.q, b.q) : null;
+  let h = `${tag}OI <b>$${fmtV(last.v)}</b> · son ${durTxt(last.t - b.t)}: OI ${pctS(dq)}, fiyat ${pctS(dP)} → ` + (q ? `<b style="color:${OIQ[q][1]}">${OIQ[q][0]}</b>` : 'belirgin değişim yok');
+  const f = poz.fund; if (f && isFinite(f.r)) h += ` · fonlama <b>${f.r >= 0 ? '+' : '−'}%${Math.abs(f.r * 100).toFixed(4).replace('.', ',')}</b> (${f.r >= 0 ? "long'lar öder" : "short'lar öder"}${f.next ? ', ' + cdTxt(Math.max(0, (f.next - Date.now()) / 1000)) + ' sonra' : ''})`;
+  const ls = poz.ls[poz.ls.length - 1]; if (ls) h += ` · büyük trader <b>%${Math.round(ls.l * 100)} long</b> (L/S ${ls.r.toFixed(2).replace('.', ',')})`;
+  h += '<br><span style="font-size:11px">OI çizgisi: ' + ['nl','sc','ns','lc'].map(k => `<span style="color:${OIQ[k][1]}">●</span> ${OIQ[k][0].toLowerCase()}`).join(' &nbsp;') + ' · alt şerit: büyük trader long (yeşil) / short (kırmızı) ağırlığı</span>';
+  return h;
+}
+
+/* ---------- Nabız şeridi: son 3 dk, saniyelik agresif alış (üst) / satış (alt), hız oranı ---------- */
+function drawPulse(c){
+  const y0 = ty + AXH, h = nb, mid = y0 + h / 2, SEC = 180;
+  c.fillStyle = C.bg; c.fillRect(0, y0, pw, h);
+  c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'left';
+  if (!fl || !fl.lastP){ c.fillStyle = C.txt; c.fillText('Nabız: işlem akışı bekleniyor…', 8, mid); return; }
+  const now = Math.floor(Date.now() / 1000), w = pw / SEC; let mx = 0, c10 = 0, c180 = 0;
+  for (let s=now-SEC;s<=now;s++){ const v = fl.sec.get(s); if (!v) continue; mx = Math.max(mx, v.b, v.s); c180 += v.c || 0; if (s > now - 10) c10 += v.c || 0; }
+  c.strokeStyle = C.line; c.beginPath(); c.moveTo(0, Math.round(mid) + .5); c.lineTo(pw, Math.round(mid) + .5); c.stroke();
+  for (let s=now-SEC;s<=now;s++){ const v = fl.sec.get(s); if (!v || !mx) continue; const x = pw - (now - s + 1) * w, hb = Math.sqrt(v.b / mx) * (h/2 - 3), hs = Math.sqrt(v.s / mx) * (h/2 - 3);
+    c.fillStyle = 'rgba(25,195,125,.85)'; c.fillRect(x, mid - hb, Math.max(1, w - .5), hb);
+    c.fillStyle = 'rgba(240,71,90,.85)'; c.fillRect(x, mid, Math.max(1, w - .5), hs); }
+  const span = Math.min(SEC, Math.max(1, now - fl.t0 + 1)), r10 = c10 / Math.min(10, span), r180 = c180 / span, k = span >= 30 && r180 ? r10 / r180 : 0;   // en az 30 sn veri olmadan oran gösterme
+  c.fillStyle = 'rgba(11,14,20,.85)'; c.fillRect(4, y0 + 3, 128, 16); c.fillStyle = C.txt; c.fillText('Nabız · son 3 dk', 8, y0 + 11);
+  c.fillStyle = C.axis; c.fillRect(pw + 1, y0 + 1, AXW - 1, h - 1);
+  c.fillStyle = k >= 2 ? '#f5b301' : C.txt; c.fillText(`${r10.toFixed(1).replace('.', ',')}/sn`, pw + 8, y0 + 13); c.fillText(k ? `${k.toFixed(1).replace('.', ',')}× hız` : 'hız …', pw + 8, y0 + 31);
+}
+
+/* ---------- Alıcı-satıcı baskısı ----------
+   delta = agresif alış − agresif satış = 2·tb − hacim (baz birim)
+   dengesizlik (imb) = delta / hacim  ∈ [−1, 1]
+   CVD = deltaların kümülatif toplamı
+   Uyumsuzluk: kapanış son 20 mumun zirvesini aştı ama CVD aşamadı (−1) ya da dibini kırdı ama CVD kırmadı (+1) */
+const LB = 20, FWD = 4;
+function calcDelta(){
+  const n = bars.length, had = hasD; hasD = n > 0 && bars.every(b => b.tb != null);
+  if (had !== hasD) layout();
+  dlt = []; imb = []; cvd = []; dv = []; stat = null; catFn = null;
+  if (!hasD) return;
+  let acc = 0;
+  for (let i=0;i<n;i++){ const b = bars[i], d = 2 * b.tb - b.volume; dlt.push(d); imb.push(b.volume ? d / b.volume : 0); acc += d; cvd.push(acc); }
+  for (let i=0;i<n;i++){
+    let f = 0;
+    if (i >= LB){ let cmx = -Infinity, cmn = Infinity, vmx = -Infinity, vmn = Infinity;
+      for (let j=i-LB;j<i;j++){ const cj = bars[j].close; if (cj > cmx) cmx = cj; if (cj < cmn) cmn = cj; if (cvd[j] > vmx) vmx = cvd[j]; if (cvd[j] < vmn) vmn = cvd[j]; }
+      const ci = bars[i].close;
+      if (ci > cmx && cvd[i] < vmx) f = -1; else if (ci < cmn && cvd[i] > vmn) f = 1; }
+    dv.push(f && dv[i-1] !== f ? f : 0);
+  }
+  stat = calcStat();
+}
+/* Son kapanan mumun durumu ve geçmişte aynı durumun ardından FWD mum sonraki fiyat hareketi */
+function calcStat(){
+  const n = bars.length, j = n - 2; if (j < LB + FWD) return null;
+  const srt = imb.slice(0, n - 1).sort((a,b) => a - b), q10 = srt[Math.floor(srt.length * .1)], q90 = srt[Math.floor(srt.length * .9)];
+  const cat = i => dv[i] === -1 ? 'bd' : dv[i] === 1 ? 'bu' : imb[i] >= q90 ? 'buy' : imb[i] <= q10 ? 'sell' : null; catFn = cat;
+  const rank = Math.round(srt.filter(v => v <= imb[j]).length / srt.length * 100);
+  const cur = cat(j); if (!cur) return {cur, rank, imb: imb[j]};
+  let cnt = 0, up = 0, sum = 0;
+  for (let i=LB;i<=n-2-FWD;i++){ if (cat(i) !== cur) continue; const r = bars[i+FWD].close / bars[i].close - 1; cnt++; if (r > 0) up++; sum += r; }
+  return {cur, rank, imb: imb[j], cnt, up: cnt ? up / cnt : 0, avg: cnt ? sum / cnt : 0};
+}
+const CAT = {buy:['Güçlü alıcı baskısı','#19c37d'], sell:['Güçlü satıcı baskısı','#f0475a'], bd:['Zirve ama baskı zayıf (uyumsuzluk)','#ff9f43'], bu:['Dip ama satış zayıf (uyumsuzluk)','#4cc9f0']};
+/* İstatistik satırının HTML'i (DOM'a yazmaz; legend tek seferde yazar) */
+function statHTML(){
+  if (!S.dl || S.view === 'ratio') return '';
+  if (!hasD) return 'Bu borsa mum verisinde alıcı/satıcı ayrımı vermiyor. Baskı paneli için Binance Spot ya da Futures seç.';
+  if (!stat) return '';
+  const pct = v => (v >= 0 ? '+' : '−') + '%' + Math.abs(v * 100).toFixed(2).replace('.', ',');
+  if (!stat.cur) return `Son kapanan mum: belirgin baskı yok · alıcı-satıcı dengesi son ${bars.length - 1} mumun %${stat.rank}'inden güçlü`;
+  const [lbl, col] = CAT[stat.cur];
+  return `<span class="tag" style="background:${col}22;color:${col}">${lbl}</span>Son ${bars.length - 1} mumda <b>${stat.cnt} kez</b> oluştu; ${FWD} mum sonra fiyat <b>%${Math.round(stat.up * 100)}</b> oranında yükseldi, ortalama <b>${pct(stat.avg)}</b>. Geçmiş, geleceğin garantisi değildir.`;
+}
+/* Baskı paneli: delta çubukları (sıfır çizgisinin üstü alıcı, altı satıcı) ve mor CVD çizgisi */
+function drawDelta(c, a, b){
+  const y0 = pb, H2 = dh, mid = y0 + H2 / 2, half = H2 / 2 - 8, body = Math.max(1, view.bw * .7);
+  c.save(); c.beginPath(); c.rect(0, y0, pw, H2); c.clip();
+  let mx = 0, vmn = Infinity, vmx = -Infinity;
+  for (let i=a;i<=b;i++){ const d = Math.abs(dlt[i]); if (d > mx) mx = d; if (cvd[i] < vmn) vmn = cvd[i]; if (cvd[i] > vmx) vmx = cvd[i]; }
+  c.strokeStyle = C.line; c.beginPath(); c.moveTo(0, Math.round(mid) + .5); c.lineTo(pw, Math.round(mid) + .5); c.stroke();
+  for (let i=a;i<=b;i++){ const d = dlt[i], h = mx ? d / mx * half : 0; c.fillStyle = d >= 0 ? 'rgba(25,195,125,.6)' : 'rgba(240,71,90,.6)'; c.fillRect(xOf(i) - body/2, d >= 0 ? mid - h : mid, body, Math.abs(h) || 1); }
+  if (vmx > vmn){ const yv = v => y0 + 8 + (vmx - v) / (vmx - vmn) * (H2 - 16);
+    c.strokeStyle = '#b48cff'; c.lineWidth = 1.6; c.beginPath();
+    for (let i=a;i<=b;i++){ const x = xOf(i), y = yv(cvd[i]); i === a ? c.moveTo(x,y) : c.lineTo(x,y); } c.stroke(); c.lineWidth = 1; }
+  c.font = '600 11px Inter, system-ui'; c.textBaseline = 'top'; c.textAlign = 'left';
+  const t1 = 'Baskı (Δ alıcı − satıcı) ', w1 = c.measureText(t1).width, w2 = c.measureText('— CVD').width;
+  c.fillStyle = 'rgba(11,14,20,.85)'; c.fillRect(4, y0 + 3, w1 + w2 + 10, 17);
+  c.fillStyle = C.txt; c.fillText(t1, 8, y0 + 5); c.fillStyle = '#b48cff'; c.fillText('— CVD', 8 + w1, y0 + 5);
+  c.restore(); dhMax = mx;
+}
+let dhMax = 0;
+function drawDeltaAxis(c){
+  c.font = '11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = C.txt;
+  const mid = pb + dh / 2; c.fillText('0', pw + 8, mid);
+  if (dhMax){ c.fillText('+' + fmtV(dhMax), pw + 8, pb + 10); c.fillText('−' + fmtV(dhMax), pw + 8, pb + dh - 10); }
+}
+/* Uyumsuzluk işaretleri: fiyat grafiğinde mumun üstünde turuncu (zirvede zayıf alım) / altında camgöbeği (dipte zayıf satış) üçgen */
+function drawDivMarks(c, a, b){
+  for (let i=a;i<=b;i++){ const f = dv[i]; if (!f) continue;
+    const x = xOf(i), s = Math.max(4, Math.min(7, view.bw * .45));
+    if (f < 0){ const y = yOf(bars[i].high) - 6; c.fillStyle = '#ff9f43'; c.beginPath(); c.moveTo(x - s, y - s * 1.4); c.lineTo(x + s, y - s * 1.4); c.lineTo(x, y); c.fill(); }
+    else { const y = yOf(bars[i].low) + 6; c.fillStyle = '#4cc9f0'; c.beginPath(); c.moveTo(x - s, y + s * 1.4); c.lineTo(x + s, y + s * 1.4); c.lineTo(x, y); c.fill(); }
+  }
+}
+async function load(){
+  const my = ++gen; stop(); status('wait','Yükleniyor'); bars = []; symLabel(); dirty(true);
+  let A; try { A = await EX[S.ex].rest(S.sym, S.tf); } catch(e){ if (my === gen) status('err', S.sym + ': ' + e.message); return; }
+  if (my !== gen) return;
+  barsB = []; mapB = new Map(); rawA = A;
+  if (S.view !== 'single'){
+    try { barsB = await EX[S.ex2].rest(S.sym2, S.tf); } catch(e){ if (my === gen) status('err', S.sym2 + ': ' + e.message); return; }
+    if (my !== gen) return;
+    for (const b of barsB) mapB.set(b.time, b);
+    prec2 = barsB.length ? decimals(barsB[barsB.length-1].close) : 2;
+  }
+  bars = S.view === 'ratio' ? buildRatio() : A;
+  if (!bars.length){ status('err', S.view === 'ratio' ? 'İki paritenin ortak mumu yok' : 'Veri yok'); return; }
+  prec = decimals(bars[bars.length-1].close); calc(); layout(); loadD(); fit();
+  connect(my); if (S.view !== 'single') connectB(my);
+  if (S.view !== 'ratio'){ hmStart(my); flStart(my); } else renderFeed();
+  pozStart(my);
+  layNote();
+}
+/* Oran mumu: açılış ve kapanış kesin; yüksek/düşük yaklaşık (A.yüksek/B.yüksek, A.düşük/B.düşük). Hacim ve alıcı verisi yok. */
+const ratioBar = (a, b) => { const o = a.open / b.open, c = a.close / b.close; return {time:a.time, open:o, close:c, high:Math.max(o, c, a.high / b.high), low:Math.min(o, c, a.low / b.low), volume:0, tb:null}; };
+function buildRatio(){ const o = []; for (const a of rawA){ const b = mapB.get(a.time); if (b) o.push(ratioBar(a, b)); } return o; }
+/* bir mumu diziye ekle/güncelle; görünüm sağ kenarı takip ediyorsa kaydır */
+function upsertBar(arr, b, follow){
+  const l = arr[arr.length-1];
+  if (!l || b.time > l.time){ const edge = follow && view.end >= arr.length - 1; arr.push(b); if (edge) view.end += 1; return true; }
+  if (b.time === l.time){ arr[arr.length-1] = b; return true; }
+  return false;
+}
+function syncRatio(){ for (const a of rawA.slice(-2)){ const b = mapB.get(a.time); if (b) upsertBar(bars, ratioBar(a, b), true); } }
+let wsB = null, pingB = 0, wdB = 0, lastB = 0;
+function connectB(my){
+  const w = EX[S.ex2].ws(S.sym2, S.tf), sock = wsB = new WebSocket(w.url);
+  sock.onopen = () => { if (w.sub) sock.send(JSON.stringify(w.sub)); if (w.ping) pingB = setInterval(() => sock.readyState === 1 && sock.send(JSON.stringify(w.ping)), 20000);
+    lastB = Date.now(); wdB = setInterval(() => { if (Date.now() - lastB > 30000) sock.close(); }, 5000); };
+  sock.onmessage = e => { if (my !== gen) return; let m; try { m = JSON.parse(e.data); } catch(_){ return; } const r = w.parse(m); if (!r || !r.length) return; lastB = Date.now();
+    for (const b of r){ upsertBar(barsB, b, false); mapB.set(b.time, b); }
+    if (S.view === 'ratio') syncRatio(); calc(); dirty(true); };
+  sock.onclose = () => { clearInterval(pingB); clearInterval(wdB); if (my !== gen) return; retryT = setTimeout(() => my === gen && load(), 2500); };
+}
+function connect(my){
+  const w = EX[S.ex].ws(S.sym, S.tf); ws = new WebSocket(w.url);
+  ws.onopen = () => { if (w.sub) ws.send(JSON.stringify(w.sub)); if (w.ping) pingT = setInterval(() => ws.readyState === 1 && ws.send(JSON.stringify(w.ping)), 20000);
+    lastMsg = Date.now(); gotMsg = false; status('wait','Bağlandı, veri bekleniyor');
+    /* Bekçi: bağlantı açık ama 30 sn veri yoksa uyar ve yeniden bağlan */
+    wdT = setInterval(() => { if (Date.now() - lastMsg > 30000){ status('err','Canlı veri gelmiyor, yeniden bağlanılıyor'); ws.close(); } }, 5000); };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_){ return; } const r = w.parse(m); if (!r || !r.length) return;
+    lastMsg = Date.now(); if (!gotMsg){ gotMsg = true; status('live','Canlı'); }
+    if (S.view === 'ratio'){ for (const b of r) upsertBar(rawA, b, false); syncRatio(); }
+    else for (const b of r) upsertBar(bars, b, true);
+    calc(); dirty(true); };
+  ws.onclose = () => { clearInterval(pingT); clearInterval(wdT); if (my !== gen) return; status('wait','Yeniden bağlanıyor'); retryT = setTimeout(() => my === gen && load(), 2500); };
+}
+
+/* ---------- Parite listesi: borsa seçilir, satıra dokunulur; Emtia sekmesi iki vadeli borsayı birlikte listeler ---------- */
+let pkTab = 'USDT', pkExSel = 'binance', tkRows = [], tkCache = {};
+let favs = new Set(['BTCUSDT','ETHUSDT','SOLUSDT','XAUUSDT']);
+try { const f = JSON.parse(localStorage.getItem('favs')||'null'); if (Array.isArray(f)) favs = new Set(f); } catch(e){}
+const saveFav = () => { try { localStorage.setItem('favs', JSON.stringify([...favs])); } catch(e){} };
+async function tickers(ex){ const c = tkCache[ex]; if (c && Date.now()-c.t < 60000) return c.d;
+  const d = (await EX[ex].tk()).map(r=>({...r, ex})); tkCache[ex] = {t:Date.now(), d}; return d; }
+async function fillRows(){
+  $('pkList').innerHTML = '<div class="pkMsg">Liste yükleniyor…</div>';
+  const exs = pkTab==='com' ? COMM_EX : [pkExSel];
+  const res = await Promise.allSettled(exs.map(tickers));
+  tkRows = res.flatMap(r => r.status==='fulfilled' ? r.value : []);
+  if (!tkRows.length){ const e = res.find(r=>r.status==='rejected'); $('pkList').innerHTML = '<div class="pkMsg">Liste alınamadı'+(e?': '+String(e.reason.message).replace(/[<>&]/g,''):'')+'</div>'; return; }
+  renderTabs(); renderPick();
+}
+function renderTabs(){
+  $('pkEx').innerHTML = Object.keys(EX).map(k=>`<button data-x="${k}" class="${pkTab!=='com'&&k===pkExSel?'on':''}">${EXN[k]}</button>`).join('');
+  const own = (tkCache[pkExSel]?.d) || [];
+  const qs = QUOTES.filter(q => own.some(r=>r.q===q));
+  $('pkTabs').innerHTML = [['fav','Favoriler'], ['com','Emtia'], ...qs.map(q=>[q,q]), ['all','Tümü']].map(([k,l])=>`<button data-k="${k}" class="${k===pkTab?'on':''}">${l}</button>`).join('');
+}
+let pickT = 'A';
+function openPick(t){
+  pickT = t === 'B' ? 'B' : 'A'; pkExSel = pickT === 'B' ? S.ex2 : S.ex;
+  const cur = pickT === 'B' ? S.sym2 : S.sym;
+  if (COMM[cur] && COMM_EX.includes(pkExSel)) pkTab = 'com'; else if (pkTab==='com') pkTab = 'USDT';
+  $('pkTitle').textContent = pickT === 'B' ? 'B paritesi' : (S.view === 'single' ? 'Parite seç' : 'A paritesi'); $('pkQ').value = '';
+  $('pick').hidden = false; renderTabs(); fillRows();
+}
+function renderPick(){
+  const q = $('pkQ').value.trim().toUpperCase(), curS = pickT === 'B' ? S.sym2 : S.sym, curX = pickT === 'B' ? S.ex2 : S.ex;
+  const rows = tkRows.filter(r => (pkTab==='all' || (pkTab==='fav' ? favs.has(r.s) : pkTab==='com' ? !!COMM[r.s] : r.q===pkTab)) && (!q || r.s.includes(q) || (COMM[r.s]||'').toUpperCase().includes(q)))
+    .sort((a,b)=>b.v-a.v).slice(0, 300);
+  if (!rows.length){ $('pkList').innerHTML = `<div class="pkMsg">${pkTab==='fav' ? 'Bu borsada favori yok. Bir paritenin yıldızına dokun.' : 'Eşleşen parite yok.'}</div>`; return; }
+  $('pkList').innerHTML = rows.map(r => `<div class="cols row${r.s===curS&&r.ex===curX?' cur':''}" data-s="${r.s}" data-x="${r.ex}">
+    <span class="st${favs.has(r.s)?' on':''}" data-star="${r.s}">★</span>
+    <span class="nm"><b>${r.b}</b><small>/${r.q||'?'}</small>${COMM[r.s] ? `<em>${COMM[r.s]} · ${EXN[r.ex]}</em>` : ''}</span>
+    <span class="n">${fmtP(r.p, decimals(r.p))}</span>
+    <span class="n ${r.ch>=0?'up':'dn'}">${(r.ch>=0?'+':'')+r.ch.toFixed(2).replace('.', ',')}%</span>
+    <span class="n" style="color:var(--mute)">${fmtV(r.v)}</span></div>`).join('');
+}
+$('pkEx').onclick = e => { const x = e.target.dataset.x; if (!x) return; pkExSel = x; if (pkTab==='com') pkTab = 'USDT'; renderTabs(); fillRows(); };
+$('pkTabs').onclick = e => { const k = e.target.dataset.k; if (!k || k===pkTab) return;
+  const reload = k==='com' || pkTab==='com'; pkTab = k; renderTabs(); reload ? fillRows() : renderPick(); };
+$('pkQ').oninput = renderPick;
+$('pkClose').onclick = () => { $('pick').hidden = true; };
+$('pick').onclick = e => { if (e.target.id==='pick') $('pick').hidden = true; };
+$('pkList').onclick = e => {
+  const star = e.target.closest('[data-star]');
+  if (star){ const s = star.dataset.star; favs.has(s) ? favs.delete(s) : favs.add(s); saveFav(); renderPick(); return; }
+  const row = e.target.closest('[data-s]'); if (!row) return;
+  if (pickT === 'B'){ S.sym2 = row.dataset.s; S.ex2 = row.dataset.x; } else { S.sym = row.dataset.s; S.ex = row.dataset.x; }
+  $('pick').hidden = true; save(); load();
+};
+
+/* ---------- Çizim araçları: noktalar {t: yerel zaman sn, p: fiyat}; sembol başına saklanır (ana sayfayla ortak) ---------- */
+const DC = {t:'#4c8dff', h:'#f5b301', r:'#b48cff'};
+let drawings = [], dmode = null, pend = null, hover = null;
+const dKey = () => 'cizim_' + (S.view === 'ratio' ? S.sym + '_' + S.sym2 : S.sym);
+function loadD(){ try { drawings = JSON.parse(localStorage.getItem(dKey()) || '[]'); } catch(e){ drawings = []; } pend = null; sel = null; gest = null; cur = null; if ($('selBar')) $('selBar').hidden = true; }
+function saveD(){ try { localStorage.setItem(dKey(), JSON.stringify(drawings)); } catch(e){} }
+function toPt(x, y){ const n = bars.length - 1; if (n < 0) return null; return {t: bars[n].time + (iOf(x) - n) * BS[S.tf], p: pOf(y)}; }
+function toXY(pt){ const n = bars.length - 1; return {x: xOf(n + (pt.t - bars[n].time) / BS[S.tf]), y: yOf(pt.p)}; }
+const pctTxt = p => { const c = bars[bars.length-1].close, d = (p / c - 1) * 100; return (d >= 0 ? '+' : '−') + '%' + Math.abs(d).toFixed(2).replace('.', ','); };
+function shape(c, g){
+  const col = DC[g.k]; c.strokeStyle = col; c.lineWidth = g.sel ? 2.5 : 1.5; c.globalAlpha = g.ghost ? .7 : 1;
+  if (g.k === 'h'){ const y = Math.round(yOf(g.a.p)) + .5; c.beginPath(); c.moveTo(0, y); c.lineTo(pw, y); c.stroke();
+    /* güncel fiyata uzaklık etiketi */
+    const pr = S.cn ? touchProb(g.a.p) : null, t = pctTxt(g.a.p) + (pr == null ? '' : ` · ${CN} mumda %${Math.round(pr * 100)}`); c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'right'; const tw = c.measureText(t).width + 10;
+    c.fillStyle = 'rgba(11,14,20,.85)'; c.fillRect(pw - profW() - tw - 8, y - 9, tw, 18); c.fillStyle = col; c.fillText(t, pw - profW() - 13, y); c.textAlign = 'left';
+    c.globalAlpha = 1; return; }
+  const a = toXY(g.a), b = toXY(g.b);
+  if (g.k === 't'){ c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); for (const q of [a,b]){ c.fillStyle = col; c.beginPath(); c.arc(q.x, q.y, 3.5, 0, 7); c.fill(); } }
+  else { c.fillStyle = col; c.globalAlpha = .13; c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y); c.globalAlpha = g.ghost ? .6 : 1; c.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y); }
+  c.globalAlpha = 1;
+}
+/* Dokunmatikte çizim noktası parmağın OFF px yukarısında: parmak noktayı kapatmasın */
+const OFF = 64; let lastPtrType = 'mouse';
+let gest = null;      // aktif çizim/düzenleme hareketi
+let sel = null;       // seçili çizimin indeksi
+let cur = null;       // imleç noktası {x, y, p, snap} (çizerken gösterilir)
+/* Parmak konumundan imleç noktası: yukarı kaydır, mum merkezine ve yakın OHLC fiyatına yapıştır (mıknatıs) */
+function cursorAt(p, touch){
+  const n = bars.length - 1, y0 = p.y - (touch ? OFF : 0), i = Math.max(0, Math.round(iOf(p.x)));
+  const x = i <= n ? xOf(i) : p.x;
+  let y = Math.max(2, Math.min(ph - 2, y0)), snap = null;
+  if (i <= n){ const k = bars[i]; let best = 12;
+    for (const [nm, v] of [['Y', k.high], ['D', k.low], ['A', k.open], ['K', k.close]]){ const d = Math.abs(yOf(v) - y); if (d < best){ best = d; snap = nm; y = yOf(v); } } }
+  return {x, y, snap, pt: toPt(x, y)};
+}
+function drawDrawings(c){
+  if (!bars.length) return;
+  drawings.forEach((g, i) => shape(c, i === sel ? {...g, sel: true} : g));
+  if (gest && gest.kind === 'new' && gest.b){ shape(c, gest.k === 'h' ? {k:'h', a: gest.b, ghost: true} : {k: gest.k, a: gest.a, b: gest.b, ghost: true}); }
+  /* seçili çizimin tutamakları */
+  if (sel != null && drawings[sel]){ for (const h of handles(drawings[sel])){ c.beginPath(); c.arc(h.x, h.y, 9, 0, 7); c.fillStyle = '#0b0e14'; c.fill(); c.lineWidth = 2; c.strokeStyle = DC[drawings[sel].k]; c.stroke(); c.beginPath(); c.arc(h.x, h.y, 3, 0, 7); c.fillStyle = '#fff'; c.fill(); } }
+}
+/* tutamak konumları: trend/bölge iki uç; yatay seviyede tek tutamak (çizgi ortasında) */
+function handles(g){ if (g.k === 'h') return [{w:'a', x: (pw - profW()) * .45, y: yOf(g.a.p)}]; const a = toXY(g.a), b = toXY(g.b); return [{w:'a', ...a}, {w:'b', ...b}]; }
+/* imleç: halka + artı, kılavuz çizgiler, fiyat etiketi (üst katmanda çizilir) */
+function drawCursor(c){
+  if (!cur || !bars.length) return; const col = DC[(gest && gest.k) || dmode] || '#fff';
+  c.save(); c.setLineDash([3,4]); c.strokeStyle = 'rgba(220,228,245,.45)'; c.lineWidth = 1; c.beginPath();
+  c.moveTo(0, Math.round(cur.y) + .5); c.lineTo(pw, Math.round(cur.y) + .5); c.moveTo(Math.round(cur.x) + .5, 0); c.lineTo(Math.round(cur.x) + .5, ph); c.stroke(); c.setLineDash([]);
+  if (cur.fy != null){ c.strokeStyle = 'rgba(220,228,245,.25)'; c.beginPath(); c.moveTo(cur.fx, cur.fy); c.lineTo(cur.x, cur.y + 12); c.stroke(); }
+  c.beginPath(); c.arc(cur.x, cur.y, 11, 0, 7); c.lineWidth = 2; c.strokeStyle = col; c.stroke();
+  c.beginPath(); c.moveTo(cur.x - 5, cur.y); c.lineTo(cur.x + 5, cur.y); c.moveTo(cur.x, cur.y - 5); c.lineTo(cur.x, cur.y + 5); c.lineWidth = 1.5; c.stroke();
+  const t = `${fmtP(cur.pt.p)} · ${pctTxt(cur.pt.p)}${cur.snap ? ' · ' + cur.snap : ''}`; c.font = '600 12px Inter, system-ui'; const tw = c.measureText(t).width + 14;
+  let bx = Math.min(pw - tw - 4, Math.max(4, cur.x - tw / 2)), by = cur.y - 40; if (by < 4) by = cur.y + 18;
+  c.fillStyle = 'rgba(11,14,20,.92)'; c.fillRect(bx, by, tw, 22); c.strokeStyle = col; c.lineWidth = 1; c.strokeRect(bx + .5, by + .5, tw - 1, 21);
+  c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText(t, bx + 7, by + 11);
+  c.fillStyle = '#2a3245'; c.fillRect(pw, cur.y - 10, AXW, 20); c.fillStyle = '#fff'; c.font = '600 11px Inter, system-ui'; c.fillText(fmtP(cur.pt.p), pw + 8, cur.y);
+  c.restore();
+}
+/* parmak/fare basıldı: çizim modundaysa yeni çizim başlar; seçili çizimin tutamağına ya da gövdesine basıldıysa düzenleme başlar */
+function drawDown(p, e){
+  if (p.x > pw || p.y > ph || !bars.length) return false;
+  const touch = e.pointerType !== 'mouse';
+  if (dmode === 'del'){ const i = hitD(p.x, p.y); if (i >= 0){ drawings.splice(i, 1); sel = null; saveD(); updSelBar(); dirty(true); } return true; }
+  if (dmode){ const c0 = cursorAt(p, touch); cur = {...c0, fx: touch ? p.x : null, fy: touch ? p.y : null};
+    gest = {kind:'new', k: dmode, pid: e.pointerId, touch, a: c0.pt, b: dmode === 'h' ? c0.pt : null, ax: c0.x, ay: c0.y}; dirty(true); return true; }
+  if (sel != null && drawings[sel]){
+    const g = drawings[sel];
+    for (const h of handles(g)) if (Math.hypot(p.x - h.x, p.y - h.y) < 24){ gest = {kind:'handle', w: h.w, pid: e.pointerId, touch, dx: h.x - p.x, dy: h.y - p.y}; $('selBar').hidden = true; return true; }
+    if (hitD(p.x, p.y) === sel){ const s0 = toPt(p.x, p.y); gest = {kind:'move', pid: e.pointerId, touch, s0, orig: JSON.parse(JSON.stringify(g))}; $('selBar').hidden = true; return true; }
+  }
+  return false;
+}
+function drawMove(p){
+  const g = gest;
+  if (g.kind === 'new'){ const c0 = cursorAt(p, g.touch); cur = {...c0, fx: g.touch ? p.x : null, fy: g.touch ? p.y : null};
+    if (g.k === 'h') g.b = c0.pt; else if (Math.hypot(c0.x - g.ax, c0.y - g.ay) > 4) g.b = c0.pt; dirty(true); return; }
+  const d = drawings[sel]; if (!d) return;
+  if (g.kind === 'handle'){ const c0 = cursorAt({x: p.x + g.dx, y: p.y + g.dy}, false); cur = {...c0, fx: null, fy: null}; d[g.w] = c0.pt; dirty(true); return; }
+  if (g.kind === 'move'){ const s1 = toPt(p.x, p.y), dt = s1.t - g.s0.t, dp = s1.p - g.s0.p;
+    d.a = {t: g.orig.a.t + dt, p: g.orig.a.p + dp}; if (g.orig.b) d.b = {t: g.orig.b.t + dt, p: g.orig.b.p + dp}; dirty(true); }
+}
+function drawUp(){
+  const g = gest; gest = null; cur = null; ptr.clear();
+  if (g.kind === 'new'){
+    if (g.k === 'h'){ drawings.push({k:'h', a: g.b}); sel = drawings.length - 1; }
+    else if (g.b){ const a = toXY(g.a), b = toXY(g.b); if (Math.hypot(a.x - b.x, a.y - b.y) > 10){ drawings.push({k: g.k, a: g.a, b: g.b}); sel = drawings.length - 1; } }
+    saveD(); setMode(null);
+  } else saveD();
+  updSelBar(); dirty(true);
+}
+/* dokun (kaydırmadan): çizimi seç / seçimi kaldır */
+function selectAt(x, y){ if (dmode || y > ph || x > pw) return; const i = hitD(x, y); sel = i >= 0 ? i : null; updSelBar(); dirty(true); }
+/* Sil/Tamam çubuğu: seçili çizimin üstünde */
+function updSelBar(){
+  const bar = $('selBar'); if (sel == null || !drawings[sel] || !bars.length){ bar.hidden = true; return; }
+  const hs = handles(drawings[sel]), x = hs.reduce((a,h) => a + h.x, 0) / hs.length, y = Math.min(...hs.map(h => h.y)) - 18;
+  bar.style.left = Math.max(70, Math.min(pw - 70, x)) + 'px'; bar.style.top = Math.max(48, y) + 'px'; bar.hidden = false;
+}
+$('selDel').onclick = () => { if (sel != null){ drawings.splice(sel, 1); saveD(); } sel = null; updSelBar(); dirty(true); };
+$('selOk').onclick = () => { sel = null; updSelBar(); dirty(true); };
+/* yatay seviyelerin fiyat etiketleri, fiyat ekseninde */
+function drawHLabels(c){
+  c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'left';
+  for (const g of drawings){ if (g.k !== 'h') continue; const y = yOf(g.a.p); if (y < 0 || y > ph) continue;
+    c.fillStyle = DC.h; c.fillRect(pw, y - 10, AXW, 20); c.fillStyle = '#0b0e14'; c.fillText(fmtP(g.a.p), pw + 8, y); }
+}
+function segDist(x, y, a, b){ const dx = b.x - a.x, dy = b.y - a.y, l = dx*dx + dy*dy, t = l ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / l)) : 0; return Math.hypot(x - a.x - t * dx, y - a.y - t * dy); }
+function hitD(x, y){ let best = -1, bd = 14;
+  drawings.forEach((g, i) => { let d = 1e9;
+    if (g.k === 'h') d = Math.abs(y - yOf(g.a.p));
+    else { const a = toXY(g.a), b = toXY(g.b);
+      if (g.k === 't') d = segDist(x, y, a, b);
+      else if (x >= Math.min(a.x, b.x) - 6 && x <= Math.max(a.x, b.x) + 6 && y >= Math.min(a.y, b.y) - 6 && y <= Math.max(a.y, b.y) + 6) d = 0; }
+    if (d < bd){ bd = d; best = i; } });
+  return best; }
+function setMode(m){ dmode = (m && dmode !== m) ? m : null; pend = null; hover = null; cur = null; if (dmode){ sel = null; updSelBar(); } over.classList.toggle('drawing', !!dmode);
+  document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.m === dmode)); dirty(true); }
+$('tools').onclick = e => { const m = e.target.closest('button')?.dataset.m; if (!m) return;
+  if (m === 'clr'){ if (drawings.length && confirm(S.sym + ' üzerindeki tüm çizimler silinsin mi?')){ drawings = []; saveD(); } setMode(null); return; }
+  setMode(m); };
+
+/* ====================== Hikâye: mercekler (kartlar) ======================
+   Her kart aynı zaman eksenini paylaşır; kart değişince sadece çizilen katmanlar değişir. Veri akışları hep açık. */
+const LENS = [
+  {t:'Fiyat',    hm:0, pr:1, dl:0, xr:0, cn:0, tools:1},
+  {t:'Akış',     hm:1, pr:0, dl:1, xr:1, cn:0, tools:0},
+  {t:'Pozisyon', hm:0, pr:0, dl:0, xr:0, cn:0, tools:0},
+  {t:'Gelecek',  hm:0, pr:1, dl:0, xr:0, cn:1, tools:1},
+  {t:'Olaylar',  hm:0, pr:0, dl:0, xr:1, cn:0, tools:0, list:1},
+];
+let LZ = 0, lensReady = false;
+function setLens(i, anim){
+  const prev = LZ; LZ = i; const L = LENS[i];
+  S.hm = !!L.hm; S.pr = !!L.pr; S.dl = !!L.dl; S.xr = !!L.xr; S.cn = !!L.cn; S.lz = i; save();
+  $('tools').hidden = !L.tools; if (!L.tools) setMode(null);
+  document.querySelectorAll('#dots button').forEach((b, k) => b.classList.toggle('on', k === i));
+  layout(); clampView();
+  /* sağ kenardaysa: o kartın ihtiyacı kadar boşluk (derinlik profili, koni) */
+  const n = bars.length - 1; if (n > 0 && view.end >= n - 1){ view.end = n - 1 + Math.max(6, (profW() + 12) / view.bw, S.cn ? CN + 5 : 0); clampView(); }
+  narrUpdate(true); dirty(true);
+  if (anim && prev !== i && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    $('pane').animate([{opacity: .3, transform: `translateY(${i > prev ? 18 : -18}px)`}, {opacity: 1, transform: 'none'}], {duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)'});
+}
+/* kaydırma: hangi kart ekranın ortasındaysa o mercek */
+{ const st = $('story');
+  const setH = () => { st.style.setProperty('--h', st.clientHeight + 'px'); };
+  const sro = new ResizeObserver(() => { setH(); }); sro.observe(st); setH();
+  st.addEventListener('scroll', () => { const i = Math.max(0, Math.min(LENS.length - 1, Math.round(st.scrollTop / st.clientHeight))); if (i !== LZ) setLens(i, true); }, {passive: true});
+  $('dots').innerHTML = LENS.map((L, k) => `<button aria-label="${L.t}" title="${L.t}"></button>`).join('');
+  $('dots').onclick = e => { const k = [...$('dots').children].indexOf(e.target); if (k >= 0) st.scrollTo({top: k * st.clientHeight, behavior: 'smooth'}); };
+  /* olay akışı Olaylar kartına */
+  document.querySelector('.card[data-l="4"]').appendChild($('feed'));
+  /* anlatıcıya dokun: detay aç/kapa */
+  document.querySelectorAll('.nar').forEach(el => el.onclick = () => { const d = el.querySelector('.nd'); d.hidden = !d.hidden; narrUpdate(true); layout(); dirty(true); });
+}
+/* çizim modunda veya seçili çizim varken dikey kaydırma kapanır (parmak çizime ait) */
+setInterval(() => { over.classList.toggle('lock', !!(dmode || sel != null || gest)); }, 150);
+
+/* ---------- Akış merceği: hacim yerine baskı çubukları, fiyatın üstünde CVD, son mumda nabız parlaması ---------- */
+function drawDeltaPlane(c, a, b){
+  const top = pBot + 6, bot = ph - 3, mid = (top + bot) / 2, half = (bot - top) / 2, body = Math.max(1, view.bw * .7);
+  let mx = 0; for (let i=a;i<=b;i++) mx = Math.max(mx, Math.abs(dlt[i] || 0)); if (!mx) return;
+  c.strokeStyle = 'rgba(127,138,156,.35)'; c.beginPath(); c.moveTo(0, Math.round(mid) + .5); c.lineTo(pw, Math.round(mid) + .5); c.stroke();
+  for (let i=a;i<=b;i++){ const d = dlt[i], h = d / mx * half; c.fillStyle = d >= 0 ? 'rgba(25,195,125,.55)' : 'rgba(240,71,90,.55)'; c.fillRect(xOf(i) - body/2, d >= 0 ? mid - h : mid, body, Math.abs(h) || 1); }
+}
+function drawCvdPlane(c, a, b){
+  let lo = Infinity, hi = -Infinity; for (let i=a;i<=b;i++){ lo = Math.min(lo, cvd[i]); hi = Math.max(hi, cvd[i]); } if (!(hi > lo)) return;
+  const top = pTop + (pBot - pTop) * .1, bot = pBot - 8, y = v => top + (hi - v) / (hi - lo) * (bot - top);
+  c.strokeStyle = 'rgba(180,140,255,.85)'; c.lineWidth = 1.6; c.beginPath();
+  for (let i=a;i<=b;i++){ const X = xOf(i), Y = y(cvd[i]); i === a ? c.moveTo(X, Y) : c.lineTo(X, Y); } c.stroke(); c.lineWidth = 1;
+  const xe = Math.min(pw - 34, xOf(b) + 6); c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = '#b48cff'; c.fillText('CVD', xe, y(cvd[b]));
+}
+function pulseNow(){
+  if (!fl || !fl.lastP) return null; const now = Math.floor(Date.now() / 1000); let c10 = 0, c180 = 0, b10 = 0, s10 = 0;
+  for (let t=now-180;t<=now;t++){ const v = fl.sec.get(t); if (!v) continue; c180 += v.c || 0; if (t > now - 10){ c10 += v.c || 0; b10 += v.b; s10 += v.s; } }
+  const span = Math.min(180, Math.max(1, now - fl.t0 + 1)); return {r10: c10 / Math.min(10, span), k: span >= 30 && c180 ? (c10 / Math.min(10, span)) / (c180 / span) : 0, buy: b10 + s10 ? b10 / (b10 + s10) : .5};
+}
+function drawPulseGlow(c){
+  const P = pulseNow(), n = bars.length - 1; if (!P || n < 0) return;
+  const x = xOf(n), y = yOf(bars[n].close), k = Math.min(4, Math.max(.5, P.k || 1)), r = 10 + k * 9, col = P.buy >= .5 ? '25,195,125' : '240,71,90';
+  const g = c.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, `rgba(${col},.55)`); g.addColorStop(1, `rgba(${col},0)`);
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+}
+
+/* ---------- Pozisyon merceği: zemin OI rejimine göre renkli, hacim yerinde OI çizgisi, altta büyük trader şeridi ---------- */
+function pozXT(){ const n = bars.length - 1, bs = BS[S.tf], tL = bars[n].time; return t => xOf(n - .5 + (t - tL) / bs); }
+function drawPozBg(c){
+  const pts = pozPts(); if (pts.length < 2) return; const xT = pozXT();
+  for (let k=1;k<pts.length;k++){ const a = pts[k-1], b = pts[k], x1 = xT(a.t), x2 = xT(b.t); if (x2 < 0 || x1 > pw) continue;
+    const pa = priceAt(a.t), pz = priceAt(b.t), q = pa && pz ? oiQuad(pz - pa, b.q - a.q, a.q) : null; if (!q) continue;
+    c.fillStyle = OIQ[q][1] + '1f'; c.fillRect(x1, 0, Math.max(1, x2 - x1), ph); }
+}
+function drawPozLine(c){
+  const top = pBot + 8, bot = ph - 12, p = poz;
+  c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'left';
+  const label = t => { const w = c.measureText(t).width + 12; c.fillStyle = 'rgba(11,14,20,.85)'; c.fillRect(54, pBot - 6, w, 17); c.fillStyle = C.txt; c.fillText(t, 60, pBot + 2.5); };
+  if (S.ex !== 'binancef'){ label('Pozisyon verisi yalnızca Binance Futures paritelerinde'); return; }
+  const pts = pozPts(); if (!p || !p.ready || p.err || pts.length < 2){ label(p && p.err ? 'Pozisyon verisi alınamadı' : 'Pozisyon verisi yükleniyor…'); return; }
+  const xT = pozXT(); let lo = Infinity, hi = -Infinity;
+  for (const q of pts){ const x = xT(q.t); if (x < -30 || x > pw + 30) continue; lo = Math.min(lo, q.q); hi = Math.max(hi, q.q); }
+  if (!isFinite(lo)){ label('Bu aralıkta pozisyon verisi yok'); return; } if (hi === lo){ hi *= 1.001; lo *= .999; }
+  const yv = q => top + (hi - q) / (hi - lo) * (bot - top); c.lineWidth = 2.2; c.lineCap = 'round';
+  for (let k=1;k<pts.length;k++){ const a = pts[k-1], b = pts[k], x1 = xT(a.t), x2 = xT(b.t); if (x2 < -30 || x1 > pw + 30) continue;
+    const pa = priceAt(a.t), pz = priceAt(b.t), q = pa && pz ? oiQuad(pz - pa, b.q - a.q, a.q) : null;
+    c.strokeStyle = q ? OIQ[q][1] : '#6b768c'; c.beginPath(); c.moveTo(x1, yv(a.q)); c.lineTo(x2, yv(b.q)); c.stroke(); }
+  c.lineCap = 'butt'; c.lineWidth = 1;
+  const nowT = Date.now() / 1000 + TZ;
+  for (let k=0;k<p.ls.length;k++){ const a = p.ls[k], x1 = xT(a.t), x2 = k + 1 < p.ls.length ? xT(p.ls[k+1].t) : xT(nowT); if (x2 < 0 || x1 > pw) continue;
+    const d = a.l - .5, al = Math.min(.9, .18 + Math.abs(d) * 3).toFixed(2); c.fillStyle = d >= 0 ? `rgba(25,195,125,${al})` : `rgba(240,71,90,${al})`; c.fillRect(x1, ph - 7, Math.max(1, x2 - x1), 5); }
+  const L = pts[pts.length - 1]; label(`Açık pozisyon · ${fmtV(L.q)} ${splitSym(S.sym)[0]}`);
+}
+
+/* ---------- Anlatıcı: her kart için tek Türkçe cümle, dokununca detay ---------- */
+const pc = v => (v >= 0 ? '+' : '−') + '%' + Math.abs(v * 100).toFixed(2).replace('.', ',');
+const em = (t, col) => `<b style="color:${col}">${t}</b>`;
+function walls(){ const s = hm.snaps[hm.snaps.length - 1]; if (!s) return null; const B = hm.bs * 5, top = side => { let best = null; for (const [p, v] of merge(side, B)) if (!best || v > best.v) best = {p: p + B / 2, v}; return best; }; return {b: top(s.b), a: top(s.a), d: decOf(B)}; }
+function narr(i){
+  const n = bars.length - 1; if (n < 25) return {s: 'Veri yükleniyor…', d: ''};
+  const k = bars[n], cl = k.close;
+  if (i === 0){
+    const ch = cl / bars[n - 24].close - 1, up = cl > e20[n] && e20[n] > e50[n], dn = cl < e20[n] && e20[n] < e50[n];
+    const w = walls(), wl = w && w.b && w.a ? ` · en büyük alış duvarı <b>${fmtP(w.b.p, w.d)}</b> ($${fmtV(w.b.v)}), satış duvarı <b>${fmtP(w.a.p, w.d)}</b> ($${fmtV(w.a.v)})` : '';
+    return {s: `${S.sym} <b>${fmtP(cl)}</b> · son 24 mumda ${em(pc(ch), ch >= 0 ? C.up : C.dn)}; ` + (up ? `fiyat ortalamaların üstünde, ${em('yükseliş eğilimi', C.up)}.` : dn ? `fiyat ortalamaların altında, ${em('düşüş eğilimi', C.dn)}.` : 'ortalamalar arasında, yön kararsız.'),
+      d: `Son mum: A ${fmtP(k.open)} · Y ${fmtP(k.high)} · D ${fmtP(k.low)} · K ${fmtP(cl)} · hacim ${fmtV(k.volume)}${wl}. Sarı EMA 20, mavi EMA 50; sağdaki çubuklar anlık emir defteri.`};
+  }
+  if (i === 1){
+    if (!hasD) return {s: 'Bu borsa alıcı/satıcı ayrımı vermiyor; Akış için Binance seç.', d: ''};
+    const m = Math.max(0, n - 20), dp = cl / bars[m].close - 1, dc = cvd[n] - cvd[m], P = pulseNow();
+    const s = dp >= 0 ? (dc >= 0 ? `Yükselişi ${em('agresif alıcılar', C.up)} taşıyor.` : `Fiyat yükseliyor ama ${em('alıcılar geri çekiliyor', '#ff9f43')}: yükseliş zayıf alımla gidiyor.`)
+                      : (dc <= 0 ? `Düşüşü ${em('agresif satıcılar', C.dn)} taşıyor.` : `Fiyat düşüyor ama ${em('satış baskısı azalıyor', '#4cc9f0')}: düşüş zayıf satışla gidiyor.`);
+    const sp = P && P.k ? ` İşlem hızı ${P.r10.toFixed(1).replace('.', ',')}/sn (${P.k.toFixed(1).replace('.', ',')}× ortalama)${P.k >= 2 ? ' — piyasa hızlanıyor' : ''}.` : '';
+    return {s: s + sp, d: `${statHTML()}<br>Son 20 mum: fiyat ${pc(dp)}, CVD ${dc >= 0 ? 'yükseliyor' : 'düşüyor'}. Mumların parlak kısmı yönü destekleyen agresif hacim; alttaki çubuklar alıcı − satıcı farkı; mor çizgi CVD; zemindeki renkler emir defteri yoğunluğu (${Math.round(hm.snaps.length * 2 / 60)} dk birikti); baloncuklar büyük işlemler, elmaslar likidasyonlar; son mumdaki parlama işlem hızı.`};
+  }
+  if (i === 2){
+    if (S.ex !== 'binancef') return {s: 'Pozisyon verisi yalnızca Binance Futures paritelerinde var.', d: ''};
+    const pts = pozPts(); if (!poz || !poz.ready || pts.length < 2) return {s: poz && poz.err ? 'Pozisyon verisi alınamadı.' : 'Pozisyon verisi yükleniyor…', d: ''};
+    const last = pts[pts.length - 1], b = [...pts].reverse().find(x => x.t <= last.t - 12 * PSEC[poz.per]) || pts[0], pa = priceAt(b.t), q = pa ? oiQuad(cl - pa, last.q - b.q, b.q) : null;
+    const T = {nl: `Hareketi ${em('yeni long girişleri', OIQ.nl[1])} taşıyor`, sc: `Yükselişi ${em('short kapanışları', OIQ.sc[1])} taşıyor`, ns: `Düşüşü ${em('yeni short girişleri', OIQ.ns[1])} taşıyor`, lc: `Düşüşü ${em('long kapanışları', OIQ.lc[1])} taşıyor`};
+    return {s: (q ? T[q] : 'Açık pozisyonda belirgin değişim yok') + ` (son ${durTxt(last.t - b.t)}: OI ${pc(last.q / b.q - 1)}, fiyat ${pc(pa ? cl / pa - 1 : 0)}).`,
+      d: pozHTML() + '<br>Zemin rengi her dönemde fiyat ve açık pozisyonun birlikte yönünü gösterir.'};
+  }
+  if (i === 3){
+    if (!cone) return {s: 'Koni için yeterli geçmiş yok.', d: ''};
+    const lo = cone.c0 + cone.q[CN][1] * cone.a0, hi = cone.c0 + cone.q[CN][5] * cone.a0, cv = cone.cov ? Math.round(cone.cov[1] * 100) : null;
+    const lv = drawings.filter(g => g.k === 'h').map(g => `${fmtP(g.a.p)} → %${Math.round((touchProb(g.a.p) || 0) * 100)}`);
+    return {s: `Geçmiş dağılıma göre ${CN} mum içinde fiyat %80 olasılıkla <b>${fmtP(lo)} – ${fmtP(hi)}</b> aralığında.` + (cv != null && cv < 70 ? ` ${em('Son dönem daha oynak, bant dar kalabilir.', '#f5b301')}` : ''),
+      d: coneLine().replace(/^ · /, '') + (lv.length ? `<br>Seviyelerine ${CN} mumda ulaşma oranı: ${lv.join(' · ')}` : '<br>Bir yatay seviye çiz; ulaşma oranı burada ve çizginin yanında görünür.') + '<br>Geçmiş, geleceğin garantisi değildir.'};
+  }
+  const e = fl && fl.events[0];
+  if (e) return {s: `Son sert hareket ${hhmm(e.t)}: ${em((e.chg >= 0 ? '▲ ' : '▼ ') + pc(e.chg).slice(1), e.chg >= 0 ? C.up : C.dn)} / 60 sn. ${(e.parts[0] || '').replace(/<[^>]+>/g, '')}.`, d: $('feedSum').textContent};
+  return {s: 'Henüz sert hareket yok; sayfa açıkken izleniyor.', d: $('feedSum').textContent};
+}
+let narrT = 0;
+function narrUpdate(force){
+  const now = Date.now(); if (!force && now - narrT < 500) return; narrT = now;
+  document.querySelectorAll('.nar').forEach(el => { const i = +el.dataset.l, r = narr(i), ns = el.querySelector('.ns'), nd = el.querySelector('.nd');
+    if (ns.innerHTML !== r.s) ns.innerHTML = r.s; if (!nd.hidden && nd.innerHTML !== r.d) nd.innerHTML = r.d; });
+  const cur = document.querySelector(`.card[data-l="${LZ}"] .nar`); if (cur && cur.offsetHeight + 10 !== pTop){ layout(); dirty(true); }
+}
+
+/* ---------- Arayüz ---------- */
+$('tf').value = S.tf;
+const symLabel = () => {
+  const nm = (s, x) => `${COMM[s] ? COMM[s] + ' ' : ''}${s}<small>${EXS[x]}</small>`, two = S.view !== 'single';
+  $('symBtn').innerHTML = (two ? '<small>A</small>' : '') + nm(S.sym, S.ex);
+  $('symBtn2').innerHTML = '<small>B</small>' + nm(S.sym2, S.ex2); $('symBtn2').hidden = !two; $('view').value = S.view;
+};
+$('symBtn2').onclick = () => openPick('B');
+$('view').onchange = () => { S.view = $('view').value; save(); setMode(null); load(); };
+/* Katmanlar menüsü: açık kalır, dışarı dokununca kapanır */
+const layOpen = o => { $('layMenu').hidden = !o; $('layBtn').setAttribute('aria-expanded', o); };
+$('layBtn').onclick = e => { e.stopPropagation(); layOpen($('layMenu').hidden); };
+document.addEventListener('pointerdown', e => { if (!$('layMenu').hidden && !e.target.closest('#layMenu,#layBtn')) layOpen(false); });
+function layNote(){
+  const r = S.view === 'ratio'; for (const id of ['hmBtn','prBtn','xrBtn']) $(id).disabled = r;
+  $('oiBtn').disabled = r || S.ex !== 'binancef';
+  const m = [];
+  if (r) m.push('Oran görünümünde emir defteri ve işlem akışı yok; ısı, derinlik, röntgen ve pozisyon kapalı. Baskı verisi de oran mumunda bulunmuyor.');
+  else { if (!hasD && S.dl) m.push('Bu borsada alıcı/satıcı ayrımı yok; baskı katmanı için Binance seç.'); if (S.ex !== 'binancef') m.push('Pozisyon katmanı yalnızca Binance Futures paritelerinde çalışır.'); }
+  $('layNote').textContent = m.join(' ');
+}
+$('symBtn').onclick = () => openPick('A');
+const applyMini = () => $('legend').classList.toggle('mini', !!S.mini);
+$('legend').onclick = () => { S.mini = !S.mini; save(); applyMini(); };
+applyMini();
+const marks = () => { $('oiBtn').classList.toggle('on', !!S.oi); document.querySelectorAll('#cnH [data-h]').forEach(b => b.classList.toggle('on', +b.dataset.h === ([5,10,20].includes(S.cnH) ? S.cnH : 10))); $('cnBtn').classList.toggle('on', S.cn); $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); $('dlBtn').classList.toggle('on', S.dl); $('xrBtn').classList.toggle('on', S.xr); };
+$('tf').onchange = () => { S.tf = $('tf').value; save(); load(); };
+$('hmBtn').onclick = () => { S.hm = !S.hm; save(); marks(); dirty(true); };
+$('prBtn').onclick = () => { S.pr = !S.pr; save(); marks(); fit(); };
+$('fitBtn').onclick = fit;
+$('xrBtn').onclick = () => { S.xr = !S.xr; save(); marks(); layout(); clampView(); if (bars.length) flStart(gen); renderFeed(); dirty(true); };
+$('oiBtn').onclick = () => { S.oi = !S.oi; save(); marks(); if (S.oi) pozStart(gen); else { pozReset(); layout(); clampView(); dirty(true); } };
+$('cnBtn').onclick = () => { S.cn = !S.cn; save(); marks(); fit(); };
+$('cnH').onclick = e => { const h = +e.target.dataset.h; if (!h) return; S.cnH = h; save(); marks(); if (bars.length){ calc(); fit(); } };
+$('dlBtn').onclick = () => { S.dl = !S.dl; save(); marks(); layout(); clampView(); dirty(true); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (!ws || ws.readyState > 1)) load(); });
+marks(); renderFeed();
+{ const i = Math.max(0, Math.min(4, S.lz | 0)); setLens(i, false); requestAnimationFrame(() => { $('story').scrollTop = i * $('story').clientHeight; }); }
+load();
+setTimeout(() => { $('hint').hidden = true; }, 6000);
+/* ---------- Uygulama (PWA): service worker ve ana ekrana kurulum yönlendirmesi ---------- */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+{
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let dismissed = false; try { dismissed = localStorage.getItem('tfaInstX') === '1'; } catch(e){}
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  let deferred = null;
+  const show = html => { if (standalone || dismissed) return; $('instTxt').innerHTML = html; $('inst').hidden = false; };
+  if (ios) show('<b>TFA\'yı uygulama olarak kur:</b> alttaki Paylaş <b>⬆︎</b> düğmesine dokun → <b>Ana Ekrana Ekle</b>.');
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('instGo').hidden = false; show('<b>TFA\'yı uygulama olarak kur:</b> ana ekrandan tam ekran açılır.'); });
+  $('instGo').onclick = async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch(e){} deferred = null; $('inst').hidden = true; };
+  $('instX').onclick = () => { $('inst').hidden = true; try { localStorage.setItem('tfaInstX', '1'); } catch(e){} };
+  addEventListener('appinstalled', () => { $('inst').hidden = true; });
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ $('pick').hidden = true; setMode(null); } });
+}
+</script>
+</body>
+</html>
