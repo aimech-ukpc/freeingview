@@ -3,7 +3,7 @@
   "short_name": "TFA",
   "description": "Kendi grafik motoruyla piyasanın içini gösteren grafik uygulaması: ısı haritası, alıcı-satıcı baskısı, hareket röntgeni, gelecek konisi.",
   "lang": "tr",
-  "start_url": "./motor.html?src=pwa",
+  "start_url": "./app.html?src=pwa",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0b0e14",
