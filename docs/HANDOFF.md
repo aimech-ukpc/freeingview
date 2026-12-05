@@ -27,7 +27,8 @@
 | `config.js` | Supabase URL + publishable key (herkese açık değerler) | Dolu |
 | `supabase/schema.sql` | v1: profiles, user_state, ai_log, ai_take/ai_refund, yeni kullanıcı tetikleyicisi | Çalıştırıldı |
 | `supabase/schema_v2.sql` | v2: is_admin, pro_until, note, pro_interest, delete_me, admin_* fonksiyonları | Çalıştırıldı; kullanıcı yönetici yapıldı |
-| `supabase/functions/ai/index.ts` | AI aracı (Deno). Kullanıcıyı doğrular, kota düşer, OpenRouter'a iletir | Son sürüm yüklü, çalışıyor |
+| `supabase/schema_v3.sql` | v3: `ai_log` indeksleri, `admin_users`/`admin_daily` tek geçiş (imza aynı), `ai_rate` (kullanıcı başına dakikalık sınır; `profiles.ai_win`, `ai_win_n`) | **Çalıştırılmadı**, kullanıcı SQL Editor'de çalıştıracak. Yerel Postgres'te sahte `auth` şemasıyla test edildi |
+| `supabase/functions/ai/index.ts` | AI aracı (Deno). Kullanıcıyı doğrular, hız sınırı (kullanıcı + genel, hak düşmeden önce), kota düşer, OpenRouter'a iletir; `AI_MODEL` virgüllü liste ise 429/5xx/boş cevapta sıradaki modele geçer, 45 sn zaman aşımı | **Yeni sürüm repoda, yüklenmedi**. v3 SQL yoksa `ai_rate` adımı atlanır |
 | `sw.js` | Service worker. HTML ve JS önce ağdan, diğerleri önce önbellekten; borsa API'lerine dokunmaz. `CACHE = 'tfa-v8'` | Sürümü her yayında artır |
 | `manifest.json`, `icons/` | PWA. `start_url = app.html` | |
 | `img/` | Tanıtım sayfasındaki ekran görüntüleri (test verisiyle alındı) | |
@@ -97,7 +98,7 @@ Gösterge `spec`: `{id, title, plots:[{expr, pane:'price'|'osc', color?, name?, 
   - `delete_me`: authenticated.
   - `is_admin`, `admin_users`, `admin_daily`, `admin_set_plan(target, days, reset_ai, new_note)`: içeride `is_admin()` kontrolü var. `days > 0` → Pro'yu uzatır, `0` → ücretsize alır, `-1` → plana dokunmaz.
 - **Kota:** ücretsiz plan toplam `FREE_AI_LIMIT` (5), Pro günlük `PRO_AI_DAILY` (200). Süresi dolan Pro `ai_take` içinde otomatik ücretsize döner. İstemci tarafındaki sabitler: `CFG.freeAI`, `CFG.proAIDaily`.
-- **Edge Function `ai` secrets:** `OPENROUTER_KEY` (zorunlu), `AI_MODEL`, `FREE_AI_LIMIT`, `PRO_AI_DAILY`, `ALLOWED_ORIGINS` (varsayılan `https://aimech-ukpc.github.io`). Fonksiyon `SUPABASE_SERVICE_ROLE_KEY`'i, yoksa `SUPABASE_SECRET_KEYS.default`'u kullanır.
+- **Edge Function `ai` secrets:** `OPENROUTER_KEY` (zorunlu), `AI_MODEL` (virgülle yedek modeller), `AI_USER_PER_MIN` (6), `AI_GLOBAL_PER_MIN` (60), `FREE_AI_LIMIT`, `PRO_AI_DAILY`, `ALLOWED_ORIGINS` (varsayılan `https://aimech-ukpc.github.io`). Fonksiyon `SUPABASE_SERVICE_ROLE_KEY`'i, yoksa `SUPABASE_SECRET_KEYS.default`'u kullanır.
 - **Auth:**
   - Site URL `…/freeingview/app.html`; Redirect `…/freeingview/**`.
   - Google OAuth istemcisi Google Cloud'da.
@@ -135,6 +136,8 @@ Gerçek ağ olmadan, Playwright (Chromium önceden kurulu) ve sahte veriyle test
 
 ## 8. Açık işler (öncelik sırasıyla öneri)
 
+0. **Kullanıcı yapacak:** `schema_v3.sql`'i çalıştır, sonra `ai` fonksiyonunu yeniden yükle. Lansmandan önce özel SMTP (madde 3).
+
 1. **Ödeme:** Pro aylık abonelik. Sağlayıcı seçilmedi (iyzico/PayTR ya da Paddle/Lemon Squeezy). Ödeme olayı (webhook) `admin_set_plan` mantığını service_role ile tetikleyecek bir Edge Function üzerinden `pro_until`'i uzatmalı.
 2. **Yasal:** `gizlilik.html` boşluklarını doldurmak ve hukuk kontrolü (yurt dışı aktarım: OpenRouter/ABD). "TFA" için TÜRKPATENT araştırması.
 3. **E-posta:** Supabase'e özel SMTP bağlamak.
@@ -143,7 +146,7 @@ Gerçek ağ olmadan, Playwright (Chromium önceden kurulu) ve sahte veriyle test
    - Arka plan uyarıları ve bildirim (küçük bir sunucu gerekir).
    - ~~Grafik içi etiket çakışmaları~~ (yapıldı: `LBL` yerleşim motoru, büyük işlem/likidasyon küme etiketleri, imleçte ayrıntı kutusu).
    - ~~Hayalet benzerliğine OI'nin eklenmesi~~ (yapıldı: `calcGhost(skipOI)`, OI periyodu = grafik zaman dilimi ve 1dk hariç; aday <150 ise OI'siz yeniden hesaplanır).
-   - Yeni veri kaynakları: BtcTurk "Türkiye primi", Hyperliquid büyük pozisyonları, Deribit DVOL.
+   - Yeni veri kaynakları: BtcTurk "Türkiye primi", Hyperliquid büyük pozisyonları, Deribit DVOL. **Engel:** bulut ortamı (`tfa`) bu adreslere erişemiyor; CORS ve yanıt biçimi doğrulanamadı. Ortama `api.btcturk.com`, `www.deribit.com`, `api.hyperliquid.xyz`, `api.frankfurter.app` izni gerekiyor (mobil uygulamadan onaylanamadı; claude.ai web'den ya da ortam ayarlarından eklenebilir).
 6. **Temizlik:** Arşiv sayfaları (motor, halkalar, hikaye, eski, app-v1) ileride kaldırılabilir. `index.html`'deki eski görseller yeni ekranla güncel.
 
 ## 9. Bilinen sınırlar
