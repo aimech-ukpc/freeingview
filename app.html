@@ -408,13 +408,15 @@ const TZ = -new Date().getTimezoneOffset() * 60;
 const mk = (t,o,h,l,c,v,tb) => ({time:Math.floor(t/1000)+TZ, open:+o, high:+h, low:+l, close:+c, volume:+v, tb: tb == null ? null : +tb});   // tb: agresif alıcı hacmi (Binance verir, Bybit vermez)
 const BY = {'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240','1d':'D','1w':'W'};
 const BS = {'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400,'1w':604800};
-const getJson = async urls => { let last; for (const u of urls) { try { const r = await fetch(u); if (r.ok) return await r.json(); last = r.status; } catch(e){ last = e.message; } } throw new Error('REST hatası: '+last); };
+const getJson = async (urls, ms = 9000) => { let last; for (const u of urls) { const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms); try { const r = await fetch(u, {signal: ac.signal}); if (r.ok) return await r.json(); last = 'HTTP ' + r.status; } catch(e){ last = e.name === 'AbortError' ? 'zaman aşımı' : e.message; } finally { clearTimeout(t); } } throw new Error('REST hatası: '+last); };
+/* Binance spot için yedek adresler: biri engellenirse diğeri denenir */
+const BN_HOSTS = ['https://api.binance.com','https://data-api.binance.vision','https://api-gcp.binance.com','https://api1.binance.com','https://api2.binance.com','https://api3.binance.com','https://api4.binance.com'];
 const lv = a => a.map(([p,q]) => [+p, +q]);
 const bybitRest = cat => async (s,tf) => { const j = await getJson([`https://api.bybit.com/v5/market/kline?category=${cat}&symbol=${s}&interval=${BY[tf]}&limit=1000`]); if (j.retCode) throw new Error(j.retMsg); return j.result.list.reverse().map(r=>mk(+r[0],r[1],r[2],r[3],r[4],r[5])); };
 const bybitWs = cat => (s,tf) => ({url:`wss://stream.bybit.com/v5/public/${cat}`, sub:{op:'subscribe',args:[`kline.${BY[tf]}.${s}`]}, ping:{op:'ping'},
   parse:m => m.topic && m.data ? m.data.map(d=>mk(d.start,d.open,d.high,d.low,d.close,d.volume)) : null});
 const bybitDepth = (cat,lim) => async s => { const j = await getJson([`https://api.bybit.com/v5/market/orderbook?category=${cat}&symbol=${s}&limit=${lim}`]); return {b:lv(j.result.b), a:lv(j.result.a)}; };
-const binK = (u1,u2) => async (s,tf) => (await getJson([u1(s,tf), u2 && u2(s,tf)].filter(Boolean))).map(r=>mk(r[0],r[1],r[2],r[3],r[4],r[5],r[9]));
+const binK = (...us) => async (s,tf) => (await getJson(us.map(u => u(s,tf)))).map(r=>mk(r[0],r[1],r[2],r[3],r[4],r[5],r[9]));
 const EXN = {binance:'Binance Spot', binancef:'Binance Futures', bybit:'Bybit Spot', bybitl:'Bybit Perp'};
 const EXS = {binance:'BN', binancef:'BN-F', bybit:'BB', bybitl:'BB-P'};
 /* Emtia kontratları: listede yalnızca borsada gerçekten işlem görenler çıkar */
@@ -428,10 +430,10 @@ const okSym = s => /^[A-Z0-9]{3,20}$/.test(s);
 const bybitTk = cat => async () => { const j = await getJson([`https://api.bybit.com/v5/market/tickers?category=${cat}`]);
   return j.result.list.filter(x=>okSym(x.symbol) && +x.turnover24h>0).map(x=>norm(x.symbol,+x.lastPrice,+x.price24hPcnt*100,+x.turnover24h)); };
 const EX = {
-  binance:{ rest:binK((s,tf)=>`https://api.binance.com/api/v3/klines?symbol=${s}&interval=${tf}&limit=1000`,(s,tf)=>`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${tf}&limit=1000`),
+  binance:{ rest:binK(...BN_HOSTS.slice(0, 4).map(h => (s,tf)=>`${h}/api/v3/klines?symbol=${s}&interval=${tf}&limit=1000`)),
     ws:(s,tf)=>({url:`wss://stream.binance.com:9443/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?[mk(m.k.t,m.k.o,m.k.h,m.k.l,m.k.c,m.k.v,m.k.V)]:null}),
-    depth: async s => { const j = await getJson([`https://api.binance.com/api/v3/depth?symbol=${s}&limit=1000`,`https://data-api.binance.vision/api/v3/depth?symbol=${s}&limit=1000`]); return {b:lv(j.bids), a:lv(j.asks)}; },
-    tk: async () => (await getJson(['https://api.binance.com/api/v3/ticker/24hr?type=MINI','https://data-api.binance.vision/api/v3/ticker/24hr?type=MINI']))
+    depth: async s => { const j = await getJson(BN_HOSTS.slice(0, 3).map(h => `${h}/api/v3/depth?symbol=${s}&limit=1000`)); return {b:lv(j.bids), a:lv(j.asks)}; },
+    tk: async () => (await getJson(BN_HOSTS.map(h => `${h}/api/v3/ticker/24hr?type=MINI`), 7000))
           .filter(x=>okSym(x.symbol) && +x.quoteVolume>0).map(x=>norm(x.symbol,+x.lastPrice,(x.lastPrice/x.openPrice-1)*100,+x.quoteVolume)) },
   binancef:{ rest:binK((s,tf)=>`https://fapi.binance.com/fapi/v1/klines?symbol=${s}&interval=${tf}&limit=1500`),
     ws:(s,tf)=>({url:`wss://fstream.binance.com/market/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?[mk(m.k.t,m.k.o,m.k.h,m.k.l,m.k.c,m.k.v,m.k.V)]:null}),
@@ -1804,7 +1806,14 @@ async function fillRows(){
   const exs = pkTab==='com' ? COMM_EX : [pkExSel];
   const res = await Promise.allSettled(exs.map(tickers));
   tkRows = res.flatMap(r => r.status==='fulfilled' ? r.value : []);
-  if (!tkRows.length){ const e = res.find(r=>r.status==='rejected'); $('pkList').innerHTML = '<div class="pkMsg">Liste alınamadı'+(e?': '+String(e.reason.message).replace(/[<>&]/g,''):'')+'</div>'; return; }
+  if (!tkRows.length){ /* canlı liste gelmezse popüler pariteler: grafik yine açılabilir */
+    const e = res.find(r=>r.status==='rejected'), why = e ? String(e.reason.message).replace(/[<>&]/g,'') : '';
+    const POP = ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT','LINKUSDT','TONUSDT','SUIUSDT','TRXUSDT','LTCUSDT','DOTUSDT','PEPEUSDT','XAUUSDT'];
+    tkRows = exs.flatMap(x => POP.filter(sy => x.startsWith('binancef') || x === 'bybitl' || sy !== 'XAUUSDT').map(sy => ({...norm(sy, NaN, NaN, 0), ex: x})));
+    renderTabs(); renderPick();
+    $('pkList').insertAdjacentHTML('afterbegin', `<div class="pkMsg">${EXN[exs[0]]} listesine ulaşılamadı (${why}). Ağ ya da reklam/içerik engelleyici bu adresi kesiyor olabilir. Popüler pariteler gösteriliyor. <button id="pkRetry">Tekrar dene</button></div>`);
+    $('pkRetry').onclick = () => { exs.forEach(x => delete tkCache[x]); fillRows(); };
+    return; }
   renderTabs(); renderPick();
 }
 function renderTabs(){
@@ -1829,9 +1838,9 @@ function renderPick(){
   $('pkList').innerHTML = rows.map(r => `<div class="cols row${r.s===curS&&r.ex===curX?' cur':''}" data-s="${r.s}" data-x="${r.ex}">
     <span class="st${favs.has(r.s)?' on':''}" data-star="${r.s}">★</span>
     <span class="nm"><b>${r.b}</b><small>/${r.q||'?'}</small>${COMM[r.s] ? `<em>${COMM[r.s]} · ${EXN[r.ex]}</em>` : ''}</span>
-    <span class="n">${fmtP(r.p, decimals(r.p))}</span>
-    <span class="n ${r.ch>=0?'up':'dn'}">${(r.ch>=0?'+':'')+r.ch.toFixed(2).replace('.', ',')}%</span>
-    <span class="n" style="color:var(--mute)">${fmtV(r.v)}</span></div>`).join('');
+    <span class="n">${isFinite(r.p) ? fmtP(r.p, decimals(r.p)) : '—'}</span>
+    <span class="n ${r.ch>=0?'up':'dn'}">${isFinite(r.ch) ? (r.ch>=0?'+':'')+r.ch.toFixed(2).replace('.', ',')+'%' : ''}</span>
+    <span class="n" style="color:var(--mute)">${r.v ? fmtV(r.v) : ''}</span></div>`).join('');
 }
 $('pkEx').onclick = e => { const x = e.target.dataset.x; if (!x) return; pkExSel = x; if (pkTab==='com') pkTab = 'USDT'; renderTabs(); fillRows(); };
 $('pkTabs').onclick = e => { const k = e.target.dataset.k; if (!k || k===pkTab) return;
