@@ -3,7 +3,7 @@
 // - OpenRouter anahtarı yalnızca burada (Supabase Secrets) durur; tarayıcıya hiç gitmez.
 // Secrets: OPENROUTER_KEY (zorunlu) · AI_MODEL (varsayılan openrouter/free; virgülle birden fazla model = sırayla yedek)
 //          FREE_AI_LIMIT (5) · PRO_AI_DAILY (200) · AI_USER_PER_MIN (6) · AI_GLOBAL_PER_MIN (60) · ALLOWED_ORIGINS
-// Hız sınırları (schema_v3.sql gerekir; yoksa atlanır): kullanıcı başına dakikalık ve tüm kullanıcılar için dakikalık. Hak düşülmeden önce kontrol edilir.
+// Hız sınırları (supabase/migrations içindeki v3 gerekir; yoksa atlanır): kullanıcı başına dakikalık ve tüm kullanıcılar için dakikalık. Hak düşülmeden önce kontrol edilir.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const FREE = Number(Deno.env.get('FREE_AI_LIMIT') ?? '5');

@@ -27,8 +27,11 @@
 | `config.js` | Supabase URL + publishable key (herkese açık değerler) | Dolu |
 | `supabase/schema.sql` | v1: profiles, user_state, ai_log, ai_take/ai_refund, yeni kullanıcı tetikleyicisi | Çalıştırıldı |
 | `supabase/schema_v2.sql` | v2: is_admin, pro_until, note, pro_interest, delete_me, admin_* fonksiyonları | Çalıştırıldı; kullanıcı yönetici yapıldı |
-| `supabase/schema_v3.sql` | v3: `ai_log` indeksleri, `admin_users`/`admin_daily` tek geçiş (imza aynı), `ai_rate` (kullanıcı başına dakikalık sınır; `profiles.ai_win`, `ai_win_n`) | **Çalıştırılmadı**, kullanıcı SQL Editor'de çalıştıracak. Yerel Postgres'te sahte `auth` şemasıyla test edildi |
-| `supabase/functions/ai/index.ts` | AI aracı (Deno). Kullanıcıyı doğrular, hız sınırı (kullanıcı + genel, hak düşmeden önce), kota düşer, OpenRouter'a iletir; `AI_MODEL` virgüllü liste ise 429/5xx/boş cevapta sıradaki modele geçer, 45 sn zaman aşımı | **Yeni sürüm repoda, yüklenmedi**. v3 SQL yoksa `ai_rate` adımı atlanır |
+| `supabase/migrations/` | **Yeni şema değişiklikleri buraya**, `YYYYMMDDHHMMSS_ad.sql` adıyla. CI uygular, uygulananlar tekrar çalışmaz. v1/v2 elle uygulandı ve burada değil (taban) | |
+| `supabase/migrations/20261205120000_v3_olcek.sql` | v3: `ai_log` indeksleri, `admin_users`/`admin_daily` tek geçiş (imza aynı), `ai_rate` (kullanıcı başına dakikalık sınır; `profiles.ai_win`, `ai_win_n`) | CI ile uygulanacak. Yerel Postgres'te sahte `auth` şemasıyla test edildi |
+| `supabase/functions/ai/index.ts` | AI aracı (Deno). Kullanıcıyı doğrular, hız sınırı (kullanıcı + genel, hak düşmeden önce), kota düşer, OpenRouter'a iletir; `AI_MODEL` virgüllü liste ise 429/5xx/boş cevapta sıradaki modele geçer, 45 sn zaman aşımı | CI ile yüklenir. v3 SQL yoksa `ai_rate` adımı atlanır |
+| `supabase/config.toml` | CLI ayarı. `[functions.ai] verify_jwt = false` (fonksiyon jetonu kendisi doğrular) | |
+| `.github/workflows/supabase.yml` | `main`'e `supabase/**` değişince: `link` → `db push --dry-run` → `db push` → `functions deploy ai`. Elle de çalıştırılabilir (workflow_dispatch). GitHub secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` | |
 | `sw.js` | Service worker. HTML ve JS önce ağdan, diğerleri önce önbellekten; borsa API'lerine dokunmaz. `CACHE = 'tfa-v8'` | Sürümü her yayında artır |
 | `manifest.json`, `icons/` | PWA. `start_url = app.html` | |
 | `img/` | Tanıtım sayfasındaki ekran görüntüleri (test verisiyle alındı) | |
@@ -104,7 +107,7 @@ Gösterge `spec`: `{id, title, plots:[{expr, pane:'price'|'osc', color?, name?, 
   - Google OAuth istemcisi Google Cloud'da.
   - Supabase'in yerleşik e-postası saatlik sınırlı; trafikte SMTP (Resend/Brevo) gerekecek.
 - **Yönetici yapmak:** `update public.profiles set is_admin = true where email = '…';`
-- Supabase'e bu çalışma ortamından ağ erişimi yoktu. Panel işlerini (SQL çalıştırma, fonksiyon yükleme) kullanıcı kendisi yaptı.
+- Supabase'e bu çalışma ortamından ağ erişimi yok. SQL ve fonksiyon dağıtımı GitHub Actions ile yapılıyor (`.github/workflows/supabase.yml`); sonucu `gh api repos/aimech-ukpc/freeingview/actions/runs` ile izlenebilir. Gizli ayarlar (OPENROUTER_KEY vb.) ve Auth ayarları hâlâ panelden.
 
 ## 6. Test yöntemi
 
@@ -136,7 +139,7 @@ Gerçek ağ olmadan, Playwright (Chromium önceden kurulu) ve sahte veriyle test
 
 ## 8. Açık işler (öncelik sırasıyla öneri)
 
-0. **Kullanıcı yapacak:** `schema_v3.sql`'i çalıştır, sonra `ai` fonksiyonunu yeniden yükle. Lansmandan önce özel SMTP (madde 3).
+0. **Kullanıcı yapacak (bir kez):** GitHub → Settings → Secrets and variables → Actions'a `SUPABASE_ACCESS_TOKEN` ve `SUPABASE_DB_PASSWORD` ekle; sonra Actions → Supabase → Run workflow. Lansmandan önce özel SMTP (madde 3).
 
 1. **Ödeme:** Pro aylık abonelik. Sağlayıcı seçilmedi (iyzico/PayTR ya da Paddle/Lemon Squeezy). Ödeme olayı (webhook) `admin_set_plan` mantığını service_role ile tetikleyecek bir Edge Function üzerinden `pro_until`'i uzatmalı.
 2. **Yasal:** `gizlilik.html` boşluklarını doldurmak ve hukuk kontrolü (yurt dışı aktarım: OpenRouter/ABD). "TFA" için TÜRKPATENT araştırması.

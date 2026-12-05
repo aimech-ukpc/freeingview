@@ -1,0 +1,7 @@
+# Supabase CLI ayarı (yalnızca CI'daki dağıtım için; yerel geliştirme kullanılmıyor)
+project_id = "freeingview"
+
+[functions.ai]
+# Fonksiyon kullanıcı jetonunu kendisi doğruluyor (auth.getUser). Ağ geçidinde JWT kontrolü kapalı;
+# böylece CORS ön isteği (OPTIONS) ve yeni anahtar sistemi sorun çıkarmaz.
+verify_jwt = false
