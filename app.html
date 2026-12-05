@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TFA · Trading for All</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#111621">
+<meta name="theme-color" content="#09090f">
 <meta name="application-name" content="TFA">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <meta http-equiv="Cache-Control" content="no-cache">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0b0e14;--panel:#111621;--line:#1c2230;--ink:#d7dce4;--mute:#7f8a9c;--up:#19c37d;--dn:#f0475a;--acc:#4c8dff}
 *{box-sizing:border-box;min-width:0}
@@ -189,40 +189,140 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 .accN a{color:var(--acc)}
 .accMsg{color:#7ee7b0;font-size:13px}
 #accOut{height:40px;margin-top:6px}
+
+/* ===== TFA yeni ekran: marka ve düzen =====
+   Marka: derin gece zemini, elektrik moru (eylem) + camgöbeği (vurgu); yeşil/kırmızı yalnızca piyasa yönü.
+   Yazı: Space Grotesk (marka, fiyat, başlık) + Inter (arayüz); rakamlar sabit genişlikte. Aralık ölçeği 4/8. */
+:root{--bg:#09090f;--panel:#11121b;--panel2:#181a27;--line:#232537;--line2:#2f3248;--ink:#e6e8f2;--mute:#8d92ab;--acc:#7c5cff;--acc2:#22d3ee;--accS:#7c5cff26;--r:10px;--disp:'Space Grotesk',Inter,system-ui,sans-serif}
+body{background:var(--bg)}
+select,button,input{border-radius:8px;border-color:var(--line);background:var(--panel2)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+button.on{background:var(--accS);border-color:var(--acc);color:#fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* üst çubuk: tek satır */
+header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));padding-top:max(6px,env(safe-area-inset-top));background:var(--bg);border-bottom:1px solid var(--line);height:auto}
+.brand{flex:none;text-decoration:none}
+.mk{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;font:700 14px var(--disp);letter-spacing:-.02em;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.symbtn{height:40px;padding:0 10px;font:700 15px var(--disp);background:transparent;border-color:transparent;gap:6px;flex:none}
+.symbtn small{font:500 11px Inter,sans-serif}
+#px{display:flex;flex-direction:column;line-height:1.1;min-width:0;margin-right:auto}
+#pxV{font:600 17px var(--disp);letter-spacing:-.01em;white-space:nowrap}
+#pxC{font-size:12px;font-weight:600;white-space:nowrap}
+#tf{height:40px;font-weight:600;padding:0 6px;flex:none}
+.status{margin-left:0;flex:none}
+#acct{height:40px;flex:none}
+#acct.in{width:40px;height:40px}
+@media(max-width:600px){header select,header button{height:40px;font-size:14px}.status span{display:none}}
+/* durum şeridi */
+.legend{flex-wrap:nowrap;gap:8px;padding:4px max(10px,env(safe-area-inset-left));background:var(--bg);border-bottom:1px solid var(--line);cursor:default;min-height:48px}
+#rings{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:44px;padding:0 4px 0 0;background:transparent;border:0;text-align:left;cursor:pointer}
+#ringsIn{display:flex;align-items:center;gap:8px;min-width:0;flex:1;overflow:hidden}
+#ringsIn svg{width:36px;height:36px;flex:none}
+.rgTx{flex-direction:row;flex-wrap:nowrap;gap:6px;overflow:hidden;mask-image:linear-gradient(90deg,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}
+.rgTx span{flex:none;white-space:nowrap;font-size:12px;padding:3px 8px;border-radius:20px;background:var(--panel2);border:1px solid var(--line)}
+.rgH small{display:none}
+.rgMore{font-size:20px;color:var(--mute);margin-left:0;align-self:center}
+#lgI{flex:none;flex-basis:auto;flex-wrap:nowrap;max-width:40%;overflow-x:auto;scrollbar-width:none}
+.ich{height:30px;border-radius:15px}
+/* grafik alanı */
+#ohlc{position:absolute;left:8px;top:6px;right:84px;z-index:3;pointer-events:none;font-size:11px;white-space:nowrap;overflow:hidden;color:var(--mute);text-shadow:0 1px 2px #000}
+#ohlc span{margin-right:8px}#ohlc span span{margin-right:6px}#ohlc em{font-style:normal}
+.pbtn{position:absolute;z-index:4;top:76px;left:8px;width:36px;height:36px;padding:0;display:grid;place-items:center;background:rgba(17,18,27,.85)}
+.pbtn svg{width:18px;height:18px}
+.pbtn{width:40px;height:40px;border-color:var(--line2)}
+.tools{top:30px;gap:6px}
+.tools button{width:40px;height:40px;background:rgba(17,18,27,.9);border-color:var(--line2)}
+#tools:not(.open) button:not(#toolFab),#tools:not(.open) hr{display:none}
+#pane:has(#tools.open) #fitBtn{display:none}
+#tools.open #toolFab{background:var(--accS);border-color:var(--acc);color:#fff}
+.hint{top:auto;bottom:34px}
+#nowBtn{background:var(--acc);border-color:var(--acc);height:36px;border-radius:18px}
+#ringCard{background:rgba(17,18,27,.98);border-color:var(--line2);border-radius:14px;top:8px;width:min(420px,calc(100% - 92px))}
+#ringCard .stat{margin-bottom:6px}
+/* alt panel sekmeleri */
+#tabs{display:flex;gap:4px;padding:4px max(10px,env(safe-area-inset-left));background:var(--bg);border-top:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+#tabs button{flex:none;height:36px;padding:0 14px;border-radius:18px;background:transparent;border-color:transparent;color:var(--mute);font-weight:600;font-size:13px}
+#tabs button.on{background:var(--panel2);border-color:var(--line2);color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
+#tabs .tcol{margin-left:auto;width:40px;padding:0}
+/* dock: katman · asistan · olaylar */
+#ai{background:var(--panel);padding:8px max(10px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom))}
+#dockRow{display:flex;gap:8px;align-items:center}
+.dk{flex:none;width:52px;height:48px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;color:var(--mute);position:relative;background:transparent;border-color:transparent}
+.dk svg{width:22px;height:22px}
+.dk[aria-expanded=true],.dk.on{color:#fff}
+#feedN{position:absolute;top:2px;right:8px;min-width:16px;height:16px;border-radius:8px;background:var(--acc2);color:#04121a;font:700 10px/16px Inter,sans-serif;font-style:normal;text-align:center;padding:0 4px}
+#feedN:empty{display:none}
+#aiBar{flex:1;display:flex;gap:0;align-items:center;background:var(--panel2);border:1px solid var(--line2);border-radius:24px;padding:0 4px 0 4px;height:48px}
+#aiBar:focus-within{border-color:var(--acc)}
+#aiBar input{flex:1;height:44px;border:0;background:transparent;padding:0 8px}
+#aiBar input:focus-visible{outline:0}
+#aiSet{width:36px;height:36px;border:0;background:transparent}
+#aiGo{width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--acc),#9b5cff);border:0}
+#aiGo svg{width:18px;height:18px;stroke:#fff;stroke-width:2.2}
+#aiExs button{height:32px;border-radius:16px}
+#aiOut{border-color:var(--line2);border-radius:14px;background:rgba(17,18,27,.98)}
+/* sayfalar (sheet) */
+#layBack{position:fixed;inset:0;z-index:14;background:rgba(5,5,10,.55)}
+#layMenu{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0 auto;width:min(520px,100%);max-height:82vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:12px 14px calc(16px + env(safe-area-inset-bottom));border-color:var(--line2);background:var(--panel);gap:6px;z-index:15}
+@media(min-width:700px){#layMenu{bottom:auto;top:50%;transform:translateY(-50%);border-radius:18px}}
+.lmH{display:flex;justify-content:space-between;align-items:center;padding:2px 2px 4px}
+.lmH strong{font:700 20px var(--disp)}
+#layMenu h4{margin:10px 2px 2px;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:.02em}
+#layMenu button{position:relative;padding-right:56px;background:var(--panel2);border-color:var(--line)}
+#layMenu button[id$="Btn"]::after{content:"";position:absolute;right:12px;top:50%;margin-top:-11px;width:36px;height:22px;border-radius:11px;background:#2a2d40;transition:background .15s}
+#layMenu button[id$="Btn"]::before{content:"";position:absolute;right:28px;top:50%;margin-top:-8px;width:16px;height:16px;border-radius:50%;background:#8d92ab;z-index:1;transition:transform .15s,background .15s}
+#layMenu button.on[id$="Btn"]::after{background:var(--acc)}
+#layMenu button.on[id$="Btn"]::before{transform:translateX(14px);background:#fff}
+#layMenu button.on[id$="Btn"]{background:var(--panel2);border-color:var(--line2)}
+#layMenu > *{flex:none}
+#layMenu .seg button.on{background:var(--accS);border-color:var(--acc);color:#fff}
+#layMenu .seg button{padding-right:6px;min-height:40px;height:40px}
+#layMenu .key{padding:0 4px 4px}
+#layMenu a.trial{border-color:var(--line2);background:transparent;color:var(--ink)}
+#feed{position:fixed;left:0;right:0;bottom:0;margin:0 auto;width:min(560px,100%);z-index:16;border:1px solid var(--line2);border-radius:18px 18px 0 0;box-shadow:0 -20px 50px rgba(0,0,0,.5)}
+#feedList{max-height:60vh}
+#feedHead{border-bottom:1px solid var(--line)}
+#feedArr{font-size:12px;color:var(--acc2)}
+.accBox,.sheet{border-color:var(--line2)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* geniş ekran: sağda bilgi paneli */
+@media(min-width:1100px){
+  body{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto auto auto minmax(0,1fr) auto auto;grid-template-areas:"head head" "inst inst" "strip side" "pane side" "tabs side" "dock side"}
+  header{grid-area:head}#inst{grid-area:inst}.legend{grid-area:strip}#pane{grid-area:pane}#tabs{grid-area:tabs}#ai{grid-area:dock}
+  #side{grid-area:side;display:flex!important;flex-direction:column;border-left:1px solid var(--line);background:var(--panel);min-height:0;overflow-y:auto}
+  #side section{padding:12px 14px;border-bottom:1px solid var(--line)}
+  #side h3{margin:0 0 8px;font:700 15px var(--disp);color:var(--ink)}
+  #side #ringCard{position:static;width:auto;max-height:none;box-shadow:none;border:0;background:transparent;padding:0}
+  #side .rcX,#side #aiX{display:none}
+  #side #aiOut{position:static;max-width:none;max-height:none;box-shadow:none;border:0;background:transparent;padding:0}
+  #side #feed{position:static;width:auto;border:0;border-radius:0;box-shadow:none;background:transparent}
+  #side #feedHead{padding:0 0 8px;pointer-events:none}#side #feedArr{display:none}
+  #side #feedList{max-height:none;border:0}
+  #side .ev{padding:10px 0}
+  #evBtn{display:none}
+  #sdEv{flex:1}
+}
 </style>
 </head>
 <body>
 <header>
-  <button class="symbtn" id="symBtn"></button>
-  <button class="symbtn" id="symBtn2" hidden></button>
-  <select id="tf"><option>1m</option><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1d</option></select>
-  <select id="view"><option value="single">Tek</option><option value="stack">Alt alta</option><option value="ratio">Oran</option></select>
-  <button id="layBtn" aria-expanded="false">Katmanlar ▾</button>
-  <button id="fitBtn">Sığdır</button>
+  <a class="brand" href="index.html" aria-label="TFA ana sayfa"><span class="mk">TFA</span></a>
+  <button class="symbtn" id="symBtn" aria-label="Parite seç"></button>
+  <button class="symbtn" id="symBtn2" hidden aria-label="İkinci parite"></button>
+  <div id="px" aria-live="off"><b id="pxV">—</b><span id="pxC"></span></div>
+  <select id="tf" aria-label="Zaman dilimi"><option>1m</option><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1d</option></select>
+  <div class="status" title="Bağlantı"><div class="dot" id="dot"></div><span id="stTxt">—</span></div>
   <button id="acct" hidden>Giriş</button>
-  <div class="status"><div class="dot" id="dot"></div><span id="stTxt">—</span></div>
-  <div id="layMenu" hidden>
-    <button id="hmBtn"><b>Isı haritası</b><span>Emir defterinin zaman içindeki yoğunluğu</span></button>
-    <button id="prBtn"><b>Derinlik</b><span>Anlık alış/satış duvarları ve bantlar</span></button>
-    <button id="dlBtn"><b>Baskı</b><span>Delta paneli, CVD, baskı mumu</span></button>
-    <button id="xrBtn"><b>Röntgen</b><span>Büyük işlem, likidasyon, olaylar, nabız</span></button>
-    <button id="oiBtn"><b>Pozisyon</b><span>Açık pozisyon, fonlama, büyük trader long/short (Binance Futures)</span></button>
-    <button id="cnBtn"><b>Koni</b><span>Gelecek konisi ve seviyeye ulaşma oranı</span></button>
-    <div class="seg" id="cnH" title="Koni ufku"><button disabled style="opacity:1">Ufuk</button><button data-h="5">5 mum</button><button data-h="10">10 mum</button><button data-h="20">20 mum</button></div>
-    <p id="layNote"></p>
-    <button id="htBtn"><b>Üst zaman</b><span>Bir üst zaman diliminin mumları gölge olarak, EMA'ları, önceki tepe/dip; halkalarda uyum</span></button>
-    <button id="rgBtn"><b>Durum halkaları</b><span>Alıcı gücü · pozisyon · hız; dokun: açıklama</span></button>
-    <button id="ghBtn"><b>Hayalet mumlar</b><span>Şu ana en çok benzeyen 5 geçmiş anın devamı (ufuk: yukarıdaki seçim)</span></button>
-    <a class="trial" href="yeni.html">Yeni tasarım denemesi →</a>
-    <a class="trial" href="index.html">← Ana sayfa</a>
-    <p class="brand"><b>TFA</b> · Trading for All · Veriler borsalardan doğrudan alınır. Yatırım tavsiyesi değildir.</p>
-  </div>
 </header>
 <div id="inst" hidden><img src="icons/favicon-64.png" alt=""><div id="instTxt"></div><button id="instGo" hidden>Kur</button><button id="instX" aria-label="Kapat">✕</button></div>
-<div class="legend" id="legend" title="Dokun: küçült / büyüt"><div><b id="lgSym"></b><span id="lgMeta"></span></div><div id="lgO"></div><div id="lgB"></div><div class="key" id="lgH"><i></i><span id="lgHt"></span></div><div id="lgI" hidden></div><div id="rings" hidden title="Dokun: açıklama"><div id="ringsIn"></div><i class="rgMore">ayrıntı ›</i></div><div class="stat" id="lgS"></div></div>
+<div class="legend" id="legend"><div hidden><b id="lgSym"></b><span id="lgMeta"></span></div><button id="rings" hidden aria-label="Durum ayrıntısı"><span id="ringsIn"></span><i class="rgMore" aria-hidden="true">›</i></button><div id="lgI" hidden></div></div>
 <div id="pane">
   <canvas id="base"></canvas><canvas id="over"></canvas>
+  <div id="ohlc"><span id="lgO"></span><span id="lgB"></span></div>
+  <button id="fitBtn" class="pbtn" aria-label="Grafiği sığdır" title="Sığdır"><svg viewBox="0 0 20 20"><path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5"/></svg></button>
   <div class="tools" id="tools">
+      <button data-m="fab" id="toolFab" aria-label="Çizim araçları" aria-expanded="false" title="Çizim"><svg viewBox="0 0 20 20"><path d="M4 16l1-4 8-8 3 3-8 8-4 1zM11 6l3 3"/></svg></button>
       <button data-m="t" title="Trend çizgisi"><svg viewBox="0 0 20 20"><path d="M4 16L16 4"/><circle cx="4" cy="16" r="1.8"/><circle cx="16" cy="4" r="1.8"/></svg></button>
       <button data-m="h" title="Yatay seviye"><svg viewBox="0 0 20 20"><path d="M2 10h16"/><circle cx="10" cy="10" r="1.8"/></svg></button>
       <button data-m="r" title="Bölge"><svg viewBox="0 0 20 20"><rect x="3.5" y="6" width="13" height="8" rx="1"/></svg></button>
@@ -231,10 +331,11 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
       <button data-m="clr" title="Bu grafikteki tüm çizimleri sil"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
     </div>
   <div id="selBar" hidden><button id="selDel">Sil</button><button id="selOk">Tamam</button></div>
-    <div id="ringCard" hidden><button class="rcX" id="rcX">Kapat</button><div id="ringCardIn"></div></div>
+    <div id="ringCard" hidden><button class="rcX" id="rcX">Kapat</button><div class="stat" id="lgS"></div><div id="ringCardIn"></div></div>
   <button id="nowBtn" hidden>Şimdiye dön →</button>
   <div class="hint" id="hint">Sürükle: kaydır · İki parmak / tekerlek: yakınlaştır · Basılı tut: imleç · Fiyat eksenini sürükle: dikey ölçek</div>
 </div>
+<nav id="tabs" role="tablist" aria-label="Alt panel" hidden></nav>
 <div id="pick" hidden>
   <div class="sheet">
     <div class="ph"><strong id="pkTitle">Parite seç</strong><button id="pkClose">Kapat</button></div>
@@ -256,12 +357,42 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
     <p>Anahtar yalnızca bu cihazın tarayıcısında saklanır; istekler doğrudan OpenRouter'a gider. <b>openrouter/free</b> ücretsiz modeller arasından seçer (günlük sınırı var). Anahtarı openrouter.ai → Keys bölümünden alabilirsin.</p>
     <div class="aiRow"><button id="aiSave">Kaydet</button><button id="aiDel">Anahtarı sil</button></div>
   </div>
-  <form id="aiBar" autocomplete="off"><button type="button" id="aiSet" aria-label="Ayar">⚙</button><input id="aiQ" enterkeyhint="send" placeholder="TFA'ya yaz: RSI ekle · ETH 1 saatlik · şu an ne oluyor?"><button id="aiGo">Gönder</button></form>
+  <div id="dockRow">
+    <button id="layBtn" class="dk" aria-expanded="false" aria-label="Katmanlar"><svg viewBox="0 0 20 20"><path d="M10 3l7 4-7 4-7-4 7-4zM3 11l7 4 7-4"/></svg><span>Katman</span></button>
+    <form id="aiBar" autocomplete="off"><button type="button" id="aiSet" aria-label="AI ayarı">⚙</button><label for="aiQ" class="sr">TFA asistanına yaz</label><input id="aiQ" enterkeyhint="send" placeholder="Sor ya da düzenle: RSI ekle, şu an ne oluyor?"><button id="aiGo" aria-label="Gönder"><svg viewBox="0 0 20 20"><path d="M3 10h12M11 5l5 5-5 5"/></svg></button></form>
+    <button id="evBtn" class="dk" aria-label="Olaylar"><svg viewBox="0 0 20 20"><path d="M2 11h4l2-6 4 10 2-4h4"/></svg><span>Olaylar</span><i id="feedN"></i></button>
+  </div>
   <div id="aiExs" hidden><button type="button" class="aiEx">Şu an ne oluyor?</button><button type="button" class="aiEx">RSI ekle</button><button type="button" class="aiEx">Hacmi ortalamanın 2 katı olan mumları işaretle</button><button type="button" class="aiEx">Bollinger bantları ekle</button><button type="button" class="aiEx">Üst zaman ne diyor?</button></div>
 </div>
+<div id="layBack" hidden></div>
+<div id="layMenu" hidden role="dialog" aria-label="Katmanlar">
+  <div class="lmH"><strong>Katmanlar</strong><button id="layX">Kapat</button></div>
+  <h4>Görünüm</h4>
+  <div class="seg" id="viewSeg"><button data-v="single">Tek parite</button><button data-v="stack">Alt alta</button><button data-v="ratio">Oran</button></div>
+  <select id="view" hidden><option value="single">Tek</option><option value="stack">Alt alta</option><option value="ratio">Oran</option></select>
+  <h4>Grafiğin üstünde</h4>
+  <button id="hmBtn"><b>Isı haritası</b><span>Emir defterinin zaman içindeki yoğunluğu</span></button>
+  <div class="key" id="lgH"><i></i><span id="lgHt"></span></div>
+  <button id="prBtn"><b>Derinlik</b><span>Anlık alış/satış duvarları ve bantlar</span></button>
+  <button id="htBtn"><b>Üst zaman</b><span>Bir üst zaman diliminin mumları gölge olarak, EMA'ları, önceki tepe/dip; halkalarda uyum</span></button>
+  <button id="ghBtn"><b>Hayalet mumlar</b><span>Şu ana en çok benzeyen 5 geçmiş anın devamı (ufuk: yukarıdaki seçim)</span></button>
+  <button id="cnBtn"><b>Koni</b><span>Gelecek konisi ve seviyeye ulaşma oranı</span></button>
+  <div class="seg" id="cnH" title="Koni ufku"><button disabled style="opacity:1">Ufuk</button><button data-h="5">5 mum</button><button data-h="10">10 mum</button><button data-h="20">20 mum</button></div>
+  <h4>Alt panel</h4>
+  <button id="dlBtn"><b>Baskı</b><span>Delta paneli, CVD, baskı mumu</span></button>
+  <button id="oiBtn"><b>Pozisyon</b><span>Açık pozisyon, fonlama, büyük trader long/short (Binance Futures)</span></button>
+  <button id="xrBtn"><b>Röntgen</b><span>Büyük işlem, likidasyon, olaylar, nabız</span></button>
+  <h4>Özet</h4>
+  <button id="rgBtn"><b>Durum halkaları</b><span>Alıcı gücü · pozisyon · hız; dokun: açıklama</span></button>
+  <p id="layNote"></p>
+  <a class="trial" href="index.html">← Ana sayfa</a>
+  <a class="trial" href="app-v1.html">Eski ekran</a>
+  <p class="brand"><b>TFA</b> · Trading for All · Veriler borsalardan doğrudan alınır. Yatırım tavsiyesi değildir.</p>
+</div>
 <div id="accSheet" hidden><div class="accBox"><button id="accX" aria-label="Kapat">✕</button><div id="accIn"></div></div></div>
-<div id="feed">
-  <button id="feedHead"><b>Olay akışı</b><span id="feedN"></span><span id="feedSum"></span><i id="feedArr">▴</i></button>
+<aside id="side" hidden><section id="sdState"><h3>Şu an</h3></section><section id="sdAI"><h3>Asistan</h3></section><section id="sdEv"><h3>Olaylar</h3></section></aside>
+<div id="feed" hidden>
+  <button id="feedHead"><b>Olay akışı</b><span id="feedSum"></span><i id="feedArr">Kapat</i></button>
   <div id="feedList" hidden></div>
 </div>
 
@@ -344,7 +475,7 @@ let rawA = [], barsB = [], mapB = new Map(), prec2 = 2;   // ikinci parite: rawA
 let dlt = [], imb = [], cvd = [], dv = [], hasD = false, stat = null;   // baskı verileri
 const view = {end:0, bw:8};                 // end: sağ kenardaki bar indeksi (ondalıklı), bw: bar genişliği px
 const ps = {auto:true, min:0, max:1};       // fiyat ölçeği
-const C = {bg:'#0b0e14', grid:'#141924', txt:'#7f8a9c', axis:'#0d1119', line:'#1c2230', up:'#19c37d', dn:'#f0475a', upA:'rgba(25,195,125,.35)', dnA:'rgba(240,71,90,.35)'};
+const C = {bg:'#09090f', grid:'#14151f', txt:'#8d92ab', axis:'#0c0d14', line:'#232537', up:'#19c37d', dn:'#f0475a', upA:'rgba(25,195,125,.35)', dnA:'rgba(240,71,90,.35)'};
 const AXW = 76, AXH = 26, VOLF = .2;
 let W=0, H=0, pw=0, ph=0, pTop=12, pBot=0, dpr=1, dh=0, ty=0, nb=0, bh=0, pb=0, oh=0, ih=0;   // oh: pozisyon paneli yüksekliği (baskı panelinin altında)   // bh: B paneli yüksekliği (alt alta), pb: B panelinin alt kenarı   // nb: nabız şeridi yüksekliği (zaman ekseninin altında)   // dh: baskı paneli yüksekliği, ty: zaman ekseninin üst kenarı
 const base = $('base'), over = $('over'), bx = base.getContext('2d'), ox = over.getContext('2d');
@@ -389,12 +520,23 @@ function layout(){
   const av = H - AXH; S.nbR = Math.max(.06, Math.min(.4, S.nbR || .12)); S.dhR = Math.max(.1, Math.min(.6, S.dhR || .26));
   S.stR = Math.max(.3, Math.min(.8, S.stR || .55));
   S.ohR = Math.max(.1, Math.min(.5, S.ohR || .2));
-  pw = W - AXW; nb = S.xr && S.view !== 'ratio' ? Math.max(34, Math.round(av * S.nbR)) : 0;
-  const room = av - nb; dh = S.dl && hasD ? Math.max(50, Math.round(room * S.dhR)) : 0; oh = pozOn() ? Math.max(48, Math.round(room * S.ohR)) : 0;
-  ih = S.view !== 'ratio' && hasOsc() ? Math.max(60, Math.round(room * .18)) : 0;
+  const WD = WIDE(), T = WD ? null : curTab(), on = k => WD || T === k;
+  pw = W - AXW; nb = on('nb') && S.xr && S.view !== 'ratio' ? Math.max(WD ? 34 : 60, Math.round(av * (WD ? S.nbR : Math.max(S.nbR, .2)))) : 0;
+  const room = av - nb; dh = on('dl') && S.dl && hasD ? Math.max(50, Math.round(room * S.dhR)) : 0; oh = on('oi') && pozOn() ? Math.max(48, Math.round(room * (WD ? S.ohR : Math.max(S.ohR, .26)))) : 0;
+  ih = on('ind') && S.view !== 'ratio' && hasOsc() ? Math.max(60, Math.round(room * (WD ? .18 : .26))) : 0;
   if (dh + oh + ih > room * .7){ const f = room * .7 / (dh + oh + ih); dh = Math.round(dh * f); oh = Math.round(oh * f); ih = Math.round(ih * f); }
   const tot = H - AXH - dh - oh - ih - nb; bh = S.view === 'stack' ? Math.round(tot * (1 - S.stR)) : 0;
   ph = tot - bh; pb = ph + bh; ty = pb + dh + oh + ih; pBot = ph * (1 - VOLF);
+  renderPTabs();
+}
+const WIDE = () => innerWidth >= 1100;
+const TABS = [['dl','Baskı', () => S.dl && hasD], ['oi','Pozisyon', () => pozOn()], ['ind','Gösterge', () => S.view !== 'ratio' && hasOsc()], ['nb','Nabız', () => S.xr && S.view !== 'ratio']];
+const tabsAv = () => TABS.filter(t => { try { return t[2](); } catch(e){ return false; } });
+function curTab(){ const av = tabsAv(); if (!av.length) return null; if (S.tab === 'none') return 'none'; return av.some(t => t[0] === S.tab) ? S.tab : av[0][0]; }
+function renderPTabs(){
+  const el = $('tabs'); if (!el) return; const av = tabsAv(), ct = curTab(); el.hidden = WIDE() || !av.length;
+  const html = av.map(([k, t]) => `<button role="tab" data-k="${k}" aria-selected="${k === ct}" class="${k === ct ? 'on' : ''}">${t}</button>`).join('') + `<button class="tcol" data-k="none" aria-label="${ct === 'none' ? 'Alt paneli aç' : 'Alt paneli kapat'}">${ct === 'none' ? '▴' : '▾'}</button>`;
+  if (el.innerHTML !== html) el.innerHTML = html;
 }
 const ro = new ResizeObserver(resize); ro.observe($('pane'));
 
@@ -483,6 +625,12 @@ function drawBase(){
   c.textAlign = 'center';
   for (const t of ticks) if (t.x > 20 && t.x < pw - 20) c.fillText(t.s, t.x, ty + AXH/2);
   drawHLabels(c);
+  if (S.ht && AXT.length){ /* eksen etiketleri: son fiyat etiketiyle ve birbirleriyle çakışmasın */
+    const tags = AXT.filter(a => a.y > 8 && a.y < ph - 8).sort((a, b) => a.y - b.y), placed = ly >= 0 && ly <= ph ? [ly] : [];
+    c.font = '600 10px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'left';
+    for (const a of tags){ let y = a.y; for (let k = 0; k < 6 && placed.some(p => Math.abs(p - y) < 18); k++) y += (y >= a.y ? 18 : -18); placed.push(y);
+      c.fillStyle = '#0c0d14'; c.fillRect(pw + 1, y - 9, AXW - 2, 18); c.strokeStyle = a.col; c.lineWidth = 1; c.strokeRect(pw + 1.5, y - 8.5, AXW - 3, 17);
+      c.fillStyle = a.col; c.fillText(a.t.split(' ')[1] + ' ' + fmtP(a.p), pw + 5, y); } }
   rings();
   { const nb2 = $('nowBtn'), off = xOf(bars.length - 1) > pw + 2 || xOf(bars.length - 1) < pw * .5; nb2.hidden = !off; if (off) nb2.style.top = Math.max(40, ph - 44) + 'px'; }
   if (ly >= 0 && ly <= ph){ c.fillStyle = lc; c.fillRect(pw, ly - 10, AXW, 20); c.fillStyle = '#fff'; c.textAlign = 'left'; c.font = '600 11px Inter, system-ui'; c.fillText(fmtP(last.close), pw + 8, ly); }
@@ -508,6 +656,11 @@ function drawOver(){
   legend(i);
 }
 function legend(i){
+  renderPTabs();
+  if (bars.length){ const L = bars[bars.length - 1], t0 = L.time - 86400; let j = bars.length - 1; while (j > 0 && bars[j - 1].time >= t0) j--;
+    const ref = j > 0 ? bars[j - 1].close : bars[0].open, ch = ref ? L.close / ref - 1 : 0, cov = j > 0;
+    const v = fmtP(L.close); if ($('pxV').textContent !== v) $('pxV').textContent = v;
+    const t = (ch >= 0 ? '▲ ' : '▼ ') + pctS(ch).replace(/^[+−]/, '') + (cov ? ' · 24s' : ''); if ($('pxC').textContent !== t){ $('pxC').textContent = t; $('pxC').className = ch >= 0 ? 'up' : 'dn'; } }
   $('lgSym').textContent = S.view === 'ratio' ? S.sym + ' / ' + S.sym2 : S.sym;
   $('lgMeta').textContent = (S.view === 'single' || S.ex === S.ex2 ? EXN[S.ex] : EXN[S.ex] + ' / ' + EXN[S.ex2]) + ' · ' + S.tf + (S.view === 'ratio' ? ' · oran' : '');
   { const kb = S.view === 'stack' && i != null && bars[i] ? mapB.get(bars[i].time) : null, el = $('lgB');
@@ -796,10 +949,11 @@ function renderFeedSum(){
     `5 dk · alış ${usdF(f5.b)} / satış ${usdF(f5.s)}` + (HAS_LIQ[S.ex] ? ` · lik. L ${usdF(lL)} / S ${usdF(lS)}` : '');
 }
 function renderFeed(){
-  $('feed').hidden = !S.xr || S.view === 'ratio'; if ($('feed').hidden) return;
-  $('feedN').textContent = feedUnseen && !feedOpen ? String(feedUnseen) : '';
-  $('feedArr').textContent = feedOpen ? '▾' : '▴'; $('feedList').hidden = !feedOpen;
-  if (!feedOpen) return renderFeedSum();
+  const off = !S.xr || S.view === 'ratio', wd = WIDE(), open = feedOpen || wd; $('evBtn').hidden = off;
+  $('feed').hidden = off || !open; $('sdEv').hidden = off;
+  $('feedN').textContent = feedUnseen && !open ? String(feedUnseen) : ''; if (off) return;
+  $('feedList').hidden = !open;
+  if (!open) return renderFeedSum();
   const ev = fl ? fl.events : [];
   $('feedList').innerHTML = ev.length ? ev.map(e => { const col = e.chg >= 0 ? C.up : C.dn;
     return `<div class="ev" data-t="${e.t}"><span class="no" style="background:${col}">${e.no}</span>
@@ -810,7 +964,9 @@ function renderFeed(){
   $('feedList').insertAdjacentHTML('beforeend', `<div class="feedEmpty">Kart eşiği: 60 sn'de %${(fl ? fl.moveThr * 100 : .3).toFixed(2).replace('.', ',')} hareket · Baloncuk: ${fl && fl.thr ? usdF(fl.thr) + ' ve üzeri işlem (son işlemlerin en büyük %1\'i)' : 'eşik hesaplanıyor'}${HAS_LIQ[S.ex] ? ' · Elmas: likidasyon (pembe long, yeşil short)' : ''} · Sayfa açıkken izler, sessizdir.</div>`);
   renderFeedSum();
 }
-$('feedHead').onclick = () => { feedOpen = !feedOpen; if (feedOpen) feedUnseen = 0; renderFeed(); };
+$('feedHead').onclick = () => { if (WIDE()) return; feedOpen = false; renderFeed(); };
+$('evBtn').onclick = () => { feedOpen = !feedOpen; if (feedOpen) feedUnseen = 0; renderFeed(); };
+document.addEventListener('pointerdown', e => { if (feedOpen && !WIDE() && !e.target.closest('#feed,#evBtn')){ feedOpen = false; renderFeed(); } });
 $('feedList').onclick = e => { const el = e.target.closest('.ev'); if (!el || !bars.length) return;
   const t = +el.dataset.t, n = bars.length - 1, i = n + (t - bars[n].time) / BS[S.tf];
   view.end = i + Math.min(pw / view.bw * .35, 30); ps.auto = true; clampView(); dirty(true); };
@@ -1027,7 +1183,9 @@ function htfCalc(){
   rs.sort((x, y) => x - y);
   h.stat = {run, runs: runs.length, runMed: runs.length ? runs[Math.floor(runs.length / 2)] : 0, cnt, up: cnt ? up / cnt : 0, med: rs.length ? rs[Math.floor(rs.length / 2)] : 0, base: all ? allUp / all : 0, HZ};
 }
+let AXT = [];
 function drawHTF(c){
+  AXT.length = 0;
   const h = htf; if (!h || !h.ready || !bars.length) return;
   const n = bars.length - 1, bs = BS[S.tf], tL = bars[n].time, xT = t => xOf(n + (t - tL) / bs) - view.bw / 2;
   const hb = h.bars;
@@ -1046,11 +1204,11 @@ function drawHTF(c){
   /* önceki üst mumun tepe/dibi ve oluşan üst mumun açılışı */
   if (hb.length >= 2){ const P = hb[hb.length - 2], L = hb[hb.length - 1], nm = TFN[h.tf];
     c.font = '600 10.5px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'right';
-    const used = [];
+    const used = []; AXT.length = 0;
     for (const [p, t, col] of [[P.high, `önceki ${nm} tepe`, '#7fd8b0'], [P.low, `önceki ${nm} dip`, '#ff9aa6'], [L.open, `${nm} açılış`, '#c9d6f2']]){ let y = yOf(p); if (y < 4 || y > ph - 4) continue;
       const ly = y; while (used.some(u => Math.abs(u - y) < 15)) y += 15; used.push(y);
       c.strokeStyle = col; c.globalAlpha = .55; c.setLineDash([6,4]); c.beginPath(); c.moveTo(xT(P.time), Math.round(ly) + .5); c.lineTo(pw, Math.round(ly) + .5); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
-      const tw = c.measureText(t).width + 8; c.fillStyle = 'rgba(11,14,20,.8)'; c.fillRect(pw - tw - 4, y - 8, tw, 15); c.fillStyle = col; c.fillText(t, pw - 8, y); } }
+      AXT.push({y: ly, p, t: t.includes('tepe') ? nm + ' T' : t.includes('dip') ? nm + ' D' : nm + ' A', col}); } }
 }
 function htfInfo(){
   const h = htf; if (!S.ht || !h) return null;
@@ -1315,7 +1473,7 @@ function undoAI(){
 }
 
 /* ---------- Komut çubuğu ---------- */
-function aiShow(html, keep){ const o = $('aiOut'); $('aiOutIn').innerHTML = html; o.hidden = false; clearTimeout(aiShow.t); if (!keep) aiShow.t = setTimeout(() => { o.hidden = true; }, 30000); }
+function aiShow(html, keep){ const o = $('aiOut'); $('aiOutIn').innerHTML = html; o.hidden = false; clearTimeout(aiShow.t); if (!keep && !WIDE()) aiShow.t = setTimeout(() => { o.hidden = true; }, 30000); }
 async function aiSend(q){
   q = q.trim(); if (!q || AI.busy) return;
   if (sb && !ACC.user){ aiShow(`AI asistanı için giriş yap: ${FREE_AI} sorgu ücretsiz. Grafiğin diğer tüm özellikleri girişsiz çalışır.<div class="aiDone"><button id="aiLogin">Giriş yap</button></div>`, true); return; }
@@ -1808,6 +1966,7 @@ function hitD(x, y){ let best = -1, bd = 14;
 function setMode(m){ dmode = (m && dmode !== m) ? m : null; pend = null; hover = null; cur = null; if (dmode){ sel = null; updSelBar(); } over.classList.toggle('drawing', !!dmode);
   document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.m === dmode)); dirty(true); }
 $('tools').onclick = e => { const m = e.target.closest('button')?.dataset.m; if (!m) return;
+  if (m === 'fab'){ const o = !$('tools').classList.contains('open'); $('tools').classList.toggle('open', o); $('toolFab').setAttribute('aria-expanded', o); if (!o) setMode(null); return; }
   if (m === 'clr'){ if (drawings.length && confirm(S.sym + ' üzerindeki tüm çizimler silinsin mi?')){ drawings = []; saveD(); } setMode(null); return; }
   setMode(m); };
 
@@ -1821,7 +1980,9 @@ const symLabel = () => {
 $('symBtn2').onclick = () => openPick('B');
 $('view').onchange = () => { S.view = $('view').value; save(); setMode(null); load(); };
 /* Katmanlar menüsü: açık kalır, dışarı dokununca kapanır */
-const layOpen = o => { $('layMenu').hidden = !o; $('layBtn').setAttribute('aria-expanded', o); };
+const layOpen = o => { $('layMenu').hidden = !o; $('layBack').hidden = !o; $('layBtn').setAttribute('aria-expanded', o); };
+$('layX').onclick = () => layOpen(false);
+$('viewSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (!b || S.view === b.dataset.v) return; $('view').value = b.dataset.v; $('view').onchange(); layOpen(false); };
 $('layBtn').onclick = e => { e.stopPropagation(); layOpen($('layMenu').hidden); };
 document.addEventListener('pointerdown', e => { if (!$('layMenu').hidden && !e.target.closest('#layMenu,#layBtn')) layOpen(false); });
 function layNote(){
@@ -1834,9 +1995,9 @@ function layNote(){
 }
 $('symBtn').onclick = () => openPick('A');
 const applyMini = () => $('legend').classList.toggle('mini', !!S.mini);
-$('legend').onclick = () => { S.mini = !S.mini; save(); applyMini(); };
+
 applyMini();
-const marks = () => { $('htBtn').classList.toggle('on', !!S.ht); $('rgBtn').classList.toggle('on', !!S.rg); $('ghBtn').classList.toggle('on', !!S.gh); $('oiBtn').classList.toggle('on', !!S.oi); document.querySelectorAll('#cnH [data-h]').forEach(b => b.classList.toggle('on', +b.dataset.h === ([5,10,20].includes(S.cnH) ? S.cnH : 10))); $('cnBtn').classList.toggle('on', S.cn); $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); $('dlBtn').classList.toggle('on', S.dl); $('xrBtn').classList.toggle('on', S.xr); };
+const marks = () => { document.querySelectorAll('#viewSeg [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.view)); $('htBtn').classList.toggle('on', !!S.ht); $('rgBtn').classList.toggle('on', !!S.rg); $('ghBtn').classList.toggle('on', !!S.gh); $('oiBtn').classList.toggle('on', !!S.oi); document.querySelectorAll('#cnH [data-h]').forEach(b => b.classList.toggle('on', +b.dataset.h === ([5,10,20].includes(S.cnH) ? S.cnH : 10))); $('cnBtn').classList.toggle('on', S.cn); $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); $('dlBtn').classList.toggle('on', S.dl); $('xrBtn').classList.toggle('on', S.xr); };
 $('tf').onchange = () => { S.tf = $('tf').value; save(); load(); };
 $('hmBtn').onclick = () => { S.hm = !S.hm; save(); marks(); dirty(true); };
 $('prBtn').onclick = () => { S.pr = !S.pr; save(); marks(); fit(); };
@@ -1849,8 +2010,19 @@ $('htBtn').onclick = () => { S.ht = !S.ht; save(); marks(); if (S.ht) htfStart(g
 $('rgBtn').onclick = () => { S.rg = !S.rg; save(); marks(); dirty(true); };
 $('ghBtn').onclick = () => { S.gh = !S.gh; save(); marks(); if (bars.length){ calc(); fit(); } };
 const openCard = o => { $('ringCard').hidden = !o; RG.c = null; if (o) rings(); };
-$('rings').onclick = e => { e.stopPropagation(); openCard($('ringCard').hidden); };
+$('rings').onclick = e => { e.stopPropagation(); if (WIDE()){ $('sdState').scrollIntoView({block: 'nearest'}); return; } openCard($('ringCard').hidden); };
 $('nowBtn').onclick = () => fit();
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k, ct = curTab();
+  S.tab = k === 'none' ? (ct === 'none' ? ((tabsAv()[0] || [])[0] || 'dl') : 'none') : k; save(); layout(); clampView(); dirty(true); };
+function placeSide(){
+  const wd = WIDE(), side = $('side'); side.hidden = !wd;
+  if (wd && $('ringCard').parentNode !== $('sdState')){ $('sdState').append($('ringCard')); $('sdAI').append($('aiOut')); $('sdEv').append($('feed')); $('ringCard').hidden = false; RG.c = null;
+    if (!$('aiOutIn').innerHTML) { $('aiOutIn').innerHTML = '<div class="aiQ">Ekranı yazarak düzenle ya da ölçümleri sor. Örnek: “RSI ekle”, “üst zaman ne diyor?”</div>'; } $('aiOut').hidden = false; }
+  if (!wd && $('ringCard').parentNode === $('sdState')){ $('pane').append($('ringCard')); $('ai').prepend($('aiOut')); document.body.append($('feed')); $('ringCard').hidden = true; $('aiOut').hidden = true; }
+  renderFeed(); renderPTabs();
+}
+addEventListener('resize', () => { placeSide(); });
+placeSide();
 $('rcX').onclick = () => openCard(false);
 $('ringCardIn').onclick = e => { const b = e.target.closest('.gm'); if (!b) return; const j = +b.dataset.j;
   view.end = Math.min(bars.length - 1 + 20, j + CN + 25); ps.auto = true; clampView(); openCard(false); dirty(true); };
