@@ -26,8 +26,8 @@
 | `gizlilik.html` | KVKK aydınlatma metni **taslağı**, `[köşeli]` alanlar boş | Hukuk kontrolü bekliyor |
 | `config.js` | Supabase URL + publishable key (herkese açık değerler) | Dolu |
 | `supabase/schema.sql` | v1: profiles, user_state, ai_log, ai_take/ai_refund, yeni kullanıcı tetikleyicisi | Çalıştırıldı |
-| `supabase/schema_v2.sql` | v2: is_admin, pro_until, note, pro_interest, delete_me, admin_* fonksiyonları | **Kullanıcının çalıştırdığı teyit edilmedi** |
-| `supabase/functions/ai/index.ts` | AI aracı (Deno). Kullanıcıyı doğrular, kota düşer, OpenRouter'a iletir | Yüklü. Son sürümün (SECRET_KEYS desteği) yüklendiği teyit edilmedi; AI çalışıyor |
+| `supabase/schema_v2.sql` | v2: is_admin, pro_until, note, pro_interest, delete_me, admin_* fonksiyonları | Çalıştırıldı; kullanıcı yönetici yapıldı |
+| `supabase/functions/ai/index.ts` | AI aracı (Deno). Kullanıcıyı doğrular, kota düşer, OpenRouter'a iletir | Son sürüm yüklü, çalışıyor |
 | `sw.js` | Service worker. HTML ve JS önce ağdan, diğerleri önce önbellekten; borsa API'lerine dokunmaz. `CACHE = 'tfa-v5'` | Sürümü her yayında artır |
 | `manifest.json`, `icons/` | PWA. `start_url = app.html` | |
 | `img/` | Tanıtım sayfasındaki ekran görüntüleri (test verisiyle alındı) | |
@@ -133,17 +133,16 @@ Gerçek ağ olmadan, Playwright (Chromium önceden kurulu) ve sahte veriyle test
 
 ## 8. Açık işler (öncelik sırasıyla öneri)
 
-1. **Teyit:** Kullanıcı `schema_v2.sql`'i çalıştırdı mı, kendini yönetici yaptı mı, `ai` fonksiyonunun son sürümünü yükledi mi? Yönetim paneli ve hesap sayfası buna bağlı.
-2. **Ödeme:** Pro aylık abonelik. Sağlayıcı seçilmedi (iyzico/PayTR ya da Paddle/Lemon Squeezy). Ödeme olayı (webhook) `admin_set_plan` mantığını service_role ile tetikleyecek bir Edge Function üzerinden `pro_until`'i uzatmalı.
-3. **Yasal:** `gizlilik.html` boşluklarını doldurmak ve hukuk kontrolü (yurt dışı aktarım: OpenRouter/ABD). "TFA" için TÜRKPATENT araştırması.
-4. **E-posta:** Supabase'e özel SMTP bağlamak.
-5. **Juice tasarım denemesi:** Tanıtım + giriş ekranı için istek metni hazırlandı (sohbette). Çıktı gelirse iyi fikirleri `index.html`'e ve giriş paneline uygulanacak. Grafik ekranı denemesinden ölçü kartları, zaman düğmeleri ve çizgi açıklaması zaten alındı.
-6. **Ürün:**
+1. **Ödeme:** Pro aylık abonelik. Sağlayıcı seçilmedi (iyzico/PayTR ya da Paddle/Lemon Squeezy). Ödeme olayı (webhook) `admin_set_plan` mantığını service_role ile tetikleyecek bir Edge Function üzerinden `pro_until`'i uzatmalı.
+2. **Yasal:** `gizlilik.html` boşluklarını doldurmak ve hukuk kontrolü (yurt dışı aktarım: OpenRouter/ABD). "TFA" için TÜRKPATENT araştırması.
+3. **E-posta:** Supabase'e özel SMTP bağlamak.
+4. **Juice tasarım denemesi:** Tanıtım + giriş ekranı için istek metni hazırlandı (sohbette). Çıktı gelirse iyi fikirleri `index.html`'e ve giriş paneline uygulanacak. Grafik ekranı denemesinden ölçü kartları, zaman düğmeleri ve çizgi açıklaması zaten alındı.
+5. **Ürün:**
    - Arka plan uyarıları ve bildirim (küçük bir sunucu gerekir).
    - Grafik içi etiket çakışmaları (büyük işlem ve hayalet etiketleri).
    - Hayalet benzerliğine OI'nin eklenmesi.
    - Yeni veri kaynakları: BtcTurk "Türkiye primi", Hyperliquid büyük pozisyonları, Deribit DVOL.
-7. **Temizlik:** Arşiv sayfaları (motor, halkalar, hikaye, eski, app-v1) ileride kaldırılabilir. `index.html`'deki eski görseller yeni ekranla güncel.
+6. **Temizlik:** Arşiv sayfaları (motor, halkalar, hikaye, eski, app-v1) ileride kaldırılabilir. `index.html`'deki eski görseller yeni ekranla güncel.
 
 ## 9. Bilinen sınırlar
 
