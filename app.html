@@ -303,6 +303,26 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   #evBtn{display:none}
   #sdEv{flex:1}
 }
+
+/* Juice denemesinden alınanlar: ölçü kartları, zaman düğmeleri, çizgi açıklaması */
+.mcs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 8px}
+.mc{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;padding:10px;border:1px solid var(--line2);border-radius:12px;background:var(--panel2)}
+.mc svg{width:44px;height:44px;fill:none;stroke-linecap:round}
+.mc small{display:block;font-size:11px;color:var(--mute)}
+.mc b{display:block;font:700 19px/1.15 var(--disp);letter-spacing:-.01em;white-space:nowrap}
+.mc span{display:block;font-size:11.5px;line-height:1.3;color:var(--mute)}
+.rcD{margin:2px 0 6px}.rcD summary{cursor:pointer;color:var(--acc2);font-size:12.5px;padding:6px 0;min-height:32px}
+.rcH{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.gm{grid-template-columns:24px minmax(0,1fr) auto;height:40px;border-color:var(--line2);background:var(--panel2)}
+.gm em{font-variant-numeric:tabular-nums}
+#lgE{margin-left:4px}#lgE i{font-style:normal;margin-right:8px;font-weight:600}#lgE .h4{color:var(--mute);font-weight:500}
+.tfSeg{display:none;gap:2px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.tfSeg button{height:34px;min-width:44px;padding:0 10px;border:0;background:transparent;color:var(--mute);font-weight:600;font-size:13px}
+.tfSeg button.on{background:var(--panel2);color:#fff;box-shadow:inset 0 -2px 0 var(--acc)}
+@media(min-width:900px){.tfSeg{display:flex}#tf{display:none}#px{flex-direction:row;align-items:baseline;gap:10px;margin:0 auto}#pxV{font-size:24px}}
+@media(max-width:600px){#lgE{display:none}}
+#ringCard .rcX{float:none;display:block;margin:0 0 8px auto;position:sticky;top:0;z-index:1}
+@media(max-width:600px){#ringCard{width:calc(100% - 16px)}.mc{grid-template-columns:34px minmax(0,1fr);gap:8px;padding:8px}.mc svg{width:34px;height:34px}.mc b{font-size:17px}}
 </style>
 </head>
 <body>
@@ -311,6 +331,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   <button class="symbtn" id="symBtn" aria-label="Parite seç"></button>
   <button class="symbtn" id="symBtn2" hidden aria-label="İkinci parite"></button>
   <div id="px" aria-live="off"><b id="pxV">—</b><span id="pxC"></span></div>
+  <div class="tfSeg" id="tfSeg" role="group" aria-label="Zaman dilimi"><button data-tf="1m">1dk</button><button data-tf="5m">5dk</button><button data-tf="15m">15dk</button><button data-tf="1h">1s</button><button data-tf="4h">4s</button><button data-tf="1d">1g</button></div>
   <select id="tf" aria-label="Zaman dilimi"><option>1m</option><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1d</option></select>
   <div class="status" title="Bağlantı"><div class="dot" id="dot"></div><span id="stTxt">—</span></div>
   <button id="acct" hidden>Giriş</button>
@@ -319,7 +340,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 <div class="legend" id="legend"><div hidden><b id="lgSym"></b><span id="lgMeta"></span></div><button id="rings" hidden aria-label="Durum ayrıntısı"><span id="ringsIn"></span><i class="rgMore" aria-hidden="true">›</i></button><div id="lgI" hidden></div></div>
 <div id="pane">
   <canvas id="base"></canvas><canvas id="over"></canvas>
-  <div id="ohlc"><span id="lgO"></span><span id="lgB"></span></div>
+  <div id="ohlc"><span id="lgO"></span><span id="lgB"></span><span id="lgE"><i style="color:#f5b301">EMA20</i><i style="color:#4c8dff">EMA50</i><i class="h4">Üst zaman EMA</i></span></div>
   <button id="fitBtn" class="pbtn" aria-label="Grafiği sığdır" title="Sığdır"><svg viewBox="0 0 20 20"><path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5"/></svg></button>
   <div class="tools" id="tools">
       <button data-m="fab" id="toolFab" aria-label="Çizim araçları" aria-expanded="false" title="Çizim"><svg viewBox="0 0 20 20"><path d="M4 16l1-4 8-8 3 3-8 8-4 1zM11 6l3 3"/></svg></button>
@@ -1513,7 +1534,7 @@ function ringData(){
   /* alıcı gücü */
   if (hasD && n > 30){ const m3 = []; for (let i=2;i<n-1;i++) m3.push((imb[i] + imb[i-1] + imb[i-2]) / 3);
     const cur = (imb[n-1] + imb[n-2] + imb[n-3]) / 3, rank = m3.filter(v => v <= cur).length / m3.length, sh = (cur + 1) / 2;
-    out.a = {v: rank * 2 - 1, col: rank >= .6 ? C.up : rank <= .4 ? C.dn : '#9aa6bb', short: rank >= .6 ? `Alıcılar güçlü · ${Math.round(rank * 100)}` : rank <= .4 ? `Satıcılar güçlü · ${Math.round(rank * 100)}` : `Denge · ${Math.round(rank * 100)}`,
+    out.a = {num: String(Math.round(rank * 100)), fill: rank, cap: `Son 3 mum · alış payı %${Math.round(sh * 100)}`, v: rank * 2 - 1, col: rank >= .6 ? C.up : rank <= .4 ? C.dn : '#9aa6bb', short: rank >= .6 ? `Alıcılar güçlü · ${Math.round(rank * 100)}` : rank <= .4 ? `Satıcılar güçlü · ${Math.round(rank * 100)}` : `Denge · ${Math.round(rank * 100)}`,
       long: `Son 3 mumda agresif alışların payı <b>%${Math.round(sh * 100)}</b>. Geçmiş ${m3.length} pencereyle sıralanınca alıcı gücü <b>100 üzerinden ${Math.round(rank * 100)}</b> (50 = olağan denge).` + (stat && stat.cur ? ` ${statHTML().replace(/<span class="tag"[^>]*>[^<]*<\/span>/, '')}` : '')};
   } else out.a = {v: 0, col: '#3a4358', short: 'Alıcı —', long: 'Bu borsa alıcı/satıcı ayrımı vermiyor (Binance Spot ya da Futures seç).'};
   /* pozisyon */
@@ -1522,17 +1543,17 @@ function ringData(){
     const pa = priceAt(b.t), pc = bars[n-1].close, dq = L.q / b.q - 1, dP = pa ? pc / pa - 1 : 0, q = pa ? oiQuad(pc - pa, L.q - b.q, b.q) : null;
     const hist = []; for (let k=12;k<pts.length;k++) hist.push(Math.abs(pts[k].q / pts[k-12].q - 1));
     const rk = hist.filter(v => v <= Math.abs(dq)).length / hist.length;
-    out.p = {v: rk, col: q ? OIQ[q][1] : '#6b768c', short: q ? OIQ[q][0] : 'OI yatay',
+    out.p = {num: pctS(dq), fill: rk, cap: q ? OIQ[q][0] : 'Belirgin değişim yok', v: rk, col: q ? OIQ[q][1] : '#6b768c', short: q ? OIQ[q][0] : 'OI yatay',
       long: `Son ${durTxt(L.t - b.t)}: açık pozisyon <b>${pctS(dq)}</b>, fiyat <b>${pctS(dP)}</b> → ` + (q ? `<b style="color:${OIQ[q][1]}">${OIQ[q][0].toLowerCase()}</b>` : 'belirgin değişim yok') + `. Değişimin büyüklüğü geçmişe göre <b>100 üzerinden ${Math.round(rk * 100)}</b>.` + (poz.fund && isFinite(poz.fund.r) ? ` Fonlama ${poz.fund.r >= 0 ? '+' : '−'}%${Math.abs(poz.fund.r * 100).toFixed(4).replace('.', ',')}.` : '')};
   } else out.p = {v: 0, col: '#3a4358', short: 'Pozisyon —', long: pozOn() ? 'Pozisyon verisi yükleniyor ya da alınamadı.' : 'Pozisyon verisi yalnızca Binance Futures paritelerinde var.'};
   /* hız */
   const now = Math.floor(Date.now() / 1000);
   if (fl && fl.t0 && now - fl.t0 >= 30){ let c10 = 0, c180 = 0; for (let s=now-180;s<=now;s++){ const v = fl.sec.get(s); if (!v) continue; c180 += v.c || 0; if (s > now - 10) c10 += v.c || 0; }
     const span = Math.min(180, now - fl.t0 + 1), r10 = c10 / 10, r180 = c180 / span, k = r180 ? r10 / r180 : 0;
-    out.h = {v: Math.min(1, k / 3), col: k >= 2 ? '#f5b301' : k >= 1.2 ? '#4cc9f0' : '#6b8fd6', short: `Hız ${k.toFixed(1).replace('.', ',')}×`,
+    out.h = {num: k.toFixed(1).replace('.', ',') + '×', fill: Math.min(1, k / 3), cap: k >= 2 ? 'Piyasa hızlandı' : k < .8 ? 'Piyasa yavaş' : 'Normal tempo', v: Math.min(1, k / 3), col: k >= 2 ? '#f5b301' : k >= 1.2 ? '#4cc9f0' : '#6b8fd6', short: `Hız ${k.toFixed(1).replace('.', ',')}×`,
       long: `Son 10 sn'de saniyede <b>${r10.toFixed(1).replace('.', ',')}</b> işlem; son 3 dk ortalamasının <b>${k.toFixed(1).replace('.', ',')} katı</b>. ` + (k >= 2 ? 'Piyasa hızlandı: ani hareket ihtimali olan anlar genellikle böyle başlar.' : k < .8 ? 'Piyasa yavaşladı.' : 'Normal tempo.')};
   } else if (ghost && n){ const k = (bars[n-1].high - bars[n-1].low) / ghost.a0;
-    out.h = {v: Math.min(1, k / 3), col: k >= 2 ? '#f5b301' : '#6b8fd6', short: `Aralık ${k.toFixed(1).replace('.', ',')} ATR`, long: `Bu mumun aralığı ortalama mum aralığının (ATR) <b>${k.toFixed(1).replace('.', ',')} katı</b>. (İşlem akışı açılınca saniyelik hız ölçülür.)`};
+    out.h = {num: k.toFixed(1).replace('.', ',') + ' ATR', fill: Math.min(1, k / 3), cap: 'Bu mumun aralığı', v: Math.min(1, k / 3), col: k >= 2 ? '#f5b301' : '#6b8fd6', short: `Aralık ${k.toFixed(1).replace('.', ',')} ATR`, long: `Bu mumun aralığı ortalama mum aralığının (ATR) <b>${k.toFixed(1).replace('.', ',')} katı</b>. (İşlem akışı açılınca saniyelik hız ölçülür.)`};
   } else out.h = {v: 0, col: '#3a4358', short: 'Hız —', long: 'İşlem akışı bekleniyor (Röntgen katmanı açık olmalı, en az 30 sn veri).'};
   return out;
 }
@@ -1549,7 +1570,11 @@ function rings(){
   if (!$('ringCard').hidden){
     const g = ghost, I2 = htfInfo(), top = I2 ? `<div class="rc"><i style="background:${I2.err ? '#3a4358' : I2.col};border-radius:2px"></i><div><b>Üst zaman</b> <small>dış çerçeve · ${I2.err ? '' : I2.ht + ' / ' + I2.lt}</small><br>${htfHTML()}</div></div>` : '', rows = top + [['a','Alıcı gücü','dış halka'],['p','Pozisyon','orta halka'],['h','Hız','iç halka']].map(([k, t, w]) => `<div class="rc"><i style="background:${d[k].col}"></i><div><b>${t}</b> <small>${w}</small><br>${d[k].long}</div></div>`).join('');
     const gh = S.gh && g ? `<div class="rcH"><b>Benzer anlar</b> <small>dokun: o ana git</small></div>` + g.picks.map((p, m) => `<button class="gm" data-j="${p.j}"><b>${m + 1}</b><span>${fmtFull(bars[p.j].time)}</span><em class="${p.ret >= 0 ? 'up' : 'dn'}">${g.H} mum sonra ${pctS(p.ret)}</em></button>`).join('') + `<p class="rcN">${ghostLine().replace(/<span class="tag"[^>]*>[^<]*<\/span>/, '')}</p>` : '';
-    const html2 = rows + gh; if (RG.c !== html2){ RG.c = html2; $('ringCardIn').innerHTML = html2; }
+    const card = (lbl, val, cap, col, fill) => { const c = col === '#3a4358' ? '#6b768c' : col; return `<div class="mc"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" stroke="${c}" stroke-opacity=".2" stroke-width="4"/><circle cx="22" cy="22" r="18" stroke="${c}" stroke-width="4" stroke-dasharray="${(Math.max(0, Math.min(1, fill || 0)) * 113.1).toFixed(1)} 113.1" transform="rotate(-90 22 22)"/></svg><div><small>${lbl}</small><b style="color:${c}">${val}</b><span>${cap}</span></div></div>`; };
+    const cards = `<div class="mcs">` + (I2 && !I2.err ? card('Rejim', `${TST[I2.Hs][1]} ${TST[I2.Ls][1]}`, `${I2.nm} · ${I2.ht}/${I2.lt}`, I2.col, 1) : card('Rejim', '—', I2 && I2.err ? 'Hesaplanıyor' : 'Üst zaman kapalı', '#3a4358', 0))
+      + card('Alıcı gücü', d.a.num || '—', d.a.cap || d.a.short, d.a.col, d.a.fill) + card('Pozisyon', d.p.num || '—', d.p.cap || d.p.short, d.p.col, d.p.fill) + card('Hız', d.h.num || '—', d.h.cap || d.h.short, d.h.col, d.h.fill) + `</div>`;
+    const gh2 = S.gh && g ? `<div class="rcH"><b>Benzer anlar</b><small>${g.n} an · ${g.H} mum sonra <b class="up">${g.up}↑</b> <b class="dn">${g.n - g.up}↓</b></small></div>` + g.picks.map((p, m) => `<button class="gm" data-j="${p.j}"><b>${m + 1}</b><span>${fmtFull(bars[p.j].time)}</span><em class="${p.ret >= 0 ? 'up' : 'dn'}">${pctS(p.ret)}</em></button>`).join('') + `<p class="rcN">${ghostLine().replace(/<span class="tag"[^>]*>[^<]*<\/span>/, '')}</p>` : '';
+    const html2 = cards + `<details class="rcD"${RG.open ? ' open' : ''}><summary>Ayrıntılı açıklama</summary>${rows}</details>` + gh2; if (RG.c !== html2){ RG.c = html2; $('ringCardIn').innerHTML = html2; }
   }
 }
 
@@ -2006,8 +2031,11 @@ $('symBtn').onclick = () => openPick('A');
 const applyMini = () => $('legend').classList.toggle('mini', !!S.mini);
 
 applyMini();
-const marks = () => { document.querySelectorAll('#viewSeg [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.view)); $('htBtn').classList.toggle('on', !!S.ht); $('rgBtn').classList.toggle('on', !!S.rg); $('ghBtn').classList.toggle('on', !!S.gh); $('oiBtn').classList.toggle('on', !!S.oi); document.querySelectorAll('#cnH [data-h]').forEach(b => b.classList.toggle('on', +b.dataset.h === ([5,10,20].includes(S.cnH) ? S.cnH : 10))); $('cnBtn').classList.toggle('on', S.cn); $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); $('dlBtn').classList.toggle('on', S.dl); $('xrBtn').classList.toggle('on', S.xr); };
-$('tf').onchange = () => { S.tf = $('tf').value; save(); load(); };
+const marks = () => { { const h = document.querySelector('#lgE .h4'); if (h) h.hidden = !S.ht; } document.querySelectorAll('#viewSeg [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.view)); $('htBtn').classList.toggle('on', !!S.ht); $('rgBtn').classList.toggle('on', !!S.rg); $('ghBtn').classList.toggle('on', !!S.gh); $('oiBtn').classList.toggle('on', !!S.oi); document.querySelectorAll('#cnH [data-h]').forEach(b => b.classList.toggle('on', +b.dataset.h === ([5,10,20].includes(S.cnH) ? S.cnH : 10))); $('cnBtn').classList.toggle('on', S.cn); $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); $('dlBtn').classList.toggle('on', S.dl); $('xrBtn').classList.toggle('on', S.xr); };
+$('tf').onchange = () => { S.tf = $('tf').value; save(); tfMark(); load(); };
+const tfMark = () => document.querySelectorAll('#tfSeg [data-tf]').forEach(b => b.classList.toggle('on', b.dataset.tf === S.tf));
+$('tfSeg').onclick = e => { const b = e.target.closest('[data-tf]'); if (!b || b.dataset.tf === S.tf) return; $('tf').value = b.dataset.tf; $('tf').onchange(); };
+tfMark();
 $('hmBtn').onclick = () => { S.hm = !S.hm; save(); marks(); dirty(true); };
 $('prBtn').onclick = () => { S.pr = !S.pr; save(); marks(); fit(); };
 $('fitBtn').onclick = fit;
@@ -2032,6 +2060,7 @@ function placeSide(){
 }
 addEventListener('resize', () => { placeSide(); });
 placeSide();
+$('ringCardIn').addEventListener('toggle', e => { RG.open = e.target.open; }, true);
 $('rcX').onclick = () => openCard(false);
 $('ringCardIn').onclick = e => { const b = e.target.closest('.gm'); if (!b) return; const j = +b.dataset.j;
   view.end = Math.min(bars.length - 1 + 20, j + CN + 25); ps.auto = true; clampView(); openCard(false); dirty(true); };
