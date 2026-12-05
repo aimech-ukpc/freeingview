@@ -188,7 +188,9 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 .accN{font-size:12px}
 .accN a{color:var(--acc)}
 .accMsg{color:#7ee7b0;font-size:13px}
-#accOut{height:40px;margin-top:6px}
+#accOut{height:44px}
+.accRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.accLink{display:inline-flex;align-items:center;height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:var(--panel2);color:var(--ink);text-decoration:none;font-weight:600}
 
 /* ===== TFA yeni ekran: marka ve düzen =====
    Marka: derin gece zemini, elektrik moru (eylem) + camgöbeği (vurgu); yeşil/kırmızı yalnızca piyasa yönü.
@@ -2102,13 +2104,13 @@ function accUI(){
       <p class="accN">Devam ederek <a href="gizlilik.html" target="_blank">gizlilik ve aydınlatma metnini</a> okuduğunu kabul edersin. TFA yatırım tavsiyesi vermez.</p>`;
   } else {
     const p = ACC.prof || {}, rem = ACC.remaining != null ? ACC.remaining : p.plan === 'pro' ? null : Math.max(0, FREE_AI - (p.ai_used || 0));
-    s.innerHTML = `<h3>Hesabın</h3><p><b>${esc(ACC.user.email || '')}</b><br>Plan: <b>${p.plan === 'pro' ? 'Pro' : 'Ücretsiz'}</b>${rem != null ? ` · AI hakkı: <b>${rem}</b>` : ''}</p>
+    s.innerHTML = `<h3>Hesabın</h3><p><b>${esc(ACC.user.email || '')}</b><br>Plan: <b>${p.plan === 'pro' ? 'Pro' + (p.pro_until ? ' (' + new Date(p.pro_until).toLocaleDateString('tr-TR') + ' tarihine kadar)' : '') : 'Ücretsiz'}</b>${rem != null ? ` · AI hakkı: <b>${rem}</b>` : ''}</p>
       ${p.plan !== 'pro' ? `<p class="accN">Ücretsiz planda tüm grafik özellikleri sınırsız; AI asistanı ${FREE_AI} sorgu. Pro üyelik yakında.</p>` : ''}
       <p class="accN">Ayarların, göstergelerin ve çizimlerin bu hesaba kaydediliyor.</p>
-      <button id="accOut">Çıkış yap</button>`;
+      <div class="accRow"><a class="accLink" href="hesap.html">Hesap ayarları</a>${p.is_admin ? '<a class="accLink" href="yonetim.html">Yönetim paneli</a>' : ''}<button id="accOut">Çıkış yap</button></div>`;
   }
 }
-async function accLoadProfile(){ if (!sb || !ACC.user) return; const { data } = await sb.from('profiles').select('plan,ai_used').eq('id', ACC.user.id).maybeSingle(); ACC.prof = data; accUI(); }
+async function accLoadProfile(){ if (!sb || !ACC.user) return; const { data } = await sb.from('profiles').select('plan,ai_used,pro_until,is_admin').eq('id', ACC.user.id).maybeSingle(); ACC.prof = data; accUI(); }
 if (sb){
   sb.auth.onAuthStateChange((ev, session) => {
     ACC.user = session ? session.user : null; ACC.token = session ? session.access_token : null; accUI();
