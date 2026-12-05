@@ -596,7 +596,7 @@ function drawBase(){
   for (const t of ticks){ const x = Math.round(t.x) + .5; c.moveTo(x,0); c.lineTo(x,ty); }
   c.stroke();
 
-  c.save(); c.beginPath(); c.rect(0,0,pw,ph); c.clip();
+  c.save(); c.beginPath(); c.rect(0,0,pw,ph); c.clip(); LBL.begin();
   if (S.hm) drawHeat(c);
   if (S.pr) drawBands(c);
   if (S.ht) drawHTF(c);
@@ -630,6 +630,7 @@ function drawBase(){
   if (S.cn) drawCone(c);
   if (S.gh) drawGhost(c);
   drawDrawings(c);
+  LBL.flush(c);
   c.restore();
   if (dh) drawDelta(c, a, b);
   if (oh) drawPoz(c);
@@ -678,6 +679,7 @@ function drawOver(){
   const ts = fmtFull(bars[i].time), tw = c.measureText(ts).width + 16;
   c.fillStyle = '#2a3245'; c.fillRect(Math.max(0, Math.min(pw - tw, x - tw/2)), ty + 1, tw, AXH - 2); c.fillStyle = '#fff'; c.textAlign = 'center';
   c.fillText(ts, Math.max(tw/2, Math.min(pw - tw/2, x)), ty + AXH/2);
+  if (inP) flowTip(c, cross.x, y);
   legend(i);
 }
 function legend(i){
@@ -945,23 +947,92 @@ function wallChanges(now){
   }
   return out.sort((a,b) => b.v - a.v).slice(0, 2).map(x => x.txt);
 }
+/* ---------- Grafik içi etiketler (LBL) ----------
+   Katmanlar etiketi doğrudan çizmez, LBL.add ile önerir. flush(): öncelik sırasıyla, çapanın çevresindeki 8 yuvadan (yakın, sonra uzak) çakışmasız ilkini seçer.
+   Önceki karede kullanılan yuva önce denenir (titreme olmasın). Yuva değişince etiket kayarak, ilk görünüşte solarak gelir; yer yoksa solarak gizlenir.
+   Ofset çapaya göre tutulur, böylece kaydırma/yakınlaştırmada etiket çapayla birlikte hareket eder. */
+const LBL = {st:new Map(), q:[], obs:[],
+  begin(){ this.q.length = 0; this.obs.length = 0;
+    /* grafiğin üstündeki HTML öğeleri (OHLC satırı, çizim araçları, sığdır, şimdiye dön) de engel */
+    const pr = $('pane').getBoundingClientRect();
+    for (const id of ['ohlc','tools','fitBtn','nowBtn']){ const e = $(id); if (!e || e.hidden || !e.offsetParent) continue; const r = e.getBoundingClientRect(); if (r.width && r.height) this.obs.push({x:r.left - pr.left, y:r.top - pr.top, w:r.width, h:r.height}); } },
+  obstacle(x, y, w, h){ this.obs.push({x, y, w, h}); },
+  add(o){ this.q.push(o); },
+  flush(c){
+    const H = 17, G = [[1,0],[-1,0],[1,-1],[1,1],[0,-1],[0,1],[-1,-1],[-1,1]], placed = this.obs.slice(), seen = new Set(); let busy = false;
+    const hit = (x, y, w) => x < 2 || y < 2 || x + w > pw - 2 || y + H > ph - 2 || placed.some(r => x < r.x + r.w + 2 && x + w + 2 > r.x && y < r.y + r.h + 2 && y + H + 2 > r.y);
+    const pos = (o, k, w) => { const far = k >= 8, [dx, dy] = G[k % 8], g = o.r + (far ? 22 : 5), gd = dx && dy ? g * .75 : g;
+      return [dx > 0 ? o.ax + gd : dx < 0 ? o.ax - gd - w : o.ax - w / 2, dy < 0 ? o.ay - gd - H : dy > 0 ? o.ay + gd : o.ay - H / 2]; };
+    c.textBaseline = 'middle'; c.textAlign = 'left';
+    this.q.sort((a, b) => b.pri - a.pri);
+    for (const o of this.q){
+      if (o.ax < -40 || o.ax > pw + 40 || o.ay < -40 || o.ay > ph + 40) continue; seen.add(o.key);
+      c.font = '600 10.5px Inter, system-ui'; const tw = c.measureText(o.t).width; c.font = '500 10px Inter, system-ui'; const sw = o.sub ? c.measureText(o.sub).width + 6 : 0, w = tw + sw + 12;
+      const s = this.st.get(o.key), base = o.slots || [0,1,2,3,4,5,6,7], order = [...(s && s.k != null ? [s.k] : []), ...base, ...base.map(k => k + 8)];
+      let k = null, x, y; for (const kk of order){ [x, y] = pos(o, kk, w); if (!hit(x, y, w)){ k = kk; break; } }
+      const st = s || {dx:0, dy:0, a:0, k:null}; this.st.set(o.key, st);
+      if (k != null){ placed.push({x, y, w, h:H}); const tx = x - o.ax, ty = y - o.ay;
+        if (!s || st.a < .05){ st.dx = tx; st.dy = ty; } else { st.dx += (tx - st.dx) * .35; st.dy += (ty - st.dy) * .35; if (Math.abs(tx - st.dx) < .5 && Math.abs(ty - st.dy) < .5){ st.dx = tx; st.dy = ty; } else busy = true; }
+        st.k = k; }
+      const ta = k != null ? 1 : 0; st.a += (ta - st.a) * .3; if (Math.abs(ta - st.a) < .03) st.a = ta; else busy = true;
+      if (st.a <= 0) continue;
+      const lx = o.ax + st.dx, ly = o.ay + st.dy; c.globalAlpha = st.a;
+      if (o.line !== false && (st.k >= 8 || Math.hypot(lx + w / 2 - o.ax, ly + H / 2 - o.ay) > o.r + w / 2 + 12)){   // uzak yuvada çapaya ince çizgi
+        const px = Math.max(lx, Math.min(lx + w, o.ax)), py = Math.max(ly, Math.min(ly + H, o.ay));
+        c.strokeStyle = o.col; c.globalAlpha = st.a * .6; c.lineWidth = 1; c.beginPath(); c.moveTo(o.ax, o.ay); c.lineTo(px, py); c.stroke(); c.globalAlpha = st.a; }
+      c.fillStyle = 'rgba(11,14,20,.88)'; c.beginPath(); c.roundRect ? c.roundRect(lx, ly, w, H, 4) : c.rect(lx, ly, w, H); c.fill();
+      c.fillStyle = o.col; c.fillRect(lx, ly + 3, 2, H - 6);
+      c.font = '600 10.5px Inter, system-ui'; c.fillText(o.t, lx + 7, ly + H / 2 + .5);
+      if (o.sub){ c.font = '500 10px Inter, system-ui'; c.fillStyle = '#8f9bb3'; c.fillText(o.sub, lx + 7 + tw + 6, ly + H / 2 + .5); }
+      c.globalAlpha = 1; }
+    for (const key of this.st.keys()) if (!seen.has(key)) this.st.delete(key);
+    if (busy) requestAnimationFrame(() => dirty(true));
+  }};
+/* imleç bir baloncuğun/elmasın üstündeyse ayrıntı kutusu (drawOver çağırır) */
+let FH = [];
+const hms = t => { const d = new Date(t * 1000); return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())}`; };
+function flowTip(c, cx, cy){
+  if (!S.xr || !FH.length) return; let best = null, bd = 1e9;
+  for (const h of FH){ const d = Math.hypot(h.x - cx, h.y - cy); if (d <= h.r + 10 && d < bd){ bd = d; best = h; } }
+  if (!best) return; const o = best.o, big = best.k === 'big';
+  const head = big ? `Büyük ${o.side > 0 ? 'alış' : 'satış'} · ${usdF(o.usd)}` : `Likidasyon · ${o.side} · ${usdF(o.usd)}`;
+  const l2 = `${fmtP(o.p)} · ${hms(o.t)}`, l3 = big ? (fl.thr ? `eşiğin ${(o.usd / fl.thr).toFixed(1).replace('.', ',')} katı` : '') : (o.side === 'long' ? 'long pozisyon zorla kapandı (satış)' : 'short pozisyon zorla kapandı (alış)');
+  const col = big ? (o.side > 0 ? C.up : C.dn) : (o.side === 'long' ? '#ff5c8a' : '#7ee787'), lines = [head, l2, l3].filter(Boolean);
+  c.font = '600 11px Inter, system-ui'; const w = Math.max(...lines.map(t => c.measureText(t).width)) + 18, h = lines.length * 16 + 10;
+  let x = best.x + best.r + 10, y = best.y - h / 2; if (x + w > pw - 4) x = best.x - best.r - 10 - w; y = Math.max(4, Math.min(ph - h - 4, y));
+  c.fillStyle = 'rgba(16,20,30,.96)'; c.strokeStyle = col; c.lineWidth = 1; c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, 6) : c.rect(x, y, w, h); c.fill(); c.stroke();
+  c.textAlign = 'left'; c.textBaseline = 'middle';
+  lines.forEach((t, k) => { c.font = k ? '500 11px Inter, system-ui' : '600 11px Inter, system-ui'; c.fillStyle = k ? '#b8c2d6' : col; c.fillText(t, x + 9, y + 13 + k * 16); });
+  c.beginPath(); c.arc(best.x, best.y, best.r + 3, 0, 7); c.strokeStyle = col; c.lineWidth = 1.5; c.stroke();
+}
 /* Grafikte: büyük işlem baloncukları, likidasyon elmasları, olay bayrakları */
 function drawFlow(c){
   if (!fl) return;
   const n = bars.length - 1, bs = BS[S.tf], tL = bars[n].time, xT = t => xOf(n - .5 + (t - tL) / bs);
+  FH.length = 0; const bi = t => n + Math.floor((t - tL) / bs), cl = new Map();   // kümeler: aynı mum + aynı yön
+  const addCl = (kind, o, x, y, r) => { const k = kind + (o.side > 0 || o.side === 'long' ? 'b' : 's') + bi(o.t); let g = cl.get(k);
+    if (!g) cl.set(k, g = {kind, side:o.side, sum:0, n:0, x, y, r, top:0, key:k}); g.sum += o.usd; g.n++; if (o.usd > g.top){ g.top = o.usd; g.x = x; g.y = y; g.r = r; } };
   for (const b of fl.big){ const x = xT(b.t); if (x < -20 || x > pw + 20) continue; const y = yOf(b.p), r = Math.min(18, 3 + Math.sqrt(b.usd / fl.thr) * 3);
     c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = b.side > 0 ? 'rgba(25,195,125,.28)' : 'rgba(240,71,90,.28)'; c.fill();
-    c.lineWidth = 1.2; c.strokeStyle = b.side > 0 ? C.up : C.dn; c.stroke(); }
+    c.lineWidth = 1.2; c.strokeStyle = b.side > 0 ? C.up : C.dn; c.stroke(); FH.push({x, y, r, k:'big', o:b}); if (x >= 0 && x <= pw) addCl('big', b, x, y, r); }
   if (fl.liq.length){ const mx = fl.liq.reduce((a,l) => Math.max(a, l.usd), 1);
     for (const l of fl.liq){ const x = xT(l.t); if (x < -20 || x > pw + 20) continue; const y = yOf(l.p), r = 4 + Math.sqrt(l.usd / mx) * 8;
       c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath();
-      c.fillStyle = l.side === 'long' ? '#ff5c8a' : '#7ee787'; c.globalAlpha = .9; c.fill(); c.globalAlpha = 1; c.strokeStyle = '#0b0e14'; c.lineWidth = 1; c.stroke(); } }
+      c.fillStyle = l.side === 'long' ? '#ff5c8a' : '#7ee787'; c.globalAlpha = .9; c.fill(); c.globalAlpha = 1; c.strokeStyle = '#0b0e14'; c.lineWidth = 1; c.stroke();
+      FH.push({x, y, r, k:'liq', o:l}); if (x >= 0 && x <= pw) addCl('liq', l, x, y, r); } }
+  /* etiketler: görünen en büyük kümeler (telefonda az, geniş ekranda çok); yerleşimi LBL yapar */
+  const narrow = pw < 500, all = [...cl.values()];
+  for (const [kind, K] of [['big', narrow ? 3 : 6], ['liq', narrow ? 2 : 4]])
+    all.filter(g => g.kind === kind).sort((a,b) => b.sum - a.sum).slice(0, K).forEach((g, rank) => {
+      const buy = kind === 'big' ? g.side > 0 : g.side === 'short', nm = kind === 'big' ? (buy ? 'alış' : 'satış') : (g.side === 'long' ? 'lik. long' : 'lik. short');
+      LBL.add({key:g.key, ax:g.x, ay:g.y, r:g.r, t:`${g.n > 1 ? g.n + '× ' : ''}${nm} ${usdF(g.sum)}`, sub: !narrow && g.n > 1 ? `en büyük ${usdF(g.top)}` : '',
+        col: kind === 'big' ? (buy ? '#5fe0a8' : '#ff8a98') : (g.side === 'long' ? '#ff5c8a' : '#7ee787'), pri: (kind === 'liq' ? 400 : 300) - rank * 10 }); });
   c.font = '700 11px Inter, system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle';
   const placed = [];
   for (const e of [...fl.events].reverse()){ const x = xT(e.t); if (x < 0 || x > pw) continue; const col = e.chg >= 0 ? C.up : C.dn;
     let row = 0; while (placed.some(q => q.row === row && Math.abs(q.x - x) < 24)) row++; placed.push({x, row}); const y = 4 + row * 21;
     c.strokeStyle = col; c.globalAlpha = .45; c.setLineDash([2,3]); c.beginPath(); c.moveTo(Math.round(x) + .5, y + 18); c.lineTo(Math.round(x) + .5, ph); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
-    c.fillStyle = col; c.fillRect(x - 10, y, 20, 18); c.fillStyle = '#0b0e14'; c.fillText(String(e.no), x, y + 9.5); }
+    c.fillStyle = col; c.fillRect(x - 10, y, 20, 18); c.fillStyle = '#0b0e14'; c.fillText(String(e.no), x, y + 9.5); LBL.obstacle(x - 10, y, 20, 18); }
   c.textAlign = 'left';
 }
 /* Olay akışı paneli (sessiz) */
@@ -1044,8 +1115,7 @@ function drawCone(c){
     c.fillStyle = `rgba(122,162,255,${al})`; c.fill(); }
   c.strokeStyle = 'rgba(160,190,255,.9)'; c.lineWidth = 1.2; c.setLineDash([4,3]); c.beginPath(); c.moveTo(P(0), Y(0,3)); for (let k=1;k<=CN;k++) c.lineTo(P(k), Y(k,3)); c.stroke(); c.setLineDash([]);
   /* uçta %80 aralığı etiketleri */
-  c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = '#a9c1ff';
-  const xe = P(CN) + 4; c.fillText(fmtP(c0 + q[CN][5] * a0), xe, Y(CN,5)); c.fillText(fmtP(c0 + q[CN][1] * a0), xe, Y(CN,1));
+  for (const [j, w] of [[5,'üst'],[1,'alt']]) LBL.add({key:'cone' + j, ax:P(CN), ay:Y(CN,j), r:1, t:fmtP(c0 + q[CN][j] * a0), sub: pw >= 600 ? `%80 ${w}` : '', col:'#a9c1ff', pri:900, slots:[0,2,3], line:false});
 }
 function coneLine(){
   if (!S.cn || !cone) return '';
@@ -1136,7 +1206,7 @@ function drawGhost(c){
   g.picks.forEach((p, m) => { const x1 = xOf(p.j) - bw / 2, x2 = xOf(p.j + g.H) + bw / 2; if (x2 < 0 || x1 > pw) return;
     c.fillStyle = 'rgba(200,215,255,.05)'; c.fillRect(x1, 0, x2 - x1, ph);
     const x = xOf(p.j), y = Math.max(10, yOf(bars[p.j].high) - 12);
-    c.fillStyle = '#c9d6f2'; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); c.fillStyle = '#0b0e14'; c.fillText(m + 1, x, y + .5); });
+    c.fillStyle = '#c9d6f2'; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); c.fillStyle = '#0b0e14'; c.fillText(m + 1, x, y + .5); LBL.obstacle(x - 8, y - 8, 16, 16); });
   /* hayaletler: en yakın olan en belirgin */
   for (let m=g.picks.length-1;m>=0;m--){ const p = g.picks[m], al = .55;
     c.globalAlpha = al;
@@ -1146,12 +1216,11 @@ function drawGhost(c){
     c.globalAlpha = m === 0 ? .95 : .5; c.strokeStyle = '#dfe7f7'; c.lineWidth = m === 0 ? 1.6 : 1.1; c.setLineDash(m === 0 ? [] : [2,3]);
     c.beginPath(); c.moveTo(xOf(g.i0), Y(0)); p.pts.forEach((q, k) => c.lineTo(xOf(g.i0 + k + 1), Y(q.c))); c.stroke(); c.setLineDash([]); }
   c.globalAlpha = 1;
-  /* uç etiketleri: numara + sonuç, üst üste binmesin */
-  const ends = g.picks.map((p, m) => ({m, y: Y(p.pts[p.pts.length - 1].c), r: p.ret})).sort((a,b) => a.y - b.y);
-  for (let k=1;k<ends.length;k++) if (ends[k].y - ends[k-1].y < 14) ends[k].y = ends[k-1].y + 14;
-  const xe = xOf(g.i0 + g.H) + 6; c.font = '600 10.5px Inter, system-ui'; c.textAlign = 'left';
-  for (const e of ends){ const t = `${e.m + 1} ${pctS(e.r)}`, tw = c.measureText(t).width + 8;
-    c.fillStyle = 'rgba(11,14,20,.8)'; c.fillRect(xe - 2, e.y - 7, tw, 14); c.fillStyle = e.r >= 0 ? '#5fe0a8' : '#ff8a98'; c.fillText(t, xe + 2, e.y + .5); }
+  /* uç etiketleri (numara + sonuç + geçmişteki tarihi) ve özet: yerleşimi LBL yapar, çakışan yer bulamazsa solarak gizlenir */
+  const xe = xOf(g.i0 + g.H), wide = pw >= 600, za = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1).replace('.', ',');
+  LBL.add({key:'ghS', ax:xe, ay:Y(g.med), r:3, t:`Ortanca ${pctS(g.med * g.a0 / g.c0)}`, sub:`${g.up}↑ ${g.n - g.up}↓${wide ? ` · ${za(g.med)} ATR` : ''}`, col:'#dfe7f7', pri:800, slots:[0,2,3,1,6,7]});
+  g.picks.forEach((p, m) => LBL.add({key:'gh' + m, ax:xe, ay:Y(p.pts[p.pts.length - 1].c), r:2, t:`${m + 1} ${pctS(p.ret)}`, sub: wide ? fmtFull(bars[p.j].time) : '',
+    col: p.ret >= 0 ? '#5fe0a8' : '#ff8a98', pri:700 - m * 10, slots:[0,2,3,1]}));
 }
 function ghostLine(short){
   if (!S.gh || !ghost) return '';

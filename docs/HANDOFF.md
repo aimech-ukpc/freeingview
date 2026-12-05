@@ -28,7 +28,7 @@
 | `supabase/schema.sql` | v1: profiles, user_state, ai_log, ai_take/ai_refund, yeni kullanıcı tetikleyicisi | Çalıştırıldı |
 | `supabase/schema_v2.sql` | v2: is_admin, pro_until, note, pro_interest, delete_me, admin_* fonksiyonları | Çalıştırıldı; kullanıcı yönetici yapıldı |
 | `supabase/functions/ai/index.ts` | AI aracı (Deno). Kullanıcıyı doğrular, kota düşer, OpenRouter'a iletir | Son sürüm yüklü, çalışıyor |
-| `sw.js` | Service worker. HTML ve JS önce ağdan, diğerleri önce önbellekten; borsa API'lerine dokunmaz. `CACHE = 'tfa-v6'` | Sürümü her yayında artır |
+| `sw.js` | Service worker. HTML ve JS önce ağdan, diğerleri önce önbellekten; borsa API'lerine dokunmaz. `CACHE = 'tfa-v7'` | Sürümü her yayında artır |
 | `manifest.json`, `icons/` | PWA. `start_url = app.html` | |
 | `img/` | Tanıtım sayfasındaki ekran görüntüleri (test verisiyle alındı) | |
 | `app-v1.html` | Yeniden tasarım öncesi ekran (yedek) | Arşiv |
@@ -52,7 +52,7 @@ Tek `<script>`. Kodun tamamı en dışta bir `{ … }` bloğu içinde. **Yeni ko
 - İki canvas var. `base` grafiği, `over` imleci çizer. `dirty(true)` → `requestAnimationFrame` → `drawBase()` / `drawOver()`.
 - Koordinat yardımcıları: `xOf(i)`, `iOf(x)`, `yOf(p)`, `pOf(y)`. Düzen değişkenleri: `pw, ph, pTop, pBot, pb, dh, oh, ih, nb, bh, ty, AXW=76, AXH=26`.
 - `layout()` panel yüksekliklerini hesaplar. Telefonda `curTab()` ile tek alt panel açık; geniş ekranda (`WIDE()` = ≥1100px) hepsi açık. Sekmeleri `renderPTabs()` çizer (parite listesindeki `renderTabs` ile karıştırma, isim çakışması yaşandı).
-- `drawBase()` sırası: ızgara → ısı haritası → bantlar → üst zaman gölge mumları (`drawHTF`) → hacim/mumlar → EMA → gösterge çizgileri → profil → uyumsuzluk işaretleri → akış (baloncuklar) → koni → hayalet → çizimler → alt paneller (delta, pozisyon, osc) → eksenler → eksen etiketleri (`AXT`, çakışmasız) → `rings()` → nabız → B paneli.
+- `drawBase()` sırası: ızgara → ısı haritası → bantlar → üst zaman gölge mumları (`drawHTF`) → hacim/mumlar → EMA → gösterge çizgileri → profil → uyumsuzluk işaretleri → akış (baloncuklar) → koni → hayalet → çizimler → `LBL.flush` → alt paneller (delta, pozisyon, osc) → eksenler → eksen etiketleri (`AXT`, çakışmasız) → `rings()` → nabız → B paneli.
 
 ### Modüller
 
@@ -61,7 +61,8 @@ Tek `<script>`. Kodun tamamı en dışta bir `{ … }` bloğu içinde. **Yeni ko
 | Veri adaptörleri | `EX[ex].rest / ws / depth / tk`, `getJson` (zaman aşımı + yedek adres), `BN_HOSTS` |
 | Bağlantı | `load()`, `connect()`, `connectB()`, `stop()`, `gen` sayacı (eski istekleri iptal eder) |
 | Isı haritası | `hmStart`, `addSnap` (2 sn'de bir derinlik), `drawHeat`, `drawBands`, `drawProfile` |
-| Röntgen/akış | `flStart`, `onTrades`, `onLiqs`, `flSecond`, `makeEvent` (60 sn pencere, otomatik eşik), `wallChanges`, `renderFeed` |
+| Etiketler | `LBL` (begin/add/obstacle/flush): katmanlar etiketi doğrudan çizmez, önerir. Öncelik sırasıyla çapanın çevresindeki 16 yuvadan çakışmasız ilkini seçer; önceki yuvayı önce dener; kayarak/solarak geçer. OHLC satırı, çizim araçları ve düğmeler engel sayılır. Kullananlar: koni uç fiyatları, hayalet uçları + ortanca, büyük işlem ve likidasyon kümeleri (aynı mum + aynı yön), olay bayrakları (engel) |
+| Röntgen/akış | `flStart`, `onTrades`, `onLiqs`, `flSecond`, `makeEvent` (60 sn pencere, otomatik eşik), `wallChanges`, `renderFeed`, `FH` + `flowTip` (imleç baloncuk/elmas üstündeyse ayrıntı kutusu, `drawOver` içinde) |
 | Baskı | `calcDelta` (delta = 2·tb − hacim, CVD, uyumsuzluk), `calcStat`, `drawDelta` |
 | Pozisyon | `pozStart` (openInterestHist, topLongShortPositionRatio, premiumIndex; 15 sn'de bir canlı OI), `oiQuad`, `drawPoz`. Yalnızca `binancef` |
 | Koni | `calcCone` (ATR'ye normalize ileri getiriler, son 300 mumda isabet), `touchProb`, `drawCone` |
@@ -140,7 +141,7 @@ Gerçek ağ olmadan, Playwright (Chromium önceden kurulu) ve sahte veriyle test
 4. **Juice tasarım denemesi:** Tanıtım + giriş ekranı için istek metni hazırlandı (sohbette). Çıktı gelirse iyi fikirleri `index.html`'e ve giriş paneline uygulanacak. Grafik ekranı denemesinden ölçü kartları, zaman düğmeleri ve çizgi açıklaması zaten alındı.
 5. **Ürün:**
    - Arka plan uyarıları ve bildirim (küçük bir sunucu gerekir).
-   - Grafik içi etiket çakışmaları (büyük işlem ve hayalet etiketleri).
+   - ~~Grafik içi etiket çakışmaları~~ (yapıldı: `LBL` yerleşim motoru, büyük işlem/likidasyon küme etiketleri, imleçte ayrıntı kutusu).
    - ~~Hayalet benzerliğine OI'nin eklenmesi~~ (yapıldı: `calcGhost(skipOI)`, OI periyodu = grafik zaman dilimi ve 1dk hariç; aday <150 ise OI'siz yeniden hesaplanır).
    - Yeni veri kaynakları: BtcTurk "Türkiye primi", Hyperliquid büyük pozisyonları, Deribit DVOL.
 6. **Temizlik:** Arşiv sayfaları (motor, halkalar, hikaye, eski, app-v1) ileride kaldırılabilir. `index.html`'deki eski görseller yeni ekranla güncel.
