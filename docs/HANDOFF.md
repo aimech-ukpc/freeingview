@@ -1,0 +1,153 @@
+# TFA — Teknik devir notu (handoff)
+
+> Başka bir oturumun ya da geliştiricinin bu projeyi kaldığı yerden sürdürmesi için yazıldı. Tarih: 5 Aralık 2026.
+> Ürünün ne olduğu, hedef kullanıcı ve iş modeli için önce `docs/tfa-urun-ozeti.md` dosyasını oku.
+
+## 1. Hızlı bakış
+
+| | |
+|---|---|
+| Ürün | TFA — Trading for All. Kripto vadeli için ham borsa verisinden kendi hesaplayan grafik uygulaması + AI asistanı |
+| Canlı | https://aimech-ukpc.github.io/freeingview/ (tanıtım) · `app.html` (uygulama) |
+| Repo | `aimech-ukpc/freeingview`, dal `main`. GitHub Pages `main`'den otomatik yayınlar (push'tan 1–2 dk sonra canlıda) |
+| Ön yüz | Statik HTML. Derleme adımı ve paket yöneticisi yok. Her sayfa tek dosya, satır içi CSS ve JS |
+| Arka uç | Supabase: Auth (Google + e-posta linki), Postgres (RLS), Edge Function `ai` |
+| AI | OpenRouter (`openrouter/free` varsayılan). Anahtar yalnızca Supabase Secrets'ta |
+| Ürün sahibi | Utku. Yazılımcı değil, tasarımcı/mühendis. Küçük, artımlı adımlar ve telefonda kullanılabilir çıktılar istiyor. Türkçe konuşulur |
+
+## 2. Dosya haritası
+
+| Dosya | Ne | Durum |
+|---|---|---|
+| `index.html` | Tanıtım sayfası (özellikler, örnek AI konuşması, planlar, yasal not) | **Canlı** |
+| `app.html` | **Ana uygulama** (~2150 satır). Aşağıda ayrıntılı | **Canlı, asıl dosya** |
+| `hesap.html` | Kullanıcının hesap sayfası: plan, AI kullanımı, Pro ilgisi, veri indirme, hesap silme | Canlı |
+| `yonetim.html` | Yönetici paneli: KPI'lar, 30 günlük grafik, kullanıcı listesi, Pro/AI işlemleri | Canlı (yalnızca `is_admin`) |
+| `gizlilik.html` | KVKK aydınlatma metni **taslağı**, `[köşeli]` alanlar boş | Hukuk kontrolü bekliyor |
+| `config.js` | Supabase URL + publishable key (herkese açık değerler) | Dolu |
+| `supabase/schema.sql` | v1: profiles, user_state, ai_log, ai_take/ai_refund, yeni kullanıcı tetikleyicisi | Çalıştırıldı |
+| `supabase/schema_v2.sql` | v2: is_admin, pro_until, note, pro_interest, delete_me, admin_* fonksiyonları | **Kullanıcının çalıştırdığı teyit edilmedi** |
+| `supabase/functions/ai/index.ts` | AI aracı (Deno). Kullanıcıyı doğrular, kota düşer, OpenRouter'a iletir | Yüklü. Son sürümün (SECRET_KEYS desteği) yüklendiği teyit edilmedi; AI çalışıyor |
+| `sw.js` | Service worker. HTML ve JS önce ağdan, diğerleri önce önbellekten; borsa API'lerine dokunmaz. `CACHE = 'tfa-v5'` | Sürümü her yayında artır |
+| `manifest.json`, `icons/` | PWA. `start_url = app.html` | |
+| `img/` | Tanıtım sayfasındaki ekran görüntüleri (test verisiyle alındı) | |
+| `app-v1.html` | Yeniden tasarım öncesi ekran (yedek) | Arşiv |
+| `motor.html` | İlk sürüm grafik motoru | Arşiv |
+| `halkalar.html`, `hikaye.html` | Tasarım denemeleri (halkalar/hayalet; dikey hikâye — reddedildi) | Arşiv |
+| `ai.html`, `yeni.html` | `app.html`'e yönlendirme | |
+| `eski.html` | lightweight-charts ile yapılmış ilk sayfa (NOTICE: Apache 2.0 atfı) | Arşiv |
+| `docs/ai-gosterge-sohbet.md` | AI gösterge sohbeti için eski tasarım notu (Web Worker'da serbest script fazları) | Kısmen uygulandı (ifade dili) |
+| `docs/tfa-urun-ozeti.md` | Ürün özeti, pazar araştırması girdisi | |
+
+## 3. `app.html` mimarisi
+
+Tek `<script>`. Kodun tamamı en dışta bir `{ … }` bloğu içinde. **Yeni kodu bu bloğun içine ekle**, dışına eklenen kod `$` gibi yardımcıları göremez (bu hata bir kez yaşandı).
+
+### Durum
+- `S`: kullanıcı ayarları. `localStorage['aiS']`, eski anahtarlardan (`halkaS`, `motorS`) geri düşer. Alanlar: `ex, sym, tf, view, sym2, ex2, hm, pr, dl, xr, oi, cn, cnH, gh, ht, rg, tab, dhR, ohR, nbR, stR …`
+- `bars`: mumlar `{time (yerel sn = UTC + TZ), open, high, low, close, volume, tb}`. `tb` taker-buy hacmi, yalnızca Binance'te var.
+- Diğer localStorage anahtarları: `tfaInds` (göstergeler), `favs`, `cizim_<SEMBOL>` (çizimler), `tfaSyncAt`, `tfaAIkey`/`tfaAImodel` (yalnızca Supabase yokken).
+
+### Çizim
+- İki canvas var. `base` grafiği, `over` imleci çizer. `dirty(true)` → `requestAnimationFrame` → `drawBase()` / `drawOver()`.
+- Koordinat yardımcıları: `xOf(i)`, `iOf(x)`, `yOf(p)`, `pOf(y)`. Düzen değişkenleri: `pw, ph, pTop, pBot, pb, dh, oh, ih, nb, bh, ty, AXW=76, AXH=26`.
+- `layout()` panel yüksekliklerini hesaplar. Telefonda `curTab()` ile tek alt panel açık; geniş ekranda (`WIDE()` = ≥1100px) hepsi açık. Sekmeleri `renderPTabs()` çizer (parite listesindeki `renderTabs` ile karıştırma, isim çakışması yaşandı).
+- `drawBase()` sırası: ızgara → ısı haritası → bantlar → üst zaman gölge mumları (`drawHTF`) → hacim/mumlar → EMA → gösterge çizgileri → profil → uyumsuzluk işaretleri → akış (baloncuklar) → koni → hayalet → çizimler → alt paneller (delta, pozisyon, osc) → eksenler → eksen etiketleri (`AXT`, çakışmasız) → `rings()` → nabız → B paneli.
+
+### Modüller
+
+| Modül | Ana fonksiyonlar |
+|---|---|
+| Veri adaptörleri | `EX[ex].rest / ws / depth / tk`, `getJson` (zaman aşımı + yedek adres), `BN_HOSTS` |
+| Bağlantı | `load()`, `connect()`, `connectB()`, `stop()`, `gen` sayacı (eski istekleri iptal eder) |
+| Isı haritası | `hmStart`, `addSnap` (2 sn'de bir derinlik), `drawHeat`, `drawBands`, `drawProfile` |
+| Röntgen/akış | `flStart`, `onTrades`, `onLiqs`, `flSecond`, `makeEvent` (60 sn pencere, otomatik eşik), `wallChanges`, `renderFeed` |
+| Baskı | `calcDelta` (delta = 2·tb − hacim, CVD, uyumsuzluk), `calcStat`, `drawDelta` |
+| Pozisyon | `pozStart` (openInterestHist, topLongShortPositionRatio, premiumIndex; 15 sn'de bir canlı OI), `oiQuad`, `drawPoz`. Yalnızca `binancef` |
+| Koni | `calcCone` (ATR'ye normalize ileri getiriler, son 300 mumda isabet), `touchProb`, `drawCone` |
+| Hayalet | `calcGhost` (8 mum şekli + baskı + oynaklık, aynı HTF durumu filtresi, en yakın 5 çizilir, istatistik 30 andan), `drawGhost`, `ghostLine` |
+| Üst zaman | `HT` eşlemesi (1m→15m, 5m→1h, 15m→4h, 1h/4h→1d, 1d→1w), `htfStart`, `htfLive`, `htfCalc` (bakış sızıntısı yok: oluşan üst mumun EMA'sı o anki fiyatla güncellenir), `drawHTF`, `COMBO` (9 durum) |
+| Halkalar / Şu an | `ringData()` (a: alıcı gücü, p: pozisyon, h: hız; `num/fill/cap` alanları), `rings()` (şerit + kart; geniş ekranda sağ panelde) |
+| Göstergeler | `parseExpr`, `evalNode` (ema, sma, rsi, atr, stdev, highest, lowest, change, roc, prev, bbup/bblo/bbmid, macd/macds/macdh, add/sub/mul/div/abs; seriler close/open/high/low/volume/hl2/delta/imb/cvd), `calcInds`, `drawIndPrice`, `drawOsc` |
+| AI | `AI_SYS` (sistem istemi + eylem şeması), `screenCtx()` (modele giden ekran özeti), `askAI` (Supabase varsa `functions/v1/ai`, yoksa doğrudan OpenRouter), `parseReply`, `applyActions` (doğrulama, en fazla 12 eylem), `undoAI` |
+| Hesap | `sb` (supabase-js), `ACC`, `accUI`, `syncPush` (2,5 sn gecikmeli upsert), `syncPull` (uzak daha yeniyse uygula ve sayfayı yenile) |
+| Arayüz yerleşimi | `placeSide()` geniş ekranda `#ringCard`, `#aiOut`, `#feed` öğelerini `#side`'a taşır, dar ekranda geri alır |
+
+### AI eylem şeması (değiştirirsen `AI_SYS` ve `applyActions` birlikte güncellenmeli)
+`pair{sym,ex?}` · `tf{tf}` · `layer{name,on}` (heat, depth, pressure, xray, position, cone, ghost, htf, rings) · `horizon{n:5|10|20}` · `view{mode,sym2?}` · `hline{price}` · `zone{from,to}` · `clear_drawings` · `fit` · `indicator{spec}` · `remove_indicator{id}` · `clear_indicators`
+
+Gösterge `spec`: `{id, title, plots:[{expr, pane:'price'|'osc', color?, name?, style:'line'|'hist'}], levels?:[..], marks?:{when:[{a, op, b, k?}], pos, color}}`
+
+## 4. Veri kaynakları ve tuzaklar
+
+- **Binance Futures WebSocket:** `wss://fstream.binance.com/market/ws/...` ve `/market/stream?streams=...` kullanılmalı. Eski `/ws` yolu 23 Nisan 2026'dan beri mum göndermiyor. 30 sn veri gelmezse bağlantıyı yeniden kuran bekçi var.
+- **Binance Spot:** `BN_HOSTS` listesi (api, data-api.binance.vision, api-gcp, api1–4). Kullanıcının ağında "Failed to fetch" görüldü. Sebep büyük ihtimalle ağ ya da içerik engelleyici. Parite listesi alınamazsa popüler pariteler gösteriliyor.
+- **Bybit:** v5 REST/WS (`publicTrade`, `allLiquidation`, orderbook). `tb` (taker-buy) yok, bu yüzden baskı katmanı Bybit'te kapalı.
+- **OI sınıflandırması** USD değil kontrat adediyle yapılır (fiyat etkisini ayırmak için).
+- `/futures/data/*` uç noktalarında CORS doğrulanmadı ama canlıda çalışıyor.
+- Zaman: mum zamanları yerel saate kaydırılmış (`TZ`). Üst zaman mumları da aynı kaydırmayla eşleniyor.
+
+## 5. Supabase
+
+- Proje: `https://txzokjwyouzwyomntxse.supabase.co` (publishable key `config.js`'te).
+- **Tablolar:** `profiles` (plan, ai_used, ai_day, ai_day_used, is_admin, pro_until, note), `user_state` (data jsonb), `ai_log`, `pro_interest`. Hepsinde RLS açık. Kullanıcı kendi profilini okur ama değiştiremez.
+- **Fonksiyonlar:**
+  - `ai_take` / `ai_refund`: yalnızca service_role çağırır.
+  - `delete_me`: authenticated.
+  - `is_admin`, `admin_users`, `admin_daily`, `admin_set_plan(target, days, reset_ai, new_note)`: içeride `is_admin()` kontrolü var. `days > 0` → Pro'yu uzatır, `0` → ücretsize alır, `-1` → plana dokunmaz.
+- **Kota:** ücretsiz plan toplam `FREE_AI_LIMIT` (5), Pro günlük `PRO_AI_DAILY` (200). Süresi dolan Pro `ai_take` içinde otomatik ücretsize döner. İstemci tarafındaki sabitler: `CFG.freeAI`, `CFG.proAIDaily`.
+- **Edge Function `ai` secrets:** `OPENROUTER_KEY` (zorunlu), `AI_MODEL`, `FREE_AI_LIMIT`, `PRO_AI_DAILY`, `ALLOWED_ORIGINS` (varsayılan `https://aimech-ukpc.github.io`). Fonksiyon `SUPABASE_SERVICE_ROLE_KEY`'i, yoksa `SUPABASE_SECRET_KEYS.default`'u kullanır.
+- **Auth:**
+  - Site URL `…/freeingview/app.html`; Redirect `…/freeingview/**`.
+  - Google OAuth istemcisi Google Cloud'da.
+  - Supabase'in yerleşik e-postası saatlik sınırlı; trafikte SMTP (Resend/Brevo) gerekecek.
+- **Yönetici yapmak:** `update public.profiles set is_admin = true where email = '…';`
+- Supabase'e bu çalışma ortamından ağ erişimi yoktu. Panel işlerini (SQL çalıştırma, fonksiyon yükleme) kullanıcı kendisi yaptı.
+
+## 6. Test yöntemi
+
+Gerçek ağ olmadan, Playwright (Chromium önceden kurulu) ve sahte veriyle test edildi:
+- Tüm `http` istekleri `page.route` ile yakalanıyor. `klines` (16000 adet 15m sahte mumdan son 1000; `interval=4h` için 16'lık gruplama), `depth`, `ticker`, OI uç noktaları ve OpenRouter / `functions/v1/ai` sahte cevaplarla dönüyor.
+- WebSocket için sahte bir `WebSocket` sınıfı `add_init_script` ile enjekte ediliyor.
+- Supabase için `window.supabase` ve `window.TFA_CFG`, `Object.defineProperty` ile sahte istemciye bağlanıyor (CDN ve config.js'i ezmek için).
+- Bakılan çözünürlükler: telefon 390×780 (touch) ve masaüstü 1280×800. Her seferinde yatay taşma (`scrollWidth`) ve `pageerror` kontrol edildi.
+- Test betikleri repoda değil, geçici klasördeydi. Yeniden yazmak gerekirse yukarıdaki düzen yeterli.
+
+## 7. Kurallar ve tercihler
+
+- **Gizli anahtar repoya girmez.** `config.js`'teki publishable key herkese açık olabilir; service/secret anahtar asla.
+- **Dil:** Arayüz Türkçe, sayılar Türkçe biçimde (80.140,20 · %2,96).
+- **SPK:** "al/sat sinyali", "long/short aç", hedef/stop önerisi yok, ürün yalnızca ölçer ve açıklar. Her geçmiş istatistiğinin yanında "Geçmiş, geleceğin garantisi değildir." yazar. AI sistem istemi de bunu zorunlu tutuyor. Pazarlamada da aynı dil.
+- **Tasarım:**
+  - Koyu tema. Zemin `#09090f`, eylem rengi mor `#7c5cff`, vurgu rengi camgöbeği `#22d3ee`. Yeşil/kırmızı yalnızca piyasa yönü için.
+  - Space Grotesk + Inter. Dokunma hedefleri ≥ 40–44 px. Telefon öncelikli.
+  - Kaydırmalı (scroll) gezinme reddedildi. Aynı anda görünen ama az yer kaplayan bileşenler tercih ediliyor.
+- **Deneme yöntemi:** Büyük tasarım değişiklikleri önce ayrı bir klon sayfada yapılıyor (`yeni.html` gibi), beğenilince `app.html`'e taşınıyor ve eskisi `app-vN.html` olarak saklanıyor.
+- **Yayın:** Her yayında `sw.js` içindeki `CACHE` sürümünü artır. Push: `git -c push.negotiate=true push origin HEAD`.
+- **Commit mesajları:** Türkçe. Sonlarına şu satırlar eklendi:
+  ```
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+  Claude-Session: https://claude.ai/code/session_013HeV7Pr8bU6z18dKz2yZhV
+  ```
+  (Başka bir oturumda o oturumun kendi oturum satırı kullanılmalı.)
+
+## 8. Açık işler (öncelik sırasıyla öneri)
+
+1. **Teyit:** Kullanıcı `schema_v2.sql`'i çalıştırdı mı, kendini yönetici yaptı mı, `ai` fonksiyonunun son sürümünü yükledi mi? Yönetim paneli ve hesap sayfası buna bağlı.
+2. **Ödeme:** Pro aylık abonelik. Sağlayıcı seçilmedi (iyzico/PayTR ya da Paddle/Lemon Squeezy). Ödeme olayı (webhook) `admin_set_plan` mantığını service_role ile tetikleyecek bir Edge Function üzerinden `pro_until`'i uzatmalı.
+3. **Yasal:** `gizlilik.html` boşluklarını doldurmak ve hukuk kontrolü (yurt dışı aktarım: OpenRouter/ABD). "TFA" için TÜRKPATENT araştırması.
+4. **E-posta:** Supabase'e özel SMTP bağlamak.
+5. **Juice tasarım denemesi:** Tanıtım + giriş ekranı için istek metni hazırlandı (sohbette). Çıktı gelirse iyi fikirleri `index.html`'e ve giriş paneline uygulanacak. Grafik ekranı denemesinden ölçü kartları, zaman düğmeleri ve çizgi açıklaması zaten alındı.
+6. **Ürün:**
+   - Arka plan uyarıları ve bildirim (küçük bir sunucu gerekir).
+   - Grafik içi etiket çakışmaları (büyük işlem ve hayalet etiketleri).
+   - Hayalet benzerliğine OI'nin eklenmesi.
+   - Yeni veri kaynakları: BtcTurk "Türkiye primi", Hyperliquid büyük pozisyonları, Deribit DVOL.
+7. **Temizlik:** Arşiv sayfaları (motor, halkalar, hikaye, eski, app-v1) ileride kaldırılabilir. `index.html`'deki eski görseller yeni ekranla güncel.
+
+## 9. Bilinen sınırlar
+
+- Tarayıcı kapanınca canlı izleme duruyor. Isı haritası yalnızca sayfa açıkken birikiyor.
+- Bybit'te alıcı/satıcı ayrımı yok. Pozisyon katmanı yalnızca Binance Futures'ta.
+- AI'ın kalitesi seçilen ücretsiz modele bağlı. Uygulama hatalı eylemleri reddeder ve kullanıcıya gösterir.
+- Hesap senkronunda çakışma çözümü yok: son yazan kazanır (zaman damgasına göre).
