@@ -5,6 +5,6 @@
    ASLA service_role / secret anahtarını buraya yazma.
    Boş bırakılırsa uygulama girişsiz çalışır; AI için kullanıcı kendi OpenRouter anahtarını girer. */
 window.TFA_CFG = {
-  supabaseUrl: '',
-  supabaseKey: '',
+  supabaseUrl: 'https://txzokjwyouzwyomntxse.supabase.co',
+  supabaseKey: 'sb_publishable_VdTsLJzAcDFeg_-TngJQpw_2xjgMmEk',
 };

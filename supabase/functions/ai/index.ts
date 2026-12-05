@@ -22,7 +22,11 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: H });
   if (req.method !== 'POST') return out(405, { error: 'method' });
 
-  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  // Yeni anahtar sistemi (SUPABASE_SECRET_KEYS) ya da eski service_role — hangisi varsa
+  let adminKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  if (!adminKey) { try { const k = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}'); adminKey = k.default ?? Object.values(k)[0] ?? ''; } catch { /* yok */ } }
+  if (!adminKey) return out(500, { error: 'config', message: 'Sunucu anahtarı bulunamadı.' });
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, adminKey as string);
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
   const { data: { user } } = await admin.auth.getUser(token);
   if (!user) return out(401, { error: 'login', message: 'Giriş yapman gerekiyor.' });
