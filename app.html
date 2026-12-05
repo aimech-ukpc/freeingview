@@ -287,6 +287,19 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 #feedHead{border-bottom:1px solid var(--line)}
 #feedArr{font-size:12px;color:var(--acc2)}
 .accBox,.sheet{border-color:var(--line2)}
+/* açıklama paneli: telefonda grafiğin altında (sekme), geniş ekranda sağ panelde */
+#lbPanel{position:absolute;left:0;right:0;bottom:0;overflow-y:auto;background:var(--panel);border-top:1px solid var(--line);z-index:3;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#lbPanel[hidden]{display:none}
+.lbG{position:sticky;top:0;z-index:1;padding:6px 12px 4px;font-size:11px;font-weight:600;color:var(--mute);letter-spacing:.03em;background:var(--panel);border-bottom:1px solid var(--line)}
+.lbI{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--line);cursor:pointer;animation:lbIn .35s ease-out}
+.lbI:hover{background:#151b28}
+.lbI .no{min-width:22px;height:22px;padding:0 4px;border-radius:11px;display:grid;place-items:center;font:700 11px Inter,system-ui;color:#0b0e14;grid-row:span 2;align-self:start}
+.lbI .t{font-weight:600;font-size:13px}
+.lbI .t small{color:var(--mute);font-weight:500;margin-left:6px;font-size:12px}
+.lbI .d{color:var(--mute);font-size:12px;line-height:1.45}
+.lbE{padding:14px 12px;color:var(--mute);font-size:12px;line-height:1.5}
+@keyframes lbIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media(min-width:1100px){#side #lbPanel{position:static;border:0;background:transparent;max-height:46vh;overflow-y:auto}#side #sdLb{flex:none}#side .lbI{padding:7px 0}#side .lbG{position:static;padding:8px 0 4px;background:transparent}#side .lbE{padding:4px 0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* geniş ekran: sağda bilgi paneli */
 @media(min-width:1100px){
@@ -341,7 +354,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 <div id="inst" hidden><img src="icons/favicon-64.png" alt=""><div id="instTxt"></div><button id="instGo" hidden>Kur</button><button id="instX" aria-label="Kapat">✕</button></div>
 <div class="legend" id="legend"><div hidden><b id="lgSym"></b><span id="lgMeta"></span></div><button id="rings" hidden aria-label="Durum ayrıntısı"><span id="ringsIn"></span><i class="rgMore" aria-hidden="true">›</i></button><div id="lgI" hidden></div></div>
 <div id="pane">
-  <canvas id="base"></canvas><canvas id="over"></canvas>
+  <canvas id="base"></canvas><canvas id="over"></canvas><div id="lbPanel" hidden></div>
   <div id="ohlc"><span id="lgO"></span><span id="lgB"></span><span id="lgE"><i style="color:#f5b301">EMA20</i><i style="color:#4c8dff">EMA50</i><i class="h4">Üst zaman EMA</i></span></div>
   <button id="fitBtn" class="pbtn" aria-label="Grafiği sığdır" title="Sığdır"><svg viewBox="0 0 20 20"><path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5"/></svg></button>
   <div class="tools" id="tools">
@@ -407,13 +420,14 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   <button id="xrBtn"><b>Röntgen</b><span>Büyük işlem, likidasyon, olaylar, nabız</span></button>
   <h4>Özet</h4>
   <button id="rgBtn"><b>Durum halkaları</b><span>Alıcı gücü · pozisyon · hız; dokun: açıklama</span></button>
+  <button id="lpBtn"><b>Açıklama paneli</b><span>Grafikte yalnızca numaralar; açıklamalar yanda (geniş ekran) ya da altta "Açıklama" sekmesinde akar</span></button>
   <p id="layNote"></p>
   <a class="trial" href="index.html">← Ana sayfa</a>
   <a class="trial" href="app-v1.html">Eski ekran</a>
   <p class="brand"><b>TFA</b> · Trading for All · Veriler borsalardan doğrudan alınır. Yatırım tavsiyesi değildir.</p>
 </div>
 <div id="accSheet" hidden><div class="accBox"><button id="accX" aria-label="Kapat">✕</button><div id="accIn"></div></div></div>
-<aside id="side" hidden><section id="sdState"><h3>Şu an</h3></section><section id="sdAI"><h3>Asistan</h3></section><section id="sdEv"><h3>Olaylar</h3></section></aside>
+<aside id="side" hidden><section id="sdLb" hidden><h3>Açıklamalar</h3></section><section id="sdState"><h3>Şu an</h3></section><section id="sdAI"><h3>Asistan</h3></section><section id="sdEv"><h3>Olaylar</h3></section></aside>
 <div id="feed" hidden>
   <button id="feedHead"><b>Olay akışı</b><span id="feedSum"></span><i id="feedArr">Kapat</i></button>
   <div id="feedList" hidden></div>
@@ -502,7 +516,7 @@ const view = {end:0, bw:8};                 // end: sağ kenardaki bar indeksi (
 const ps = {auto:true, min:0, max:1};       // fiyat ölçeği
 const C = {bg:'#09090f', grid:'#14151f', txt:'#8d92ab', axis:'#0c0d14', line:'#232537', up:'#19c37d', dn:'#f0475a', upA:'rgba(25,195,125,.35)', dnA:'rgba(240,71,90,.35)'};
 const AXW = 76, AXH = 26, VOLF = .2;
-let W=0, H=0, pw=0, ph=0, pTop=12, pBot=0, dpr=1, dh=0, ty=0, nb=0, bh=0, pb=0, oh=0, ih=0;   // oh: pozisyon paneli yüksekliği (baskı panelinin altında)   // bh: B paneli yüksekliği (alt alta), pb: B panelinin alt kenarı   // nb: nabız şeridi yüksekliği (zaman ekseninin altında)   // dh: baskı paneli yüksekliği, ty: zaman ekseninin üst kenarı
+let W=0, H=0, pw=0, ph=0, pTop=12, pBot=0, dpr=1, dh=0, ty=0, nb=0, bh=0, pb=0, oh=0, ih=0, lh=0;   // oh: pozisyon paneli yüksekliği (baskı panelinin altında)   // bh: B paneli yüksekliği (alt alta), pb: B panelinin alt kenarı   // nb: nabız şeridi yüksekliği (zaman ekseninin altında)   // dh: baskı paneli yüksekliği, ty: zaman ekseninin üst kenarı
 const base = $('base'), over = $('over'), bx = base.getContext('2d'), ox = over.getContext('2d');
 const MON = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
 const pad2 = n => String(n).padStart(2,'0');
@@ -547,15 +561,22 @@ function layout(){
   S.ohR = Math.max(.1, Math.min(.5, S.ohR || .2));
   const WD = WIDE(), T = WD ? null : curTab(), on = k => WD || T === k;
   pw = W - AXW; nb = on('nb') && S.xr && S.view !== 'ratio' ? Math.max(WD ? 34 : 60, Math.round(av * (WD ? S.nbR : Math.max(S.nbR, .2)))) : 0;
-  const room = av - nb; dh = on('dl') && S.dl && hasD ? Math.max(50, Math.round(room * S.dhR)) : 0; oh = on('oi') && pozOn() ? Math.max(48, Math.round(room * (WD ? S.ohR : Math.max(S.ohR, .26)))) : 0;
+  lh = !WD && T === 'lb' && S.lp ? Math.max(140, Math.round(av * .36)) : 0;   // açıklama paneli (HTML), en altta
+  const room = av - nb - lh; dh = on('dl') && S.dl && hasD ? Math.max(50, Math.round(room * S.dhR)) : 0; oh = on('oi') && pozOn() ? Math.max(48, Math.round(room * (WD ? S.ohR : Math.max(S.ohR, .26)))) : 0;
   ih = on('ind') && S.view !== 'ratio' && hasOsc() ? Math.max(60, Math.round(room * (WD ? .18 : .26))) : 0;
   if (dh + oh + ih > room * .7){ const f = room * .7 / (dh + oh + ih); dh = Math.round(dh * f); oh = Math.round(oh * f); ih = Math.round(ih * f); }
-  const tot = H - AXH - dh - oh - ih - nb; bh = S.view === 'stack' ? Math.round(tot * (1 - S.stR)) : 0;
+  const tot = H - AXH - dh - oh - ih - nb - lh; bh = S.view === 'stack' ? Math.round(tot * (1 - S.stR)) : 0;
   ph = tot - bh; pb = ph + bh; ty = pb + dh + oh + ih; pBot = ph * (1 - VOLF);
-  renderPTabs();
+  renderPTabs(); lbPlace();
+}
+function lbPlace(){
+  const el = $('lbPanel'), sd = $('sdLb'); if (!el || !sd) return;
+  if (WIDE()){ if (el.parentNode !== sd) sd.append(el); sd.hidden = !S.lp; el.hidden = !S.lp; el.style.height = ''; }
+  else { if (el.parentNode !== $('pane')) $('pane').append(el); el.hidden = !lh; el.style.height = lh + 'px'; }
+  if (!el.hidden) setTimeout(renderLb, 0);
 }
 const WIDE = () => innerWidth >= 1100;
-const TABS = [['dl','Baskı', () => S.dl && hasD], ['oi','Pozisyon', () => pozOn()], ['ind','Gösterge', () => S.view !== 'ratio' && hasOsc()], ['nb','Nabız', () => S.xr && S.view !== 'ratio']];
+const TABS = [['dl','Baskı', () => S.dl && hasD], ['oi','Pozisyon', () => pozOn()], ['ind','Gösterge', () => S.view !== 'ratio' && hasOsc()], ['nb','Nabız', () => S.xr && S.view !== 'ratio'], ['lb','Açıklama', () => !!S.lp]];
 const tabsAv = () => TABS.filter(t => { try { return t[2](); } catch(e){ return false; } });
 function curTab(){ const av = tabsAv(); if (!av.length) return null; if (S.tab === 'none') return 'none'; return av.some(t => t[0] === S.tab) ? S.tab : av[0][0]; }
 function renderPTabs(){
@@ -951,7 +972,7 @@ function wallChanges(now){
    Katmanlar etiketi doğrudan çizmez, LBL.add ile önerir. flush(): öncelik sırasıyla, çapanın çevresindeki 8 yuvadan (yakın, sonra uzak) çakışmasız ilkini seçer.
    Önceki karede kullanılan yuva önce denenir (titreme olmasın). Yuva değişince etiket kayarak, ilk görünüşte solarak gelir; yer yoksa solarak gizlenir.
    Ofset çapaya göre tutulur, böylece kaydırma/yakınlaştırmada etiket çapayla birlikte hareket eder. */
-const LBL = {st:new Map(), q:[], obs:[],
+const LBL = {st:new Map(), q:[], obs:[], nums:new Map(), items:[], fk:null, fu:0,
   begin(){ this.q.length = 0; this.obs.length = 0;
     /* grafiğin üstündeki HTML öğeleri (OHLC satırı, çizim araçları, sığdır, şimdiye dön) de engel */
     const pr = $('pane').getBoundingClientRect();
@@ -964,9 +985,18 @@ const LBL = {st:new Map(), q:[], obs:[],
     const pos = (o, k, w) => { const far = k >= 8, [dx, dy] = G[k % 8], g = o.r + (far ? 22 : 5), gd = dx && dy ? g * .75 : g;
       return [dx > 0 ? o.ax + gd : dx < 0 ? o.ax - gd - w : o.ax - w / 2, dy < 0 ? o.ay - gd - H : dy > 0 ? o.ay + gd : o.ay - H / 2]; };
     c.textBaseline = 'middle'; c.textAlign = 'left';
+    const pm = !!S.lp, items = []; if (!pm) this.nums.clear();
     this.q.sort((a, b) => b.pri - a.pri);
-    for (const o of this.q){
-      if (o.ax < -40 || o.ax > pw + 40 || o.ay < -40 || o.ay > ph + 40) continue; seen.add(o.key);
+    for (const O of this.q){
+      if (O.ax < -40 || O.ax > pw + 40 || O.ay < -40 || O.ay > ph + 40) continue; seen.add(O.key);
+      let o = O;
+      if (pm){   // panel kipi: grafikte yalnızca numara, metin panele
+        let no = O.tag; if (!no){ no = this.nums.get(O.key); if (!no){ const used = new Set(this.nums.values()); no = 1; while (used.has(no)) no++; this.nums.set(O.key, no); } }
+        items.push({key:O.key, no, t:O.pt || O.t, ps:O.ps != null ? O.ps : O.sub, d:O.d || '', col:O.col, grp:O.grp || '', tm:O.tm || 0});
+        o = {...O, t:String(no), sub:''}; }
+      if (this.fk === O.key && performance.now() < this.fu){   // panelden seçildi: çapada nabız halkası
+        const ph2 = (this.fu - performance.now()) / 1600; c.strokeStyle = O.col; c.lineWidth = 2; c.globalAlpha = Math.min(1, ph2 * 2);
+        c.beginPath(); c.arc(O.ax, O.ay, O.r + 4 + (1 - ph2) * 14, 0, 7); c.stroke(); c.globalAlpha = 1; busy = true; }
       c.font = '600 10.5px Inter, system-ui'; const tw = c.measureText(o.t).width; c.font = '500 10px Inter, system-ui'; const sw = o.sub ? c.measureText(o.sub).width + 6 : 0, w = tw + sw + 12;
       const s = this.st.get(o.key), base = o.slots || [0,1,2,3,4,5,6,7], order = [...(s && s.k != null ? [s.k] : []), ...base, ...base.map(k => k + 8)];
       let k = null, x, y; for (const kk of order){ [x, y] = pos(o, kk, w); if (!hit(x, y, w)){ k = kk; break; } }
@@ -986,8 +1016,29 @@ const LBL = {st:new Map(), q:[], obs:[],
       if (o.sub){ c.font = '500 10px Inter, system-ui'; c.fillStyle = '#8f9bb3'; c.fillText(o.sub, lx + 7 + tw + 6, ly + H / 2 + .5); }
       c.globalAlpha = 1; }
     for (const key of this.st.keys()) if (!seen.has(key)) this.st.delete(key);
+    for (const key of this.nums.keys()) if (!seen.has(key)) this.nums.delete(key);
+    if (pm){ this.items = items; if (!lbPend) lbPend = setTimeout(() => { lbPend = 0; renderLb(); }, 250); }
     if (busy) requestAnimationFrame(() => dirty(true));
   }};
+/* Açıklama paneli: anahtarlı güncelleme; yeni öğe üstten kayarak girer, var olanın yalnızca metni değişir */
+let lbPend = 0; const lbDom = new Map(), LBG = ['Büyük işlemler', 'Likidasyonlar', 'Hayalet', 'Koni'];
+function renderLb(){
+  const el = $('lbPanel'); if (!el || el.hidden) return;
+  const it = S.lp ? LBL.items : [];
+  if (!it.length){ lbDom.clear(); const h = '<div class="lbE">Görünen alanda açıklanacak öğe yok. Röntgen, hayalet ya da koni katmanını aç; büyük işlemler geldikçe burada akar.</div>'; if (el.innerHTML !== h) el.innerHTML = h; return; }
+  const want = [];
+  for (const g of LBG){ const xs = it.filter(x => x.grp === g); if (!xs.length) continue;
+    xs.sort((a, b) => b.tm - a.tm); want.push({key:'g:' + g, h:`${g} <span style="font-weight:500">· ${xs.length}</span>`, g:true}, ...xs.map(x => ({key:x.key,
+      h:`<span class="no" style="background:${x.col}">${x.no}</span><div class="t" style="color:${x.col}">${x.t}${x.ps ? ` <small>${x.ps}</small>` : ''}</div><div class="d">${x.d}</div>`}))); }
+  const keep = new Set(want.map(w => w.key));
+  for (const [k, n] of lbDom) if (!keep.has(k)){ n.remove(); lbDom.delete(k); }
+  [...el.children].forEach(n => { if (!n.dataset.k) n.remove(); });
+  want.forEach((w, i) => { let n = lbDom.get(w.key);
+    if (!n){ n = document.createElement('div'); n.className = w.g ? 'lbG' : 'lbI'; n.dataset.k = w.key; lbDom.set(w.key, n); }
+    if (n._h !== w.h){ n.innerHTML = w.h; n._h = w.h; }
+    if (el.children[i] !== n) el.insertBefore(n, el.children[i] || null); });
+}
+$('lbPanel').onclick = e => { const n = e.target.closest('.lbI'); if (!n) return; LBL.fk = n.dataset.k; LBL.fu = performance.now() + 1600; dirty(true); };
 /* imleç bir baloncuğun/elmasın üstündeyse ayrıntı kutusu (drawOver çağırır) */
 let FH = [];
 const hms = t => { const d = new Date(t * 1000); return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())}`; };
@@ -1011,7 +1062,7 @@ function drawFlow(c){
   const n = bars.length - 1, bs = BS[S.tf], tL = bars[n].time, xT = t => xOf(n - .5 + (t - tL) / bs);
   FH.length = 0; const bi = t => n + Math.floor((t - tL) / bs), cl = new Map();   // kümeler: aynı mum + aynı yön
   const addCl = (kind, o, x, y, r) => { const k = kind + (o.side > 0 || o.side === 'long' ? 'b' : 's') + bi(o.t); let g = cl.get(k);
-    if (!g) cl.set(k, g = {kind, side:o.side, sum:0, n:0, x, y, r, top:0, key:k}); g.sum += o.usd; g.n++; if (o.usd > g.top){ g.top = o.usd; g.x = x; g.y = y; g.r = r; } };
+    if (!g) cl.set(k, g = {kind, side:o.side, sum:0, n:0, x, y, r, top:0, p:0, tm:0, key:k}); g.sum += o.usd; g.n++; if (o.t > g.tm) g.tm = o.t; if (o.usd > g.top){ g.top = o.usd; g.p = o.p; g.x = x; g.y = y; g.r = r; } };
   for (const b of fl.big){ const x = xT(b.t); if (x < -20 || x > pw + 20) continue; const y = yOf(b.p), r = Math.min(18, 3 + Math.sqrt(b.usd / fl.thr) * 3);
     c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = b.side > 0 ? 'rgba(25,195,125,.28)' : 'rgba(240,71,90,.28)'; c.fill();
     c.lineWidth = 1.2; c.strokeStyle = b.side > 0 ? C.up : C.dn; c.stroke(); FH.push({x, y, r, k:'big', o:b}); if (x >= 0 && x <= pw) addCl('big', b, x, y, r); }
@@ -1026,7 +1077,10 @@ function drawFlow(c){
     all.filter(g => g.kind === kind).sort((a,b) => b.sum - a.sum).slice(0, K).forEach((g, rank) => {
       const buy = kind === 'big' ? g.side > 0 : g.side === 'short', nm = kind === 'big' ? (buy ? 'alış' : 'satış') : (g.side === 'long' ? 'lik. long' : 'lik. short');
       LBL.add({key:g.key, ax:g.x, ay:g.y, r:g.r, t:`${g.n > 1 ? g.n + '× ' : ''}${nm} ${usdF(g.sum)}`, sub: !narrow && g.n > 1 ? `en büyük ${usdF(g.top)}` : '',
-        col: kind === 'big' ? (buy ? '#5fe0a8' : '#ff8a98') : (g.side === 'long' ? '#ff5c8a' : '#7ee787'), pri: (kind === 'liq' ? 400 : 300) - rank * 10 }); });
+        col: kind === 'big' ? (buy ? '#5fe0a8' : '#ff8a98') : (g.side === 'long' ? '#ff5c8a' : '#7ee787'), pri: (kind === 'liq' ? 400 : 300) - rank * 10,
+        grp: kind === 'big' ? 'Büyük işlemler' : 'Likidasyonlar', tm:g.tm, ps:hms(g.tm),
+        d: kind === 'big' ? `Aynı mumda ${g.n > 1 ? g.n + ' büyük ' + nm + ' işlemi, toplam ' + usdF(g.sum) + '; en büyüğü ' : 'tek büyük ' + nm + ' işlemi, '}${usdF(g.top)} @ ${fmtP(g.p)}. Eşik: ${usdF(fl.thr)} (son işlemlerin en büyük %1'i).`
+          : `${g.side === 'long' ? 'Long pozisyonlar zorla kapatıldı (piyasa satışı)' : 'Short pozisyonlar zorla kapatıldı (piyasa alışı)'}: ${g.n} adet, toplam ${usdF(g.sum)}; en büyüğü ${usdF(g.top)} @ ${fmtP(g.p)}.` }); });
   c.font = '700 11px Inter, system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle';
   const placed = [];
   for (const e of [...fl.events].reverse()){ const x = xT(e.t); if (x < 0 || x > pw) continue; const col = e.chg >= 0 ? C.up : C.dn;
@@ -1115,7 +1169,8 @@ function drawCone(c){
     c.fillStyle = `rgba(122,162,255,${al})`; c.fill(); }
   c.strokeStyle = 'rgba(160,190,255,.9)'; c.lineWidth = 1.2; c.setLineDash([4,3]); c.beginPath(); c.moveTo(P(0), Y(0,3)); for (let k=1;k<=CN;k++) c.lineTo(P(k), Y(k,3)); c.stroke(); c.setLineDash([]);
   /* uçta %80 aralığı etiketleri */
-  for (const [j, w] of [[5,'üst'],[1,'alt']]) LBL.add({key:'cone' + j, ax:P(CN), ay:Y(CN,j), r:1, t:fmtP(c0 + q[CN][j] * a0), sub: pw >= 600 ? `%80 ${w}` : '', col:'#a9c1ff', pri:900, slots:[0,2,3], line:false});
+  for (const [j, w] of [[5,'üst'],[1,'alt']]) LBL.add({key:'cone' + j, tag: j === 5 ? 'K↑' : 'K↓', ax:P(CN), ay:Y(CN,j), r:1, t:fmtP(c0 + q[CN][j] * a0), sub: pw >= 600 ? `%80 ${w}` : '', ps:`%80 aralığın ${w} sınırı`, grp:'Koni',
+    d:`Geçmiş getirilere göre ${CN} mum sonrası için fiyatların %80'inin kaldığı aralığın ${w} sınırı. Geçmiş, geleceğin garantisi değildir.`, col:'#a9c1ff', pri:900, slots:[0,2,3], line:false});
 }
 function coneLine(){
   if (!S.cn || !cone) return '';
@@ -1218,8 +1273,10 @@ function drawGhost(c){
   c.globalAlpha = 1;
   /* uç etiketleri (numara + sonuç + geçmişteki tarihi) ve özet: yerleşimi LBL yapar, çakışan yer bulamazsa solarak gizlenir */
   const xe = xOf(g.i0 + g.H), wide = pw >= 600, za = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1).replace('.', ',');
-  LBL.add({key:'ghS', ax:xe, ay:Y(g.med), r:3, t:`Ortanca ${pctS(g.med * g.a0 / g.c0)}`, sub:`${g.up}↑ ${g.n - g.up}↓${wide ? ` · ${za(g.med)} ATR` : ''}`, col:'#dfe7f7', pri:800, slots:[0,2,3,1,6,7]});
-  g.picks.forEach((p, m) => LBL.add({key:'gh' + m, ax:xe, ay:Y(p.pts[p.pts.length - 1].c), r:2, t:`${m + 1} ${pctS(p.ret)}`, sub: wide ? fmtFull(bars[p.j].time) : '',
+  LBL.add({key:'ghS', tag:'H', ax:xe, ay:Y(g.med), r:3, t:`Ortanca ${pctS(g.med * g.a0 / g.c0)}`, sub:`${g.up}↑ ${g.n - g.up}↓${wide ? ` · ${za(g.med)} ATR` : ''}`, ps:`${g.up}↑ ${g.n - g.up}↓ · ${za(g.med)} ATR`, grp:'Hayalet', tm:1e12,
+    d:`En benzer ${g.n} anda ${g.H} mum sonra fiyat ${g.up} kez yükseldi, ${g.n - g.up} kez düştü. %80 aralık ${za(g.p10)} / ${za(g.p90)} ATR.${g.oi ? ' Benzerlikte açık pozisyon değişimi de var.' : ''} Geçmiş, geleceğin garantisi değildir.`, col:'#dfe7f7', pri:800, slots:[0,2,3,1,6,7]});
+  g.picks.forEach((p, m) => LBL.add({key:'gh' + m, tag:'H' + (m + 1), ax:xe, ay:Y(p.pts[p.pts.length - 1].c), r:2, t:`${m + 1} ${pctS(p.ret)}`, sub: wide ? fmtFull(bars[p.j].time) : '', pt:`Hayalet ${m + 1} · ${pctS(p.ret)}`, ps:fmtFull(bars[p.j].time), grp:'Hayalet', tm:1e11 - m,
+    d:`${m + 1}. en benzer an: ${fmtFull(bars[p.j].time)}. O andan ${g.H} mum sonra fiyat ${pctS(p.ret)} değişti.`,
     col: p.ret >= 0 ? '#5fe0a8' : '#ff8a98', pri:700 - m * 10, slots:[0,2,3,1]}));
 }
 function ghostLine(short){
@@ -2108,7 +2165,7 @@ $('symBtn').onclick = () => openPick('A');
 const applyMini = () => $('legend').classList.toggle('mini', !!S.mini);
 
 applyMini();
-const marks = () => { { const h = document.querySelector('#lgE .h4'); if (h) h.hidden = !S.ht; } document.querySelectorAll('#viewSeg [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.view)); $('htBtn').classList.toggle('on', !!S.ht); $('rgBtn').classList.toggle('on', !!S.rg); $('ghBtn').classList.toggle('on', !!S.gh); $('oiBtn').classList.toggle('on', !!S.oi); document.querySelectorAll('#cnH [data-h]').forEach(b => b.classList.toggle('on', +b.dataset.h === ([5,10,20].includes(S.cnH) ? S.cnH : 10))); $('cnBtn').classList.toggle('on', S.cn); $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); $('dlBtn').classList.toggle('on', S.dl); $('xrBtn').classList.toggle('on', S.xr); };
+const marks = () => { { const h = document.querySelector('#lgE .h4'); if (h) h.hidden = !S.ht; } document.querySelectorAll('#viewSeg [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.view)); $('htBtn').classList.toggle('on', !!S.ht); $('rgBtn').classList.toggle('on', !!S.rg); $('lpBtn').classList.toggle('on', !!S.lp); $('ghBtn').classList.toggle('on', !!S.gh); $('oiBtn').classList.toggle('on', !!S.oi); document.querySelectorAll('#cnH [data-h]').forEach(b => b.classList.toggle('on', +b.dataset.h === ([5,10,20].includes(S.cnH) ? S.cnH : 10))); $('cnBtn').classList.toggle('on', S.cn); $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); $('dlBtn').classList.toggle('on', S.dl); $('xrBtn').classList.toggle('on', S.xr); };
 $('tf').onchange = () => { S.tf = $('tf').value; save(); tfMark(); load(); };
 const tfMark = () => document.querySelectorAll('#tfSeg [data-tf]').forEach(b => b.classList.toggle('on', b.dataset.tf === S.tf));
 $('tfSeg').onclick = e => { const b = e.target.closest('[data-tf]'); if (!b || b.dataset.tf === S.tf) return; $('tf').value = b.dataset.tf; $('tf').onchange(); };
@@ -2122,6 +2179,7 @@ $('cnBtn').onclick = () => { S.cn = !S.cn; save(); marks(); fit(); };
 $('cnH').onclick = e => { const h = +e.target.dataset.h; if (!h) return; S.cnH = h; save(); marks(); if (bars.length){ calc(); fit(); } };
 $('htBtn').onclick = () => { S.ht = !S.ht; save(); marks(); if (S.ht) htfStart(gen); else { htf = null; hst = []; calc(); dirty(true); } };
 $('rgBtn').onclick = () => { S.rg = !S.rg; save(); marks(); dirty(true); };
+$('lpBtn').onclick = () => { S.lp = !S.lp; if (S.lp && !WIDE()) S.tab = 'lb'; save(); marks(); layout(); clampView(); dirty(true); };
 $('ghBtn').onclick = () => { S.gh = !S.gh; save(); marks(); if (bars.length){ calc(); fit(); } };
 const openCard = o => { $('ringCard').hidden = !o; RG.c = null; if (o) rings(); };
 $('rings').onclick = e => { e.stopPropagation(); if (WIDE()){ $('sdState').scrollIntoView({block: 'nearest'}); return; } openCard($('ringCard').hidden); };
