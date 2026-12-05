@@ -1092,27 +1092,33 @@ function drawPaneB(c){
 /* ---------- Hayalet mumlar ----------
    Son kapanan mumun "parmak izi" çıkarılır: son 8 mumun ATR cinsinden şekli, alıcı baskısı (3 ve 10 mum ortalaması), oynaklık rejimi (ATR / 100 mumluk ortalama).
    Geçmişteki her mumun parmak izi bununla karşılaştırılır (her boyut kendi standart sapmasına bölünür, ağırlıklı öklid uzaklığı).
+   Açık pozisyon verisi hazırsa (Binance Futures, OI periyodu = grafik zaman dilimi, 1dk hariç) 3 ve 10 mumluk OI değişimi de parmak izine girer; aday sayısı 150'nin altına düşerse OI'siz hesaplanır.
    En yakın 5 an (birbirinden en az ufuk kadar uzak) hayalet olarak çizilir: o anlardan sonraki mumlar, bugünkü ATR ile ölçeklenip son mumun sağına konur.
    Özet istatistik, tek tek hayaletlere değil en yakın 30 ana dayanır (5 örnek tek başına bir şey söylemez). */
 let ghost = null;
 const GL = 8;
-function calcGhost(){
+function calcGhost(skipOI){
   ghost = null; if (!S.gh) return; const n = bars.length, H = [5,10,20].includes(S.cnH) ? S.cnH : 10; if (n < 220) return;
   const tr = bars.map((b,i) => i ? Math.max(b.high - b.low, Math.abs(b.high - bars[i-1].close), Math.abs(b.low - bars[i-1].close)) : b.high - b.low);
   const at = Array(n).fill(null); let r = 0; for (let i=0;i<n;i++){ if (i < 14){ r += tr[i]; if (i === 13) at[i] = r / 14; } else at[i] = (at[i-1] * 13 + tr[i]) / 14; }
   const avg = Array(n).fill(null); { let s = 0, c = 0; for (let i=13;i<n;i++){ s += at[i]; c++; if (c > 100){ s -= at[i-100]; c = 100; } if (c === 100) avg[i] = s / 100; } }
+  /* açık pozisyon: yalnızca OI periyodu grafik zaman dilimiyle aynıysa (1dk hariç) ve veri hazırsa; her mumun kapanışındaki OI */
+  let oiq = null; const pp = !skipOI && poz && poz.ready && !poz.err && S.tf !== '1m' && poz.per === S.tf ? poz.oi : null;
+  if (pp && pp.length > 20){ oiq = Array(n).fill(null); const bs = BS[S.tf]; let k = 0;
+    for (let i=0;i<n;i++){ const t = bars[i].time + bs; while (k + 1 < pp.length && pp[k+1].t <= t) k++; if (pp[k].t <= t && t - pp[k].t < bs * 1.5) oiq[i] = pp[k].q; } }
   const feat = j => { if (j < 120 || !at[j] || !avg[j]) return null; const f = [];
     for (let k=1;k<=GL;k++) f.push((bars[j].close - bars[j-k].close) / at[j]);
     if (hasD){ let s3 = 0, s10 = 0; for (let k=0;k<10;k++){ if (k < 3) s3 += imb[j-k]; s10 += imb[j-k]; } f.push(s3 / 3, s10 / 10); }
+    if (oiq){ const q = oiq[j], q3 = oiq[j-3], q10 = oiq[j-10]; if (!q || !q3 || !q10) return null; f.push((q - q3) / q, (q - q10) / q); }
     f.push(Math.log(at[j] / avg[j])); return f; };
   const j0 = n - 2, f0 = feat(j0); if (!f0) return;
   const cand = []; for (let j=120;j<=n-2-H;j++){ const f = feat(j); if (f) cand.push({j, f}); }
   let cond = null; if (S.ht && hst[j0]){ const same = cand.filter(c => hst[c.j] === hst[j0]); if (same.length >= 150){ cand.length = 0; cand.push(...same); cond = hst[j0]; } }
-  if (cand.length < 150) return;
+  if (cand.length < 150){ if (oiq) return calcGhost(true); return; }
   const D = f0.length, mu = Array(D).fill(0), sd = Array(D).fill(0);
   for (const c of cand) for (let d=0;d<D;d++) mu[d] += c.f[d] / cand.length;
   for (const c of cand) for (let d=0;d<D;d++) sd[d] += (c.f[d] - mu[d]) ** 2 / cand.length;
-  const w = f0.map((_, d) => d < GL ? 1 : d < D - 1 ? 2 : 1.5);   // şekil 8 boyut ×1, baskı 2 boyut ×2, oynaklık ×1,5
+  const nD = hasD ? 2 : 0, w = f0.map((_, d) => d < GL ? 1 : d < GL + nD ? 2 : d < D - 1 ? 1.5 : 1.5);   // şekil 8 boyut ×1, baskı 2 boyut ×2, açık pozisyon 2 boyut ×1,5, oynaklık ×1,5
   for (const c of cand){ let s = 0; for (let d=0;d<D;d++) s += w[d] * ((c.f[d] - f0[d]) / (Math.sqrt(sd[d]) || 1)) ** 2; c.d = Math.sqrt(s); }
   cand.sort((a,b) => a.d - b.d);
   const take = (k, gap) => { const out = []; for (const c of cand){ if (out.every(o => Math.abs(o.j - c.j) >= gap)) out.push(c); if (out.length === k) break; } return out; };
@@ -1121,7 +1127,7 @@ function calcGhost(){
     return {j: c.j, d: c.d, pts, ret: bars[c.j + H].close / c0 - 1}; });
   const near = take(30, 3), zs = near.map(c => (bars[c.j + H].close - bars[c.j].close) / at[c.j]).sort((a,b) => a - b);
   const up = zs.filter(z => z > 0).length, med = zs[Math.floor(zs.length / 2)], p10 = zs[Math.floor(zs.length * .1)], p90 = zs[Math.min(zs.length - 1, Math.floor(zs.length * .9))];
-  ghost = {cond, i0: n - 1, c0: bars[n-1].close, a0: at[n-1], H, picks, n: near.length, up, med, p10, p90, D: hasD};
+  ghost = {cond, i0: n - 1, c0: bars[n-1].close, a0: at[n-1], H, picks, n: near.length, up, med, p10, p90, D: hasD, oi: !!oiq};
 }
 function drawGhost(c){
   const g = ghost; if (!g) return; const bw = view.bw, body = Math.max(1, bw * .6), Y = v => yOf(g.c0 + v * g.a0);
@@ -1151,7 +1157,7 @@ function ghostLine(short){
   if (!S.gh || !ghost) return '';
   if (short) return `<span class="tag" style="background:#dfe7f722;color:#dfe7f7">Hayalet</span>En benzer ${ghost.n} anda ${ghost.H} mum sonra: <b class="up">${ghost.up} yükseliş</b>, <b class="dn">${ghost.n - ghost.up} düşüş</b> · ayrıntı: halkalara dokun`;
   const g = ghost, za = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1).replace('.', ',');
-  return `<span class="tag" style="background:#dfe7f722;color:#dfe7f7">Hayalet</span>Şu ana en çok benzeyen ${g.n} anda${g.cond ? ` (aynı üst zaman durumunda: ${COMBO[g.cond][0].toLowerCase()})` : ''}, ${g.H} mum sonra fiyat <b>${g.up}</b> kez yükseldi, <b>${g.n - g.up}</b> kez düştü; ortanca <b>${za(g.med)} ATR</b> (≈ ${pctS(g.med * g.a0 / g.c0)}) (%80 aralık ${za(g.p10)} / ${za(g.p90)}). Çizilen 5 hayalet en yakın anlardır. Geçmiş, geleceğin garantisi değildir.`;
+  return `<span class="tag" style="background:#dfe7f722;color:#dfe7f7">Hayalet</span>Şu ana en çok benzeyen ${g.n} anda${g.cond ? ` (aynı üst zaman durumunda: ${COMBO[g.cond][0].toLowerCase()})` : ''}, ${g.H} mum sonra fiyat <b>${g.up}</b> kez yükseldi, <b>${g.n - g.up}</b> kez düştü; ortanca <b>${za(g.med)} ATR</b> (≈ ${pctS(g.med * g.a0 / g.c0)}) (%80 aralık ${za(g.p10)} / ${za(g.p90)}). Çizilen 5 hayalet en yakın anlardır.${g.oi ? ' Benzerlikte açık pozisyon değişimi de hesaba katıldı.' : ''} Geçmiş, geleceğin garantisi değildir.`;
 }
 
 
@@ -1608,7 +1614,7 @@ async function pozStart(my){
     p.ls = ls.map(r => ({t: Math.floor(r.timestamp / 1000) + TZ, r: +r.longShortRatio, l: +r.longAccount}));
     if (pi) p.fund = {r: +pi.lastFundingRate, next: +pi.nextFundingTime};
   } catch(e){ if (p === poz) p.err = String(e.message || e); }
-  p.ready = true; dirty(true);
+  p.ready = true; if (my === gen && p === poz && S.gh){ calcGhost(); } dirty(true);
   /* canlı: 15 sn'de bir anlık OI ve fonlama */
   const tick = async () => { if (my !== gen || p !== poz || document.hidden) return;
     try { const [o, pi] = await Promise.all([get(`/fapi/v1/openInterest?symbol=${sym}`), get(`/fapi/v1/premiumIndex?symbol=${sym}`)]);
