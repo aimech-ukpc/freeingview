@@ -124,6 +124,7 @@ Gerçek ağ olmadan, Playwright (Chromium önceden kurulu) ve sahte veriyle test
   - Kaydırmalı (scroll) gezinme reddedildi. Aynı anda görünen ama az yer kaplayan bileşenler tercih ediliyor.
 - **Deneme yöntemi:** Büyük tasarım değişiklikleri önce ayrı bir klon sayfada yapılıyor (`yeni.html` gibi), beğenilince `app.html`'e taşınıyor ve eskisi `app-vN.html` olarak saklanıyor.
 - **Yayın:** Her yayında `sw.js` içindeki `CACHE` sürümünü artır. Push: `git -c push.negotiate=true push origin HEAD`.
+- **Birleştirme:** Ürün sahibi onay beklemeden otomatik birleştirme istiyor. Çalışma dalında commit et, test et, sonra `main`'e birleştirip push et (PR açıp bekleme).
 - **Commit mesajları:** Türkçe. Sonlarına şu satırlar eklendi:
   ```
   Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
