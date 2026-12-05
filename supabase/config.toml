@@ -5,3 +5,7 @@ project_id = "freeingview"
 # Fonksiyon kullanıcı jetonunu kendisi doğruluyor (auth.getUser). Ağ geçidinde JWT kontrolü kapalı;
 # böylece CORS ön isteği (OPTIONS) ve yeni anahtar sistemi sorun çıkarmaz.
 verify_jwt = false
+
+[functions.alerts-run]
+# pg_cron jetonsuz çağırır; fonksiyon kendi kilidiyle 45 sn'den sık çalışmaz. Deneme bildirimi kullanıcı jetonunu kendisi doğrular.
+verify_jwt = false

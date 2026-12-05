@@ -30,9 +30,12 @@
 | `supabase/migrations/` | **Yeni şema değişiklikleri buraya**, `YYYYMMDDHHMMSS_ad.sql` adıyla. CI uygular, uygulananlar tekrar çalışmaz. v1/v2 elle uygulandı ve burada değil (taban) | |
 | `supabase/migrations/20261205120000_v3_olcek.sql` | v3: `ai_log` indeksleri, `admin_users`/`admin_daily` tek geçiş (imza aynı), `ai_rate` (kullanıcı başına dakikalık sınır; `profiles.ai_win`, `ai_win_n`) | CI ile uygulanacak. Yerel Postgres'te sahte `auth` şemasıyla test edildi |
 | `supabase/functions/ai/index.ts` | AI aracı (Deno). Kullanıcıyı doğrular, hız sınırı (kullanıcı + genel, hak düşmeden önce), kota düşer, OpenRouter'a iletir; `AI_MODEL` virgüllü liste ise 429/5xx/boş cevapta sıradaki modele geçer, 45 sn zaman aşımı | CI ile yüklenir. v3 SQL yoksa `ai_rate` adımı atlanır |
+| `supabase/migrations/20261205130000_alarmlar.sql` | `alerts` (fiyat alarmları, RLS, sınır tetikleyicisi: ücretsiz 3 / Pro 50 etkin), `push_subs`, `alert_log`, `app_kv` (yalnızca service_role: VAPID anahtarı, kilit), `alerts_apply`, `alerts_lock`, pg_cron `tfa-alerts` her dakika → `alerts-run` | Yerel Postgres'te test edildi (cron kısmı hariç) |
+| `supabase/functions/alerts-run/index.ts` | Dakikalık alarm çalıştırıcı: borsalardan tek istekle tüm fiyatlar (Binance F/Spot, Bybit Spot/Perp), `last_px` ile kesişim, tekrarlıda bekleme süresi, Web Push, push yoksa e-posta (Resend, isteğe bağlı). `GET ?vapid=1` açık anahtar; `POST {test:true}` + jeton deneme bildirimi. 45 sn kilit sayesinde dışarıdan çağrılması zararsız | CI ile yüklenir |
+| `supabase/functions/_shared/webpush.ts` | Bağımlılıksız Web Push (RFC 8291 aes128gcm + VAPID ES256), WebCrypto. VAPID anahtarını fonksiyon ilk çağrıda üretip `app_kv`'ye yazar (elle anahtar gerekmez) | Node'da `http_ece` referansıyla şifre çözme ve imza doğrulandı |
 | `supabase/config.toml` | CLI ayarı. `[functions.ai] verify_jwt = false` (fonksiyon jetonu kendisi doğrular) | |
 | `.github/workflows/supabase.yml` | `main`'e `supabase/**` değişince: `link` → `db push --dry-run` → `db push` → `functions deploy ai`. Elle de çalıştırılabilir (workflow_dispatch). GitHub secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` | |
-| `sw.js` | Service worker. HTML ve JS önce ağdan, diğerleri önce önbellekten; borsa API'lerine dokunmaz. `CACHE = 'tfa-v8'` | Sürümü her yayında artır |
+| `sw.js` | Service worker. HTML ve JS önce ağdan, diğerleri önce önbellekten; borsa API'lerine dokunmaz. `CACHE = 'tfa-v9'`. Ayrıca `push` ve `notificationclick` (alarm bildirimi; dokununca `app.html?sym=&ex=` açılır) | Sürümü her yayında artır |
 | `manifest.json`, `icons/` | PWA. `start_url = app.html` | |
 | `img/` | Tanıtım sayfasındaki ekran görüntüleri (test verisiyle alındı) | |
 | `app-v1.html` | Yeniden tasarım öncesi ekran (yedek) | Arşiv |
@@ -75,11 +78,12 @@ Tek `<script>`. Kodun tamamı en dışta bir `{ … }` bloğu içinde. **Yeni ko
 | Halkalar / Şu an | `ringData()` (a: alıcı gücü, p: pozisyon, h: hız; `num/fill/cap` alanları), `rings()` (şerit + kart; geniş ekranda sağ panelde) |
 | Göstergeler | `parseExpr`, `evalNode` (ema, sma, rsi, atr, stdev, highest, lowest, change, roc, prev, bbup/bblo/bbmid, macd/macds/macdh, add/sub/mul/div/abs; seriler close/open/high/low/volume/hl2/delta/imb/cvd), `calcInds`, `drawIndPrice`, `drawOsc` |
 | AI | `AI_SYS` (sistem istemi + eylem şeması), `screenCtx()` (modele giden ekran özeti), `askAI` (Supabase varsa `functions/v1/ai`, yoksa doğrudan OpenRouter), `parseReply`, `applyActions` (doğrulama, en fazla 12 eylem), `undoAI` |
+| Alarmlar | `AL` (yerel `tfaAlerts`; tür: price/move/liq), `alAdd`, `alTick` (canlı mumda kesişim), `alOnEvent` (makeEvent), `alOnLiq`, `alFire` (bekleme, sunucuya `last_px` yazar → çift bildirim olmaz), `alNotify` (uyarı kutusu + ses + titreşim + sayfa arka plandaysa sistem bildirimi), `drawAlarms` (sarı kesikli çizgi, LBL etiketi), `alPull`/`alPush` (fiyat alarmları girişliyken `alerts` tablosunda), `alSubscribe` (izin + VAPID + `push_subs`), `alUI` (#alSheet). Zil düğmesi `#alBtn`, çizim seçim çubuğunda `#selAl`. AI eylemi `alert{price, cond?}`; geri al AI'ın kurduğu alarmları da siler. URL `?sym=&ex=` açılışta pariteyi seçer |
 | Hesap | `sb` (supabase-js), `ACC`, `accUI`, `syncPush` (2,5 sn gecikmeli upsert), `syncPull` (uzak daha yeniyse uygula ve sayfayı yenile) |
 | Arayüz yerleşimi | `placeSide()` geniş ekranda `#ringCard`, `#aiOut`, `#feed` öğelerini `#side`'a taşır, dar ekranda geri alır |
 
 ### AI eylem şeması (değiştirirsen `AI_SYS` ve `applyActions` birlikte güncellenmeli)
-`pair{sym,ex?}` · `tf{tf}` · `layer{name,on}` (heat, depth, pressure, xray, position, cone, ghost, htf, rings) · `horizon{n:5|10|20}` · `view{mode,sym2?}` · `hline{price}` · `zone{from,to}` · `clear_drawings` · `fit` · `indicator{spec}` · `remove_indicator{id}` · `clear_indicators`
+`pair{sym,ex?}` · `tf{tf}` · `layer{name,on}` (heat, depth, pressure, xray, position, cone, ghost, htf, rings) · `horizon{n:5|10|20}` · `view{mode,sym2?}` · `hline{price}` · `alert{price,cond?}` · `zone{from,to}` · `clear_drawings` · `fit` · `indicator{spec}` · `remove_indicator{id}` · `clear_indicators`
 
 Gösterge `spec`: `{id, title, plots:[{expr, pane:'price'|'osc', color?, name?, style:'line'|'hist'}], levels?:[..], marks?:{when:[{a, op, b, k?}], pos, color}}`
 
@@ -146,7 +150,7 @@ Gerçek ağ olmadan, Playwright (Chromium önceden kurulu) ve sahte veriyle test
 3. **E-posta:** Supabase'e özel SMTP bağlamak.
 4. **Juice tasarım denemesi:** Tanıtım + giriş ekranı için istek metni hazırlandı (sohbette). Çıktı gelirse iyi fikirleri `index.html`'e ve giriş paneline uygulanacak. Grafik ekranı denemesinden ölçü kartları, zaman düğmeleri ve çizgi açıklaması zaten alındı.
 5. **Ürün:**
-   - Arka plan uyarıları ve bildirim (küçük bir sunucu gerekir).
+   - ~~Arka plan uyarıları~~ Aşama 1–2 yapıldı (uygulama içi + sunucuda dakikalık fiyat alarmı, Web Push, e-posta yedeği). **Aşama 3 (sonra):** akış alarmları (likidasyon, OI rejimi, fonlama) sunucuda; parite başına tek WebSocket tutan küçük bir sunucu (Avrupa bölgesi). Bilinen risk: `alerts-run` Supabase'in bölgesinden Binance/Bybit'e erişemezse (ABD IP engeli) o borsanın alarmları çalışmaz; hata `errors` alanında döner.
    - ~~Grafik içi etiket çakışmaları~~ (yapıldı: `LBL` yerleşim motoru, büyük işlem/likidasyon küme etiketleri, imleçte ayrıntı kutusu).
    - ~~Hayalet benzerliğine OI'nin eklenmesi~~ (yapıldı: `calcGhost(skipOI)`, OI periyodu = grafik zaman dilimi ve 1dk hariç; aday <150 ise OI'siz yeniden hesaplanır).
    - Yeni veri kaynakları: BtcTurk "Türkiye primi", Hyperliquid büyük pozisyonları, Deribit DVOL. **Engel:** bulut ortamı (`tfa`) bu adreslere erişemiyor; CORS ve yanıt biçimi doğrulanamadı. Ortama `api.btcturk.com`, `www.deribit.com`, `api.hyperliquid.xyz`, `api.frankfurter.app` izni gerekiyor (mobil uygulamadan onaylanamadı; claude.ai web'den ya da ortam ayarlarından eklenebilir).

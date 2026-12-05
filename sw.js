@@ -2,7 +2,7 @@
    - Sayfalar (HTML): önce ağ, ağ yoksa önbellek → güncellemeler hemen gelir, çevrimdışı da açılır.
    - Uygulama dosyaları (simgeler, manifest): önce önbellek.
    - Borsa API'leri ve diğer sitelere hiç dokunulmaz (canlı veri asla önbellekten gelmez). */
-const CACHE = 'tfa-v8';
+const CACHE = 'tfa-v9';
 const SHELL = ['./app.html', './index.html', './config.js', './manifest.json', './icons/tfa-192.png', './icons/tfa-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'];
 
 self.addEventListener('install', e => {
@@ -23,4 +23,21 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return res; })));
+});
+
+/* Alarm bildirimi (Web Push). Sunucu {title, body, url, tag} gönderir. */
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch(_){ d = {title: 'TFA', body: e.data ? e.data.text() : ''}; }
+  e.waitUntil(self.registration.showNotification(d.title || 'TFA alarmı', {
+    body: d.body || '', tag: d.tag || 'tfa', renotify: true, icon: 'icons/tfa-192.png', badge: 'icons/tfa-192.png', data: {url: d.url || './app.html'} }));
+});
+/* Bildirime dokununca: açık TFA penceresi varsa ona geç ve ilgili pariteyi aç, yoksa yeni pencere */
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || './app.html', self.location.href).href;
+  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(cs => {
+    const c = cs.find(x => new URL(x.url).pathname.endsWith('/app.html'));
+    if (c) return c.focus().then(w => (w || c).navigate ? (w || c).navigate(url) : null).catch(() => self.clients.openWindow(url));
+    return self.clients.openWindow(url);
+  }));
 });

@@ -1,6 +1,6 @@
 # Supabase dağıtımı: main'e supabase/ altında değişiklik gelince
 #  1) supabase/migrations içindeki yeni SQL dosyalarını veritabanına uygular (uygulananlar tekrar çalışmaz)
-#  2) Edge Function'ları (ai) yükler
+#  2) Edge Function'ları (ai, alerts-run) yükler
 # Gerekli GitHub secrets: SUPABASE_ACCESS_TOKEN (hesap → Access Tokens), SUPABASE_DB_PASSWORD (veritabanı şifresi)
 # Fonksiyonun kendi gizli ayarları (OPENROUTER_KEY vb.) Supabase'te kalır; bu iş akışı onlara dokunmaz.
 name: Supabase
@@ -49,4 +49,4 @@ jobs:
         run: supabase db push --yes --password "$SUPABASE_DB_PASSWORD"
 
       - name: Edge Function'ları yükle
-        run: supabase functions deploy ai --project-ref "$PROJECT_REF"
+        run: supabase functions deploy --project-ref "$PROJECT_REF"   # supabase/functions altındaki hepsi (ai, alerts-run)
