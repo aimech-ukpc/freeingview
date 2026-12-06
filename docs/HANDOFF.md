@@ -20,7 +20,7 @@
 | Dosya | Ne | Durum |
 |---|---|---|
 | `index.html` | Tanıtım sayfası (özellikler, örnek AI konuşması, planlar, yasal not) | **Canlı** |
-| `app.html` | **Ana uygulama** (~2150 satır). Aşağıda ayrıntılı | **Canlı, asıl dosya** |
+| `app.html` | **Ana uygulama** (~2700 satır). Aşağıda ayrıntılı | **Canlı, asıl dosya** |
 | `hesap.html` | Kullanıcının hesap sayfası: plan, AI kullanımı, Pro ilgisi, veri indirme, hesap silme | Canlı |
 | `yonetim.html` | Yönetici paneli: KPI'lar, 30 günlük grafik, kullanıcı listesi, Pro/AI işlemleri | Canlı (yalnızca `is_admin`) |
 | `gizlilik.html` | KVKK aydınlatma metni **taslağı**, `[köşeli]` alanlar boş | Hukuk kontrolü bekliyor |
@@ -29,13 +29,16 @@
 | `supabase/schema_v2.sql` | v2: is_admin, pro_until, note, pro_interest, delete_me, admin_* fonksiyonları | Çalıştırıldı; kullanıcı yönetici yapıldı |
 | `supabase/migrations/` | **Yeni şema değişiklikleri buraya**, `YYYYMMDDHHMMSS_ad.sql` adıyla. CI uygular, uygulananlar tekrar çalışmaz. v1/v2 elle uygulandı ve burada değil (taban) | |
 | `supabase/migrations/20261205120000_v3_olcek.sql` | v3: `ai_log` indeksleri, `admin_users`/`admin_daily` tek geçiş (imza aynı), `ai_rate` (kullanıcı başına dakikalık sınır; `profiles.ai_win`, `ai_win_n`) | CI ile uygulanacak. Yerel Postgres'te sahte `auth` şemasıyla test edildi |
-| `supabase/functions/ai/index.ts` | AI aracı (Deno). Kullanıcıyı doğrular, hız sınırı (kullanıcı + genel, hak düşmeden önce), kota düşer, OpenRouter'a iletir; `AI_MODEL` virgüllü liste ise 429/5xx/boş cevapta sıradaki modele geçer, 45 sn zaman aşımı | CI ile yüklenir. v3 SQL yoksa `ai_rate` adımı atlanır |
+| `supabase/functions/ai/index.ts` | AI aracı (Deno). Kullanıcıyı doğrular, hız sınırı (kullanıcı + genel, hak düşmeden önce), kota düşer, OpenRouter'a iletir. Model zinciri `AI_MODEL` (varsayılan `google/gemini-2.5-flash,openrouter/free`): herhangi bir hatada sıradakine geçer; JSON modu (`response_format`) reddedilirse aynı model düz denenir; 45 sn zaman aşımı. `fix:true` = düzeltme turu: son kayıt bu kullanıcının 120 sn içindeki normal sorusuysa hak/hız düşmez, `ai_log.fix=true` yazılır | CI ile yüklenir. v3 SQL yoksa `ai_rate` adımı atlanır |
+| `supabase/migrations/20261206120000_ai_duzeltme.sql` | `ai_log.fix` kolonu + `(user_id, at desc)` indeksi | Yerel Postgres'te test edildi |
+| `tools/ai-eval.mjs`, `tools/ai-cases.json` | AI ölçümü: `app.html`'deki `AI_SYS` ile gerçek modele 25 Türkçe istek sorar; JSON, beklenen/yasak eylem, bilinmeyen gösterge fonksiyonu, işaret, tavsiye dili denetlenir. `OPENROUTER_KEY=… node tools/ai-eval.mjs model1,model2` | |
+| `.github/workflows/ai-eval.yml` | Elle: Actions → AI ölçümü → Run workflow (model listesi girilir). `OPENROUTER_KEY` GitHub secret'ı gerekir, yoksa atlar. Sonuç özet sayfasında + `ai-eval-sonuc.json` | |
 | `supabase/migrations/20261205130000_alarmlar.sql` | `alerts` (fiyat alarmları, RLS, sınır tetikleyicisi: ücretsiz 3 / Pro 50 etkin), `push_subs`, `alert_log`, `app_kv` (yalnızca service_role: VAPID anahtarı, kilit), `alerts_apply`, `alerts_lock`, pg_cron `tfa-alerts` her dakika → `alerts-run` | Yerel Postgres'te test edildi (cron kısmı hariç) |
 | `supabase/functions/alerts-run/index.ts` | Dakikalık alarm çalıştırıcı: borsalardan tek istekle tüm fiyatlar (Binance F/Spot, Bybit Spot/Perp), `last_px` ile kesişim, tekrarlıda bekleme süresi, Web Push, push yoksa e-posta (Resend, isteğe bağlı). `GET ?vapid=1` açık anahtar; `POST {test:true}` + jeton deneme bildirimi. 45 sn kilit sayesinde dışarıdan çağrılması zararsız | CI ile yüklenir |
 | `supabase/functions/_shared/webpush.ts` | Bağımlılıksız Web Push (RFC 8291 aes128gcm + VAPID ES256), WebCrypto. VAPID anahtarını fonksiyon ilk çağrıda üretip `app_kv`'ye yazar (elle anahtar gerekmez) | Node'da `http_ece` referansıyla şifre çözme ve imza doğrulandı |
 | `supabase/config.toml` | CLI ayarı. `[functions.ai] verify_jwt = false` (fonksiyon jetonu kendisi doğrular) | |
 | `.github/workflows/supabase.yml` | `main`'e `supabase/**` değişince: `link` → `db push --dry-run` → `db push` → `functions deploy ai`. Elle de çalıştırılabilir (workflow_dispatch). GitHub secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` | |
-| `sw.js` | Service worker. HTML ve JS önce ağdan, diğerleri önce önbellekten; borsa API'lerine dokunmaz. `CACHE = 'tfa-v9'`. Ayrıca `push` ve `notificationclick` (alarm bildirimi; dokununca `app.html?sym=&ex=` açılır) | Sürümü her yayında artır |
+| `sw.js` | Service worker. HTML ve JS önce ağdan, diğerleri önce önbellekten; borsa API'lerine dokunmaz. `CACHE = 'tfa-v10'`. Ayrıca `push` ve `notificationclick` (alarm bildirimi; dokununca `app.html?sym=&ex=` açılır) | Sürümü her yayında artır |
 | `manifest.json`, `icons/` | PWA. `start_url = app.html` | |
 | `img/` | Tanıtım sayfasındaki ekran görüntüleri (test verisiyle alındı) | |
 | `app-v1.html` | Yeniden tasarım öncesi ekran (yedek) | Arşiv |
@@ -76,8 +79,9 @@ Tek `<script>`. Kodun tamamı en dışta bir `{ … }` bloğu içinde. **Yeni ko
 | Hayalet | `calcGhost` (8 mum şekli + baskı + oynaklık, aynı HTF durumu filtresi, en yakın 5 çizilir, istatistik 30 andan), `drawGhost`, `ghostLine` |
 | Üst zaman | `HT` eşlemesi (1m→15m, 5m→1h, 15m→4h, 1h/4h→1d, 1d→1w), `htfStart`, `htfLive`, `htfCalc` (bakış sızıntısı yok: oluşan üst mumun EMA'sı o anki fiyatla güncellenir), `drawHTF`, `COMBO` (9 durum) |
 | Halkalar / Şu an | `ringData()` (a: alıcı gücü, p: pozisyon, h: hız; `num/fill/cap` alanları), `rings()` (şerit + kart; geniş ekranda sağ panelde) |
-| Göstergeler | `parseExpr`, `evalNode` (ema, sma, rsi, atr, stdev, highest, lowest, change, roc, prev, bbup/bblo/bbmid, macd/macds/macdh, add/sub/mul/div/abs; seriler close/open/high/low/volume/hl2/delta/imb/cvd), `calcInds`, `drawIndPrice`, `drawOsc` |
-| AI | `AI_SYS` (sistem istemi + eylem şeması), `screenCtx()` (modele giden ekran özeti), `askAI` (Supabase varsa `functions/v1/ai`, yoksa doğrudan OpenRouter), `parseReply`, `applyActions` (doğrulama, en fazla 12 eylem), `undoAI` |
+| Göstergeler | `parseExpr`, `evalNode` (ema, sma, wma, rsi, atr, stdev, highest, lowest, change, roc, prev, bbup/bblo/bbmid, macd/macds/macdh, vwap (UTC gün), obv, stoch/stochd, cci, mfi, add/sub/mul/div/abs; seriler close/open/high/low/volume/hl2/delta/imb/cvd), `calcInds` (işaretler için `r.stat`: `marks.fwd` mum sonra kaç örnekte yukarı, ortalama getiri), `drawIndPrice`, `drawOsc` |
+| AI çizimleri | İlke: **model neyin çizileceğine karar verir, nereye çizileceğini uygulama mum verisinden hesaplar** (model fiyat uydurmaz). `AN` analizleri: `levels` (pivot kümeleri, ATR toleransı, dokunma + yakınlık puanı), `trendline` (pivot çiftleri, kapanışla kırılmamış, temas sayısı), `channel` (kapanış regresyonu ±2σ), `vprofile` (40 kademe, POC + %70 değer alanı), `avwap` (dip/tepe/N mum), `fib`, `heat_zones` (ısı haritası son 90 görüntü ortalaması, ±%3), `note`. Yardımcılar `pivots`, `lookIdx` (bars yoksa ekrandaki aralık), `atrN`, `softErr` (sonuç bulunamadı: düzeltmeye gönderilmez, not olarak gösterilir). Nesneler `aio` (`aiobj_<SEMBOL>`, senkrona dahil; k: lv/zn/ln/ch/fib/av/nt; id, name, why, col), `drawAIO` (LBL etiketi, panel grubu "AI çizimleri", açıklama = `why`) |
+| AI | `AI_SYS` (sistem istemi + eylem şeması), `screenCtx()` (modele giden ekran özeti; AI çizimleri, son 150 mum tepe/dip ve salınımlar, işaret istatistikleri dahil), `askAI(q, fix)` (Supabase varsa `functions/v1/ai`, yoksa doğrudan OpenRouter; JSON modu), `parseReply`, `applyActions(list, snap?)` (async; doğrulama, en fazla 12 eylem; parite/zaman değişikliğinden sonraki analizden önce `load()` beklenir; `{done, errs, notes, snap}`; hesaplanan sonuçlar `done`'a eklenir), `undoAI` (AI çizimleri dahil). `aiSend`: hatalı eylem varsa **bir kez** hataları modele geri verip düzeltme ister (aynı geri alma anlık görüntüsü); sonuç listesi 4'ten uzunsa katlanır, geçmiş istatistikleri en üstte |
 | Alarmlar | `AL` (yerel `tfaAlerts`; tür: price/move/liq), `alAdd`, `alTick` (canlı mumda kesişim), `alOnEvent` (makeEvent), `alOnLiq`, `alFire` (bekleme, sunucuya `last_px` yazar → çift bildirim olmaz), `alNotify` (uyarı kutusu + ses + titreşim + sayfa arka plandaysa sistem bildirimi), `drawAlarms` (sarı kesikli çizgi, LBL etiketi), `alPull`/`alPush` (fiyat alarmları girişliyken `alerts` tablosunda), `alSubscribe` (izin + VAPID + `push_subs`), `alUI` (#alSheet). Zil düğmesi `#alBtn`, çizim seçim çubuğunda `#selAl`. AI eylemi `alert{price, cond?}`; geri al AI'ın kurduğu alarmları da siler. URL `?sym=&ex=` açılışta pariteyi seçer |
 | Hesap | `sb` (supabase-js), `ACC`, `accUI`, `syncPush` (2,5 sn gecikmeli upsert), `syncPull` (uzak daha yeniyse uygula ve sayfayı yenile) |
 | Arayüz yerleşimi | `placeSide()` geniş ekranda `#ringCard`, `#aiOut`, `#feed` öğelerini `#side`'a taşır, dar ekranda geri alır |
@@ -85,7 +89,9 @@ Tek `<script>`. Kodun tamamı en dışta bir `{ … }` bloğu içinde. **Yeni ko
 ### AI eylem şeması (değiştirirsen `AI_SYS` ve `applyActions` birlikte güncellenmeli)
 `pair{sym,ex?}` · `tf{tf}` · `layer{name,on}` (heat, depth, pressure, xray, position, cone, ghost, htf, rings) · `horizon{n:5|10|20}` · `view{mode,sym2?}` · `hline{price}` · `alert{price,cond?}` · `zone{from,to}` · `clear_drawings` · `fit` · `indicator{spec}` · `remove_indicator{id}` · `clear_indicators`
 
-Gösterge `spec`: `{id, title, plots:[{expr, pane:'price'|'osc', color?, name?, style:'line'|'hist'}], levels?:[..], marks?:{when:[{a, op, b, k?}], pos, color}}`
+Analiz (fiyat almaz): `levels{n?,bars?}` · `trendline{dir?,bars?}` · `channel{bars?}` · `vprofile{bars?}` · `avwap{from:'low'|'high'|N}` · `fib{bars?}` · `heat_zones{n?}` · `note{text,bars_ago?,price?}` · `remove{id}` · `clear_ai`
+
+Gösterge `spec`: `{id, title, plots:[{expr, pane:'price'|'osc', color?, name?, style:'line'|'hist'}], levels?:[..], marks?:{when:[{a, op, b, k?}], pos, color, fwd?}}`
 
 ## 4. Veri kaynakları ve tuzaklar
 
@@ -143,7 +149,9 @@ Gerçek ağ olmadan, Playwright (Chromium önceden kurulu) ve sahte veriyle test
 
 ## 8. Açık işler (öncelik sırasıyla öneri)
 
-0. **Kullanıcı yapacak (bir kez):** GitHub → Settings → Secrets and variables → Actions'a `SUPABASE_ACCESS_TOKEN` ve `SUPABASE_DB_PASSWORD` ekle; sonra Actions → Supabase → Run workflow. Lansmandan önce özel SMTP (madde 3).
+0. **Kullanıcı yapacak (bir kez):** GitHub → Settings → Secrets and variables → Actions'a `SUPABASE_ACCESS_TOKEN` ve `SUPABASE_DB_PASSWORD` ekle; sonra Actions → Supabase → Run workflow. OpenRouter hesabına kredi yükle (ücretli ucuz model varsayılan oldu; kredi yoksa zincirdeki `openrouter/free`'ye düşer). Ölçüm için aynı OpenRouter anahtarını GitHub secret `OPENROUTER_KEY` olarak da ekle. Lansmandan önce özel SMTP (madde 3).
+
+**Odak (Aralık 2026): AI ile grafik çizme.** Yapıldı: analiz çizim araçları, gösterge dili genişletmesi, işaret istatistiği, düzeltme turu, ölçüm seti. Sıradaki: ölçümü gerçek modellerle çalıştırıp başarısız istekleri `AI_SYS` örnekleriyle düzeltmek; AI çizimlerini elle düzenlenebilir yapmak (şimdilik yalnızca sil/geri al); "bu çizgiye gelince haber ver" (AI çizimi → alarm); çok adımlı analizde modelin sonuçları görüp yorum yapması (ikinci tur).
 
 1. **Ödeme:** Pro aylık abonelik. Sağlayıcı seçilmedi (iyzico/PayTR ya da Paddle/Lemon Squeezy). Ödeme olayı (webhook) `admin_set_plan` mantığını service_role ile tetikleyecek bir Edge Function üzerinden `pro_until`'i uzatmalı.
 2. **Yasal:** `gizlilik.html` boşluklarını doldurmak ve hukuk kontrolü (yurt dışı aktarım: OpenRouter/ABD). "TFA" için TÜRKPATENT araştırması.

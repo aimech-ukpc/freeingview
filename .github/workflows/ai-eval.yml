@@ -1,0 +1,25 @@
+name: AI ölçümü
+# Elle çalıştırılır (Actions → AI ölçümü → Run workflow). OPENROUTER_KEY secret'ı gerekir; yoksa atlar.
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: 'Virgülle modeller'
+        default: 'google/gemini-2.5-flash'
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - id: key
+        run: |
+          if [ -z "${{ secrets.OPENROUTER_KEY }}" ]; then echo "::warning::OPENROUTER_KEY secret'ı yok, ölçüm atlandı."; echo ok=false >> $GITHUB_OUTPUT; else echo ok=true >> $GITHUB_OUTPUT; fi
+      - uses: actions/setup-node@v4
+        if: steps.key.outputs.ok == 'true'
+        with: { node-version: 22 }
+      - if: steps.key.outputs.ok == 'true'
+        env: { OPENROUTER_KEY: '${{ secrets.OPENROUTER_KEY }}' }
+        run: node tools/ai-eval.mjs "${{ inputs.models }}"
+      - if: steps.key.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with: { name: ai-eval-sonuc, path: ai-eval-sonuc.json }

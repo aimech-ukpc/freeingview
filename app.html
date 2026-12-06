@@ -161,6 +161,7 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 .aiDone{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 .aiDone span{font-size:12px;color:#7ee7b0;background:#19c37d1a;border-radius:6px;padding:2px 8px}
 .aiDone button{height:28px;font-size:12px;margin-left:auto}
+.aiMore{width:100%;font-size:12px;color:#8a93a8}.aiMore summary{cursor:pointer;padding:2px 0}.aiMore[open]{display:flex;flex-wrap:wrap;gap:6px}.aiMore[open] summary{width:100%}
 .aiErr{color:#ff8a98;font-size:12.5px;margin-top:6px}
 .aiM{color:#5d6880;font-size:11px;margin-top:6px}
 #aiCfg{display:flex;flex-direction:column;gap:8px;padding:6px 2px 10px;font-size:13px}
@@ -684,6 +685,7 @@ function drawBase(){
   if (S.cn) drawCone(c);
   if (S.gh) drawGhost(c);
   drawDrawings(c);
+  drawAIO(c);
   drawAlarms(c);
   LBL.flush(c);
   c.restore();
@@ -1055,7 +1057,7 @@ const LBL = {st:new Map(), q:[], obs:[], nums:new Map(), items:[], fk:null, fu:0
     if (busy) requestAnimationFrame(() => dirty(true));
   }};
 /* Açıklama paneli: anahtarlı güncelleme; yeni öğe üstten kayarak girer, var olanın yalnızca metni değişir */
-let lbPend = 0; const lbDom = new Map(), LBG = ['Alarmlar', 'Büyük işlemler', 'Likidasyonlar', 'Hayalet', 'Koni'];
+let lbPend = 0; const lbDom = new Map(), LBG = ['AI çizimleri', 'Alarmlar', 'Büyük işlemler', 'Likidasyonlar', 'Hayalet', 'Koni'];
 function renderLb(){
   const el = $('lbPanel'); if (!el || el.hidden) return;
   const it = S.lp ? LBL.items : [];
@@ -1426,6 +1428,7 @@ function htfHTML(){
    seri:  close open high low volume hl2 delta imb cvd  ·  sayı
    fonksiyon: ema(src,n) sma(src,n) rsi(src,n) atr(n) stdev(src,n) highest(src,n) lowest(src,n) change(src,n) roc(src,n)
               bbup(n,k) bblo(n,k) macd(f,s) macds(f,s,g) macdh(f,s,g) add(a,b) sub(a,b) mul(a,b) div(a,b) abs(a) prev(src,n)
+              wma(src,n) vwap() obv() stoch(n,d) stochd(n,d) cci(n) mfi(n)
    tek argüman sayıysa kaynak close kabul edilir: ema(20) = ema(close,20) */
 let inds = []; try { inds = JSON.parse(localStorage.getItem('tfaInds') || '[]'); } catch(e){ inds = []; }
 const saveInds = () => { try { localStorage.setItem('tfaInds', JSON.stringify(inds)); } catch(e){} syncPush(); };
@@ -1479,6 +1482,17 @@ function evalNode(nd, cache){
       const m = a.map((x, i) => x == null || b[i] == null ? null : x - b[i]); if (f === 'macd') return m; const s = ema(m, sg); return f === 'macds' ? s : m.map((x, i) => x == null || s[i] == null ? null : x - s[i]); }
     case 'add': return bin((a,b) => a + b); case 'sub': return bin((a,b) => a - b); case 'mul': return bin((a,b) => a * b); case 'div': return bin((a,b) => b ? a / b : null);
     case 'abs': return evalNode(A[0], cache).map(x => x == null ? null : Math.abs(x));
+    case 'wma': { const L = len(20); return roll(src(), L, w => { let s = 0; for (let j = 0; j < L; j++) s += w[j] * (j + 1); return s / (L * (L + 1) / 2); }); }
+    case 'vwap': { const o = Array(n).fill(null); let pv = 0, vv = 0, day = -1;   // UTC gün başında sıfırlanır
+      for (let i = 0; i < n; i++){ const b = bars[i], d = Math.floor(b.time / 86400); if (d !== day){ day = d; pv = 0; vv = 0; } pv += (b.high + b.low + b.close) / 3 * b.volume; vv += b.volume; o[i] = vv ? pv / vv : null; } return o; }
+    case 'obv': { const o = Array(n).fill(null); let s = 0; for (let i = 0; i < n; i++){ if (i) s += bars[i].close > bars[i-1].close ? bars[i].volume : bars[i].close < bars[i-1].close ? -bars[i].volume : 0; o[i] = s; } return o; }
+    case 'stoch': case 'stochd': { const L = Math.round(num(0) || 14), sm = Math.round(num(1) || 3); if (!(L >= 1 && L <= 500)) throw new Error('uzunluk 1–500 olmalı');
+      const k = bars.map((b, i) => { if (i < L - 1) return null; let hi = -Infinity, lo = Infinity; for (let j = i - L + 1; j <= i; j++){ hi = Math.max(hi, bars[j].high); lo = Math.min(lo, bars[j].low); } return hi > lo ? (b.close - lo) / (hi - lo) * 100 : 50; });
+      return f === 'stoch' ? k : sma(k, sm); }
+    case 'cci': { const L = Math.round(num(0) || 20), tp = bars.map(b => (b.high + b.low + b.close) / 3);
+      return roll(tp, L, w => { const m = w.reduce((a, b) => a + b, 0) / L, md = w.reduce((a, b) => a + Math.abs(b - m), 0) / L; return md ? (w[L-1] - m) / (.015 * md) : 0; }); }
+    case 'mfi': { const L = Math.round(num(0) || 14), tp = bars.map(b => (b.high + b.low + b.close) / 3), o = Array(n).fill(null);
+      for (let i = L; i < n; i++){ let pos = 0, neg = 0; for (let j = i - L + 1; j <= i; j++){ const mf = tp[j] * bars[j].volume; if (tp[j] > tp[j-1]) pos += mf; else if (tp[j] < tp[j-1]) neg += mf; } o[i] = neg ? 100 - 100 / (1 + pos / neg) : 100; } return o; }
   }
   throw new Error('bilinmeyen fonksiyon: ' + f);
 }
@@ -1490,7 +1504,10 @@ function calcInds(){
       (sp.plots || []).forEach((p, k) => r.plots.push({arr: evalSeries(p.expr, cache), pane: p.pane === 'osc' ? 'osc' : 'price', col: p.color || IND_COL[(ix + k) % IND_COL.length], w: Math.max(1, Math.min(4, +p.width || 1.5)), style: p.style === 'hist' ? 'hist' : 'line', name: p.name || p.expr}));
       if (sp.marks && sp.marks.when && sp.marks.when.length){ const cs = sp.marks.when.map(c => ({a: evalSeries(c.a, cache), b: typeof c.b === 'number' ? Array(n).fill(c.b) : evalSeries(c.b, cache), op: c.op, k: c.k != null ? +c.k : 1}));
         for (let i=1;i<n;i++){ if (cs.every(c => { const a = c.a[i], b = c.b[i] == null ? null : c.b[i] * c.k, a0 = c.a[i-1], b0 = c.b[i-1] == null ? null : c.b[i-1] * c.k; if (a == null || b == null) return false;
-            if (c.op === 'cross_up') return a0 != null && b0 != null && a0 <= b0 && a > b; if (c.op === 'cross_down') return a0 != null && b0 != null && a0 >= b0 && a < b; const fn = CMP[c.op]; if (!fn) throw new Error('bilinmeyen karşılaştırma: ' + c.op); return fn(a, b); })) r.marks.push(i); } }
+            if (c.op === 'cross_up') return a0 != null && b0 != null && a0 <= b0 && a > b; if (c.op === 'cross_down') return a0 != null && b0 != null && a0 >= b0 && a < b; const fn = CMP[c.op]; if (!fn) throw new Error('bilinmeyen karşılaştırma: ' + c.op); return fn(a, b); })) r.marks.push(i); }
+        /* işaretlerden N mum sonra ne oldu: yalnızca geçmişi özetler */
+        const N = Math.max(1, Math.min(100, Math.round(+sp.marks.fwd || 10))), rs = r.marks.filter(i => i + N < n).map(i => bars[i + N].close / bars[i].close - 1);
+        r.stat = {N, cnt: r.marks.length, m: rs.length, up: rs.filter(x => x > 0).length, avg: rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : 0}; }
     } catch(e){ r.err = String(e.message || e); }
     indOut.push(r); });
 }
@@ -1547,7 +1564,9 @@ function screenCtx(){
   if (htf && htf.ready && htf.bars.length > 1){ const P = htf.bars[htf.bars.length - 2]; L.push(`Önceki ${TFN[htf.tf]} mum: tepe ${P.high}, dip ${P.low}; şu anki ${TFN[htf.tf]} açılış ${htf.bars[htf.bars.length - 1].open}`); }
   if (fl && fl.events && fl.events.length) L.push('Son olaylar (en yeni önce): ' + fl.events.slice(0, 3).map(e => `${fmtFull(e.t)} fiyat ${pctS(e.chg)} — ` + e.parts.map(strip).join('; ')).join(' | '));
   L.push('Çizimler: ' + (drawings.length ? drawings.map(g => g.k === 'h' ? 'yatay ' + fmtP(g.a.p) : g.k === 'r' ? `bölge ${fmtP(Math.min(g.a.p, g.b.p))}–${fmtP(Math.max(g.a.p, g.b.p))}` : 'trend').join(', ') : 'yok'));
-  L.push('Göstergeler: ' + (inds.length ? inds.map((s, k) => { const r = indOut[k]; const vals = r && !r.err ? r.plots.map(p => `${p.name}=${p.arr[n-1] != null ? fmtN(p.arr[n-1]) : '?'}`).join(', ') : (r && r.err ? 'HATA ' + r.err : ''); return `${s.id} "${s.title}" ${vals}${r && r.marks.length ? ' · işaret sayısı ' + r.marks.length + (r.marks.length ? ', son işaret ' + fmtFull(bars[r.marks[r.marks.length - 1]].time) : '') : ''}`; }).join(' | ') : 'yok'));
+  L.push('Göstergeler: ' + (inds.length ? inds.map((s, k) => { const r = indOut[k]; const vals = r && !r.err ? r.plots.map(p => `${p.name}=${p.arr[n-1] != null ? fmtN(p.arr[n-1]) : '?'}`).join(', ') : (r && r.err ? 'HATA ' + r.err : ''); return `${s.id} "${s.title}" ${vals}${r && r.marks.length ? ' · işaret sayısı ' + r.marks.length + ', son işaret ' + fmtFull(bars[r.marks[r.marks.length - 1]].time) : ''}${r && r.stat && r.stat.m ? ` · ${r.stat.N} mum sonra ${r.stat.m} örnekte %${Math.round(r.stat.up / r.stat.m * 100)} yukarı, ort ${pctS(r.stat.avg)}` : ''}`; }).join(' | ') : 'yok'));
+  L.push('AI çizimleri: ' + (aio.length ? aio.map(o => `${o.id} "${o.name}"${o.k === 'lv' ? ' ' + fmtP(o.p) : o.k === 'zn' ? ` ${fmtP(Math.min(o.p1, o.p2))}–${fmtP(Math.max(o.p1, o.p2))}` : ''}`).join(', ') : 'yok'));
+  { const a = Math.max(0, n - 150), {H, L: Lo} = pivots(a, 4); L.push(`Son 150 mum: tepe ${fmtP(Math.max(...bars.slice(a).map(b => b.high)))}, dip ${fmtP(Math.min(...bars.slice(a).map(b => b.low)))} · son tepeler ${H.slice(-3).map(i => fmtP(bars[i].high)).join(', ') || '-'} · son dipler ${Lo.slice(-3).map(i => fmtP(bars[i].low)).join(', ') || '-'}`); }
   return L.join('\n');
 }
 
@@ -1577,38 +1596,55 @@ EYLEMLER (actions dizisinin elemanları)
 {"do":"remove_indicator","id":"rsi14"}
 {"do":"clear_indicators"}
 
+ANALİZ ÇİZİMLERİ: fiyat/konum YAZMA; uygulama mum verisinden hesaplar ve sonucu kullanıcıya gösterir. "destek direnç çiz", "trendi çiz", "kanal", "hacim profili", "fibonacci" gibi isteklerde bunları kullan; hline/zone yalnızca kullanıcı belirli bir fiyat söylediğinde.
+{"do":"levels","n":4,"bars":200}   destek/direnç: tekrar tekrar dönülen fiyatlar. n 1–8. bars yazılmazsa ekrandaki aralık
+{"do":"trendline","dir":"up"}   dir: up (dipleri birleştirir) | down (tepeleri) | yazılmazsa eğime göre. bars isteğe bağlı
+{"do":"channel","bars":100}   regresyon kanalı (±2 standart sapma)
+{"do":"vprofile","bars":300}   hacim profili: POC (en çok işlem gören fiyat) ve değer alanı (%70)
+{"do":"avwap","from":"low"}   sabitlenmiş VWAP. from: low (aralığın dibinden) | high (tepesinden) | sayı (N mum önceden)
+{"do":"fib","bars":150}   aralıktaki en büyük hareketin Fibonacci düzeltme seviyeleri
+{"do":"heat_zones","n":3}   ısı haritasındaki en yoğun bekleyen emir bölgeleri (ısı haritası açık olmalı)
+{"do":"note","text":"Hacim patlaması","bars_ago":0}   mumun üstüne kısa not (en fazla 60 karakter)
+{"do":"remove","id":"lv2"}   AI çizimini kaldır (id'ler EKRAN ÖZETİ > AI çizimleri)
+{"do":"clear_ai"}   tüm AI çizimlerini sil
+Bu araçları kullandığında reply'de sonuç fiyatlarını yazma, uygulama ekler; ne çizdiğini ve neye bakılacağını söyle.
+
 GÖSTERGE spec
 {"id":"kısa_ad","title":"Görünen ad",
  "plots":[{"expr":"rsi(14)","pane":"osc","color":"#ff7ad9","name":"RSI 14","style":"line"}],
  "levels":[30,70],
- "marks":{"when":[{"a":"volume","op":">","b":"sma(volume,20)","k":2}],"pos":"above","color":"#ffd166"}}
+ "marks":{"when":[{"a":"volume","op":">","b":"sma(volume,20)","k":2}],"pos":"above","color":"#ffd166","fwd":10}}
 - pane: "price" (fiyatın üstüne) ya da "osc" (alttaki gösterge paneli). style: line | hist
-- marks: when içindeki koşulların hepsi sağlanan mumlara üçgen koyar. op: > < >= <= cross_up cross_down. b sayı ya da ifade olabilir; k çarpan (b*k).
+- marks: when içindeki koşulların hepsi sağlanan mumlara üçgen koyar. op: > < >= <= cross_up cross_down. b sayı ya da ifade olabilir; k çarpan (b*k). fwd: uygulama işaretlerden fwd mum sonra fiyatın kaç kez yükseldiğini sayar ve kullanıcıya gösterir (varsayılan 10).
 - İfade dili: seriler close open high low volume hl2 delta imb cvd (delta/imb/cvd: agresif alıcı−satıcı; yalnızca Binance).
-  Fonksiyonlar: ema(src,n) sma(src,n) rsi(src,n) atr(n) stdev(src,n) highest(src,n) lowest(src,n) change(src,n) roc(src,n) prev(src,n) bbup(n,k) bblo(n,k) bbmid(n) macd(f,s) macds(f,s,g) macdh(f,s,g) add(a,b) sub(a,b) mul(a,b) div(a,b) abs(a)
+  Fonksiyonlar: ema(src,n) sma(src,n) wma(src,n) rsi(src,n) atr(n) stdev(src,n) highest(src,n) lowest(src,n) change(src,n) roc(src,n) prev(src,n) bbup(n,k) bblo(n,k) bbmid(n) macd(f,s) macds(f,s,g) macdh(f,s,g) vwap() obv() stoch(n,d) stochd(n,d) cci(n) mfi(n) add(a,b) sub(a,b) mul(a,b) div(a,b) abs(a)
+  vwap(): günlük (UTC) VWAP, pane price. obv(), cci(20), mfi(14), stoch(14,3) ve stochd(14,3): pane osc. Stokastik seviyeleri [20,80], MFI [20,80], CCI [-100,100].
   Tek sayı verilirse kaynak close'tur: ema(50) = ema(close,50).
 ÖRNEKLER
 "RSI ekle" → {"reply":"RSI 14 alttaki panele eklendi.","actions":[{"do":"indicator","spec":{"id":"rsi14","title":"RSI 14","plots":[{"expr":"rsi(14)","pane":"osc","name":"RSI 14"}],"levels":[30,70]}}]}
 "Bollinger" → plots: bbup(20,2), bbmid(20), bblo(20,2) pane price
 "MACD" → plots: macd(12,26) line, macds(12,26,9) line, macdh(12,26,9) hist; hepsi osc
-"ETH 1 saatlik aç" → [{"do":"pair","sym":"ETHUSDT"},{"do":"tf","tf":"1h"}]`;
+"ETH 1 saatlik aç" → [{"do":"pair","sym":"ETHUSDT"},{"do":"tf","tf":"1h"}]
+"destek dirençleri ve trendi çiz" → [{"do":"levels","n":4},{"do":"trendline"}]
+"RSI 30'u yukarı kestiğinde işaretle, sonra ne olmuş" → indicator spec: plots rsi(14) osc, levels [30,70], marks {"when":[{"a":"rsi(14)","op":"cross_up","b":30}],"pos":"below","fwd":10}
+"teknik analiz yap" → levels + trendline + vprofile; reply'de EKRAN ÖZETİ'ndeki ölçümleri kısaca özetle`;
 const AI = {key: '', model: 'openrouter/free', hist: [], busy: false};
 try { AI.key = localStorage.getItem('tfaAIkey') || ''; AI.model = localStorage.getItem('tfaAImodel') || AI.model; } catch(e){}
-async function askAI(q){
-  const msgs0 = [{role: 'system', content: AI_SYS}, ...AI.hist.slice(-6), {role: 'user', content: `EKRAN ÖZETİ\n${screenCtx()}\n\nKULLANICI: ${q}`}], msgs = msgs0;
+async function askAI(q, fix){
+  const msgs = [{role: 'system', content: AI_SYS}, ...AI.hist.slice(-6), {role: 'user', content: fix ? q : `EKRAN ÖZETİ\n${screenCtx()}\n\nKULLANICI: ${q}`}];
   let txt = '', model = AI.model;
   if (sb){
     const { data: { session } } = await sb.auth.getSession(); if (!session){ const e = new Error('Giriş yapman gerekiyor.'); e.login = true; throw e; }
-    const r = await fetch(CFG.supabaseUrl + '/functions/v1/ai', {method: 'POST', headers: {'Authorization': 'Bearer ' + session.access_token, 'apikey': CFG.supabaseKey, 'Content-Type': 'application/json'}, body: JSON.stringify({messages: msgs})});
+    const r = await fetch(CFG.supabaseUrl + '/functions/v1/ai', {method: 'POST', headers: {'Authorization': 'Bearer ' + session.access_token, 'apikey': CFG.supabaseKey, 'Content-Type': 'application/json'}, body: JSON.stringify({messages: msgs, fix: !!fix})});
     const j = await r.json().catch(() => ({}));
     if (r.status === 401){ const e = new Error(j.message || 'Giriş yapman gerekiyor.'); e.login = true; throw e; }
     if (r.status === 402){ ACC.remaining = 0; const e = new Error(j.message || 'AI hakkın bitti.'); e.quota = true; throw e; }
     if (!r.ok) throw new Error(j.message || ('HTTP ' + r.status));
-    txt = j.content || ''; model = j.model || model; ACC.remaining = j.remaining; if (ACC.prof) ACC.prof.plan = j.plan;
+    txt = j.content || ''; model = j.model || model; if (!j.fix){ ACC.remaining = j.remaining; if (ACC.prof) ACC.prof.plan = j.plan; }
   } else {
   const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {method: 'POST',
     headers: {'Authorization': 'Bearer ' + AI.key, 'Content-Type': 'application/json', 'HTTP-Referer': location.origin + location.pathname, 'X-Title': 'TFA'},
-    body: JSON.stringify({model: AI.model, messages: msgs, temperature: .2, max_tokens: 1200})});
+    body: JSON.stringify({model: AI.model, messages: msgs, temperature: .2, max_tokens: 1500, response_format: {type: 'json_object'}})});
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
   txt = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || ''; model = j.model || model;
@@ -1627,11 +1663,21 @@ function parseReply(txt){
 const LAYER = {heat:'hm', depth:'pr', pressure:'dl', xray:'xr', position:'oi', cone:'cn', ghost:'gh', htf:'ht', rings:'rg'};
 const LAYER_TR = {heat:'Isı haritası', depth:'Derinlik', pressure:'Baskı', xray:'Röntgen', position:'Pozisyon', cone:'Koni', ghost:'Hayalet', htf:'Üst zaman', rings:'Halkalar'};
 let undoSnap = null;
-function applyActions(list){
-  const snap = {S: JSON.stringify(S), d: JSON.stringify(drawings), inds: JSON.stringify(inds), al: AL.list.map(a => a.id)}, done = [], errs = [];
-  let reload = false, recalc = false, relayout = false;
-  for (const a of list.slice(0, 12)){ try {
-    switch (a && a.do){
+const AN_DO = {levels: 1, trendline: 1, channel: 1, vprofile: 1, avwap: 1, fib: 1, heat_zones: 1, note: 1};
+async function applyActions(list, chain){
+  const snap = chain || {S: JSON.stringify(S), d: JSON.stringify(drawings), inds: JSON.stringify(inds), al: AL.list.map(a => a.id), aio: {}}, done = [], errs = [], notes = [], newInd = [];
+  let reload = false, recalc = false, relayout = false, aiCh = false;
+  const keepAio = () => { if (!(aioKey() in snap.aio)) snap.aio[aioKey()] = JSON.stringify(aio); aiCh = true; };
+  for (const a of (Array.isArray(list) ? list : []).slice(0, 12)){ try {
+    const d = a && a.do;
+    if (AN_DO[d] || d === 'remove' || d === 'clear_ai'){
+      if (reload){ save(); await load(); reload = false; }   // parite/zaman değiştiyse önce yeni mumlar gelsin, analiz onlar üzerinde yapılsın
+      if (!bars.length) throw softErr('mum verisi yok'); if (S.view === 'ratio' && AN_DO[d]) throw softErr('oran görünümünde analiz çizimi yok');
+      keepAio();
+      if (AN_DO[d]){ for (const t of AN[d](a)) done.push(t); continue; }
+      if (d === 'remove'){ const k = aio.findIndex(o => o.id === a.id); if (k < 0) throw new Error('AI çizimi bulunamadı: ' + a.id); done.push('Kaldırıldı: ' + aio[k].name); aio.splice(k, 1); continue; }
+      aio = []; done.push('AI çizimleri silindi'); continue; }
+    switch (d){
       case 'pair': { const sym = String(a.sym || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!sym) throw new Error('parite yok'); if (a.ex && !EX[a.ex]) throw new Error('borsa yok: ' + a.ex);
         S.sym = sym; if (a.ex) S.ex = a.ex; reload = true; done.push('Parite: ' + sym + (a.ex ? ' · ' + EXN[a.ex] : '')); break; }
       case 'tf': if (!BS[a.tf] || a.tf === '1w') throw new Error('zaman dilimi yok: ' + a.tf); S.tf = a.tf; reload = true; done.push('Zaman: ' + a.tf); break;
@@ -1650,19 +1696,24 @@ function applyActions(list){
         if (inds.length >= 8 && !inds.some(x => x.id === sp.id)) throw new Error('en fazla 8 gösterge');
         /* önce dene: ifade hatalıysa ekleme */
         const test = new Map(); (sp.plots || []).forEach(p => evalSeries(p.expr, test)); ((sp.marks && sp.marks.when) || []).forEach(c => { evalSeries(c.a, test); if (typeof c.b !== 'number') evalSeries(c.b, test); });
-        const k = inds.findIndex(x => x.id === sp.id); k >= 0 ? inds[k] = sp : inds.push(sp); saveInds(); recalc = true; relayout = true; done.push('Gösterge: ' + sp.title); break; }
+        const k = inds.findIndex(x => x.id === sp.id); k >= 0 ? inds[k] = sp : inds.push(sp); saveInds(); recalc = true; relayout = true; done.push('Gösterge: ' + sp.title); if (sp.marks) newInd.push(sp.id); break; }
       case 'remove_indicator': { const k = inds.findIndex(x => x.id === a.id); if (k < 0) throw new Error('gösterge bulunamadı: ' + a.id); done.push('Kaldırıldı: ' + inds[k].title); inds.splice(k, 1); saveInds(); recalc = true; relayout = true; break; }
       case 'clear_indicators': inds = []; saveInds(); recalc = true; relayout = true; done.push('Göstergeler temizlendi'); break;
-      default: throw new Error('bilinmeyen eylem: ' + (a && a.do));
-    } } catch(e){ errs.push(String(e.message || e)); } }
+      default: throw new Error('bilinmeyen eylem: ' + d);
+    } } catch(e){ (e.soft ? notes : errs).push(String(e.message || e)); } }
+  if (aiCh) aioSave();
   if (done.length){ undoSnap = snap; save(); marks(); $('tf').value = S.tf; $('view').value = S.view;
     if (reload) load(); else { if (recalc && bars.length) calc(); if (relayout){ layout(); clampView(); } dirty(true); } }
-  renderIndChips(); return {done, errs};
+  /* işaret istatistiği: uygulama hesaplar, model değil */
+  for (const id of newInd){ const r = indOut.find(x => x.spec.id === id); if (!r || r.err || !r.stat) continue; const t = r.stat;
+    done.unshift(t.cnt ? `${r.spec.title}: ${t.cnt} işaret${t.m ? ` · ${t.N} mum sonra fiyat ${t.m} örnekten ${t.up} tanesinde yukarıdaydı (%${Math.round(t.up / t.m * 100)}), ortalama ${pctS(t.avg)}. Geçmiş, geleceğin garantisi değildir.` : ''}` : `${r.spec.title}: bu aralıkta koşul hiç oluşmadı`); }
+  renderIndChips(); return {done, errs, notes, snap};
 }
 function undoAI(){
   if (!undoSnap) return; const o = JSON.parse(undoSnap.S), need = ['sym','ex','tf','view','sym2','ex2','xr','oi','ht'].some(k => o[k] !== S[k]);
   for (const k of Object.keys(S)) delete S[k]; Object.assign(S, o); drawings = JSON.parse(undoSnap.d); saveD(); inds = JSON.parse(undoSnap.inds); saveInds();
   if (undoSnap.al){ const keep = new Set(undoSnap.al); for (const a of AL.list.filter(a => !keep.has(a.id))) alDelSrv(a); AL.list = AL.list.filter(a => keep.has(a.id)); alSave(); }   // AI'ın kurduğu alarmlar da geri alınır
+  if (undoSnap.aio){ for (const [k, v] of Object.entries(undoSnap.aio)) try { localStorage.setItem(k, v); } catch(e){} aioLoad(); syncPush(); }
   undoSnap = null;
   save(); marks(); $('tf').value = S.tf; $('view').value = S.view; if (need) load(); else { calc(); layout(); clampView(); dirty(true); } renderIndChips();
 }
@@ -1675,9 +1726,14 @@ async function aiSend(q){
   if (!sb && !AI.key){ $('aiCfg').hidden = false; aiShow('Önce OpenRouter anahtarını gir (⚙). Anahtar yalnızca bu cihazda saklanır.', true); return; }
   AI.busy = true; $('aiGo').disabled = true; $('aiQ').value = ''; aiShow(`<div class="aiQ">${esc(q)}</div><div class="aiWait">Düşünüyor…</div>`, true);
   try {
-    const r = await askAI(q), res = applyActions(r.actions);
+    const r = await askAI(q), res = await applyActions(r.actions);
+    /* bir kez düzeltme: hatalı eylemleri sebebiyle modele geri ver (sunucu bunu haktan düşmez) */
+    if (res.errs.length){ aiShow(`<div class="aiQ">${esc(q)}</div><div class="aiWait">Düzeltiliyor…</div>`, true);
+      try { const r2 = await askAI(`Şu eylemler uygulanamadı: ${res.errs.join(' · ')}\nUygulananlar: ${res.done.join(' · ') || 'yok'}\nYalnızca hatalı olanların düzeltilmiş hâlini döndür, uygulananları tekrarlama. Düzeltilemiyorsa actions boş olsun.`, true);
+        const res2 = await applyActions(r2.actions, res.snap); res.done.push(...res2.done); res.done.sort((x, y) => /garantisi/.test(y) - /garantisi/.test(x)); res.notes.push(...res2.notes); res.errs = res2.errs; if (r2.reply && !r.reply) r.reply = r2.reply; r.model = r2.model; } catch(e){} }
     aiShow(`<div class="aiQ">${esc(q)}</div><div class="aiA">${esc(r.reply || (res.done.length ? 'Yapıldı.' : ''))}</div>`
-      + (res.done.length ? `<div class="aiDone">${res.done.map(t => `<span>✓ ${esc(t)}</span>`).join('')}<button id="aiUndo">Geri al</button></div>` : '')
+      + (res.done.length ? `<div class="aiDone">${res.done.slice(0, 4).map(t => `<span>✓ ${esc(t)}</span>`).join('')}${res.done.length > 4 ? `<details class="aiMore"><summary>+${res.done.length - 4} sonuç daha</summary>${res.done.slice(4).map(t => `<span>✓ ${esc(t)}</span>`).join('')}</details>` : ''}<button id="aiUndo">Geri al</button></div>` : '')
+      + (res.notes.length ? `<div class="aiM">${esc(res.notes.join(' · '))}</div>` : '')
       + (res.errs.length ? `<div class="aiErr">Uygulanamadı: ${esc(res.errs.join(' · '))}</div>` : '')
       + `<div class="aiM">${esc(r.model)}${sb && ACC.remaining != null && (!ACC.prof || ACC.prof.plan !== 'pro') ? ' · kalan AI hakkı: ' + ACC.remaining : ''} · yatırım tavsiyesi değildir</div>`);
   } catch(e){ if (e.login){ aiShow(`${esc(e.message)}<div class="aiDone"><button id="aiLogin">Giriş yap</button></div>`, true); } else if (e.quota){ aiShow(`<div class="aiQ">${esc(q)}</div><div class="aiA">${esc(e.message)}</div><div class="aiM">Pro üyelik yakında.</div>`, true); } else aiShow(`<div class="aiQ">${esc(q)}</div><div class="aiErr">Model cevap vermedi: ${esc(e.message || e)}</div>` + (/free|rate|429/i.test(String(e.message)) ? '<div class="aiM">Ücretsiz modellerde dakika/gün sınırı var; biraz bekle.</div>' : ''), true); }
@@ -2053,11 +2109,133 @@ $('pkList').onclick = e => {
   $('pick').hidden = true; save(); load();
 };
 
+/* ================= AI çizimleri (analiz araçları) =================
+   Model koordinat uydurmaz: NE çizileceğini söyler, NEREYE çizileceğini uygulama mum verisinden hesaplar.
+   Nesne: {id, k, name, why, col, ...geometri}; parite başına saklanır (aiobj_<SEMBOL>), hesap senkronuna dahil.
+   k: lv seviye {p,t0} · zn bölge {p1,p2,t0} · ln doğru {a,b} (sağa uzar) · ch kanal {a,b,w} · fib {a,b} · av VWAP {t0} · nt not {t,p,text} */
+let aio = [];
+const aioKey = () => 'aiobj_' + S.sym;
+function aioLoad(){ try { aio = JSON.parse(localStorage.getItem(aioKey()) || '[]'); } catch(e){ aio = []; } }
+function aioSave(){ try { localStorage.setItem(aioKey(), JSON.stringify(aio)); } catch(e){} syncPush(); dirty(true); }
+function aioAdd(o){ if (!o.id){ let i = 1; while (aio.some(x => x.id === o.k + i)) i++; o.id = o.k + i; } o.tf = S.tf; const j = aio.findIndex(x => x.id === o.id); j >= 0 ? aio[j] = o : aio.push(o); return o; }
+const softErr = m => { const e = new Error(m); e.soft = true; return e; };   // analiz sonuç bulamadı: modele düzeltme için geri gönderilmez
+const idxOfT = t => { let lo = 0, hi = bars.length - 1, r = 0; while (lo <= hi){ const m = (lo + hi) >> 1; if (bars[m].time <= t){ r = m; lo = m + 1; } else hi = m - 1; } return r; };
+function atrN(n = 14){ let s = 0, c = 0; for (let i = Math.max(1, bars.length - n); i < bars.length; i++){ const b = bars[i], p = bars[i-1].close; s += Math.max(b.high - b.low, Math.abs(b.high - p), Math.abs(b.low - p)); c++; } return c ? s / c : 0; }
+/* aralık başı: bars verilirse son N mum; yoksa ekranda görünen aralık (en az 100 mum) */
+function lookIdx(nb){ const n = bars.length; if (nb != null && isFinite(+nb)) return Math.max(0, n - Math.max(30, Math.min(1500, Math.round(+nb)))); const [va] = visRange(); return Math.max(0, Math.min(va, n - 100)); }
+/* salınım tepe/dipleri: k mum sağ ve solunda daha yüksek/alçak yok (sağda en az 2 mum) */
+function pivots(a, k){ const n = bars.length, H = [], L = [];
+  for (let i = Math.max(a, k); i <= n - 3; i++){ const r = Math.min(n - 1, i + k); let hi = true, lo = true;
+    for (let j = i - k; j <= r && (hi || lo); j++){ if (j === i) continue; if (bars[j].high > bars[i].high) hi = false; if (bars[j].low < bars[i].low) lo = false; }
+    if (hi) H.push(i); if (lo) L.push(i); }
+  return {H, L}; }
+const pivK = a => bars.length - a > 250 ? 5 : bars.length - a > 120 ? 4 : 3;
+
+const AN = {
+  levels(o){ const n = bars.length, a = lookIdx(o.bars), want = Math.max(1, Math.min(8, +o.n || 4)), {H, L} = pivots(a, pivK(a)), tol = atrN() * .6, cur = bars[n-1].close;
+    const pts = [...H.map(i => ({p: bars[i].high, i})), ...L.map(i => ({p: bars[i].low, i}))].sort((x, y) => x.p - y.p); if (pts.length < 2) throw softErr('Bu aralıkta yeterli dönüş noktası yok');
+    const cl = []; for (const q of pts){ const c = cl[cl.length - 1]; if (c && q.p - c.sum / c.n <= tol){ c.sum += q.p; c.n++; c.last = Math.max(c.last, q.i); c.first = Math.min(c.first, q.i); } else cl.push({sum: q.p, n: 1, last: q.i, first: q.i}); }
+    for (const c of cl){ c.p = c.sum / c.n; c.sc = c.n + .7 * (c.last - a) / (n - a); }
+    const up = cl.filter(c => c.p > cur).sort((x, y) => y.sc - x.sc), dn = cl.filter(c => c.p <= cur).sort((x, y) => y.sc - x.sc), pick = [];
+    const take = (arr, k) => { for (const c of arr){ if (pick.length >= want || k <= 0) break; if (pick.some(p => Math.abs(p.p - c.p) < tol * 1.5)) continue; pick.push(c); k--; } };
+    take(up, Math.ceil(want / 2)); take(dn, want - pick.length); take(up, want - pick.length);
+    const res = [], ni = {Direnç: 0, Destek: 0};
+    for (const c of pick.sort((x, y) => y.p - x.p)){ const nm = c.p > cur ? 'Direnç' : 'Destek'; ni[nm]++;
+      res.push(aioAdd({k: 'lv', p: c.p, t0: bars[c.first].time, name: `${nm} ${ni[nm]}`, col: c.p > cur ? '#ff8a98' : '#5fe0a8',
+        why: `${c.n} kez dönüş noktası oldu · ilk ${fmtFull(bars[c.first].time)}, son ${fmtFull(bars[c.last].time)} · fiyata uzaklık ${pctS(c.p / cur - 1)}`})); }
+    return res.map(x => `${x.name}: ${fmtP(x.p)}`); },
+
+  trendline(o){ const n = bars.length, a = lookIdx(o.bars), k = pivK(a), {H, L} = pivots(a, k), tol = atrN() * .35;
+    const fit = dir => { const P = dir === 'up' ? L : H, src = i => dir === 'up' ? bars[i].low : bars[i].high; let best = null;
+      for (let x = 0; x < P.length; x++) for (let y = x + 1; y < P.length; y++){ const i = P[x], j = P[y]; if (j - i < 5) continue; const pi = src(i), pj = src(j); if (dir === 'up' ? pj <= pi : pj >= pi) continue;
+        const m = (pj - pi) / (j - i); let ok = true; for (let t = i; t < n; t++){ const lv = pi + m * (t - i); if (dir === 'up' ? bars[t].close < lv - tol : bars[t].close > lv + tol){ ok = false; break; } } if (!ok) continue;
+        let touch = 0; for (const q of P) if (q >= i && Math.abs(src(q) - (pi + m * (q - i))) <= tol) touch++;
+        const sc = touch * 2 + (j - i) / (n - a) + j / n; if (!best || sc > best.sc) best = {i, j, pi, pj, m, touch, sc}; }
+      return best; };
+    let dirs = o.dir === 'up' || o.dir === 'down' ? [o.dir] : [bars[n-1].close >= bars[a].close ? 'up' : 'down'];
+    const out = [];
+    for (const d of dirs){ const f = fit(d); if (!f) continue; const now = f.pi + f.m * (n - 1 - f.i);
+      const x = aioAdd({k: 'ln', a: {t: bars[f.i].time, p: f.pi}, b: {t: bars[f.j].time, p: f.pj}, name: d === 'up' ? 'Yükselen trend çizgisi' : 'Alçalan trend çizgisi', col: d === 'up' ? '#4cc9f0' : '#ff9f43',
+        why: `${f.touch} ${d === 'up' ? 'dibe' : 'tepeye'} değiyor · ${fmtFull(bars[f.i].time)} → ${fmtFull(bars[f.j].time)} · kapanışlar henüz kırmadı · çizgi şu an ${fmtP(now)} (${pctS(now / bars[n-1].close - 1)})`});
+      out.push(`${x.name}: şu an ${fmtP(now)}, ${f.touch} temas`); }
+    if (!out.length) throw softErr(`Bu aralıkta kırılmamış ${dirs[0] === 'up' ? 'yükselen' : 'alçalan'} trend çizgisi bulunamadı`); return out; },
+
+  channel(o){ const n = bars.length, a = lookIdx(o.bars ?? 100), m = n - a; let sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (let i = 0; i < m; i++){ const y = bars[a + i].close; sx += i; sy += y; sxx += i * i; sxy += i * y; }
+    const sl = (m * sxy - sx * sy) / (m * sxx - sx * sx || 1), ic = (sy - sl * sx) / m; let sd = 0; for (let i = 0; i < m; i++) sd += (bars[a + i].close - (ic + sl * i)) ** 2; sd = Math.sqrt(sd / m);
+    const mid = ic + sl * (m - 1), pos = (bars[n-1].close - (mid - 2 * sd)) / (4 * sd || 1);
+    const x = aioAdd({k: 'ch', a: {t: bars[a].time, p: ic}, b: {t: bars[n-1].time, p: mid}, w: 2 * sd, name: 'Regresyon kanalı', col: '#b48cff',
+      why: `Son ${m} mumun kapanışlarına en uygun doğru ±2 standart sapma · eğim mum başına ${pctS(sl / mid)} · fiyat kanalın %${Math.round(Math.max(0, Math.min(1, pos)) * 100)} konumunda (0 alt, 100 üst bant)`});
+    return [`${x.name}: orta ${fmtP(mid)}, bantlar ${fmtP(mid - 2 * sd)} – ${fmtP(mid + 2 * sd)}`]; },
+
+  vprofile(o){ const n = bars.length, a = lookIdx(o.bars); let lo = Infinity, hi = -Infinity; for (let i = a; i < n; i++){ lo = Math.min(lo, bars[i].low); hi = Math.max(hi, bars[i].high); }
+    const B = 40, w = (hi - lo) / B || 1, v = new Array(B).fill(0);
+    for (let i = a; i < n; i++){ const b = bars[i], i0 = Math.min(B - 1, Math.floor((b.low - lo) / w)), i1 = Math.min(B - 1, Math.floor((b.high - lo) / w)), sh = b.volume / (i1 - i0 + 1); for (let j = i0; j <= i1; j++) v[j] += sh; }
+    let poc = 0; for (let j = 1; j < B; j++) if (v[j] > v[poc]) poc = j; const tot = v.reduce((s, x) => s + x, 0); let l = poc, h = poc, acc = v[poc];
+    while (acc < tot * .7 && (l > 0 || h < B - 1)){ const dl = l > 0 ? v[l-1] : -1, dh = h < B - 1 ? v[h+1] : -1; if (dh >= dl){ h++; acc += v[h]; } else { l--; acc += v[l]; } }
+    const P = lo + (poc + .5) * w, t0 = bars[a].time;
+    aioAdd({k: 'lv', id: 'poc', p: P, t0, name: 'POC', col: '#ffd166', why: `Son ${n - a} mumda en çok hacmin işlem gördüğü fiyat (hacim profili, ${B} kademe)`});
+    aioAdd({k: 'zn', id: 'va', p1: lo + l * w, p2: lo + (h + 1) * w, t0, name: 'Değer alanı', col: '#ffd166', why: `Hacmin %70'inin işlem gördüğü aralık: ${fmtP(lo + l * w)} – ${fmtP(lo + (h + 1) * w)}`});
+    return [`POC: ${fmtP(P)}`, `Değer alanı: ${fmtP(lo + l * w)} – ${fmtP(lo + (h + 1) * w)}`]; },
+
+  avwap(o){ const n = bars.length, a = lookIdx(o.bars); let i0 = a, lab = 'aralık başı';
+    if (o.from === 'low'){ for (let i = a; i < n; i++) if (bars[i].low < bars[i0].low) i0 = i; lab = 'dipten'; }
+    else if (o.from === 'high'){ for (let i = a; i < n; i++) if (bars[i].high > bars[i0].high) i0 = i; lab = 'tepeden'; }
+    else if (isFinite(+o.from) && +o.from > 0){ i0 = Math.max(0, n - 1 - Math.round(+o.from)); lab = `${Math.round(+o.from)} mum önceden`; }
+    const v = avwapAt(i0); const x = aioAdd({k: 'av', t0: bars[i0].time, name: `VWAP (${lab})`, col: '#22d3ee',
+      why: `${fmtFull(bars[i0].time)} mumundan başlayan hacim ağırlıklı ortalama fiyat · şu an ${fmtP(v)} (${pctS(bars[n-1].close / v - 1)} uzakta)`});
+    return [`${x.name}: ${fmtP(v)}`]; },
+
+  fib(o){ const n = bars.length, a = lookIdx(o.bars); let iH = a, iL = a; for (let i = a; i < n; i++){ if (bars[i].high > bars[iH].high) iH = i; if (bars[i].low < bars[iL].low) iL = i; }
+    if (iH === iL) throw softErr('Belirgin hareket yok'); const down = iL > iH, A = down ? {t: bars[iH].time, p: bars[iH].high} : {t: bars[iL].time, p: bars[iL].low}, Bp = down ? {t: bars[iL].time, p: bars[iL].low} : {t: bars[iH].time, p: bars[iH].high};
+    const lv = r => Bp.p + (A.p - Bp.p) * r;
+    aioAdd({k: 'fib', id: 'fib', a: A, b: Bp, name: `Fibonacci (${down ? 'düşüş' : 'yükseliş'} düzeltmesi)`, col: '#c9d6f2',
+      why: `${fmtP(A.p)} → ${fmtP(Bp.p)} hareketi (${fmtFull(A.t)} → ${fmtFull(Bp.t)}) · 0,382: ${fmtP(lv(.382))} · 0,5: ${fmtP(lv(.5))} · 0,618: ${fmtP(lv(.618))}`});
+    return [`Fibonacci: ${fmtP(A.p)} → ${fmtP(Bp.p)}`]; },
+
+  heat_zones(o){ if (!hm.snaps.length || !hm.bs) throw softErr('Isı haritası verisi yok: katmanı aç, birkaç dakika veri birikmesini bekle');
+    const sn = hm.snaps.slice(-90), B = hm.bs * 5, cur = bars[bars.length-1].close, agg = {b: new Map(), a: new Map()};
+    for (const s of sn) for (const sd of ['b', 'a']) for (const [p, v] of merge(s[sd], B)) agg[sd].set(p, (agg[sd].get(p) || 0) + v / sn.length);
+    const all = [...[...agg.b].map(([p, v]) => ({p, v, s: 'b'})), ...[...agg.a].map(([p, v]) => ({p, v, s: 'a'}))].filter(x => Math.abs(x.p / cur - 1) < .03).sort((x, y) => y.v - x.v).slice(0, Math.max(1, Math.min(5, +o.n || 3)));
+    if (!all.length) throw softErr('Fiyatın ±%3 yakınında yoğun emir yok');
+    return all.map((x, k) => { const z = aioAdd({k: 'zn', id: 'hz' + (k + 1), p1: x.p, p2: x.p + B, t0: bars[Math.max(0, bars.length - 60)].time, name: `Emir yoğunluğu (${x.s === 'b' ? 'alış' : 'satış'})`, col: x.s === 'b' ? '#19c37d' : '#f0475a',
+      why: `Son ${sn.length} anlık görüntüde ortalama ${usdF(x.v)} bekleyen ${x.s === 'b' ? 'alış' : 'satış'} emri · ${fmtP(x.p)} – ${fmtP(x.p + B)}`}); return `${z.name}: ${fmtP(x.p)} (${usdF(x.v)})`; }); },
+
+  note(o){ const n = bars.length, txt = String(o.text || '').trim().slice(0, 60); if (!txt) throw new Error('not metni yok'); const i = Math.max(0, n - 1 - Math.max(0, Math.round(+o.bars_ago || 0)));
+    const p = isFinite(+o.price) && +o.price > 0 ? +o.price : bars[i].high; aioAdd({k: 'nt', t: bars[i].time, p, text: txt, name: 'Not', col: '#f5b301', why: `${fmtFull(bars[i].time)} · ${txt}`}); return ['Not: ' + txt]; },
+};
+function avwapAt(i0){ let pv = 0, vv = 0; for (let i = i0; i < bars.length; i++){ const b = bars[i], tp = (b.high + b.low + b.close) / 3; pv += tp * b.volume; vv += b.volume; } return vv ? pv / vv : bars[bars.length - 1].close; }
+
+/* çizim: grafik koordinatlarına çevir, etiketleri LBL'e öner (açıklama panelinde "AI çizimleri" grubunda akar) */
+function drawAIO(c){
+  if (!aio.length || !bars.length || S.view === 'ratio') return; const n = bars.length - 1, X = t => xOf(n + (t - bars[n].time) / BS[S.tf]), R = pw - profW() - 2;
+  const lab = (o, ax, ay, t) => LBL.add({key: 'ai' + o.id, tag: o.id, ax, ay, r: 2, t, grp: 'AI çizimleri', tm: 3e12, d: o.why, col: o.col, pri: 650, slots: [1, 6, 7, 0]});
+  c.save(); c.lineWidth = 1.4;
+  for (const o of aio){ c.strokeStyle = o.col; c.fillStyle = o.col; c.setLineDash([]);
+    if (o.k === 'lv'){ const y = yOf(o.p), x0 = Math.max(0, X(o.t0)); if (y < -2 || y > ph + 2) continue; c.globalAlpha = .9; c.beginPath(); c.moveTo(x0, y); c.lineTo(R, y); c.stroke(); c.globalAlpha = 1; lab(o, R, y, `${o.name} ${fmtP(o.p)}`); }
+    else if (o.k === 'zn'){ const y1 = yOf(Math.max(o.p1, o.p2)), y2 = yOf(Math.min(o.p1, o.p2)), x0 = Math.max(0, X(o.t0)); c.globalAlpha = .12; c.fillRect(x0, y1, R - x0, y2 - y1); c.globalAlpha = .7; c.setLineDash([4, 3]); c.strokeRect(x0, y1, R - x0, y2 - y1); c.globalAlpha = 1; lab(o, R, (y1 + y2) / 2, o.name); }
+    else if (o.k === 'ln' || o.k === 'ch'){ const a = {x: X(o.a.t), y: yOf(o.a.p)}, b = {x: X(o.b.t), y: yOf(o.b.p)}, m = (b.y - a.y) / ((b.x - a.x) || 1), xe = o.k === 'ch' ? Math.min(R, b.x + 12 * view.bw) : R, ye = a.y + m * (xe - a.x);
+      if (o.k === 'ch'){ const dy = yOf(o.a.p) - yOf(o.a.p + o.w); c.globalAlpha = .08; c.beginPath(); c.moveTo(a.x, a.y - dy); c.lineTo(xe, ye - dy); c.lineTo(xe, ye + dy); c.lineTo(a.x, a.y + dy); c.closePath(); c.fill(); c.globalAlpha = .9;
+        for (const s of [-1, 1]){ c.beginPath(); c.moveTo(a.x, a.y + s * dy); c.lineTo(xe, ye + s * dy); c.stroke(); } c.setLineDash([5, 4]); }
+      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(xe, ye); c.stroke(); c.setLineDash([]); if (o.k === 'ln') for (const q of [a, b]){ c.beginPath(); c.arc(q.x, q.y, 3, 0, 7); c.fill(); }
+      lab(o, xe, ye, o.k === 'ln' ? `${o.name} ${fmtP(pOf(ye))}` : o.name); }
+    else if (o.k === 'fib'){ const x0 = Math.max(0, X(o.a.t)); c.font = '600 10px Inter, system-ui'; c.textBaseline = 'bottom'; c.textAlign = 'right';
+      for (const r of [0, .236, .382, .5, .618, .786, 1]){ const p = o.b.p + (o.a.p - o.b.p) * r, y = yOf(p); if (y < 0 || y > ph) continue; c.globalAlpha = r === .5 || r === .618 || r === .382 ? .85 : .45; c.beginPath(); c.moveTo(x0, y); c.lineTo(R, y); c.stroke();
+        c.globalAlpha = .9; c.fillText(`${String(r).replace('.', ',')} · ${fmtP(p)}`, R - 70, y - 1); }
+      c.globalAlpha = 1; lab(o, R, yOf(o.b.p + (o.a.p - o.b.p) * .5), o.name); }
+    else if (o.k === 'av'){ const i0 = idxOfT(o.t0), [va, vb] = visRange(); let pv = 0, vv = 0, st = false; c.beginPath();
+      for (let i = i0; i <= n; i++){ const b = bars[i], tp = (b.high + b.low + b.close) / 3; pv += tp * b.volume; vv += b.volume; if (i < va - 1 || i > vb + 1 || !vv) continue; const x = xOf(i), y = yOf(pv / vv); st ? c.lineTo(x, y) : c.moveTo(x, y); st = true; }
+      c.lineWidth = 1.8; c.stroke(); c.lineWidth = 1.4; if (vv) lab(o, xOf(n), yOf(pv / vv), `${o.name} ${fmtP(pv / vv)}`); }
+    else if (o.k === 'nt'){ const x = X(o.t), y = yOf(o.p) - 8; c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); lab(o, x, y, o.text); }
+  }
+  c.restore();
+}
+
 /* ---------- Çizim araçları: noktalar {t: yerel zaman sn, p: fiyat}; sembol başına saklanır (ana sayfayla ortak) ---------- */
 const DC = {t:'#4c8dff', h:'#f5b301', r:'#b48cff'};
 let drawings = [], dmode = null, pend = null, hover = null;
 const dKey = () => 'cizim_' + (S.view === 'ratio' ? S.sym + '_' + S.sym2 : S.sym);
-function loadD(){ try { drawings = JSON.parse(localStorage.getItem(dKey()) || '[]'); } catch(e){ drawings = []; } pend = null; sel = null; gest = null; cur = null; if ($('selBar')) $('selBar').hidden = true; }
+function loadD(){ aioLoad(); try { drawings = JSON.parse(localStorage.getItem(dKey()) || '[]'); } catch(e){ drawings = []; } pend = null; sel = null; gest = null; cur = null; if ($('selBar')) $('selBar').hidden = true; }
 function saveD(){ try { localStorage.setItem(dKey(), JSON.stringify(drawings)); } catch(e){} syncPush(); }
 function toPt(x, y){ const n = bars.length - 1; if (n < 0) return null; return {t: bars[n].time + (iOf(x) - n) * BS[S.tf], p: pOf(y)}; }
 function toXY(pt){ const n = bars.length - 1; return {x: xOf(n + (pt.t - bars[n].time) / BS[S.tf]), y: yOf(pt.p)}; }
@@ -2302,7 +2480,7 @@ function alertAcc(t){ const p = document.createElement('p'); p.className = 'accM
 function openLogin(){ $('accSheet').hidden = false; accUI(); }
 
 /* senkron: ayarlar (aiS), göstergeler (tfaInds), favoriler, çizimler (cizim_*) tek bir JSON olarak hesaba yazılır */
-const SYNC_K = k => k === 'aiS' || k === 'tfaInds' || k === 'favs' || k.startsWith('cizim_');
+const SYNC_K = k => k === 'aiS' || k === 'tfaInds' || k === 'favs' || k.startsWith('cizim_') || k.startsWith('aiobj_');
 function localBlob(){ const d = {}; try { for (let i=0;i<localStorage.length;i++){ const k = localStorage.key(i); if (SYNC_K(k)) d[k] = localStorage.getItem(k); } } catch(e){} return d; }
 let syncT = 0;
 function syncPush(){
