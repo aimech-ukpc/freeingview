@@ -26,8 +26,8 @@ async function vapidHeader(endpoint: string, v: Vapid): Promise<string> {
 }
 
 async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, len: number) {
-  const k = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
-  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, k, len * 8));
+  const k = await crypto.subtle.importKey('raw', ikm as BufferSource, 'HKDF', false, ['deriveBits']);   // yeni TS sürümlerinde Uint8Array<ArrayBufferLike> uyarısı
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: salt as BufferSource, info: info as BufferSource }, k, len * 8));
 }
 
 /** Yükü abonenin anahtarlarıyla şifreler (tek kayıt, aes128gcm). */

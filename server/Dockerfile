@@ -1,0 +1,12 @@
+# TFA iş sunucusu. Bağlam: repo kökü (expr.js ve supabase/functions/_shared gerekiyor)
+#   docker build -f server/Dockerfile -t tfa-worker .
+FROM denoland/deno:2.9.6
+WORKDIR /app
+COPY expr.js ./expr.js
+COPY supabase/functions/_shared ./supabase/functions/_shared
+COPY server ./server
+WORKDIR /app/server
+RUN deno cache main.ts
+USER deno
+EXPOSE 8080
+CMD ["run", "--allow-net", "--allow-env", "--allow-read=..", "main.ts"]

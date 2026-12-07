@@ -2,8 +2,8 @@
    - Sayfalar (HTML): önce ağ, ağ yoksa önbellek → güncellemeler hemen gelir, çevrimdışı da açılır.
    - Uygulama dosyaları (simgeler, manifest): önce önbellek.
    - Borsa API'leri ve diğer sitelere hiç dokunulmaz (canlı veri asla önbellekten gelmez). */
-const CACHE = 'tfa-v18';
-const SHELL = ['./app.html', './index.html', './config.js', './manifest.json', './icons/tfa-192.png', './icons/tfa-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'];
+const CACHE = 'tfa-v19';
+const SHELL = ['./app.html', './index.html', './config.js', './expr.js', './manifest.json', './icons/tfa-192.png', './icons/tfa-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

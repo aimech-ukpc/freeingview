@@ -87,7 +87,7 @@ async function main(){
     <p class="mute" style="margin:0">${used} / ${lim} kullanıldı · <b style="color:var(--ink)">${left}</b> hak kaldı${proActive ? ', her gün yenilenir' : ''}</p>
   </section>
   ${proActive ? '' : `<section class="card"><h2>Pro yakında</h2>
-    <ul><li>AI asistanı: günde ${PRO_DAY} sorgu</li><li>Öncelikli yeni özellikler</li><li>Aylık abonelik</li></ul>
+    <p><b>299 ₺ / ay</b> ya da <b>2.990 ₺ / yıl</b> (2 ay bedava)</p><ul><li>AI asistanı: günde ${PRO_DAY} soru</li><li>7/24 akış alarmları (likidasyon, sert hareket, fonlama, açık pozisyon)</li><li>Tarayıcı: tüm paritelerde koşulunu arar</li><li>Sabah brifingi</li></ul>
     <div id="intBox">${it.data ? `<p class="ok">✓ Pro çıkınca haber vereceğiz (${fd(it.data.created_at)}).</p><button class="btn" id="intOff">Listeden çık</button>` : `<p class="mute">Pro çıktığında ilk sen öğren.</p><button class="btn pri" id="intOn">Pro çıkınca haber ver</button>`}</div>
   </section>`}
   <section class="card"><h2>Verilerin</h2>
