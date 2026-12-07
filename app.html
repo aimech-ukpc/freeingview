@@ -309,6 +309,15 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 #pane:has(#tools.open) #alBtn{display:none}
 #alSheet{position:fixed;inset:0;z-index:30;background:rgba(5,7,11,.6);display:flex;align-items:flex-end;justify-content:center}
 #alSheet[hidden]{display:none}
+#chSheet{position:fixed;inset:0;z-index:30;background:rgba(5,7,11,.6);display:flex;align-items:flex-end;justify-content:center}#chSheet[hidden]{display:none}
+@media (min-width:700px){#chSheet{align-items:center}}
+#chX{position:absolute;right:10px;top:10px;width:34px;height:34px;padding:0;background:transparent;border-color:transparent;color:var(--mute)}
+.chBox{width:min(560px,100%)}.chBox h3{margin:0 0 4px;color:var(--ink);font-size:16px}
+.chI{border-top:1px solid var(--line);padding:10px 0}.chI .chQ{color:var(--ink);font-weight:600}.chI .chA{margin-top:4px;color:var(--ink);opacity:.9;white-space:pre-wrap}
+.chI small{display:block;margin-top:4px;font-size:11px;color:var(--mute)}.chTools{display:flex;gap:8px;justify-content:space-between;align-items:center;margin:6px 0 4px}
+#chBtn{position:relative;width:36px;height:36px;padding:0;border:0;background:transparent;display:grid;place-items:center}#chBtn[hidden]{display:none}
+#chBtn svg{width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linejoin:round}
+#chN{position:absolute;right:2px;top:2px;min-width:15px;height:15px;border-radius:8px;background:var(--acc);color:#fff;font:700 9.5px/15px Inter,system-ui;font-style:normal;text-align:center;padding:0 3px}#chN:empty{display:none}
 @media (min-width:700px){#alSheet{align-items:center}}
 .alBox{max-height:88vh;overflow-y:auto}
 #alX{position:absolute;right:10px;top:10px;width:34px;height:34px;padding:0;background:transparent;border-color:transparent;color:var(--mute)}
@@ -426,7 +435,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   </div>
   <div id="dockRow">
     <button id="layBtn" class="dk" aria-expanded="false" aria-label="Katmanlar"><svg viewBox="0 0 20 20"><path d="M10 3l7 4-7 4-7-4 7-4zM3 11l7 4 7-4"/></svg><span>Katman</span></button>
-    <form id="aiBar" autocomplete="off"><button type="button" id="aiSet" aria-label="AI ayarı">⚙</button><label for="aiQ" class="sr">TFA asistanına yaz</label><input id="aiQ" enterkeyhint="send" placeholder="Sor ya da düzenle: RSI ekle, şu an ne oluyor?"><button id="aiGo" aria-label="Gönder"><svg viewBox="0 0 20 20"><path d="M3 10h12M11 5l5 5-5 5"/></svg></button></form>
+    <form id="aiBar" autocomplete="off"><button type="button" id="aiSet" aria-label="AI ayarı">⚙</button><button type="button" id="chBtn" aria-label="Sohbet geçmişi" hidden><svg viewBox="0 0 20 20"><path d="M3 4h14v9H8l-4 3v-3H3z"/></svg><i id="chN"></i></button><label for="aiQ" class="sr">TFA asistanına yaz</label><input id="aiQ" enterkeyhint="send" placeholder="Sor ya da düzenle: RSI ekle, şu an ne oluyor?"><button id="aiGo" aria-label="Gönder"><svg viewBox="0 0 20 20"><path d="M3 10h12M11 5l5 5-5 5"/></svg></button></form>
     <button id="evBtn" class="dk" aria-label="Olaylar"><svg viewBox="0 0 20 20"><path d="M2 11h4l2-6 4 10 2-4h4"/></svg><span>Olaylar</span><i id="feedN"></i></button>
   </div>
   <div id="aiExs" hidden><button type="button" class="aiEx">Şu an ne oluyor?</button><button type="button" class="aiEx">RSI ekle</button><button type="button" class="aiEx">Hacmi ortalamanın 2 katı olan mumları işaretle</button><button type="button" class="aiEx">Bollinger bantları ekle</button><button type="button" class="aiEx">Üst zaman ne diyor?</button></div>
@@ -456,6 +465,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   <a class="trial" href="index.html">← Ana sayfa</a>
   <p class="brand"><b>TFA</b> · Trading for All · Veriler borsalardan doğrudan alınır. Yatırım tavsiyesi değildir.</p>
 </div>
+<div id="chSheet" hidden><div class="accBox alBox chBox"><button id="chX" aria-label="Kapat">✕</button><div id="chIn"></div></div></div>
 <div id="alSheet" hidden><div class="accBox alBox"><button id="alX" aria-label="Kapat">✕</button><div id="alIn"></div></div></div>
 <div id="alToast" hidden role="alert"></div>
 <div id="accSheet" hidden><div class="accBox"><button id="accX" aria-label="Kapat">✕</button><div id="accIn"></div></div></div>
@@ -1763,6 +1773,7 @@ async function aiSend(q){
     if (res.errs.length){ aiShow(`<div class="aiQ">${esc(q)}</div><div class="aiWait">Düzeltiliyor…</div>`, true);
       try { const r2 = await askAI(`Şu eylemler uygulanamadı: ${res.errs.join(' · ')}\nUygulananlar: ${res.done.join(' · ') || 'yok'}\nYalnızca hatalı olanların düzeltilmiş hâlini döndür, uygulananları tekrarlama. Düzeltilemiyorsa actions boş olsun.`, true);
         const res2 = await applyActions(r2.actions, res.snap); res.an.push(...res2.an); res.done.push(...res2.done); res.done.sort((x, y) => /garantisi/.test(y) - /garantisi/.test(x)); res.notes.push(...res2.notes); res.errs = res2.errs; if (r2.reply && !r.reply) r.reply = r2.reply; r.model = r2.model; } catch(e){} }
+    if (!res.done.length && !res.an.length && !res.errs.length && r.reply) chAdd(q, r.reply, r.model);   // yalnızca konuşma
     const cm = res.an.length > 0;   // analiz çizildiyse model sonuçları görüp yorumlar (ikinci tur, haktan düşmez)
     aiShow(`<div class="aiQ">${esc(q)}</div><div class="aiA">${esc(r.reply || (res.done.length ? 'Yapıldı.' : ''))}</div>${cm ? '<div class="aiA aiCm" id="aiCm"><span class="aiWait">Sonuçlara bakıyor…</span></div>' : ''}`
       + (res.done.length ? `<div class="aiDone">${res.done.slice(0, 4).map(t => `<span>✓ ${esc(t)}</span>`).join('')}${res.done.length > 4 ? `<details class="aiMore"><summary>+${res.done.length - 4} sonuç daha</summary>${res.done.slice(4).map(t => `<span>✓ ${esc(t)}</span>`).join('')}</details>` : ''}<button id="aiUndo">Geri al</button></div>` : '')
@@ -1782,6 +1793,25 @@ $('aiSet').onclick = () => { $('aiCfg').hidden = !$('aiCfg').hidden; $('aiKey').
 $('aiSave').onclick = () => { AI.key = $('aiKey').value.trim(); AI.model = $('aiModel').value.trim() || 'openrouter/free';
   try { localStorage.setItem('tfaAIkey', AI.key); localStorage.setItem('tfaAImodel', AI.model); } catch(e){} $('aiCfg').hidden = true; aiShow(AI.key ? 'Kaydedildi. Bir şey yaz: "RSI ekle", "ETH 1 saatlik", "şu an ne oluyor?"' : 'Anahtar silindi.'); };
 $('aiDel').onclick = () => { $('aiKey').value = ''; $('aiSave').onclick(); };
+/* Sohbet geçmişi: eylem ve hesap içermeyen cevaplar (soru-cevap) burada kalır; çizim/gösterge sonuçları grafikte durduğu için saklanmaz.
+   localStorage 'aiChat' (en fazla 100, en yeni önce), hesapla senkron. Okunmamış sayısı düğmede. */
+const CH = {list: [], seen: 0};
+try { CH.list = JSON.parse(localStorage.getItem('aiChat') || '[]'); CH.seen = +localStorage.getItem('aiChatSeen') || 0; } catch(e){}
+function chSave(){ try { localStorage.setItem('aiChat', JSON.stringify(CH.list.slice(0, 100))); localStorage.setItem('aiChatSeen', String(CH.seen)); } catch(e){} syncPush(); chBadge(); }
+function chAdd(q, a, model){ if (!a) return; CH.list.unshift({t: Date.now(), q: String(q).slice(0, 300), a: String(a).slice(0, 1500), sym: S.sym, tf: S.tf, m: model || ''}); CH.list = CH.list.slice(0, 100); CH.seen = Date.now(); chSave(); }   // ekranda okundu sayılır; rozet yalnızca başka cihazdan gelenler için
+function chBadge(){ $('chBtn').hidden = !CH.list.length; const n = CH.list.filter(x => x.t > CH.seen).length; $('chN').textContent = n ? (n > 9 ? '9+' : n) : ''; }
+function chOpen(){
+  const f = t => new Intl.DateTimeFormat('tr-TR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}).format(new Date(t));
+  $('chIn').innerHTML = `<h3>Sohbet</h3><div class="chTools"><span>Çizim ve hesap içermeyen cevaplar burada saklanır · ${CH.list.length}</span>${CH.list.length ? '<button id="chClr" class="sm">Temizle</button>' : ''}</div>`
+    + (CH.list.length ? CH.list.map(x => `<div class="chI"><div class="chQ">${esc(x.q)}</div><div class="chA">${esc(x.a)}</div><small>${f(x.t)} · ${esc(x.sym)} ${esc(TFN[x.tf] || x.tf)}</small></div>`).join('') : '<p>Henüz kayıt yok. “Şu an ne oluyor?” gibi sorular burada birikir.</p>')
+    + '<p class="aiM">Yatırım tavsiyesi değildir.</p>';
+  $('chSheet').hidden = false; CH.seen = Date.now(); chSave();
+}
+$('chBtn').onclick = chOpen;
+$('chSheet').onclick = e => { if (e.target.id === 'chSheet' || e.target.id === 'chX') $('chSheet').hidden = true;
+  else if (e.target.id === 'chClr' && confirm('Sohbet geçmişi silinsin mi?')){ CH.list = []; chSave(); chOpen(); } };
+chBadge();
+
 /* Öneriler: ekrandaki duruma göre (AI çizimleri, son olaylar, hacim, açık katmanlar). En fazla 5. */
 function aiSuggest(){
   const n = bars.length, out = [], has = k => aio.some(o => o.src && o.src.do === k), add = t => { if (!out.includes(t)) out.push(t); };
@@ -2564,7 +2594,7 @@ function alertAcc(t){ const p = document.createElement('p'); p.className = 'accM
 function openLogin(){ $('accSheet').hidden = false; accUI(); }
 
 /* senkron: ayarlar (aiS), göstergeler (tfaInds), favoriler, çizimler (cizim_*) tek bir JSON olarak hesaba yazılır */
-const SYNC_K = k => k === 'aiS' || k === 'tfaInds' || k === 'favs' || k.startsWith('cizim_') || k.startsWith('aiobj_');
+const SYNC_K = k => k === 'aiS' || k === 'tfaInds' || k === 'favs' || k.startsWith('cizim_') || k.startsWith('aiobj_') || k === 'aiChat';
 function localBlob(){ const d = {}; try { for (let i=0;i<localStorage.length;i++){ const k = localStorage.key(i); if (SYNC_K(k)) d[k] = localStorage.getItem(k); } } catch(e){} return d; }
 let syncT = 0;
 function syncPush(){

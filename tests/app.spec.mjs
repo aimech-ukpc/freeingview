@@ -143,3 +143,24 @@ test.describe('yorum turu ve öneriler', () => {
     await expect(app.locator('#aiExs')).not.toContainText('Destek ve dirençleri çiz');
   });
 });
+
+test.describe('sohbet geçmişi', () => {
+  test.use({ ai: { r: [
+    { reply: 'Alıcılar son 3 mumda zayıf; üst zaman yükselişte.', actions: [] },
+    { reply: 'RSI eklendi.', actions: [{ do: 'indicator', spec: { id: 'rsi14', plots: [{ expr: 'rsi(14)', pane: 'osc' }] } }] }] } });
+  test('eylemsiz cevaplar sohbet ekranında saklanır, eylemli olanlar saklanmaz; yenilemede kalır', async ({ app }) => {
+    await expect(app.locator('#chBtn')).toBeHidden();
+    await ask(app, 'Şu an ne oluyor?');
+    await ask(app, 'RSI ekle');
+    await app.locator('#aiOut').evaluate(e => { e.hidden = true; });
+    await app.click('#chBtn');
+    await expect(app.locator('#chSheet .chI')).toHaveCount(1);
+    await expect(app.locator('#chSheet')).toContainText('Alıcılar son 3 mumda zayıf');
+    expect(await noOverflow(app)).toBe(true);
+    await app.click('#chX');
+    await app.reload();
+    await expect.poll(() => app.evaluate(() => window.__tfa && window.__tfa.bars())).toBeGreaterThan(500);
+    await app.click('#chBtn');
+    await expect(app.locator('#chSheet .chI')).toHaveCount(1);
+  });
+});
