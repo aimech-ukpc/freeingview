@@ -86,3 +86,17 @@ test('fiyat alarmı canlı mumda tetiklenir', async ({ app }) => {
   await app.evaluate(c => window.__px(c), Math.round(c0 * 1.006));
   await expect(app.locator('#alToast')).toBeVisible({ timeout: 3000 });
 });
+
+test('yakalanmamış hata Supabase\'e bildirilir (yerel değil, gerçek alan adında)', async ({ page }) => {
+  const fs = await import('node:fs'), sent = [];
+  await page.route(/^https?:\/\/(?!tfa\.test|127)/, r => r.abort());   // önce: sonra eklenen yönlendirmeler önceliklidir
+  await page.route(/^https:\/\/tfa\.test\//, r => { const f = new URL(r.request().url()).pathname.slice(1) || 'index.html';
+    try { return r.fulfill({ body: fs.readFileSync(f), contentType: f.endsWith('.js') ? 'text/javascript' : 'text/html' }); } catch { return r.fulfill({ status: 404 }); } });
+  await page.route(/supabase\.co\/rest\/v1\/rpc\/log_client_error/, r => { sent.push(JSON.parse(r.request().postData())); return r.fulfill({ json: true }); });
+  await page.goto('https://tfa.test/app.html');
+  await page.evaluate(() => { setTimeout(() => { throw new Error('deneme hatası'); }); setTimeout(() => { throw new Error('deneme hatası'); }); });
+  await expect.poll(() => sent.length).toBeGreaterThan(0);
+  await page.waitForTimeout(300);
+  expect(sent.filter(x => x.p_msg.includes('deneme hatası')).length).toBe(1);   // aynısı bir kez
+  expect(sent[0].p_page).toContain('/app.html');
+});

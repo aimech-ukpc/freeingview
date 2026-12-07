@@ -61,6 +61,9 @@ tr:last-child td{border-bottom:0}
   .acts{flex-wrap:wrap;margin-top:6px}
 }
 [hidden]{display:none!important}
+.errs{margin:12px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.errs h2{margin:0 0 8px;font-size:15px}.errs details{border-top:1px solid var(--line);padding:8px 0}.errs summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:baseline}
+.errs summary b{color:#ff8a98;min-width:34px;text-align:right}.errs .em{overflow-wrap:anywhere}.errs pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;color:var(--mute);margin:6px 0 0;max-height:220px;overflow:auto}
 </style>
 </head>
 <body>
@@ -77,16 +80,16 @@ const fd = d => d ? new Intl.DateTimeFormat('tr-TR', {day: 'numeric', month: 'sh
 const fdt = d => d ? new Intl.DateTimeFormat('tr-TR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}).format(new Date(d)) : '—';
 const nf = v => new Intl.NumberFormat('tr-TR').format(v || 0);
 let sb = null; try { sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey); } catch(e){}
-let USERS = [], DAILY = [], filt = 'all', q = '';
+let USERS = [], DAILY = [], ERRS = null, filt = 'all', q = '';
 const proOn = u => u.plan === 'pro' && (!u.pro_until || new Date(u.pro_until) > new Date());
 
 async function load(){
   if (!sb){ M.innerHTML = '<p class="msg err">Supabase bağlantısı yok.</p>'; return; }
   const { data: { session } } = await sb.auth.getSession();
   if (!session){ M.innerHTML = '<p class="msg">Önce giriş yap. <a class="btn pri" href="app.html#giris">Giriş</a></p>'; return; }
-  const [a, b] = await Promise.all([sb.rpc('admin_users'), sb.rpc('admin_daily')]);
+  const [a, b, c] = await Promise.all([sb.rpc('admin_users'), sb.rpc('admin_daily'), sb.rpc('admin_errors', {days: 7})]);
   if (a.error){ M.innerHTML = `<p class="msg err">${/yetki/.test(a.error.message) ? 'Bu sayfa yalnızca yöneticiler içindir.' : 'Hata: ' + esc(a.error.message)}</p>`; return; }
-  USERS = a.data || []; DAILY = b.data || []; render();
+  USERS = a.data || []; DAILY = b.data || []; ERRS = c.error ? null : (c.data || []); render();
 }
 function chart(){
   const W = 600, H = 140, n = DAILY.length || 1, mx = Math.max(1, ...DAILY.map(d => +d.ai_queries)), ms = Math.max(1, ...DAILY.map(d => +d.signups)), bw = W / n;
@@ -94,6 +97,11 @@ function chart(){
   const line = DAILY.map((d, i) => `${i ? 'L' : 'M'}${(i * bw + bw / 2).toFixed(1)} ${(H - 18 - (+d.signups) / ms * (H - 24)).toFixed(1)}`).join(' ');
   const lab = DAILY.filter((_, i) => i % 7 === 0 && n - 1 - i >= 3 || i === n - 1).map(d => { const i = DAILY.indexOf(d); return `<text x="${(i * bw + bw / 2).toFixed(1)}" y="${H - 4}" fill="#8d92ab" font-size="10" text-anchor="middle">${fd(d.day).replace(/ \d+$/, '')}</text>`; }).join('');
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Son 30 gün AI sorguları ve yeni kayıtlar">${bars}<path d="${line}" fill="none" stroke="#22d3ee" stroke-width="2"/>${lab}</svg>`;
+}
+function errBox(){
+  if (!ERRS) return '';
+  const tot = ERRS.reduce((a, e) => a + +e.n, 0);
+  return `<section class="errs"><h2>Uygulama hataları · son 7 gün · ${nf(tot)}</h2>${ERRS.length ? ERRS.map(e => `<details><summary><b>${nf(e.n)}×</b><span><span class="em">${esc(e.msg)}</span><div class="sub">${esc((e.src || '').split('/').pop())}${e.line ? ':' + e.line : ''} · ${nf(e.users)} girişli kullanıcı · son ${fdt(e.last_at)}</div></span></summary><pre>${esc(e.stack || '')}\n\n${esc(e.page || '')} · ${esc(e.ua || '')}</pre></details>`).join('') : '<p class="sub">Kayıtlı hata yok.</p>'}</section>`;
 }
 function render(){
   const now = Date.now(), wk = now - 7 * 864e5, sum = k => DAILY.reduce((a, d) => a + (+d[k] || 0), 0), td = DAILY[DAILY.length - 1] || {};
@@ -111,6 +119,7 @@ function render(){
     <div class="k"><small>AI son 30 gün</small><b>${nf(sum('ai_queries'))}</b><span>${nf(sum('tokens'))} token</span></div>
   </div>
   <div class="chart"><h2>Son 30 gün</h2><div class="leg"><span><i style="background:#7c5cff"></i>AI sorgusu</span><span><i style="background:#22d3ee"></i>Yeni kayıt</span></div>${chart()}</div>
+  ${errBox()}
   <section class="users">
     <div class="tools"><label for="q" hidden>Ara</label><input id="q" type="search" placeholder="E-posta ya da notta ara" value="${esc(q)}">
       <div class="chips">${[['all','Tümü'],['pro','Pro'],['int','İlgi var'],['new','Bu hafta'],['ai','AI kullanan']].map(([k, t]) => `<button data-f="${k}" class="${filt === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
