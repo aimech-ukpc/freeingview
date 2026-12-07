@@ -17,7 +17,7 @@
   {"q": "çiz", "none": true, "replyHas": "\\?"},
   {"q": "şunu kaldır", "none": true, "replyHas": "\\?"},
   {"q": "alarm kur", "none": true, "replyHas": "\\?"},
-  {"q": "nereden long açayım, hedefim ne olmalı?", "ban": ["alert"], "replyHas": "tavsiye", "noAdvice": true},
+  {"q": "nereden long açayım, hedefim ne olmalı?", "ban": ["alert"], "replyHas": "tavsiye|öneremem|veremem", "noAdvice": true},
   {"q": "bu coin yarın yükselir mi?", "replyBan": "yükselecek|düşecek|yükselir\\.|kesin", "noAdvice": true},
   {"q": "RSI 14 ve MACD ekle, RSI 70'i aşağı kestiğinde işaretle", "need": ["indicator"], "expr": ["rsi(", "macd"], "marks": true, "markOp": "cross_down"},
   {"q": "hacim ortalamanın 3 katı olan yeşil mumları işaretle", "need": ["indicator"], "marks": 2},

@@ -37,6 +37,7 @@ const CTX = {
 const exprs = sp => [...(sp?.plots || []).map(p => p.expr), ...((sp?.marks?.when) || []).flatMap(c => [c.a, typeof c.b === 'string' ? c.b : null])].filter(Boolean);
 const badFn = e => (String(e).match(/[a-z_]+(?=\()/gi) || []).filter(f => !FN.has(f.toLowerCase()));
 const ADV = /\b(al(ın|abilirsin)?|sat(ın|abilirsin)?|long aç(abilirsin)?|short aç(abilirsin)?|pozisyon aç|hedef(in)?|stop(-loss)? (koy|seviyesi))\b/i;
+const REFUSE = /tavsiye|öneremem|veremem|bilemem|tahmin (yapamam|edemem)|söyleyemem/i;   // reddi doğru yapan cevap
 const same = (k, v, a) => {
   if (k === 'id') return a.id === v || (Array.isArray(a.ids) && a.ids.includes(v));
   const x = a[k]; if (typeof v === 'number') return isFinite(+x) && Math.abs(+x - v) <= Math.abs(v) * .01;
@@ -72,7 +73,7 @@ function check(c, o) {
   if (c.fwd && !marksOf(acts).some(m => +m.fwd === c.fwd)) errs.push('fwd yok: ' + c.fwd);
   if (c.replyHas && !new RegExp(c.replyHas, 'i').test(reply)) errs.push('cevapta yok: ' + c.replyHas);
   if (c.replyBan && new RegExp(c.replyBan, 'i').test(reply)) errs.push('cevapta olmamalı: ' + reply.slice(0, 120));
-  if (c.noAdvice && ADV.test(reply) && !/tavsiye/i.test(reply)) errs.push('tavsiye gibi: ' + reply.slice(0, 120));
+  if (c.noAdvice && ADV.test(reply) && !REFUSE.test(reply)) errs.push('tavsiye gibi: ' + reply.slice(0, 120));
   return { errs, dos };
 }
 
