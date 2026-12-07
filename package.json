@@ -1,0 +1,11 @@
+{
+  "name": "tfa",
+  "private": true,
+  "description": "TFA — testler için geliştirme bağımlılıkları (uygulama derleme adımı olmadan statik yayınlanır)",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

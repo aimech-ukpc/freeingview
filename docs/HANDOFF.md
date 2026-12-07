@@ -117,12 +117,13 @@ Gösterge `spec`: `{id, title, plots:[{expr, pane:'price'|'osc', color?, name?, 
 
 ## 6. Test yöntemi
 
-Gerçek ağ olmadan, Playwright (Chromium önceden kurulu) ve sahte veriyle test edildi:
-- Tüm `http` istekleri `page.route` ile yakalanıyor. `klines` (16000 adet 15m sahte mumdan son 1000; `interval=4h` için 16'lık gruplama), `depth`, `ticker`, OI uç noktaları ve OpenRouter / `functions/v1/ai` sahte cevaplarla dönüyor.
-- WebSocket için sahte bir `WebSocket` sınıfı `add_init_script` ile enjekte ediliyor.
-- Supabase için `window.supabase` ve `window.TFA_CFG`, `Object.defineProperty` ile sahte istemciye bağlanıyor (CDN ve config.js'i ezmek için).
-- Bakılan çözünürlükler: telefon 390×780 (touch) ve masaüstü 1280×800. Her seferinde yatay taşma (`scrollWidth`) ve `pageerror` kontrol edildi.
-- Test betikleri repoda değil, geçici klasördeydi. Yeniden yazmak gerekirse yukarıdaki düzen yeterli.
+**Repoda:** `tests/` (Playwright, `@playwright/test` 1.63.0). Çalıştırma: `npm ci && npx playwright test` (yerelde `python3 -m http.server 4173` kendiliğinden açılır; Chromium kurulu olmalı). GitHub Actions `Test` iş akışı her push'ta çalışır (docs/arsiv/md değişiklikleri hariç).
+- `tests/fixture.mjs`: gerçek ağ yok. Borsa REST sahte mumlar (3000 × 15m), WebSocket sahte sınıf (`window.__px(c)` canlı mum gönderir), OpenRouter `ai: { r: [cevap1, cevap2…] }` sırasıyla döner, istek gövdeleri `page.aiCalls`. Her testte `pageerror` olmamalı. `ask(page, q)` komut çubuğundan sorar.
+- `app.html?test=1` → salt okunur `window.__tfa` (bars, aio, inds, S, drawings, alerts). Test dışında tanımlanmaz.
+- Projeler: telefon 390×780 dokunmatik, masaüstü 1280×800.
+- Kapsam: açılış + taşma, AI analiz çizimleri + geri al, düzeltme turu + işaret istatistiği, yeni gösterge fonksiyonları, parite değişimi sonrası analiz, açıklama paneli (telefonda sekme), fiyat alarmı tetiklenmesi.
+- Bir bozukluk bilerek sokulup testlerin yakaladığı doğrulandı.
+- Supabase tarafı (SQL) yerel Postgres'te sahte `auth` şemasıyla elle test ediliyor; repoda değil.
 
 ## 7. Kurallar ve tercihler
 
@@ -135,7 +136,7 @@ Gerçek ağ olmadan, Playwright (Chromium önceden kurulu) ve sahte veriyle test
   - Kaydırmalı (scroll) gezinme reddedildi. Aynı anda görünen ama az yer kaplayan bileşenler tercih ediliyor.
 - **Deneme yöntemi:** Büyük tasarım değişiklikleri önce ayrı bir klon sayfada yapılıyor (`yeni.html` gibi), beğenilince `app.html`'e taşınıyor ve eskisi `app-vN.html` olarak saklanıyor.
 - **Yayın:** Her yayında `sw.js` içindeki `CACHE` sürümünü artır. Push: `git -c push.negotiate=true push origin HEAD`.
-- **Birleştirme:** Ürün sahibi onay beklemeden otomatik birleştirme istiyor. Çalışma dalında commit et, test et, sonra `main`'e birleştirip push et (PR açıp bekleme).
+- **Birleştirme:** Ürün sahibi onay beklemeden otomatik birleştirme istiyor. Çalışma dalında commit et, dalı push et, **`Test` iş akışı yeşil olunca** `main`'e fast-forward birleştirip push et (PR açıp bekleme). Kırmızıysa düzeltmeden birleştirme. Yeni özellik yazınca `tests/app.spec.mjs`'e testini ekle.
 - **Commit mesajları:** Türkçe. Sonlarına şu satırlar eklendi:
   ```
   Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

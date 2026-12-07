@@ -2230,6 +2230,8 @@ function drawAIO(c){
   c.restore();
 }
 
+/* testler için salt okunur kanca (yalnızca ?test=1 ile) */
+if (/[?&]test=1/.test(location.search)) window.__tfa = {bars: () => bars.length, aio: () => aio.map(o => ({...o})), inds: () => indOut.map(r => ({id: r.spec.id, err: r.err, marks: r.marks.length, stat: r.stat})), S: () => ({...S}), drawings: () => drawings.length, alerts: () => AL.list.map(a => ({...a}))};
 /* ---------- Çizim araçları: noktalar {t: yerel zaman sn, p: fiyat}; sembol başına saklanır (ana sayfayla ortak) ---------- */
 const DC = {t:'#4c8dff', h:'#f5b301', r:'#b48cff'};
 let drawings = [], dmode = null, pend = null, hover = null;

@@ -1,0 +1,59 @@
+// Ortak test düzeni: gerçek ağ yok. Borsa REST'i sahte mumlarla, WebSocket sahte sınıfla, OpenRouter sırayla verilen cevaplarla döner.
+import { test as base, expect } from '@playwright/test';
+
+const STEP = 900, N = 3000;
+function makeBars(seed = 7) {
+  const now = Math.floor(Date.now() / 1000), T0 = Math.floor(now / STEP) * STEP - (N - 1) * STEP;
+  let px = 60000, r = seed; const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647 - .5; };
+  const out = [];
+  for (let i = 0; i < N; i++) { const o = px; px *= 1 + rnd() * .006 + Math.sin(i / 90) * .0012; const c = px;
+    out.push([(T0 + i * STEP) * 1000, o, Math.max(o, c) * 1.001, Math.min(o, c) * .999, c, 100 + Math.abs(rnd()) * 100, 50 + rnd() * 40]); }
+  return out;
+}
+export const BARS = makeBars();
+export const LAST = BARS[BARS.length - 1];
+
+export const test = base.extend({
+  // ai.r: modelin sırayla vereceği cevaplar ({reply, actions}); istek gövdeleri page.aiCalls'ta.
+  // (Dizi doğrudan verilmez: Playwright iki elemanlı diziyi [değer, seçenek] sanar.)
+  ai: [{ r: [] }, { option: true }],
+  settings: [{}, { option: true }],
+  app: async ({ page, ai, settings }, use) => {
+    const errors = [], calls = [];
+    page.on('pageerror', e => errors.push(e.message));
+    let k = 0;
+    await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => {
+      const u = route.request().url(), H = { 'access-control-allow-origin': '*' };
+      if (/klines/.test(u)) return route.fulfill({ headers: H, json: BARS.slice(-1000).map(b => [b[0], '' + b[1], '' + b[2], '' + b[3], '' + b[4], '' + b[5], b[0] + STEP * 1000 - 1, '0', 10, '' + b[6], '0', '0']) });
+      if (/openrouter/.test(u)) { calls.push(JSON.parse(route.request().postData() || '{}'));
+        const x = ai.r[Math.min(k++, ai.r.length - 1)] || { reply: 'tamam', actions: [] };
+        return route.fulfill({ headers: H, json: { model: 'test-model', choices: [{ message: { content: JSON.stringify(x) } }] } }); }
+      if (/supabase|cdn|fonts|jsdelivr|unpkg/.test(u)) return route.abort();
+      return route.fulfill({ headers: H, json: [] });
+    });
+    await page.addInitScript(([last, settings]) => {
+      window.__ws = [];
+      window.WebSocket = class { constructor(u) { this.u = u; this.readyState = 1; window.__ws.push(this); setTimeout(() => this.onopen && this.onopen(), 10); } send() {} close() {} };
+      // canlı mum: son mumun kapanışını c yapar
+      window.__px = c => { for (const w of window.__ws) if (/kline/.test(w.u) && w.onmessage)
+        w.onmessage({ data: JSON.stringify({ e: 'kline', k: { t: last[0], o: '' + last[1], h: '' + Math.max(c, last[2]), l: '' + Math.min(c, last[3]), c: '' + c, v: '150', V: '80' } }) }); };
+      if (!sessionStorage.getItem('__init')) { sessionStorage.setItem('__init', '1');
+        localStorage.setItem('tfaAIkey', 'sk-test');
+        localStorage.setItem('aiS', JSON.stringify({ ex: 'binancef', sym: 'BTCUSDT', tf: '15m', view: 'single', gh: false, oi: false, xr: false, cn: false, ...settings })); }
+    }, [LAST, settings]);
+    await page.goto('/app.html?test=1');
+    await expect.poll(() => page.evaluate(() => window.__tfa && window.__tfa.bars())).toBeGreaterThan(500);
+    page.aiCalls = calls;
+    await use(page);
+    expect(errors, 'sayfa hatası').toEqual([]);
+  },
+});
+export { expect };
+
+export async function ask(page, q) {
+  await page.fill('#aiQ', q);
+  await page.press('#aiQ', 'Enter');
+  await expect(page.locator('#aiOutIn .aiWait')).toHaveCount(0, { timeout: 10000 });
+  return (await page.locator('#aiOutIn').textContent()).replace(/\s+/g, ' ');
+}
+export const noOverflow = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);

@@ -1,0 +1,23 @@
+name: Test
+# Her push'ta uçtan uca testler (telefon + masaüstü, sahte veri ve sahte model). main'e birleştirmeden önce yeşil olmalı.
+on:
+  push:
+    paths-ignore: ['docs/**', 'arsiv/**', '**.md']
+  workflow_dispatch:
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: test-sonuclari, path: test-results, retention-days: 7 }
