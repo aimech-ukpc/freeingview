@@ -1582,7 +1582,7 @@ function screenCtx(){
   if (fl && fl.events && fl.events.length) L.push('Son olaylar (en yeni önce): ' + fl.events.slice(0, 3).map(e => `${fmtFull(e.t)} fiyat ${pctS(e.chg)} — ` + e.parts.map(strip).join('; ')).join(' | '));
   L.push('Çizimler: ' + (drawings.length ? drawings.map(g => g.k === 'h' ? 'yatay ' + fmtP(g.a.p) : g.k === 'r' ? `bölge ${fmtP(Math.min(g.a.p, g.b.p))}–${fmtP(Math.max(g.a.p, g.b.p))}` : 'trend').join(', ') : 'yok'));
   L.push('Göstergeler: ' + (inds.length ? inds.map((s, k) => { const r = indOut[k]; const vals = r && !r.err ? r.plots.map(p => `${p.name}=${p.arr[n-1] != null ? fmtN(p.arr[n-1]) : '?'}`).join(', ') : (r && r.err ? 'HATA ' + r.err : ''); return `${s.id} "${s.title}" ${vals}${r && r.marks.length ? ' · işaret sayısı ' + r.marks.length + ', son işaret ' + fmtFull(bars[r.marks[r.marks.length - 1]].time) : ''}${r && r.stat && r.stat.m ? ` · ${r.stat.N} mum sonra ${r.stat.m} örnekte %${Math.round(r.stat.up / r.stat.m * 100)} yukarı, ort ${pctS(r.stat.avg)}` : ''}`; }).join(' | ') : 'yok'));
-  L.push('AI çizimleri: ' + (aio.length ? aio.map(o => `${o.id} "${o.name}"${o.k === 'lv' ? ' ' + fmtP(o.p) : o.k === 'zn' ? ` ${fmtP(Math.min(o.p1, o.p2))}–${fmtP(Math.max(o.p1, o.p2))}` : ''}`).join(', ') : 'yok'));
+  L.push('AI çizimleri (id "ad" [analiz]): ' + (aio.length ? aio.map(o => `${o.id} "${o.name}" [${o.src ? o.src.do : '-'}]${o.k === 'lv' ? ' ' + fmtP(o.p) : o.k === 'zn' ? ` ${fmtP(Math.min(o.p1, o.p2))}–${fmtP(Math.max(o.p1, o.p2))}` : ''}`).join(', ') : 'yok'));
   { const a = Math.max(0, n - 150), {H, L: Lo} = pivots(a, 4); L.push(`Son 150 mum: tepe ${fmtP(Math.max(...bars.slice(a).map(b => b.high)))}, dip ${fmtP(Math.min(...bars.slice(a).map(b => b.low)))} · son tepeler ${H.slice(-3).map(i => fmtP(bars[i].high)).join(', ') || '-'} · son dipler ${Lo.slice(-3).map(i => fmtP(bars[i].low)).join(', ') || '-'}`); }
   return L.join('\n');
 }
@@ -1622,7 +1622,12 @@ ANALİZ ÇİZİMLERİ: fiyat/konum YAZMA; uygulama mum verisinden hesaplar ve so
 {"do":"fib","bars":150}   aralıktaki en büyük hareketin Fibonacci düzeltme seviyeleri
 {"do":"heat_zones","n":3}   ısı haritasındaki en yoğun bekleyen emir bölgeleri (ısı haritası açık olmalı)
 {"do":"note","text":"Hacim patlaması","bars_ago":0}   mumun üstüne kısa not (en fazla 60 karakter)
-{"do":"remove","id":"lv2"}   AI çizimini kaldır (id'ler EKRAN ÖZETİ > AI çizimleri)
+Bu analizlerin hepsine (note ve heat_zones hariç) "tf" eklenebilir: başka zaman diliminin mumlarıyla hesaplanıp bu grafiğe çizilir. "4 saatlikten destek çiz" → {"do":"levels","tf":"4h"}
+
+AI ÇİZİMLERİNİ DÜZENLEME: id'leri EKRAN ÖZETİ > AI çizimleri satırından bul. "2. destek" → adı "Destek 2" olan; "trend çizgisi" → [trendline] olan. Bulamazsan eylem üretme, sor.
+{"do":"remove","id":"lv2"}   ya da {"do":"remove","ids":["lv2","lv3"]}
+{"do":"update","id":"ln1","tf":"4h"}   çizimi ürettiği analizle yeniden hesaplar; verilen parametreler (tf, bars, n, dir, from) eskisinin yerine geçer. Aynı çağrıda üretilen kardeşleri (ör. tüm seviyeler) birlikte yenilenir
+{"do":"alert_on","id":"lv2"}   çizimin şu anki fiyatına alarm. fib için "level":0.618. "bu çizgiye gelince haber ver" → alert_on
 {"do":"clear_ai"}   tüm AI çizimlerini sil
 Bu araçları kullandığında reply'de sonuç fiyatlarını yazma, uygulama ekler; ne çizdiğini ve neye bakılacağını söyle.
 
@@ -1687,12 +1692,20 @@ async function applyActions(list, chain){
   const keepAio = () => { if (!(aioKey() in snap.aio)) snap.aio[aioKey()] = JSON.stringify(aio); aiCh = true; };
   for (const a of (Array.isArray(list) ? list : []).slice(0, 12)){ try {
     const d = a && a.do;
-    if (AN_DO[d] || d === 'remove' || d === 'clear_ai'){
+    if (AN_DO[d] || d === 'remove' || d === 'clear_ai' || d === 'update' || d === 'alert_on'){
       if (reload){ save(); await load(); reload = false; }   // parite/zaman değiştiyse önce yeni mumlar gelsin, analiz onlar üzerinde yapılsın
-      if (!bars.length) throw softErr('mum verisi yok'); if (S.view === 'ratio' && AN_DO[d]) throw softErr('oran görünümünde analiz çizimi yok');
+      if (!bars.length) throw softErr('mum verisi yok'); if (S.view === 'ratio' && (AN_DO[d] || d === 'update')) throw softErr('oran görünümünde analiz çizimi yok');
+      const find = () => { const o = aio.find(x => x.id === a.id); if (!o) throw new Error('AI çizimi bulunamadı: ' + a.id + ' (var olanlar: ' + (aio.map(x => x.id).join(', ') || 'yok') + ')'); return o; };
+      if (d === 'alert_on'){ const o = find(), p = aioPrice(o, a); const e = alAdd({price: p, cond: null}); if (e) throw new Error(e);
+        done.push(`Alarm: ${o.name} · ${fmtP(p)}` + (/^(ln|ch|av)$/.test(o.k) ? ' (sabit fiyat; çizgi ilerledikçe güncellenmez)' : '')); continue; }
       keepAio();
-      if (AN_DO[d]){ for (const t of AN[d](a)) done.push(t); continue; }
-      if (d === 'remove'){ const k = aio.findIndex(o => o.id === a.id); if (k < 0) throw new Error('AI çizimi bulunamadı: ' + a.id); done.push('Kaldırıldı: ' + aio[k].name); aio.splice(k, 1); continue; }
+      if (AN_DO[d]){ for (const t of await runAN(d, a)) done.push(t); continue; }
+      if (d === 'update'){ const o = find(); if (!o.src) throw new Error('bu çizim yeniden hesaplanamaz: ' + o.id);
+        const g = o.src.g, old = aio.filter(x => x.src && x.src.g === g), args = {...o.src.args, ...a}; delete args.id;
+        aio = aio.filter(x => !(x.src && x.src.g === g));
+        try { for (const t of await runAN(o.src.do, args)) done.push('Yeniden: ' + t); } catch(e){ aio.push(...old); throw e; }
+        continue; }
+      if (d === 'remove'){ const ids = Array.isArray(a.ids) ? a.ids : [a.id]; for (const id of ids){ const k = aio.findIndex(o => o.id === id); if (k < 0){ a.id = id; find(); } done.push('Kaldırıldı: ' + aio[k].name); aio.splice(k, 1); } continue; }
       aio = []; done.push('AI çizimleri silindi'); continue; }
     switch (d){
       case 'pair': { const sym = String(a.sym || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!sym) throw new Error('parite yok'); if (a.ex && !EX[a.ex]) throw new Error('borsa yok: ' + a.ex);
@@ -2134,7 +2147,30 @@ let aio = [];
 const aioKey = () => 'aiobj_' + S.sym;
 function aioLoad(){ try { aio = JSON.parse(localStorage.getItem(aioKey()) || '[]'); } catch(e){ aio = []; } }
 function aioSave(){ try { localStorage.setItem(aioKey(), JSON.stringify(aio)); } catch(e){} syncPush(); dirty(true); }
-function aioAdd(o){ if (!o.id){ let i = 1; while (aio.some(x => x.id === o.k + i)) i++; o.id = o.k + i; } o.tf = S.tf; const j = aio.findIndex(x => x.id === o.id); j >= 0 ? aio[j] = o : aio.push(o); return o; }
+/* analiz çalıştırıcı: tf verilirse o zaman diliminin mumları çekilir, hesap onlarla yapılır (çizim zamana göre yerleştiği için grafikte doğru yere düşer).
+   Her nesne kaynağını saklar (src: hangi analiz, hangi parametre, grup) → "update" ile yeniden hesaplanabilir. */
+let AN_CTX = null;
+async function runAN(d, a){
+  const tf = a.tf && a.tf !== S.tf ? a.tf : null, args = {...a}; delete args.do;
+  if (tf && (!BS[tf] || tf === '1w')) throw new Error('zaman dilimi yok: ' + a.tf);
+  if (tf && (d === 'note' || d === 'heat_zones')) throw new Error(d + ' yalnızca grafiğin kendi zaman diliminde');
+  let alt = null; if (tf){ try { alt = await EX[S.ex].rest(S.sym, tf); } catch(e){} if (!alt || alt.length < 50) throw softErr(TFN[tf] + ' mumları alınamadı'); if (args.bars == null) args.bars = 200; }
+  const keep = bars; AN_CTX = {src: {do: d, args, g: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)}, tf: tf || S.tf};
+  try { if (alt) bars = alt; const out = AN[d](args); return tf ? out.map(t => `${t} (${TFN[tf]})`) : out; } finally { bars = keep; AN_CTX = null; }
+}
+/* çizimin şu anki fiyatı (alarm için): eğik olanlarda son mumdaki değer, bölge/kanalda fiyata göre karşılaşılacak kenar */
+function aioPrice(o, a){
+  const n = bars.length - 1, cur = bars[n].close, now = bars[n].time, at = (A, B, t) => A.p + (B.p - A.p) / ((B.t - A.t) || 1) * (t - A.t);
+  const edge = (lo, hi) => cur > hi ? hi : cur < lo ? lo : (hi - cur < cur - lo ? hi : lo);
+  if (o.k === 'lv') return o.p;
+  if (o.k === 'ln') return at(o.a, o.b, now);
+  if (o.k === 'av') return avwapAt(idxOfT(o.t0));
+  if (o.k === 'zn') return edge(Math.min(o.p1, o.p2), Math.max(o.p1, o.p2));
+  if (o.k === 'ch'){ const m = at(o.a, o.b, now); return edge(m - o.w, m + o.w); }
+  if (o.k === 'fib'){ const r = isFinite(+a.level) ? +a.level : .618; return o.b.p + (o.a.p - o.b.p) * r; }
+  throw new Error('bu çizime alarm kurulamaz: ' + o.id);
+}
+function aioAdd(o){ if (!o.id){ let i = 1; while (aio.some(x => x.id === o.k + i)) i++; o.id = o.k + i; } o.tf = AN_CTX ? AN_CTX.tf : S.tf; if (AN_CTX){ o.src = AN_CTX.src; if (AN_CTX.tf !== S.tf) o.name += ` (${TFN[AN_CTX.tf]})`; } const j = aio.findIndex(x => x.id === o.id); j >= 0 ? aio[j] = o : aio.push(o); return o; }
 const softErr = m => { const e = new Error(m); e.soft = true; return e; };   // analiz sonuç bulamadı: modele düzeltme için geri gönderilmez
 const idxOfT = t => { let lo = 0, hi = bars.length - 1, r = 0; while (lo <= hi){ const m = (lo + hi) >> 1; if (bars[m].time <= t){ r = m; lo = m + 1; } else hi = m - 1; } return r; };
 function atrN(n = 14){ let s = 0, c = 0; for (let i = Math.max(1, bars.length - n); i < bars.length; i++){ const b = bars[i], p = bars[i-1].close; s += Math.max(b.high - b.low, Math.abs(b.high - p), Math.abs(b.low - p)); c++; } return c ? s / c : 0; }

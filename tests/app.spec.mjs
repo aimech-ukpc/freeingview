@@ -100,3 +100,29 @@ test('yakalanmamış hata Supabase\'e bildirilir (yerel değil, gerçek alan ad�
   expect(sent.filter(x => x.p_msg.includes('deneme hatası')).length).toBe(1);   // aynısı bir kez
   expect(sent[0].p_page).toContain('/app.html');
 });
+
+test.describe('AI çizimlerini konuşarak düzenleme', () => {
+  test.use({ ai: { r: [
+    { reply: 'ok', actions: [{ do: 'levels', n: 4 }, { do: 'trendline', dir: 'up' }] },
+    { reply: 'ok', actions: [{ do: 'remove', id: 'lv2' }, { do: 'update', id: 'ln1', tf: '4h' }, { do: 'alert_on', id: 'lv1' }] },
+    { reply: 'ok', actions: [{ do: 'remove', id: 'yok9' }] },
+    { reply: 'Bulamadım.', actions: [] }] } });
+
+  test('sil, başka zaman diliminden yeniden hesapla, çizime alarm kur; olmayan id modele geri bildirilir', async ({ app }) => {
+    await ask(app, 'destek direnç ve trend');
+    const ids0 = (await app.evaluate(() => window.__tfa.aio())).map(o => o.id);
+    expect(ids0).toContain('lv2'); expect(ids0).toContain('ln1');
+    const out = await ask(app, '2. seviyeyi sil, trendi 4 saatlikten hesapla, direncine alarm kur');
+    expect(out).toContain('Kaldırıldı'); expect(out).toContain('(4s)'); expect(out).toContain('Alarm:');
+    const aio = await app.evaluate(() => window.__tfa.aio());
+    expect(aio.map(o => o.id)).not.toContain('lv2');
+    const ln = aio.find(o => o.k === 'ln'); expect(ln.tf).toBe('4h'); expect(ln.src.do).toBe('trendline'); expect(ln.name).toContain('(4s)');
+    const lv1 = aio.find(o => o.id === 'lv1');
+    expect((await app.evaluate(() => window.__tfa.alerts())).some(a => Math.abs(a.price - lv1.p) < 1e-6)).toBe(true);
+    // ekran özetinde id ve analiz türü modele gidiyor
+    expect(app.aiCalls[1].messages.at(-1).content).toMatch(/ln1 "Yükselen trend çizgisi" \[trendline\]/);
+    await ask(app, 'olmayanı sil');
+    expect(app.aiCalls.length).toBe(4);   // hata düzeltme turuna gitti
+    expect(app.aiCalls[3].messages.at(-1).content).toContain('var olanlar:');
+  });
+});

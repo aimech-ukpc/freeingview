@@ -87,7 +87,7 @@ Tek `<script>`. Kodun tamamı en dışta bir `{ … }` bloğu içinde. **Yeni ko
 ### AI eylem şeması (değiştirirsen `AI_SYS` ve `applyActions` birlikte güncellenmeli)
 `pair{sym,ex?}` · `tf{tf}` · `layer{name,on}` (heat, depth, pressure, xray, position, cone, ghost, htf, rings) · `horizon{n:5|10|20}` · `view{mode,sym2?}` · `hline{price}` · `alert{price,cond?}` · `zone{from,to}` · `clear_drawings` · `fit` · `indicator{spec}` · `remove_indicator{id}` · `clear_indicators`
 
-Analiz (fiyat almaz): `levels{n?,bars?}` · `trendline{dir?,bars?}` · `channel{bars?}` · `vprofile{bars?}` · `avwap{from:'low'|'high'|N}` · `fib{bars?}` · `heat_zones{n?}` · `note{text,bars_ago?,price?}` · `remove{id}` · `clear_ai`
+Analiz (fiyat almaz): `levels{n?,bars?}` · `trendline{dir?,bars?}` · `channel{bars?}` · `vprofile{bars?}` · `avwap{from:'low'|'high'|N}` · `fib{bars?}` · `heat_zones{n?}` · `note{text,bars_ago?,price?}`. note/heat_zones dışındakiler `tf` alır (`runAN`: o zaman diliminin mumları çekilir, global `bars` hesap süresince değiştirilir, ad sonuna "(4s)"). Düzenleme: `remove{id|ids}` · `update{id, …parametre}` (nesnenin `src` = {do, args, g}; aynı gruptakiler birlikte yeniden hesaplanır, hata olursa eskiler geri konur) · `alert_on{id, level?}` (`aioPrice`: eğik çizgide son mumdaki değer, bölge/kanalda karşılaşılacak kenar, fib'de seviye; alarm sabit fiyattır) · `clear_ai`. Bulunamayan id hatası var olan id'leri listeler (düzeltme turu için).
 
 Gösterge `spec`: `{id, title, plots:[{expr, pane:'price'|'osc', color?, name?, style:'line'|'hist'}], levels?:[..], marks?:{when:[{a, op, b, k?}], pos, color, fwd?}}`
 
