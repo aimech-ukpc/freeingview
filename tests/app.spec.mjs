@@ -71,6 +71,7 @@ test.describe('açıklama paneli', () => {
     await ask(app, 'destek direnç');
     const tab = app.locator('button[role=tab][data-k=lb]');   // telefonda alt sekme
     if (await tab.isVisible()) { await app.locator('#aiOut').evaluate(e => { e.hidden = true; }); await tab.click(); }
+    else await app.click('#sdTabs [data-t=lb]');   // geniş ekran: sağ panelde Açıklamalar sekmesi
     await expect(app.locator('#lbPanel:visible, #sdLb:visible').first()).toContainText('AI çizimleri', { timeout: 3000 });
     await expect(app.locator('#lbPanel:visible, #sdLb:visible').first()).toContainText('dönüş noktası');
   });
@@ -264,4 +265,16 @@ test('yönetim paneli: ürün ölçümleri', async ({ page }) => {
   await expect(page.locator('.met .k').nth(1)).toContainText('47%');   // 14/30
   await expect(page.locator('.met .k').nth(3)).toContainText('20%');   // 2/10 (yalnızca 14 günü dolan kohort)
   expect(await noOverflow(page)).toBe(true);
+});
+
+test('geniş ekran sağ panel: Şu an sabit, sekmeler tek bölüm gösterir', async ({ app }) => {
+  test.skip(test.info().project.name !== 'masaüstü', 'yalnızca geniş ekran');
+  await expect(app.locator('#sdTabs [data-t]')).toHaveText(['Asistan', 'Ayrıntı']);   // açıklama ve röntgen kapalı
+  await expect(app.locator('#sdState')).toBeVisible();
+  await expect(app.locator('#sdAI')).toBeVisible(); await expect(app.locator('#sdMore')).toBeHidden();
+  await app.click('#sdTabs [data-t=more]');
+  await expect(app.locator('#sdMore')).toBeVisible(); await expect(app.locator('#sdAI')).toBeHidden();
+  await expect(app.locator('#sdState details')).toHaveCount(0);   // ayrıntı artık Şu an kartında değil
+  const h = await app.evaluate(() => document.getElementById('side').scrollHeight <= document.getElementById('side').clientHeight + 1);
+  expect(h).toBe(true);   // panelin kendisi kaymaz; yalnızca sekme içeriği kayar
 });
