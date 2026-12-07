@@ -2799,7 +2799,7 @@ function alUI(){
     ${AL.err ? `<p class="alE">${esc(AL.err)}</p>` : ''}
     <h4>Kurulu alarmlar</h4>
     <div class="alList">${rows || '<p class="alH">Henüz alarm yok.</p>'}</div>
-    <p class="alH">Sunucu fiyatları dakikada bir kontrol eder; çok kısa süren iğneler kaçabilir. Ücretsiz planda en fazla 3 etkin sunucu alarmı. TFA haber verir, yatırım tavsiyesi vermez.</p>`;
+    <p class="alH">Sunucu fiyatları dakikada bir kontrol eder; çok kısa süren iğneler kaçabilir. Alarmlar ücretsiz ve sınırsız. TFA haber verir, yatırım tavsiyesi vermez.</p>`;
 }
 $('alBtn').onclick = async () => { $('alSheet').hidden = false; AL.err = ''; AL.cond = null; alUI(); await alPushState(); alPull(); alUI(); };
 $('alSheet').addEventListener('click', async e => {
