@@ -184,3 +184,15 @@ test.describe('yatay telefon', () => {
     expect(await noOverflow(app)).toBe(true);
   });
 });
+
+test('grafikte basılı tutma metin seçmez; AI cevabı seçilebilir', async ({ app }) => {
+  const us = sel => app.evaluate(sel => { const cs = getComputedStyle(document.querySelector(sel)); return cs.userSelect || cs.webkitUserSelect; }, sel);
+  expect(await us('#pane')).toBe('none');
+  expect(await us('#ohlc')).toBe('none');
+  expect(await us('#aiOutIn')).toBe('text');
+  expect(await us('#aiQ')).toBe('text');
+  // sürükleyerek seçim denemesi: hiçbir şey seçilmemeli
+  const b = await app.locator('#over').boundingBox();
+  await app.mouse.move(b.x + 20, b.y + 15); await app.mouse.down(); await app.mouse.move(b.x + b.width * .6, b.y + 40, { steps: 8 }); await app.mouse.up();
+  expect(await app.evaluate(() => String(getSelection()))).toBe('');
+});
