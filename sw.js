@@ -2,11 +2,11 @@
    - Sayfalar (HTML): önce ağ, ağ yoksa önbellek → güncellemeler hemen gelir, çevrimdışı da açılır.
    - Uygulama dosyaları (simgeler, manifest): önce önbellek.
    - Borsa API'leri ve diğer sitelere hiç dokunulmaz (canlı veri asla önbellekten gelmez). */
-const CACHE = 'tfa-v22';
+const CACHE = 'tfa-v23';
 const SHELL = ['./app.html', './index.html', './config.js', './expr.js', './manifest.json', './icons/tfa-192.png', './icons/tfa-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));   // tarayıcı önbelleğini atla
 });
 
 self.addEventListener('activate', e => {
@@ -18,7 +18,8 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;   // başka siteler: dokunma
   const isPage = req.mode === 'navigate' || /\.(html|js)$/.test(url.pathname);   // sayfalar ve betikler (config.js dahil): önce ağ
   if (isPage){
-    e.respondWith(fetch(req).then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return res; })
+    /* cache:'no-cache': tarayıcının HTTP önbelleği (GitHub Pages 10 dk) atlanır, sunucuya sorulur → yeni sürüm hemen gelir */
+    e.respondWith(fetch(req.mode === 'navigate' ? new Request(req.url, {cache: 'no-cache', credentials: 'same-origin'}) : new Request(req, {cache: 'no-cache'})).then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return res; })
       .catch(() => caches.match(req, {ignoreSearch: true}).then(r => r || caches.match('./app.html'))));
     return;
   }

@@ -269,12 +269,29 @@ test('yönetim paneli: ürün ölçümleri', async ({ page }) => {
 
 test('geniş ekran sağ panel: Şu an sabit, sekmeler tek bölüm gösterir', async ({ app }) => {
   test.skip(test.info().project.name !== 'masaüstü', 'yalnızca geniş ekran');
-  await expect(app.locator('#sdTabs [data-t]')).toHaveText(['Asistan', 'Ayrıntı']);   // açıklama ve röntgen kapalı
+  await expect(app.locator('#sdTabs [data-t]')).toHaveText(['Ayrıntı']);   // açıklama ve röntgen kapalı; Asistan sağ panelde değil
   await expect(app.locator('#sdState')).toBeVisible();
-  await expect(app.locator('#sdAI')).toBeVisible(); await expect(app.locator('#sdMore')).toBeHidden();
-  await app.click('#sdTabs [data-t=more]');
-  await expect(app.locator('#sdMore')).toBeVisible(); await expect(app.locator('#sdAI')).toBeHidden();
+  await expect(app.locator('#sdMore')).toBeVisible();
+  await expect(app.locator('#side #aiOut')).toHaveCount(0);
   await expect(app.locator('#sdState details')).toHaveCount(0);   // ayrıntı artık Şu an kartında değil
   const h = await app.evaluate(() => document.getElementById('side').scrollHeight <= document.getElementById('side').clientHeight + 1);
   expect(h).toBe(true);   // panelin kendisi kaymaz; yalnızca sekme içeriği kayar
+});
+
+test.describe('geniş ekran asistan penceresi', () => {
+  test.use({ ai: { r: [{ reply: 'Alıcılar zayıf.', actions: [] }, { reply: 'RSI eklendi.', actions: [{ do: 'indicator', spec: { id: 'rsi14', plots: [{ expr: 'rsi(14)', pane: 'osc' }] } }] }] } });
+  test('kendi penceresinde açılır, oturumdaki konuşmalar akış olarak kalır, kapanıp yeniden açılır', async ({ app }) => {
+    test.skip(test.info().project.name !== 'masaüstü', 'yalnızca geniş ekran');
+    await expect(app.locator('#aiOut')).toBeHidden();
+    await ask(app, 'Şu an ne oluyor?'); await ask(app, 'RSI ekle');
+    await expect(app.locator('#aiHead')).toBeVisible();
+    await expect(app.locator('#aiOutIn .aiPrev')).toHaveCount(1);
+    await expect(app.locator('#aiOutIn .aiPrev')).toContainText('Alıcılar zayıf');
+    await expect(app.locator('#aiOutIn .aiCur #aiUndo')).toHaveCount(1);
+    const pane = await app.locator('#pane').boundingBox(), box = await app.locator('#aiOut').boundingBox();
+    expect(box.x + box.width).toBeLessThanOrEqual(pane.x + pane.width);   // grafik alanında, sağ panelde değil
+    await app.click('#aiX'); await expect(app.locator('#aiOut')).toBeHidden();
+    await app.focus('#aiQ'); await expect(app.locator('#aiOut')).toBeVisible();
+    await expect(app.locator('#aiOutIn .aiPrev')).toHaveCount(2);
+  });
 });

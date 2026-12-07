@@ -362,6 +362,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* yatay telefon: grafik öncelikli. Durum şeridi üst bara taşınır, alt panel sekmeleri gizlenir, AI çubuğu düğmeyle açılan katmana döner. */
 #aiFab{display:none}
+#aiHead{display:none}
 #onb{position:fixed;inset:0;z-index:60}
 #onbHole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(5,7,11,.66);outline:2px solid #7c5cff;transition:all .25s ease;pointer-events:none}
 #onbCard{position:fixed;background:#151526;border:1px solid #3a2f7a;border-radius:14px;padding:12px 14px;box-shadow:0 18px 40px rgba(0,0,0,.55);color:#c9d2e3;font-size:13.5px;line-height:1.45}
@@ -393,13 +394,17 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   #sdBody section{border-bottom:0!important}
   #side #lbPanel{max-height:none!important}
   #side #ringCard .rcX{display:none}
-  #side #aiOut,#side #ringCard{overflow:visible}   /* kaydırma sekme gövdesinde; burada kırpma harf kenarlarını kesiyordu */
+  #side #ringCard{overflow:visible}   /* kaydırma sekme gövdesinde; burada kırpma harf kenarlarını kesiyordu */
   #sdMoreIn .rc{margin-bottom:10px}#sdMoreIn .rcH{margin-top:14px}
   #side section{padding:12px 14px;border-bottom:1px solid var(--line)}
   #side h3{margin:0 0 8px;font:700 15px var(--disp);color:var(--ink)}
   #side #ringCard{position:static;width:auto;max-height:none;box-shadow:none;border:0;background:transparent;padding:0}
-  #side .rcX,#side #aiX{display:none}
-  #side #aiOut{position:static;max-width:none;max-height:none;box-shadow:none;border:0;background:transparent;padding:0}
+  #side .rcX{display:none}
+  #aiOut{left:12px;right:auto;width:min(640px,calc(100% - 24px));max-width:none;max-height:62vh;padding:0 16px 12px;border-color:#3a2f7a}
+  #aiHead{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2;margin:0 -16px 6px;padding:10px 52px 8px 16px;background:rgba(17,18,27,.98);border-bottom:1px solid var(--line)}
+  #aiHead b{font:700 14px var(--disp);color:var(--ink)}#aiHead button{margin-left:auto;height:28px;font-size:12px;padding:0 10px}
+  #aiOut #aiX{display:block;position:sticky;float:right;top:8px;z-index:3;margin:-38px -6px 0 0}
+  .aiPrev{opacity:.62;border-bottom:1px dashed var(--line);padding-bottom:8px;margin-bottom:8px}.aiPrev .aiDone button{display:none}
   #side #feed{position:static;width:auto;border:0;border-radius:0;box-shadow:none;background:transparent}
   #side #feedHead{padding:0 0 8px;pointer-events:none}#side #feedArr{display:none}
   #side #feedList{max-height:none;border:0}
@@ -476,7 +481,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 </div>
 <button id="aiFab" aria-label="Asistanı aç">AI</button>
 <div id="ai">
-  <div id="aiOut" hidden><button id="aiX" aria-label="Kapat">✕</button><div id="aiOutIn"></div></div>
+  <div id="aiOut" hidden><div id="aiHead"><b>Asistan</b><button id="aiHist" type="button">Sohbet geçmişi</button></div><button id="aiX" aria-label="Kapat">✕</button><div id="aiOutIn"></div></div>
   <div id="aiCfg" hidden>
     <b>Yapay zekâ ayarı</b>
     <label>OpenRouter anahtarı<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-..."></label>
@@ -523,7 +528,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 <div id="alSheet" hidden><div class="accBox alBox"><button id="alX" aria-label="Kapat">✕</button><div id="alIn"></div></div></div>
 <div id="alToast" hidden role="alert"></div>
 <div id="accSheet" hidden><div class="accBox"><button id="accX" aria-label="Kapat">✕</button><div id="accIn"></div></div></div>
-<aside id="side" hidden><section id="sdState"><h3>Şu an</h3></section><nav id="sdTabs" role="tablist" aria-label="Sağ panel"></nav><div id="sdBody"><section id="sdAI" data-t="ai"></section><section id="sdLb" data-t="lb" hidden></section><section id="sdEv" data-t="ev" hidden></section><section id="sdMore" data-t="more" hidden><div id="sdMoreIn"></div></section></div></aside>
+<aside id="side" hidden><section id="sdState"><h3>Şu an</h3></section><nav id="sdTabs" role="tablist" aria-label="Sağ panel"></nav><div id="sdBody"><section id="sdLb" data-t="lb" hidden></section><section id="sdEv" data-t="ev" hidden></section><section id="sdMore" data-t="more" hidden><div id="sdMoreIn"></div></section></div></aside>
 <div id="feed" hidden>
   <button id="feedHead"><b>Olay akışı</b><span id="feedSum"></span><i id="feedArr">Kapat</i></button>
   <div id="feedList" hidden></div>
@@ -1679,7 +1684,7 @@ GÖSTERGE spec
 "destek dirençleri ve trendi çiz" → [{"do":"levels","n":4},{"do":"trendline"}]
 "RSI 30'u yukarı kestiğinde işaretle, sonra ne olmuş" → indicator spec: plots rsi(14) osc, levels [30,70], marks {"when":[{"a":"rsi(14)","op":"cross_up","b":30}],"pos":"below","fwd":10}
 "teknik analiz yap" → levels + trendline + vprofile; reply'de EKRAN ÖZETİ'ndeki ölçümleri kısaca özetle`;
-const AI = {key: '', model: 'openrouter/free', hist: [], busy: false};
+const AI = {key: '', model: 'openrouter/free', hist: [], busy: false, thr: []};
 try { AI.key = localStorage.getItem('tfaAIkey') || ''; AI.model = localStorage.getItem('tfaAImodel') || AI.model; } catch(e){}
 async function askAI(q, fix){
   const msgs = [{role: 'system', content: AI_SYS}, ...AI.hist.slice(-6), {role: 'user', content: fix ? q : `EKRAN ÖZETİ\n${screenCtx()}\n\nKULLANICI: ${q}`}];
@@ -1778,7 +1783,9 @@ function undoAI(){
 }
 
 /* ---------- Komut çubuğu ---------- */
-function aiShow(html, keep){ if (WIDE() && S.sdTab && S.sdTab !== 'ai') sdGo('ai'); const o = $('aiOut'); $('aiOutIn').innerHTML = html; o.hidden = false; clearTimeout(aiShow.t); if (!keep && !WIDE()) aiShow.t = setTimeout(() => { o.hidden = true; }, 30000); }
+function aiShow(html, keep){ const o = $('aiOut'), wd = WIDE();
+  $('aiOutIn').innerHTML = wd ? AI.thr.map(h => `<div class="aiPrev">${h}</div>`).join('') + `<div class="aiCur">${html}</div>` : html;
+  if (wd) requestAnimationFrame(() => { o.scrollTop = o.scrollHeight; }); o.hidden = false; clearTimeout(aiShow.t); if (!keep && !WIDE()) aiShow.t = setTimeout(() => { o.hidden = true; }, 30000); }
 async function aiSend(q){
   q = q.trim(); if (!q || AI.busy) return;
   if (sb && !ACC.user){ aiShow(`AI asistanı için giriş yap: ${FREE_AI} sorgu ücretsiz. Grafiğin diğer tüm özellikleri girişsiz çalışır.<div class="aiDone"><button id="aiLogin">Giriş yap</button></div>`, true); return; }
@@ -1802,9 +1809,12 @@ async function aiSend(q){
       const el = $('aiCm'); if (el){ if (t) el.textContent = t; else el.remove(); } }
     if (!WIDE()){ clearTimeout(aiShow.t); aiShow.t = setTimeout(() => { $('aiOut').hidden = true; }, 30000); }
   } catch(e){ if (e.login){ aiShow(`${esc(e.message)}<div class="aiDone"><button id="aiLogin">Giriş yap</button></div>`, true); } else if (e.quota){ aiShow(`<div class="aiQ">${esc(q)}</div><div class="aiA">${esc(e.message)}</div><div class="aiM">Pro üyelik yakında.</div>`, true); } else aiShow(`<div class="aiQ">${esc(q)}</div><div class="aiErr">Model cevap vermedi: ${esc(e.message || e)}</div>` + (/free|rate|429/i.test(String(e.message)) ? '<div class="aiM">Ücretsiz modellerde dakika/gün sınırı var; biraz bekle.</div>' : ''), true); }
+  /* geniş ekran: biten konuşma oturum akışına eklenir (geri al düğmesi yalnızca son konuşmada) */
+  { const cur = document.querySelector('#aiOutIn .aiCur'); if (WIDE() && cur){ AI.thr.push(cur.innerHTML.replace(/<button id="aiUndo">[^<]*<\/button>/, '').replace(' id="aiCm"', '')); AI.thr = AI.thr.slice(-5); } }
   AI.busy = false; $('aiGo').disabled = false; renderSug();
 }
 $('aiBar').onsubmit = e => { e.preventDefault(); aiSend($('aiQ').value); };
+$('aiHist').onclick = () => chOpen();
 $('aiOut').onclick = e => { if (e.target.id === 'aiLogin'){ $('aiOut').hidden = true; openLogin(); return; } if (e.target.id === 'aiUndo'){ undoAI(); $('aiOut').hidden = true; } else if (e.target.id === 'aiX'){ $('aiOut').hidden = true; if (LAND()) document.body.classList.remove('aiOpen'); } };
 $('aiSet').onclick = () => { $('aiCfg').hidden = !$('aiCfg').hidden; $('aiKey').value = AI.key; $('aiModel').value = AI.model; };
 $('aiSave').onclick = () => { AI.key = $('aiKey').value.trim(); AI.model = $('aiModel').value.trim() || 'openrouter/free';
@@ -1852,7 +1862,7 @@ function renderSug(){ const el = $('aiExs'), h = aiSuggest().map(t => `<button t
 $('aiExs').addEventListener('pointerdown', e => { if (e.target.closest('.aiEx')) e.preventDefault(); });
 $('aiExs').addEventListener('click', e => { const b = e.target.closest('.aiEx'); if (!b) return; $('aiExs').hidden = true; $('aiQ').blur(); aiSend(b.textContent); });
 setInterval(() => { if (!$('aiExs').hidden || WIDE()) renderSug(); }, 3000);
-$('aiQ').onfocus = () => { renderSug(); $('aiExs').hidden = false; };
+$('aiQ').onfocus = () => { renderSug(); $('aiExs').hidden = false; if (WIDE() && AI.thr.length && $('aiOut').hidden) aiShow('', true); };
 $('aiQ').onblur = () => setTimeout(() => { $('aiExs').hidden = true; }, 150);
 $('lgI').onclick = e => { e.stopPropagation(); const b = e.target.closest('.ich'); if (!b) return; const k = +b.dataset.k, r = indOut[k];
   if (r && r.err && !e.target.matches('i')){ aiShow('Gösterge hatası: ' + esc(r.err)); return; }
@@ -2567,11 +2577,11 @@ $('nowBtn').onclick = () => fit();
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k, ct = curTab();
   S.tab = k === 'none' ? (ct === 'none' ? ((tabsAv()[0] || [])[0] || 'dl') : 'none') : k; save(); layout(); clampView(); dirty(true); };
 /* geniş ekran sağ panel: üstte sabit "Şu an", altında sekmeler (aynı anda tek bölüm) */
-var SDT = [['ai', 'Asistan', () => true], ['lb', 'Açıklamalar', () => !!S.lp], ['ev', 'Olaylar', () => !!S.xr && S.view !== 'ratio'], ['more', 'Ayrıntı', () => true]];
+var SDT = [['lb', 'Açıklamalar', () => !!S.lp], ['ev', 'Olaylar', () => !!S.xr && S.view !== 'ratio'], ['more', 'Ayrıntı', () => true]];
 var SDS = {seenEv: 0, h: ''};   // var: sdTabs tanımdan önce (layout sırasında) çağrılabilir
 function sdTabs(){
   const nav = $('sdTabs'); if (!nav || !SDT) return; const av = SDT.filter(t => t[2]());
-  let cur = av.some(t => t[0] === S.sdTab) ? S.sdTab : 'ai'; const nEv = fl && fl.events ? fl.events.length : 0;
+  let cur = av.some(t => t[0] === S.sdTab) ? S.sdTab : av[0][0]; const nEv = fl && fl.events ? fl.events.length : 0;
   if (cur === 'ev') SDS.seenEv = nEv;
   const h = av.map(([k, t]) => `<button role="tab" data-t="${k}" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}">${t}${k === 'ev' && nEv > SDS.seenEv ? `<i>${nEv - SDS.seenEv}</i>` : ''}</button>`).join('');
   if (SDS.h !== h){ SDS.h = h; nav.innerHTML = h; }
@@ -2583,9 +2593,8 @@ setInterval(() => { if (WIDE()) sdTabs(); }, 2000);   // olay rozeti
 
 function placeSide(){
   const wd = WIDE(), side = $('side'); side.hidden = !wd;
-  if (wd && $('ringCard').parentNode !== $('sdState')){ $('sdState').append($('ringCard')); $('sdAI').append($('aiOut')); $('sdEv').append($('feed')); $('ringCard').hidden = false; RG.c = null;
-    if (!$('aiOutIn').innerHTML) { $('aiOutIn').innerHTML = '<div class="aiQ">Ekranı yazarak düzenle ya da ölçümleri sor. Örnek: “RSI ekle”, “üst zaman ne diyor?”</div>'; } $('aiOut').hidden = false; }
-  if (!wd && $('ringCard').parentNode === $('sdState')){ $('pane').append($('ringCard')); $('ai').prepend($('aiOut')); document.body.append($('feed')); $('ringCard').hidden = true; $('aiOut').hidden = true; }
+  if (wd && $('ringCard').parentNode !== $('sdState')){ $('sdState').append($('ringCard')); $('sdEv').append($('feed')); $('ringCard').hidden = false; RG.c = null; }
+  if (!wd && $('ringCard').parentNode === $('sdState')){ $('pane').append($('ringCard')); document.body.append($('feed')); $('ringCard').hidden = true; }
   renderFeed(); renderPTabs();
 }
 /* yatay telefonda durum şeridi üst bara taşınır; dikeye dönünce yerine gelir */
@@ -2637,7 +2646,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && (!
 marks(); renderFeed(); load();
 setTimeout(() => { $('hint').hidden = true; }, 6000);
 /* ---------- Uygulama (PWA): service worker ve ana ekrana kurulum yönlendirmesi ---------- */
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).catch(() => {});
 {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   let dismissed = false; try { dismissed = localStorage.getItem('tfaInstX') === '1'; } catch(e){}
