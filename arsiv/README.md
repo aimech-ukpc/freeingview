@@ -1,0 +1,14 @@
+# Arşiv
+
+Artık geliştirilmeyen eski sayfalar. Canlı uygulama: `../app.html`.
+
+| Dosya | Ne |
+|---|---|
+| `app-v1.html` | Yeniden tasarım öncesi ana ekran |
+| `motor.html` | İlk kendi grafik motoru |
+| `halkalar.html` | Durum halkaları ve hayalet tasarım denemesi |
+| `hikaye.html` | Dikey "hikâye" ekranı denemesi (reddedildi) |
+| `eski.html` | lightweight-charts ile yapılmış ilk sayfa (Apache 2.0 atfı: `../NOTICE`) |
+| `ai-gosterge-sohbet.md` | AI gösterge sohbeti için eski tasarım notu; ifade dili kısmı `app.html`'de uygulandı |
+
+Bu sayfalar `sw.js` önbelleğine girmez ve servis çalışanı kaydetmez.

@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TFA · Hikâye</title>
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#111621">
 <meta name="application-name" content="TFA">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TFA">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="../icons/favicon-64.png">
 <meta http-equiv="Cache-Control" content="no-cache">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -168,7 +168,7 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
     <p class="brand"><b>TFA</b> · Trading for All · Veriler borsalardan doğrudan alınır. Yatırım tavsiyesi değildir.</p>
   </div>
 </header>
-<div id="inst" hidden><img src="icons/favicon-64.png" alt=""><div id="instTxt"></div><button id="instGo" hidden>Kur</button><button id="instX" aria-label="Kapat">✕</button></div>
+<div id="inst" hidden><img src="../icons/favicon-64.png" alt=""><div id="instTxt"></div><button id="instGo" hidden>Kur</button><button id="instX" aria-label="Kapat">✕</button></div>
 <div class="legend" id="legend" title="Dokun: küçült / büyüt"><div><b id="lgSym"></b><span id="lgMeta"></span></div><div id="lgO"></div><div id="lgB"></div><div class="key" id="lgH"><i></i><span id="lgHt"></span></div><div class="stat" id="lgS"></div></div>
 <div id="story">
 <div id="stage">
@@ -1442,7 +1442,6 @@ marks(); renderFeed();
 load();
 setTimeout(() => { $('hint').hidden = true; }, 6000);
 /* ---------- Uygulama (PWA): service worker ve ana ekrana kurulum yönlendirmesi ---------- */
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   let dismissed = false; try { dismissed = localStorage.getItem('tfaInstX') === '1'; } catch(e){}

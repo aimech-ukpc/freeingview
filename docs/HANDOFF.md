@@ -38,15 +38,11 @@
 | `supabase/functions/_shared/webpush.ts` | Bağımlılıksız Web Push (RFC 8291 aes128gcm + VAPID ES256), WebCrypto. VAPID anahtarını fonksiyon ilk çağrıda üretip `app_kv`'ye yazar (elle anahtar gerekmez) | Node'da `http_ece` referansıyla şifre çözme ve imza doğrulandı |
 | `supabase/config.toml` | CLI ayarı. `[functions.ai] verify_jwt = false` (fonksiyon jetonu kendisi doğrular) | |
 | `.github/workflows/supabase.yml` | `main`'e `supabase/**` değişince: `link` → `db push --dry-run` → `db push` → `functions deploy ai`. Elle de çalıştırılabilir (workflow_dispatch). GitHub secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` | |
-| `sw.js` | Service worker. HTML ve JS önce ağdan, diğerleri önce önbellekten; borsa API'lerine dokunmaz. `CACHE = 'tfa-v10'`. Ayrıca `push` ve `notificationclick` (alarm bildirimi; dokununca `app.html?sym=&ex=` açılır) | Sürümü her yayında artır |
+| `sw.js` | Service worker. HTML ve JS önce ağdan, diğerleri önce önbellekten; borsa API'lerine dokunmaz. `CACHE = 'tfa-v11'`. Ayrıca `push` ve `notificationclick` (alarm bildirimi; dokununca `app.html?sym=&ex=` açılır) | Sürümü her yayında artır |
 | `manifest.json`, `icons/` | PWA. `start_url = app.html` | |
 | `img/` | Tanıtım sayfasındaki ekran görüntüleri (test verisiyle alındı) | |
-| `app-v1.html` | Yeniden tasarım öncesi ekran (yedek) | Arşiv |
-| `motor.html` | İlk sürüm grafik motoru | Arşiv |
-| `halkalar.html`, `hikaye.html` | Tasarım denemeleri (halkalar/hayalet; dikey hikâye — reddedildi) | Arşiv |
+| `arsiv/` | Eski sayfalar (app-v1, motor, halkalar, hikaye, eski) ve eski AI gösterge tasarım notu. Bağlantılar `../` ile düzeltildi, servis çalışanı kaydetmezler. Ayrıntı `arsiv/README.md` | Arşiv (7 Ara 2026) |
 | `ai.html`, `yeni.html` | `app.html`'e yönlendirme | |
-| `eski.html` | lightweight-charts ile yapılmış ilk sayfa (NOTICE: Apache 2.0 atfı) | Arşiv |
-| `docs/ai-gosterge-sohbet.md` | AI gösterge sohbeti için eski tasarım notu (Web Worker'da serbest script fazları) | Kısmen uygulandı (ifade dili) |
 | `docs/tfa-urun-ozeti.md` | Ürün özeti, pazar araştırması girdisi | |
 
 ## 3. `app.html` mimarisi
@@ -164,7 +160,7 @@ Gerçek ağ olmadan, Playwright (Chromium önceden kurulu) ve sahte veriyle test
    - ~~Grafik içi etiket çakışmaları~~ (yapıldı: `LBL` yerleşim motoru, büyük işlem/likidasyon küme etiketleri, imleçte ayrıntı kutusu).
    - ~~Hayalet benzerliğine OI'nin eklenmesi~~ (yapıldı: `calcGhost(skipOI)`, OI periyodu = grafik zaman dilimi ve 1dk hariç; aday <150 ise OI'siz yeniden hesaplanır).
    - Yeni veri kaynakları: BtcTurk "Türkiye primi", Hyperliquid büyük pozisyonları, Deribit DVOL. **Engel:** bulut ortamı (`tfa`) bu adreslere erişemiyor; CORS ve yanıt biçimi doğrulanamadı. Ortama `api.btcturk.com`, `www.deribit.com`, `api.hyperliquid.xyz`, `api.frankfurter.app` izni gerekiyor (mobil uygulamadan onaylanamadı; claude.ai web'den ya da ortam ayarlarından eklenebilir).
-6. **Temizlik:** Arşiv sayfaları (motor, halkalar, hikaye, eski, app-v1) ileride kaldırılabilir. `index.html`'deki eski görseller yeni ekranla güncel.
+6. **Temizlik:** ~~Arşiv sayfaları~~ `arsiv/` klasörüne taşındı; eski adresler artık 404 verir (`ai.html`, `yeni.html` yönlendirmeleri duruyor). `index.html`'deki eski görseller yeni ekranla güncel.
 
 ## 9. Bilinen sınırlar
 
