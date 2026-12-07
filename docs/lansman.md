@@ -35,7 +35,8 @@ Durum: ✅ bitti · 🟡 kısmen · ⬜ yapılmadı · ⛔ engelli (sebep yanın
 | C6 | `robots.txt`, `sitemap.xml`, 404 sayfası, hesap/yönetim/arşivde `noindex` | ✅ (robots ancak kök alan adında etkili) |
 | C7 | Güvenlik denetimi: tüm tablolarda RLS, hassas fonksiyonlar kapalı, `is_pro` girişsiz erişime kapatıldı | ✅ |
 | C8 | Uçtan uca testler her push'ta, hata takibi yönetim panelinde | ✅ |
-| C9 | Ölçüm paneli: aktivasyon, 7. gün tutunma, Pro dönüşümü | ⬜ (lansmandan önce yapılabilir) |
+| C9 | Ölçüm paneli: aktivasyon, ertesi gün ve 2. hafta tutunma, girişe dönüşüm | ✅ |
+| C11 | Sade/Uzman görünüm, ilk açılış yönlendirmesi, "Şu an" cümlesi | ✅ |
 | C10 | Paylaş düğmesi (logolu grafik görseli), davet sistemi | ⬜ (pazarlama, sonra) |
 
 ## D. Pro satışı için (lansmandan sonra olabilir)

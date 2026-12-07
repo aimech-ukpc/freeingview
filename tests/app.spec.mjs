@@ -219,3 +219,49 @@ test('yasal sayfalar ve paylaşım etiketleri', async ({ page }) => {
   await expect(page.locator('footer a[href="kosullar.html"]')).toHaveCount(1);
   const r = await page.request.get('/img/og.jpg'); expect(r.ok()).toBe(true);
 });
+
+test.describe('ilk kez gelen kullanıcı', () => {
+  test.use({ settings: null, query: '&onb=1' });
+  test('sade açılır, Şu an cümlesi görünür, yönlendirme 3 adım; Uzman\'a geçince katmanlar gelir, Sade\'ye dönünce gider', async ({ app }) => {
+    let S = await app.evaluate(() => window.__tfa.S());
+    expect(S.mode).toBe('sade'); expect(S.hm).toBe(false); expect(S.xr).toBe(false);
+    await expect(app.locator('#tabs')).toBeHidden();
+    await expect(app.locator('.rgNow')).not.toHaveText('Piyasa okunuyor…', { timeout: 8000 });
+    await expect(app.locator('.rgNow')).toContainText(/alıcı gücü|\(/);
+    // yönlendirme
+    await expect(app.locator('#onbCard')).toContainText('1 / 3', { timeout: 5000 });
+    await app.click('#onbNext'); await expect(app.locator('#onbCard')).toContainText('Yaz, AI çizsin');
+    await app.click('#onbNext'); await expect(app.locator('#onbCard')).toContainText('haber al');
+    expect(await noOverflow(app)).toBe(true);
+    await app.click('#onbNext'); await expect(app.locator('#onb')).toHaveCount(0);
+    expect(await app.evaluate(() => localStorage.getItem('tfaOnb'))).toBe('1');
+    // mod geçişi
+    await app.locator('#layBtn, [aria-label="Katmanlar"]').first().click().catch(() => {});
+    await app.evaluate(() => { document.getElementById('layMenu').hidden = false; });
+    await app.click('#modeSeg [data-m=uzman]');
+    await expect.poll(() => app.evaluate(() => window.__tfa && window.__tfa.bars())).toBeGreaterThan(500);
+    S = await app.evaluate(() => window.__tfa.S()); expect(S.mode).toBe('uzman'); expect(S.hm).toBe(true); expect(S.xr).toBe(true);
+    await app.click('#modeSeg [data-m=sade]');
+    S = await app.evaluate(() => window.__tfa.S()); expect(S.mode).toBe('sade'); expect(S.hm).toBe(false);
+    expect(S.uz.hm).toBe(true);   // uzman seçimi saklandı
+  });
+});
+
+test('eski kullanıcı uzman kalır, yönlendirme gösterilmez', async ({ app }) => {
+  expect((await app.evaluate(() => window.__tfa.S())).mode).toBe('uzman');
+  await app.waitForTimeout(2200); await expect(app.locator('#onb')).toHaveCount(0);
+});
+
+test('yönetim paneli: ürün ölçümleri', async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127)/, r => r.abort());
+  await page.addInitScript(() => { const ok = d => Promise.resolve({ data: d, error: null });
+    window.supabase = { createClient: () => ({ auth: { getSession: () => ok({ session: { user: { id: 'u' } } }), onAuthStateChange: () => {} },
+      rpc: n => n === 'admin_users' ? ok([]) : n === 'admin_daily' ? ok([]) : n === 'admin_errors' ? ok([])
+        : ok({ cohorts: [{ day: '2026-11-20', new: 10, act: 4, d1: 3, w2: 2, login: 1, d1_ready: true, w2_ready: true }, { day: '2026-12-06', new: 20, act: 10, d1: 6, w2: 0, login: 4, d1_ready: true, w2_ready: false }], daily: [], onb: { shown: 20, done: 12, skip: 5 }, modes: { uzman: 3 }, pro: 0 }) }) };
+    Object.defineProperty(window, 'TFA_CFG', { value: { supabaseUrl: 'https://x.supabase.co', supabaseKey: 'k' }, writable: false }); });
+  await page.goto('/yonetim.html');
+  await expect(page.locator('.met')).toContainText('Aktivasyon');
+  await expect(page.locator('.met .k').nth(1)).toContainText('47%');   // 14/30
+  await expect(page.locator('.met .k').nth(3)).toContainText('20%');   // 2/10 (yalnızca 14 günü dolan kohort)
+  expect(await noOverflow(page)).toBe(true);
+});

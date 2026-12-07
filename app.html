@@ -146,6 +146,8 @@ input,textarea,select,#aiOutIn,.chI,.accBox p{-webkit-user-select:text;user-sele
 .rgMore{margin-left:auto;align-self:flex-start;font-style:normal;font-size:12px;color:var(--acc);white-space:nowrap}
 .legend.mini #rings svg{width:40px;height:40px}
 #ringsIn{display:flex;align-items:center;gap:6px}
+.legend .rgNow{flex:1;min-width:0;font-size:12.5px;line-height:1.36;color:#c9d2e3;font-weight:500;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}.legend .rgNow b{color:#fff;font-weight:700;font-size:inherit;margin:0}
+.rcNow{margin:0 0 10px;font-size:13.5px;line-height:1.45;color:#c9d2e3}.rcNow b{color:#fff}
 .rgH{font-weight:700}.rgH small{font-weight:500;color:var(--mute);margin-left:2px}
 .rgTx{display:flex;flex-direction:column;font-size:12px;font-weight:600;line-height:1.4}
 .rgTx span{margin:0;white-space:normal}
@@ -289,6 +291,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 @media(min-width:700px){#layMenu{bottom:auto;top:50%;transform:translateY(-50%);border-radius:18px}}
 .lmH{display:flex;justify-content:space-between;align-items:center;padding:2px 2px 4px}
 .lmH strong{font:700 20px var(--disp)}
+.lmD{margin:4px 2px 2px;font-size:12px;line-height:1.45;color:var(--mute)}
 #layMenu h4{margin:10px 2px 2px;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:.02em}
 #layMenu button{position:relative;padding-right:56px;background:var(--panel2);border-color:var(--line)}
 #layMenu button[id$="Btn"]::after{content:"";position:absolute;right:12px;top:50%;margin-top:-11px;width:36px;height:22px;border-radius:11px;background:#2a2d40;transition:background .15s}
@@ -359,6 +362,12 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* yatay telefon: grafik öncelikli. Durum şeridi üst bara taşınır, alt panel sekmeleri gizlenir, AI çubuğu düğmeyle açılan katmana döner. */
 #aiFab{display:none}
+#onb{position:fixed;inset:0;z-index:60}
+#onbHole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(5,7,11,.66);outline:2px solid #7c5cff;transition:all .25s ease;pointer-events:none}
+#onbCard{position:fixed;background:#151526;border:1px solid #3a2f7a;border-radius:14px;padding:12px 14px;box-shadow:0 18px 40px rgba(0,0,0,.55);color:#c9d2e3;font-size:13.5px;line-height:1.45}
+#onbCard small{color:var(--mute);font-size:11px}#onbCard b{display:block;color:#fff;font-size:15px;margin:2px 0 4px}#onbCard p{margin:0 0 10px}
+.onbB{display:flex;gap:8px;justify-content:flex-end}.onbB button{height:34px;padding:0 12px;font-size:13px}.onbB #onbSkip{margin-right:auto;background:transparent;border-color:transparent;color:var(--mute)}
+.onbB .pri{background:linear-gradient(135deg,var(--acc),#9b5cff);border:0;color:#fff}
 @media (orientation:landscape) and (max-height:500px) and (max-width:1099px){
   header{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px;gap:8px;flex-wrap:nowrap}
   header .brand{display:none}
@@ -474,6 +483,9 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 <div id="layBack" hidden></div>
 <div id="layMenu" hidden role="dialog" aria-label="Katmanlar">
   <div class="lmH"><strong>Katmanlar</strong><button id="layX">Kapat</button></div>
+  <h4>Ekran</h4>
+  <div class="seg" id="modeSeg"><button data-m="sade">Sade</button><button data-m="uzman">Uzman</button></div>
+  <p class="lmD" id="modeD"></p>
   <h4>Görünüm</h4>
   <div class="seg" id="viewSeg"><button data-v="single">Tek parite</button><button data-v="stack">Alt alta</button><button data-v="ratio">Oran</button></div>
   <select id="view" hidden><option value="single">Tek</option><option value="stack">Alt alta</option><option value="ratio">Oran</option></select>
@@ -530,6 +542,19 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 <script>
 {
 const $ = id => document.getElementById(id);
+/* Ürün ölçümü: anonim cihaz kimliği + olay adı (docs: supabase/migrations/20261207200000_olcum.sql). Kişisel veri, içerik, IP yok.
+   Yerel/test ortamında gönderilmez. Hata olursa sessizce düşer. */
+function track(name, props){
+  try {
+    const C = window.TFA_CFG || {}; if (!C.supabaseUrl || /^(localhost|127\.)/.test(location.hostname) || location.protocol === 'file:' || /[?&]test=1/.test(location.search)) return;
+    let aid = localStorage.getItem('tfaAid'); if (!aid){ aid = crypto.randomUUID(); localStorage.setItem('tfaAid', aid); }
+    if (name === 'open'){ const d = new Date().toDateString(); if (localStorage.getItem('tfaOpen') === d) return; localStorage.setItem('tfaOpen', d); }
+    let tok = ''; const raw = Object.keys(localStorage).find(x => /^sb-.*-auth-token$/.test(x)); if (raw) tok = (JSON.parse(localStorage.getItem(raw)) || {}).access_token || '';
+    fetch(C.supabaseUrl + '/rest/v1/rpc/track_event', {method: 'POST', keepalive: true, headers: {'apikey': C.supabaseKey, 'Authorization': 'Bearer ' + (tok || C.supabaseKey), 'Content-Type': 'application/json'},
+      body: JSON.stringify({p_aid: aid, p_name: name, p_props: props || null})}).catch(() => {});
+  } catch(e){}
+}
+track('open');
 const VER = '2026.12.07';
 
 /* ---------- Veri adaptörleri: mum (rest + ws) ve emir defteri (depth) ---------- */
@@ -597,7 +622,13 @@ const ema = (v,n) => { const o=Array(v.length).fill(null), k=2/(n+1); let e=null
 /* ---------- Durum ---------- */
 let S = {oi:true, ohR:.2, ex:'binancef', sym:'BTCUSDT', tf:'15m', hm:true, pr:true, dl:true, xr:true, cn:true, dhR:.26, nbR:.12, mini:false, view:'single', sym2:'ETHUSDT', ex2:'binancef', stR:.55};   // dhR/nbR: baskı paneli ve nabız şeridinin yükseklik oranı (sürüklenerek ayarlanır)
 S.rg = true; S.gh = true; S.cn = false; S.ht = true;
+let FIRST = false; try { FIRST = !localStorage.getItem('aiS') && !localStorage.getItem('halkaS') && !localStorage.getItem('motorS'); } catch(e){}
 try { Object.assign(S, JSON.parse(localStorage.getItem('aiS') || localStorage.getItem('halkaS') || localStorage.getItem('motorS') || '{}')); } catch(e){}
+/* Görünüm modu: sade (yeni kullanıcı: mumlar + Şu an + AI + alarm) | uzman (tüm katmanlar). Eski kullanıcılar uzman kalır.
+   Sade, katman bayraklarını kapatır; arka planda üst zaman, işlem akışı ve pozisyon verisi yine toplanır (Şu an cümlesi için). */
+const LAYK = ['hm','pr','dl','xr','oi','cn','gh','ht','lp'];
+const SADE = () => S.mode === 'sade';
+if (!S.mode){ S.mode = FIRST ? 'sade' : 'uzman'; if (FIRST) for (const k of LAYK) S[k] = false; }
 if (S.rg === undefined) S.rg = true; if (S.ht === undefined) S.ht = true; if (S.gh === undefined) S.gh = true;
 if (S.oi === undefined) S.oi = true;
 { const qp = new URLSearchParams(location.search), qs = (qp.get('sym') || '').toUpperCase();   // bildirimden açılış: ?sym=BTCUSDT&ex=binancef
@@ -1005,7 +1036,7 @@ function onTrades(list){
 }
 function onLiqs(list){ for (const l of list){ fl.liq.push({t: l.t / 1000 + TZ, p: l.p, usd: l.usd, side: l.side}); if (fl.liq.length > 2000) fl.liq.shift(); alOnLiq(l); } dirty(true); }
 function flStart(my){
-  flReset(); if (!S.xr) return renderFeed();
+  flReset(); if (!(S.xr || SADE())) return renderFeed();
   /* olağan oynaklık: son 300 mumun medyan |kapanış/açılış−1| değeri, 1 dakikaya ölçeklenmiş */
   const r = bars.slice(-300).map(b => Math.abs(b.close / b.open - 1)).sort((x,y) => x - y), med = r[Math.floor(r.length / 2)] || .001;
   fl.moveThr = Math.max(.0015, 3 * med / Math.sqrt(BS[S.tf] / 60));
@@ -1399,7 +1430,7 @@ const COMBO = {
 const tstate = (c, a, b) => a == null || b == null ? null : c > a && a > b ? 'up' : c < a && a < b ? 'dn' : 'fl';
 let htf = null, hst = [];   // hst[i]: i. alt mumdaki birleşik durum 'htf|ltf'
 async function htfStart(my){
-  htf = null; hst = []; if (!S.ht || S.view === 'ratio') return;
+  htf = null; hst = []; if (!(S.ht || SADE()) || S.view === 'ratio') return;
   const tf = HT[S.tf]; htf = {tf, per: BS[tf], bars: [], ready: false};
   try { const hb = await EX[S.ex].rest(S.sym, tf); if (my !== gen || !htf || htf.tf !== tf) return; htf.bars = hb; htf.ready = true; }
   catch(e){ if (htf) htf.err = String(e.message || e); }
@@ -1465,7 +1496,7 @@ function drawHTF(c){
       AXT.push({y: ly, p, t: t.includes('tepe') ? nm + ' T' : t.includes('dip') ? nm + ' D' : nm + ' A', col}); } }
 }
 function htfInfo(){
-  const h = htf; if (!S.ht || !h) return null;
+  const h = htf; if (!(S.ht || SADE()) || !h) return null;
   if (h.err) return {err: 'Üst zaman verisi alınamadı: ' + h.err};
   if (!h.ready || !h.cur) return {err: 'Üst zaman hesaplanıyor…'};
   const [Hs, Ls] = h.cur.split('|'), [nm, dsc] = COMBO[h.cur], s = h.stat;
@@ -1556,6 +1587,7 @@ function screenCtx(){
   const n = bars.length; if (!n) return 'Grafik henüz yüklenmedi.';
   const L = [], d = ringData(), last = bars[n-1];
   L.push(`Parite: ${S.sym} · Borsa: ${EXN[S.ex]} (${S.ex}) · Zaman dilimi: ${S.tf} · Görünüm: ${S.view}${S.view !== 'single' ? ' · B: ' + S.sym2 : ''}`);
+  { const nl = nowLine(false); if (nl) L.push('Şu an özeti: ' + nl); }
   L.push(`Son fiyat: ${last.close} · Bu mum: A ${last.open} Y ${last.high} D ${last.low} · ATR(14): ${ghost && ghost.a0 ? ghost.a0.toPrecision(5) : '?'}`);
   L.push('Katmanlar: ' + Object.entries({heat:S.hm, depth:S.pr, pressure:S.dl, xray:S.xr, position:S.oi, cone:S.cn, ghost:S.gh, htf:S.ht, rings:S.rg}).map(([k,v]) => k + '=' + (v ? 'açık' : 'kapalı')).join(', ') + ` · ufuk: ${CN} mum`);
   L.push('Son 12 mum (kapanış, alıcı payı %): ' + bars.slice(-12).map(b => `${b.close}${b.tb != null && b.volume ? '/' + Math.round(b.tb / b.volume * 100) : ''}`).join(' '));
@@ -1742,13 +1774,13 @@ async function aiSend(q){
   if (!sb && !AI.key){ $('aiCfg').hidden = false; aiShow('Önce OpenRouter anahtarını gir (⚙). Anahtar yalnızca bu cihazda saklanır.', true); return; }
   AI.busy = true; $('aiGo').disabled = true; $('aiQ').value = ''; aiShow(`<div class="aiQ">${esc(q)}</div><div class="aiWait">Düşünüyor…</div>`, true);
   try {
-    const r = await askAI(q), res = await applyActions(r.actions);
+    const r = await askAI(q), res = await applyActions(r.actions); track('ai_ask');
     /* bir kez düzeltme: hatalı eylemleri sebebiyle modele geri ver (sunucu bunu haktan düşmez) */
     if (res.errs.length){ aiShow(`<div class="aiQ">${esc(q)}</div><div class="aiWait">Düzeltiliyor…</div>`, true);
       try { const r2 = await askAI(`Şu eylemler uygulanamadı: ${res.errs.join(' · ')}\nUygulananlar: ${res.done.join(' · ') || 'yok'}\nYalnızca hatalı olanların düzeltilmiş hâlini döndür, uygulananları tekrarlama. Düzeltilemiyorsa actions boş olsun.`, true);
         const res2 = await applyActions(r2.actions, res.snap); res.an.push(...res2.an); res.done.push(...res2.done); res.done.sort((x, y) => /garantisi/.test(y) - /garantisi/.test(x)); res.notes.push(...res2.notes); res.errs = res2.errs; if (r2.reply && !r.reply) r.reply = r2.reply; r.model = r2.model; } catch(e){} }
     if (!res.done.length && !res.an.length && !res.errs.length && r.reply) chAdd(q, r.reply, r.model);   // yalnızca konuşma
-    const cm = res.an.length > 0;   // analiz çizildiyse model sonuçları görüp yorumlar (ikinci tur, haktan düşmez)
+    const cm = res.an.length > 0; if (cm) track('ai_draw', {n: res.an.length});   // analiz çizildiyse model sonuçları görüp yorumlar (ikinci tur, haktan düşmez)
     aiShow(`<div class="aiQ">${esc(q)}</div><div class="aiA">${esc(r.reply || (res.done.length ? 'Yapıldı.' : ''))}</div>${cm ? '<div class="aiA aiCm" id="aiCm"><span class="aiWait">Sonuçlara bakıyor…</span></div>' : ''}`
       + (res.done.length ? `<div class="aiDone">${res.done.slice(0, 4).map(t => `<span>✓ ${esc(t)}</span>`).join('')}${res.done.length > 4 ? `<details class="aiMore"><summary>+${res.done.length - 4} sonuç daha</summary>${res.done.slice(4).map(t => `<span>✓ ${esc(t)}</span>`).join('')}</details>` : ''}<button id="aiUndo">Geri al</button></div>` : '')
       + (res.notes.length ? `<div class="aiM">${esc(res.notes.join(' · '))}</div>` : '')
@@ -1829,14 +1861,14 @@ function ringData(){
       long: `Son 3 mumda agresif alışların payı <b>%${Math.round(sh * 100)}</b>. Geçmiş ${m3.length} pencereyle sıralanınca alıcı gücü <b>100 üzerinden ${Math.round(rank * 100)}</b> (50 = olağan denge).` + (stat && stat.cur ? ` ${statHTML().replace(/<span class="tag"[^>]*>[^<]*<\/span>/, '')}` : '')};
   } else out.a = {v: 0, col: '#3a4358', short: 'Alıcı —', long: 'Bu borsa alıcı/satıcı ayrımı vermiyor (Binance Spot ya da Futures seç).'};
   /* pozisyon */
-  const pts = pozOn() && poz && poz.ready && !poz.err ? pozPts() : [];
+  const pts = pozData() && poz && poz.ready && !poz.err ? pozPts() : [];
   if (pts.length > 30 && n){ const per = PSEC[poz.per], L = pts[pts.length - 1], b = [...pts].reverse().find(x => x.t <= L.t - 12 * per) || pts[0];
     const pa = priceAt(b.t), pc = bars[n-1].close, dq = L.q / b.q - 1, dP = pa ? pc / pa - 1 : 0, q = pa ? oiQuad(pc - pa, L.q - b.q, b.q) : null;
     const hist = []; for (let k=12;k<pts.length;k++) hist.push(Math.abs(pts[k].q / pts[k-12].q - 1));
     const rk = hist.filter(v => v <= Math.abs(dq)).length / hist.length;
     out.p = {num: pctS(dq), fill: rk, cap: q ? OIQ[q][0] : 'Belirgin değişim yok', v: rk, col: q ? OIQ[q][1] : '#6b768c', short: q ? OIQ[q][0] : 'OI yatay',
       long: `Son ${durTxt(L.t - b.t)}: açık pozisyon <b>${pctS(dq)}</b>, fiyat <b>${pctS(dP)}</b> → ` + (q ? `<b style="color:${OIQ[q][1]}">${OIQ[q][0].toLowerCase()}</b>` : 'belirgin değişim yok') + `. Değişimin büyüklüğü geçmişe göre <b>100 üzerinden ${Math.round(rk * 100)}</b>.` + (poz.fund && isFinite(poz.fund.r) ? ` Fonlama ${poz.fund.r >= 0 ? '+' : '−'}%${Math.abs(poz.fund.r * 100).toFixed(4).replace('.', ',')}.` : '')};
-  } else out.p = {v: 0, col: '#3a4358', short: 'Pozisyon —', long: pozOn() ? 'Pozisyon verisi yükleniyor ya da alınamadı.' : 'Pozisyon verisi yalnızca Binance Futures paritelerinde var.'};
+  } else out.p = {v: 0, col: '#3a4358', short: 'Pozisyon —', long: pozData() ? 'Pozisyon verisi yükleniyor ya da alınamadı.' : 'Pozisyon verisi yalnızca Binance Futures paritelerinde var.'};
   /* hız */
   const now = Math.floor(Date.now() / 1000);
   if (fl && fl.t0 && now - fl.t0 >= 30){ let c10 = 0, c180 = 0; for (let s=now-180;s<=now;s++){ const v = fl.sec.get(s); if (!v) continue; c180 += v.c || 0; if (s > now - 10) c10 += v.c || 0; }
@@ -1850,6 +1882,27 @@ function ringData(){
 }
 const arcPath = (r, v) => { if (Math.abs(v) < .005) return ''; const a = Math.min(.999, Math.abs(v)) * 2 * Math.PI, s = v >= 0 ? 1 : -1, x = 36 + s * r * Math.sin(a), y = 36 - r * Math.cos(a);
   return `M36 ${36 - r} A${r} ${r} 0 ${a > Math.PI ? 1 : 0} ${s > 0 ? 1 : 0} ${x.toFixed(2)} ${y.toFixed(2)}`; };
+/* "Şu an" cümlesi: mevcut ölçümleri en fazla 4 parçalık tek cümlede birleştirir (öncelik: rejim, yakın seviye, son likidasyon/olay, alıcı gücü, pozisyon).
+   Yalnızca ölçüm; yorum ya da öneri yok. html=true: vurgulu; false: düz metin (AI ekran özeti için). */
+function nowLine(html = true){
+  const n = bars.length; if (n < 30) return ''; const px = bars[n-1].close, parts = [], B = t => html ? `<b>${t}</b>` : t;
+  const I = htfInfo(); if (I && !I.err) parts.push(`${B(I.nm)} (${I.ht} ${TST[I.Hs][1]} · ${I.lt} ${TST[I.Ls][1]})`);
+  /* en yakın seviye: önce AI'ın çizdiği seviyeler, yoksa üst zamanın önceki mumunun tepe/dibi */
+  let lv = aio.filter(o => o.k === 'lv').map(o => ({p: o.p, nm: o.name}));
+  if (!lv.length && htf && htf.ready && htf.bars.length > 1){ const P = htf.bars[htf.bars.length - 2]; lv = [{p: P.high, nm: `${TFN[htf.tf]} önceki tepe`}, {p: P.low, nm: `${TFN[htf.tf]} önceki dip`}]; }
+  const near = lv.filter(l => l.p > 0).sort((a, b) => Math.abs(a.p - px) - Math.abs(b.p - px))[0];
+  if (near){ const d = near.p / px - 1; if (Math.abs(d) < .03) parts.push(`${near.nm} ${fmtP(near.p)} ${B(pctS(d))} uzakta`); }
+  /* son 5 dk likidasyon ya da son sert hareket */
+  if (fl && fl.liq){ const t0 = Date.now() / 1000 + TZ - 300, lq = fl.liq.filter(l => l.t >= t0), L = lq.filter(l => l.side === 'long').reduce((a, l) => a + l.usd, 0), Sh = lq.filter(l => l.side === 'short').reduce((a, l) => a + l.usd, 0);
+    if (Math.max(L, Sh) >= 250000) parts.push(`son 5 dk ${B(usdF(Math.max(L, Sh)))} ${L >= Sh ? 'long' : 'short'} likidasyonu`); }
+  if (parts.length < 3 && fl && fl.events && fl.events[0] && Date.now() / 1000 + TZ - fl.events[0].t < 900) parts.push(`${Math.round((Date.now() / 1000 + TZ - fl.events[0].t) / 60) || 1} dk önce sert hareket (${pctS(fl.events[0].chg)})`);
+  const d = ringData();
+  if (parts.length < 4 && d.a && d.a.num) parts.push(`alıcı gücü ${B(d.a.num)}/100${+d.a.num >= 60 ? ' (güçlü)' : +d.a.num <= 40 ? ' (zayıf)' : ''}`);
+  if (parts.length < 4 && d.p && d.p.cap && d.p.num && d.p.fill >= .6) parts.push(d.p.cap.toLowerCase());
+  if (!parts.length) return '';
+  const t = parts.join(' · '); return html ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+}
+
 function rings(){
   const el = $('rings'); el.hidden = !S.rg || !bars.length || S.view === 'ratio'; if (el.hidden){ $('ringCard').hidden = true; return; }
   const d = ringData(), R = [['a',30],['p',22],['h',14]];
@@ -1857,7 +1910,8 @@ function rings(){
   const I = htfInfo(), hr = I && !I.err ? `<circle cx="36" cy="36" r="35" fill="none" stroke="${I.col}" stroke-width="2"/>` : '';
   const hx = I && !I.err ? `<span class="rgH" style="color:${I.col}">${I.ht} ${TST[I.Hs][1]} · ${I.lt} ${TST[I.Ls][1]} <small>${I.nm}</small></span>` : '';
   const html = `<svg viewBox="0 0 72 72" width="64" height="64">${hr}${svg}</svg><div class="rgTx">${hx}${R.map(([k]) => `<span style="color:${d[k].col === '#3a4358' ? '#6b768c' : d[k].col}">${d[k].short}</span>`).join('')}${S.gh && ghost ? `<span style="color:#dfe7f7">Hayalet · ${ghost.n} benzer an, ${ghost.H} mum sonra: <b class="up">${ghost.up}↑</b> <b class="dn">${ghost.n - ghost.up}↓</b></span>` : ''}</div>`;
-  if (RG.h !== html){ RG.h = html; $('ringsIn').innerHTML = html; }
+  const nl = SADE() ? nowLine() : '', html1 = SADE() ? `<svg viewBox="0 0 72 72" width="40" height="40">${hr}${svg}</svg><div class="rgNow">${nl || 'Piyasa okunuyor…'}</div>` : html;
+  if (RG.h !== html1){ RG.h = html1; $('ringsIn').innerHTML = html1; }
   if (!$('ringCard').hidden){
     const g = ghost, I2 = htfInfo(), top = I2 ? `<div class="rc"><i style="background:${I2.err ? '#3a4358' : I2.col};border-radius:2px"></i><div><b>Üst zaman</b> <small>dış çerçeve · ${I2.err ? '' : I2.ht + ' / ' + I2.lt}</small><br>${htfHTML()}</div></div>` : '', rows = top + [['a','Alıcı gücü','dış halka'],['p','Pozisyon','orta halka'],['h','Hız','iç halka']].map(([k, t, w]) => `<div class="rc"><i style="background:${d[k].col}"></i><div><b>${t}</b> <small>${w}</small><br>${d[k].long}</div></div>`).join('');
     const gh = S.gh && g ? `<div class="rcH"><b>Benzer anlar</b> <small>dokun: o ana git</small></div>` + g.picks.map((p, m) => `<button class="gm" data-j="${p.j}"><b>${m + 1}</b><span>${fmtFull(bars[p.j].time)}</span><em class="${p.ret >= 0 ? 'up' : 'dn'}">${g.H} mum sonra ${pctS(p.ret)}</em></button>`).join('') + `<p class="rcN">${ghostLine().replace(/<span class="tag"[^>]*>[^<]*<\/span>/, '')}</p>` : '';
@@ -1865,7 +1919,7 @@ function rings(){
     const cards = `<div class="mcs">` + (I2 && !I2.err ? card('Rejim', `${TST[I2.Hs][1]} ${TST[I2.Ls][1]}`, `${I2.nm} · ${I2.ht}/${I2.lt}`, I2.col, 1) : card('Rejim', '—', I2 && I2.err ? 'Hesaplanıyor' : 'Üst zaman kapalı', '#3a4358', 0))
       + card('Alıcı gücü', d.a.num || '—', d.a.cap || d.a.short, d.a.col, d.a.fill) + card('Pozisyon', d.p.num || '—', d.p.cap || d.p.short, d.p.col, d.p.fill) + card('Hız', d.h.num || '—', d.h.cap || d.h.short, d.h.col, d.h.fill) + `</div>`;
     const gh2 = S.gh && g ? `<div class="rcH"><b>Benzer anlar</b><small>${g.n} an · ${g.H} mum sonra <b class="up">${g.up}↑</b> <b class="dn">${g.n - g.up}↓</b></small></div>` + g.picks.map((p, m) => `<button class="gm" data-j="${p.j}"><b>${m + 1}</b><span>${fmtFull(bars[p.j].time)}</span><em class="${p.ret >= 0 ? 'up' : 'dn'}">${pctS(p.ret)}</em></button>`).join('') + `<p class="rcN">${ghostLine().replace(/<span class="tag"[^>]*>[^<]*<\/span>/, '')}</p>` : '';
-    const html2 = cards + `<details class="rcD"${RG.open ? ' open' : ''}><summary>Ayrıntılı açıklama</summary>${rows}</details>` + gh2; if (RG.c !== html2){ RG.c = html2; $('ringCardIn').innerHTML = html2; }
+    const nl2 = nowLine(), html2 = (nl2 ? `<p class="rcNow">${nl2}</p>` : '') + cards + `<details class="rcD"${RG.open ? ' open' : ''}><summary>Ayrıntılı açıklama</summary>${rows}</details>` + gh2; if (RG.c !== html2){ RG.c = html2; $('ringCardIn').innerHTML = html2; }
   }
 }
 
@@ -1880,11 +1934,12 @@ const cdTxt = sec => { const h = Math.floor(sec / 3600), m = Math.floor(sec % 36
 const oiQuad = (dP, dQ, q0) => !q0 || Math.abs(dQ) / q0 < .0005 ? null : dP >= 0 ? (dQ > 0 ? 'nl' : 'sc') : (dQ > 0 ? 'ns' : 'lc');
 let poz = null;
 const pozOn = () => !!S.oi && S.ex === 'binancef' && S.view !== 'ratio';
+const pozData = () => (!!S.oi || SADE()) && S.ex === 'binancef' && S.view !== 'ratio';   // veri: sade modda da
 function pozReset(){ if (poz) clearInterval(poz.timer); poz = null; }
 /* son kapanışı t anına göre bul (ikili arama) */
 function priceAt(t){ let lo = 0, hi = bars.length - 1, r = -1; while (lo <= hi){ const m = (lo + hi) >> 1; if (bars[m].time <= t){ r = m; lo = m + 1; } else hi = m - 1; } return r < 0 ? null : bars[r].close; }
 async function pozStart(my){
-  pozReset(); layout(); clampView(); dirty(true); if (!pozOn()) return;
+  pozReset(); layout(); clampView(); dirty(true); if (!pozData()) return;
   const sym = S.sym, per = OIP[S.tf], get = u => getJson(['https://fapi.binance.com' + u]);
   const p = poz = {sym, per, oi:[], ls:[], fund:null, live:[], err:null, timer:0, ready:false};
   try {
@@ -2454,6 +2509,14 @@ $('view').onchange = () => { S.view = $('view').value; save(); setMode(null); lo
 /* Katmanlar menüsü: açık kalır, dışarı dokununca kapanır */
 const layOpen = o => { $('layMenu').hidden = !o; $('layBack').hidden = !o; $('layBtn').setAttribute('aria-expanded', o); };
 $('layX').onclick = () => layOpen(false);
+/* mod geçişi: uzmanın katman seçimi saklanır, geri dönünce aynen gelir */
+function setMode(m){
+  if (m === S.mode) return;
+  if (m === 'sade'){ S.uz = Object.fromEntries(LAYK.map(k => [k, !!S[k]])); for (const k of LAYK) S[k] = false; }
+  else Object.assign(S, S.uz || {hm: true, pr: true, dl: true, xr: true, oi: true, cn: false, gh: true, ht: true, lp: false});
+  S.mode = m; RG.h = ''; save(); marks(); load(); track('mode', {m});
+}
+$('modeSeg').onclick = e => { const b = e.target.closest('[data-m]'); if (b) setMode(b.dataset.m); };
 $('viewSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (!b || S.view === b.dataset.v) return; $('view').value = b.dataset.v; $('view').onchange(); layOpen(false); };
 $('layBtn').onclick = e => { e.stopPropagation(); layOpen($('layMenu').hidden); };
 document.addEventListener('pointerdown', e => { if (!$('layMenu').hidden && !e.target.closest('#layMenu,#layBtn')) layOpen(false); });
@@ -2469,7 +2532,7 @@ $('symBtn').onclick = () => openPick('A');
 const applyMini = () => $('legend').classList.toggle('mini', !!S.mini);
 
 applyMini();
-const marks = () => { { const h = document.querySelector('#lgE .h4'); if (h) h.hidden = !S.ht; } document.querySelectorAll('#viewSeg [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.view)); $('htBtn').classList.toggle('on', !!S.ht); $('rgBtn').classList.toggle('on', !!S.rg); $('lpBtn').classList.toggle('on', !!S.lp); $('ghBtn').classList.toggle('on', !!S.gh); $('oiBtn').classList.toggle('on', !!S.oi); document.querySelectorAll('#cnH [data-h]').forEach(b => b.classList.toggle('on', +b.dataset.h === ([5,10,20].includes(S.cnH) ? S.cnH : 10))); $('cnBtn').classList.toggle('on', S.cn); $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); $('dlBtn').classList.toggle('on', S.dl); $('xrBtn').classList.toggle('on', S.xr); };
+const marks = () => { document.querySelectorAll('#modeSeg [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === S.mode)); $('modeD').textContent = SADE() ? 'Mumlar, Şu an özeti, AI ve alarmlar. Katmanları tek tek açabilir ya da Uzman\'a geçebilirsin.' : 'Tüm katmanlar: ısı haritası, baskı, röntgen, pozisyon, hayalet, üst zaman.'; { const h = document.querySelector('#lgE .h4'); if (h) h.hidden = !S.ht; } document.querySelectorAll('#viewSeg [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.view)); $('htBtn').classList.toggle('on', !!S.ht); $('rgBtn').classList.toggle('on', !!S.rg); $('lpBtn').classList.toggle('on', !!S.lp); $('ghBtn').classList.toggle('on', !!S.gh); $('oiBtn').classList.toggle('on', !!S.oi); document.querySelectorAll('#cnH [data-h]').forEach(b => b.classList.toggle('on', +b.dataset.h === ([5,10,20].includes(S.cnH) ? S.cnH : 10))); $('cnBtn').classList.toggle('on', S.cn); $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); $('dlBtn').classList.toggle('on', S.dl); $('xrBtn').classList.toggle('on', S.xr); };
 $('tf').onchange = () => { S.tf = $('tf').value; save(); tfMark(); load(); };
 const tfMark = () => document.querySelectorAll('#tfSeg [data-tf]').forEach(b => b.classList.toggle('on', b.dataset.tf === S.tf));
 $('tfSeg').onclick = e => { const b = e.target.closest('[data-tf]'); if (!b || b.dataset.tf === S.tf) return; $('tf').value = b.dataset.tf; $('tf').onchange(); };
@@ -2512,6 +2575,29 @@ $('pane').addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('selectstart', e => { if (e.target.closest && e.target.closest('#pane')) e.preventDefault(); });
 addEventListener('resize', () => { placeSide(); placeLand(); });
 placeLand();
+
+/* ---------- İlk açılış yönlendirmesi: 3 adım (Şu an → AI çizsin → alarm). Yalnızca yeni kullanıcıda bir kez; ?onb=1 ile zorlanır ---------- */
+const ONB = [
+  {t: () => '#rings', h: 'Şu an', p: 'Piyasanın tek cümlelik özeti: üst zaman yönü, en yakın seviye, likidasyon ve alıcı gücü. Dokununca ayrıntılar açılır.'},
+  {t: () => LAND() ? '#aiFab' : '#aiBar', h: 'Yaz, AI çizsin', p: '“Destek ve dirençleri çiz” ya da “trendi çiz” yaz. Neyin çizileceğine AI karar verir, fiyatları uygulama mum verisinden hesaplar.', b: 'Örneği yaz'},
+  {t: () => '#alBtn', h: 'Seviyeye gelince haber al', p: 'Zile dokun, fiyatı gir. Alarmlar ücretsiz ve sınırsız; girişliyken uygulama kapalıyken de bildirim gelir.'},
+];
+function onbShow(i){
+  const st = ONB[i]; if (!st){ onbEnd(true); return; }
+  const el = document.querySelector(st.t()); if (!el || !el.getBoundingClientRect().width){ onbShow(i + 1); return; }
+  let box = $('onb'); if (!box){ box = document.createElement('div'); box.id = 'onb'; box.innerHTML = '<div id="onbHole"></div><div id="onbCard" role="dialog" aria-live="polite"></div>'; document.body.append(box); }
+  const r = el.getBoundingClientRect(), pad = 6, hole = $('onbHole'), card = $('onbCard');
+  Object.assign(hole.style, {left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px'});
+  card.innerHTML = `<small>${i + 1} / ${ONB.length}</small><b>${st.h}</b><p>${st.p}</p><div class="onbB"><button id="onbSkip">Geç</button>${st.b ? `<button id="onbTry">${st.b}</button>` : ''}<button id="onbNext" class="pri">${i === ONB.length - 1 ? 'Başla' : 'İleri'}</button></div>`;
+  const below = r.top + r.height / 2 < innerHeight / 2, cw = Math.min(340, innerWidth - 24);
+  Object.assign(card.style, {width: cw + 'px', left: Math.max(12, Math.min(innerWidth - cw - 12, r.left + r.width / 2 - cw / 2)) + 'px', top: below ? r.bottom + 14 + 'px' : '', bottom: below ? '' : innerHeight - r.top + 14 + 'px'});
+  $('onbNext').onclick = () => onbShow(i + 1); $('onbSkip').onclick = () => onbEnd(false);
+  if ($('onbTry')) $('onbTry').onclick = () => { onbEnd(true); if (LAND()) aiOpen(true); $('aiQ').value = 'Destek ve dirençleri çiz'; $('aiQ').focus(); };
+  track('onb_step', {i});
+}
+function onbEnd(done){ const b = $('onb'); if (b) b.remove(); try { localStorage.setItem('tfaOnb', '1'); } catch(e){} track(done ? 'onb_done' : 'onb_skip'); }
+{ let seen = false; try { seen = !!localStorage.getItem('tfaOnb'); } catch(e){}
+  if (/[?&]onb=1/.test(location.search) || (FIRST && !seen && !/[?&]test=1/.test(location.search))) setTimeout(() => onbShow(0), 1800); }
 placeSide();
 $('ringCardIn').addEventListener('toggle', e => { RG.open = e.target.open; }, true);
 $('rcX').onclick = () => openCard(false);
@@ -2566,6 +2652,7 @@ if (sb){
   sb.auth.onAuthStateChange((ev, session) => {
     ACC.user = session ? session.user : null; ACC.token = session ? session.access_token : null; accUI();
     if (ACC.user && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) setTimeout(() => { accLoadProfile(); syncPull(); }, 0);
+    if (ACC.user && ev === 'SIGNED_IN') track('login');
   });
 }
 $('acct').onclick = () => { $('accSheet').hidden = false; accUI(); };
@@ -2641,7 +2728,7 @@ function alAdd(o){
   if (a.kind === 'price'){ if (!a.price) return 'Fiyat gir.'; if (!a.cond) a.cond = cur != null && a.price < cur ? 'below' : 'above';
     if (cur != null && alHere(a) && (a.cond === 'above' ? cur >= a.price : cur <= a.price)) return `Fiyat zaten ${a.cond === 'above' ? 'bu seviyenin üstünde' : 'bu seviyenin altında'} (${fmtP(cur)}).`; }
   if (a.kind === 'liq' && !a.price) return 'Likidasyon eşiği gir.';
-  AL.err = ''; AL.list.unshift(a); alSave(); alPush(a); alAskPerm(); return null;
+  AL.err = ''; AL.list.unshift(a); alSave(); alPush(a); alAskPerm(); track('alert_add', {kind: a.kind}); return null;
 }
 
 /* tetikleme */

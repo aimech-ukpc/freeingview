@@ -17,8 +17,9 @@ export const test = base.extend({
   // ai.r: modelin sırayla vereceği cevaplar ({reply, actions}); istek gövdeleri page.aiCalls'ta.
   // (Dizi doğrudan verilmez: Playwright iki elemanlı diziyi [değer, seçenek] sanar.)
   ai: [{ r: [] }, { option: true }],
-  settings: [{}, { option: true }],
-  app: async ({ page, ai, settings }, use) => {
+  settings: [{}, { option: true }],   // null: ilk kez gelen kullanıcı (kayıtlı ayar yok)
+  query: ['', { option: true }],
+  app: async ({ page, ai, settings, query }, use) => {
     const errors = [], calls = [];
     page.on('pageerror', e => errors.push(e.message));
     let k = 0;
@@ -39,9 +40,9 @@ export const test = base.extend({
         w.onmessage({ data: JSON.stringify({ e: 'kline', k: { t: last[0], o: '' + last[1], h: '' + Math.max(c, last[2]), l: '' + Math.min(c, last[3]), c: '' + c, v: '150', V: '80' } }) }); };
       if (!sessionStorage.getItem('__init')) { sessionStorage.setItem('__init', '1');
         localStorage.setItem('tfaAIkey', 'sk-test');
-        localStorage.setItem('aiS', JSON.stringify({ ex: 'binancef', sym: 'BTCUSDT', tf: '15m', view: 'single', gh: false, oi: false, xr: false, cn: false, ...settings })); }
+        if (settings) localStorage.setItem('aiS', JSON.stringify({ ex: 'binancef', sym: 'BTCUSDT', tf: '15m', view: 'single', gh: false, oi: false, xr: false, cn: false, ...settings })); }
     }, [LAST, settings]);
-    await page.goto('/app.html?test=1');
+    await page.goto('/app.html?test=1' + query);
     await expect.poll(() => page.evaluate(() => window.__tfa && window.__tfa.bars())).toBeGreaterThan(500);
     page.aiCalls = calls;
     await use(page);
