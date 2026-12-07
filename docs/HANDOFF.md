@@ -149,7 +149,7 @@ Gerçek ağ olmadan, Playwright (Chromium önceden kurulu) ve sahte veriyle test
 
 ## 8. Açık işler (öncelik sırasıyla öneri)
 
-0. **Kullanıcı yapacak (bir kez):** GitHub → Settings → Secrets and variables → Actions'a `SUPABASE_ACCESS_TOKEN` ve `SUPABASE_DB_PASSWORD` ekle; sonra Actions → Supabase → Run workflow. OpenRouter hesabına kredi yükle (ücretli ucuz model varsayılan oldu; kredi yoksa zincirdeki `openrouter/free`'ye düşer). Ölçüm için aynı OpenRouter anahtarını GitHub secret `OPENROUTER_KEY` olarak da ekle. Lansmandan önce özel SMTP (madde 3).
+0. ~~GitHub secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`~~ eklendi; 7 Ara 2026'da ilk dağıtım başarılı (3 migration + `ai`, `alerts-run`). CLI 3.5.0'a sabit, `db push --remote`. **Kullanıcı yapacak:** OpenRouter hesabına kredi yükle (ücretli ucuz model varsayılan oldu; kredi yoksa zincirdeki `openrouter/free`'ye düşer). Ölçüm için aynı OpenRouter anahtarını GitHub secret `OPENROUTER_KEY` olarak da ekle. Lansmandan önce özel SMTP (madde 3).
 
 **Odak (Aralık 2026): AI ile grafik çizme.** Yapıldı: analiz çizim araçları, gösterge dili genişletmesi, işaret istatistiği, düzeltme turu, ölçüm seti. Sıradaki: ölçümü gerçek modellerle çalıştırıp başarısız istekleri `AI_SYS` örnekleriyle düzeltmek; AI çizimlerini elle düzenlenebilir yapmak (şimdilik yalnızca sil/geri al); "bu çizgiye gelince haber ver" (AI çizimi → alarm); çok adımlı analizde modelin sonuçları görüp yorum yapması (ikinci tur).
 
