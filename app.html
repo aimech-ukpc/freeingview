@@ -340,6 +340,19 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 #alToast[hidden]{display:none}
 #alToast.in{animation:lbIn .3s ease-out}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* yatay telefon: grafik öncelikli. Durum şeridi üst bara taşınır, alt panel sekmeleri gizlenir, AI çubuğu düğmeyle açılan katmana döner. */
+#aiFab{display:none}
+@media (orientation:landscape) and (max-height:500px) and (max-width:1099px){
+  header{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px;gap:8px;flex-wrap:nowrap}
+  header .brand{display:none}
+  #stTxt{display:none}
+  header .legend{flex:1;min-width:0;min-height:0;padding:0;border:0;background:transparent;overflow:hidden}
+  #tabs{display:none!important}
+  #ai{position:fixed;left:0;right:0;bottom:0;transform:translateY(calc(100% + 2px));transition:transform .18s ease-out;box-shadow:0 -10px 30px rgba(0,0,0,.45)}
+  body.aiOpen #ai{transform:none}
+  #aiFab{display:grid;place-items:center;position:fixed;z-index:9;right:calc(84px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));width:46px;height:46px;padding:0;border:0;border-radius:50%;background:linear-gradient(135deg,var(--acc),#9b5cff);color:#fff;font:700 14px var(--disp,Inter);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  body.aiOpen #aiFab{display:none}
+}
 /* geniş ekran: sağda bilgi paneli */
 @media(min-width:1100px){
   body{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto auto auto minmax(0,1fr) auto auto;grid-template-areas:"head head" "inst inst" "strip side" "pane side" "tabs side" "dock side"}
@@ -424,6 +437,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
     <div id="pkList"></div>
   </div>
 </div>
+<button id="aiFab" aria-label="Asistanı aç">AI</button>
 <div id="ai">
   <div id="aiOut" hidden><button id="aiX" aria-label="Kapat">✕</button><div id="aiOutIn"></div></div>
   <div id="aiCfg" hidden>
@@ -638,9 +652,10 @@ function lbPlace(){
   if (!el.hidden) setTimeout(renderLb, 0);
 }
 const WIDE = () => innerWidth >= 1100;
+const LAND = () => !WIDE() && innerWidth > innerHeight && innerHeight <= 500;   // yatay telefon
 const TABS = [['dl','Baskı', () => S.dl && hasD], ['oi','Pozisyon', () => pozOn()], ['ind','Gösterge', () => S.view !== 'ratio' && hasOsc()], ['nb','Nabız', () => S.xr && S.view !== 'ratio'], ['lb','Açıklama', () => !!S.lp]];
 const tabsAv = () => TABS.filter(t => { try { return t[2](); } catch(e){ return false; } });
-function curTab(){ const av = tabsAv(); if (!av.length) return null; if (S.tab === 'none') return 'none'; return av.some(t => t[0] === S.tab) ? S.tab : av[0][0]; }
+function curTab(){ if (LAND()) return 'none'; const av = tabsAv(); if (!av.length) return null; if (S.tab === 'none') return 'none'; return av.some(t => t[0] === S.tab) ? S.tab : av[0][0]; }
 function renderPTabs(){
   const el = $('tabs'); if (!el) return; const av = tabsAv(), ct = curTab(); el.hidden = WIDE() || !av.length;
   const html = av.map(([k, t]) => `<button role="tab" data-k="${k}" aria-selected="${k === ct}" class="${k === ct ? 'on' : ''}">${t}</button>`).join('') + `<button class="tcol" data-k="none" aria-label="${ct === 'none' ? 'Alt paneli aç' : 'Alt paneli kapat'}">${ct === 'none' ? '▴' : '▾'}</button>`;
@@ -1788,7 +1803,7 @@ async function aiSend(q){
   AI.busy = false; $('aiGo').disabled = false; renderSug();
 }
 $('aiBar').onsubmit = e => { e.preventDefault(); aiSend($('aiQ').value); };
-$('aiOut').onclick = e => { if (e.target.id === 'aiLogin'){ $('aiOut').hidden = true; openLogin(); return; } if (e.target.id === 'aiUndo'){ undoAI(); $('aiOut').hidden = true; } else if (e.target.id === 'aiX') $('aiOut').hidden = true; };
+$('aiOut').onclick = e => { if (e.target.id === 'aiLogin'){ $('aiOut').hidden = true; openLogin(); return; } if (e.target.id === 'aiUndo'){ undoAI(); $('aiOut').hidden = true; } else if (e.target.id === 'aiX'){ $('aiOut').hidden = true; if (LAND()) document.body.classList.remove('aiOpen'); } };
 $('aiSet').onclick = () => { $('aiCfg').hidden = !$('aiCfg').hidden; $('aiKey').value = AI.key; $('aiModel').value = AI.model; };
 $('aiSave').onclick = () => { AI.key = $('aiKey').value.trim(); AI.model = $('aiModel').value.trim() || 'openrouter/free';
   try { localStorage.setItem('tfaAIkey', AI.key); localStorage.setItem('tfaAImodel', AI.model); } catch(e){} $('aiCfg').hidden = true; aiShow(AI.key ? 'Kaydedildi. Bir şey yaz: "RSI ekle", "ETH 1 saatlik", "şu an ne oluyor?"' : 'Anahtar silindi.'); };
@@ -2523,7 +2538,19 @@ function placeSide(){
   if (!wd && $('ringCard').parentNode === $('sdState')){ $('pane').append($('ringCard')); $('ai').prepend($('aiOut')); document.body.append($('feed')); $('ringCard').hidden = true; $('aiOut').hidden = true; }
   renderFeed(); renderPTabs();
 }
-addEventListener('resize', () => { placeSide(); });
+/* yatay telefonda durum şeridi üst bara taşınır; dikeye dönünce yerine gelir */
+function placeLand(){
+  const L = LAND(), lg = $('legend'), hd = document.querySelector('header');
+  if (L && lg.parentNode !== hd) hd.insertBefore(lg, $('tf'));
+  if (!L && lg.parentNode === hd) $('inst').after(lg);
+  if (!L) document.body.classList.remove('aiOpen');
+}
+const aiOpen = on => { document.body.classList.toggle('aiOpen', on); if (on) setTimeout(() => $('aiQ').focus(), 60); };
+$('aiFab').onclick = () => aiOpen(true);
+/* yatayda grafiğe dokununca (soru yazılmıyor ve cevap beklenmiyorsa) asistan kapanır */
+$('pane').addEventListener('pointerdown', () => { if (LAND() && document.body.classList.contains('aiOpen') && !$('aiQ').value && !AI.busy){ document.body.classList.remove('aiOpen'); $('aiOut').hidden = true; $('aiQ').blur(); } }, true);
+addEventListener('resize', () => { placeSide(); placeLand(); });
+placeLand();
 placeSide();
 $('ringCardIn').addEventListener('toggle', e => { RG.open = e.target.open; }, true);
 $('rcX').onclick = () => openCard(false);

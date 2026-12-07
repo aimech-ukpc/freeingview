@@ -164,3 +164,23 @@ test.describe('sohbet geçmişi', () => {
     await expect(app.locator('#chSheet .chI')).toHaveCount(1);
   });
 });
+
+test.describe('yatay telefon', () => {
+  test.use({ viewport: { width: 844, height: 390 }, settings: { xr: true }, ai: { r: [{ reply: 'Çizildi.', actions: [{ do: 'levels', n: 2 }] }, { reply: 'yorum', actions: [] }] } });
+  test('grafik ekranın çoğunu kaplar; AI düğmeyle açılır, kapanır; dikeye dönünce düzen geri gelir', async ({ app }) => {
+    test.skip(test.info().project.name !== 'telefon', 'yalnızca telefon');
+    const h = id => app.evaluate(id => document.getElementById(id).getBoundingClientRect().height, id);
+    expect(await h('pane')).toBeGreaterThan(390 * .8);
+    expect(await noOverflow(app)).toBe(true);
+    await expect(app.locator('header #legend')).toHaveCount(1);
+    await app.click('#aiFab');
+    await expect(app.locator('body')).toHaveClass(/aiOpen/);
+    await ask(app, 'destek direnç');
+    await app.click('#aiX');
+    await expect(app.locator('body')).not.toHaveClass(/aiOpen/);
+    await app.setViewportSize({ width: 390, height: 780 });
+    await expect(app.locator('header #legend')).toHaveCount(0);
+    await expect(app.locator('#aiFab')).toBeHidden();
+    expect(await noOverflow(app)).toBe(true);
+  });
+});
