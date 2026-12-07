@@ -33,7 +33,7 @@ test.describe('düzeltme turu', () => {
 
   test('hatalı eylem bir kez modele geri gider, düzeltilmiş hâli uygulanır; geçmiş istatistiği gösterilir', async ({ app }) => {
     const out = await ask(app, 'RSI ekle ve seviyeleri çiz');
-    expect(app.aiCalls.length).toBe(2);
+    expect(app.aiCalls.length).toBe(3);   // soru + düzeltme + sonuç yorumu
     expect(app.aiCalls[1].messages.at(-1).content).toContain('rsii');
     expect(out).toContain('Geçmiş, geleceğin garantisi değildir.');
     expect(out).not.toContain('Uygulanamadı');
@@ -103,8 +103,8 @@ test('yakalanmamış hata Supabase\'e bildirilir (yerel değil, gerçek alan ad�
 
 test.describe('AI çizimlerini konuşarak düzenleme', () => {
   test.use({ ai: { r: [
-    { reply: 'ok', actions: [{ do: 'levels', n: 4 }, { do: 'trendline', dir: 'up' }] },
-    { reply: 'ok', actions: [{ do: 'remove', id: 'lv2' }, { do: 'update', id: 'ln1', tf: '4h' }, { do: 'alert_on', id: 'lv1' }] },
+    { reply: 'ok', actions: [{ do: 'levels', n: 4 }, { do: 'trendline', dir: 'up' }] }, { reply: 'yorum', actions: [] },
+    { reply: 'ok', actions: [{ do: 'remove', id: 'lv2' }, { do: 'update', id: 'ln1', tf: '4h' }, { do: 'alert_on', id: 'lv1' }] }, { reply: 'yorum', actions: [] },
     { reply: 'ok', actions: [{ do: 'remove', id: 'yok9' }] },
     { reply: 'Bulamadım.', actions: [] }] } });
 
@@ -120,9 +120,26 @@ test.describe('AI çizimlerini konuşarak düzenleme', () => {
     const lv1 = aio.find(o => o.id === 'lv1');
     expect((await app.evaluate(() => window.__tfa.alerts())).some(a => Math.abs(a.price - lv1.p) < 1e-6)).toBe(true);
     // ekran özetinde id ve analiz türü modele gidiyor
-    expect(app.aiCalls[1].messages.at(-1).content).toMatch(/ln1 "Yükselen trend çizgisi" \[trendline\]/);
+    expect(app.aiCalls[2].messages.at(-1).content).toMatch(/ln1 "Yükselen trend çizgisi" \[trendline\]/);
     await ask(app, 'olmayanı sil');
-    expect(app.aiCalls.length).toBe(4);   // hata düzeltme turuna gitti
-    expect(app.aiCalls[3].messages.at(-1).content).toContain('var olanlar:');
+    expect(app.aiCalls.length).toBe(6);   // hata düzeltme turuna gitti
+    expect(app.aiCalls[5].messages.at(-1).content).toContain('var olanlar:');
+  });
+});
+
+test.describe('yorum turu ve öneriler', () => {
+  test.use({ ai: { r: [
+    { reply: 'Seviyeler çizildi.', actions: [{ do: 'levels', n: 3 }, { do: 'vprofile' }] },
+    { reply: 'Fiyat en yakın dirence çok yakın; POC aşağıda kalıyor.', actions: [{ do: 'clear_ai' }] }] } });
+  test('analizden sonra model hesaplanan sonuçları görüp yorumlar; yorumdaki eylemler uygulanmaz', async ({ app }) => {
+    const out = await ask(app, 'destek direnç');
+    await expect(app.locator('#aiCm')).toHaveText('Fiyat en yakın dirence çok yakın; POC aşağıda kalıyor.');
+    expect(app.aiCalls.length).toBe(2);
+    expect(app.aiCalls[1].messages.at(-1).content).toContain('UYGULAMANIN HESAPLADIĞI SONUÇLAR: Direnç 1');
+    expect((await app.evaluate(() => window.__tfa.aio())).length).toBeGreaterThan(2);   // clear_ai uygulanmadı
+    await app.locator('#aiOut').evaluate(e => { e.hidden = true; });
+    await app.focus('#aiQ');
+    await expect(app.locator('#aiExs')).toContainText('En yakın seviyeye gelince haber ver');
+    await expect(app.locator('#aiExs')).not.toContainText('Destek ve dirençleri çiz');
   });
 });

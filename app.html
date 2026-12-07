@@ -161,6 +161,7 @@ button.on{background:#1a2740;border-color:var(--acc);color:#fff}
 .aiDone{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 .aiDone span{font-size:12px;color:#7ee7b0;background:#19c37d1a;border-radius:6px;padding:2px 8px}
 .aiDone button{height:28px;font-size:12px;margin-left:auto}
+.aiCm{border-left:2px solid var(--acc, #22d3ee);padding-left:8px;margin-top:6px}
 .aiMore{width:100%;font-size:12px;color:#8a93a8}.aiMore summary{cursor:pointer;padding:2px 0}.aiMore[open]{display:flex;flex-wrap:wrap;gap:6px}.aiMore[open] summary{width:100%}
 .aiErr{color:#ff8a98;font-size:12.5px;margin-top:6px}
 .aiM{color:#5d6880;font-size:11px;margin-top:6px}
@@ -1687,7 +1688,7 @@ const LAYER_TR = {heat:'Isı haritası', depth:'Derinlik', pressure:'Baskı', xr
 let undoSnap = null;
 const AN_DO = {levels: 1, trendline: 1, channel: 1, vprofile: 1, avwap: 1, fib: 1, heat_zones: 1, note: 1};
 async function applyActions(list, chain){
-  const snap = chain || {S: JSON.stringify(S), d: JSON.stringify(drawings), inds: JSON.stringify(inds), al: AL.list.map(a => a.id), aio: {}}, done = [], errs = [], notes = [], newInd = [];
+  const snap = chain || {S: JSON.stringify(S), d: JSON.stringify(drawings), inds: JSON.stringify(inds), al: AL.list.map(a => a.id), aio: {}}, done = [], errs = [], notes = [], newInd = [], an = [];
   let reload = false, recalc = false, relayout = false, aiCh = false;
   const keepAio = () => { if (!(aioKey() in snap.aio)) snap.aio[aioKey()] = JSON.stringify(aio); aiCh = true; };
   for (const a of (Array.isArray(list) ? list : []).slice(0, 12)){ try {
@@ -1699,11 +1700,11 @@ async function applyActions(list, chain){
       if (d === 'alert_on'){ const o = find(), p = aioPrice(o, a); const e = alAdd({price: p, cond: null}); if (e) throw new Error(e);
         done.push(`Alarm: ${o.name} · ${fmtP(p)}` + (/^(ln|ch|av)$/.test(o.k) ? ' (sabit fiyat; çizgi ilerledikçe güncellenmez)' : '')); continue; }
       keepAio();
-      if (AN_DO[d]){ for (const t of await runAN(d, a)) done.push(t); continue; }
+      if (AN_DO[d]){ for (const t of await runAN(d, a)){ done.push(t); an.push(t); } continue; }
       if (d === 'update'){ const o = find(); if (!o.src) throw new Error('bu çizim yeniden hesaplanamaz: ' + o.id);
         const g = o.src.g, old = aio.filter(x => x.src && x.src.g === g), args = {...o.src.args, ...a}; delete args.id;
         aio = aio.filter(x => !(x.src && x.src.g === g));
-        try { for (const t of await runAN(o.src.do, args)) done.push('Yeniden: ' + t); } catch(e){ aio.push(...old); throw e; }
+        try { for (const t of await runAN(o.src.do, args)){ done.push('Yeniden: ' + t); an.push(t); } } catch(e){ aio.push(...old); throw e; }
         continue; }
       if (d === 'remove'){ const ids = Array.isArray(a.ids) ? a.ids : [a.id]; for (const id of ids){ const k = aio.findIndex(o => o.id === id); if (k < 0){ a.id = id; find(); } done.push('Kaldırıldı: ' + aio[k].name); aio.splice(k, 1); } continue; }
       aio = []; done.push('AI çizimleri silindi'); continue; }
@@ -1737,7 +1738,7 @@ async function applyActions(list, chain){
   /* işaret istatistiği: uygulama hesaplar, model değil */
   for (const id of newInd){ const r = indOut.find(x => x.spec.id === id); if (!r || r.err || !r.stat) continue; const t = r.stat;
     done.unshift(t.cnt ? `${r.spec.title}: ${t.cnt} işaret${t.m ? ` · ${t.N} mum sonra fiyat ${t.m} örnekten ${t.up} tanesinde yukarıdaydı (%${Math.round(t.up / t.m * 100)}), ortalama ${pctS(t.avg)}. Geçmiş, geleceğin garantisi değildir.` : ''}` : `${r.spec.title}: bu aralıkta koşul hiç oluşmadı`); }
-  renderIndChips(); return {done, errs, notes, snap};
+  renderIndChips(); return {done, errs, notes, snap, an};
 }
 function undoAI(){
   if (!undoSnap) return; const o = JSON.parse(undoSnap.S), need = ['sym','ex','tf','view','sym2','ex2','xr','oi','ht'].some(k => o[k] !== S[k]);
@@ -1760,14 +1761,19 @@ async function aiSend(q){
     /* bir kez düzeltme: hatalı eylemleri sebebiyle modele geri ver (sunucu bunu haktan düşmez) */
     if (res.errs.length){ aiShow(`<div class="aiQ">${esc(q)}</div><div class="aiWait">Düzeltiliyor…</div>`, true);
       try { const r2 = await askAI(`Şu eylemler uygulanamadı: ${res.errs.join(' · ')}\nUygulananlar: ${res.done.join(' · ') || 'yok'}\nYalnızca hatalı olanların düzeltilmiş hâlini döndür, uygulananları tekrarlama. Düzeltilemiyorsa actions boş olsun.`, true);
-        const res2 = await applyActions(r2.actions, res.snap); res.done.push(...res2.done); res.done.sort((x, y) => /garantisi/.test(y) - /garantisi/.test(x)); res.notes.push(...res2.notes); res.errs = res2.errs; if (r2.reply && !r.reply) r.reply = r2.reply; r.model = r2.model; } catch(e){} }
-    aiShow(`<div class="aiQ">${esc(q)}</div><div class="aiA">${esc(r.reply || (res.done.length ? 'Yapıldı.' : ''))}</div>`
+        const res2 = await applyActions(r2.actions, res.snap); res.an.push(...res2.an); res.done.push(...res2.done); res.done.sort((x, y) => /garantisi/.test(y) - /garantisi/.test(x)); res.notes.push(...res2.notes); res.errs = res2.errs; if (r2.reply && !r.reply) r.reply = r2.reply; r.model = r2.model; } catch(e){} }
+    const cm = res.an.length > 0;   // analiz çizildiyse model sonuçları görüp yorumlar (ikinci tur, haktan düşmez)
+    aiShow(`<div class="aiQ">${esc(q)}</div><div class="aiA">${esc(r.reply || (res.done.length ? 'Yapıldı.' : ''))}</div>${cm ? '<div class="aiA aiCm" id="aiCm"><span class="aiWait">Sonuçlara bakıyor…</span></div>' : ''}`
       + (res.done.length ? `<div class="aiDone">${res.done.slice(0, 4).map(t => `<span>✓ ${esc(t)}</span>`).join('')}${res.done.length > 4 ? `<details class="aiMore"><summary>+${res.done.length - 4} sonuç daha</summary>${res.done.slice(4).map(t => `<span>✓ ${esc(t)}</span>`).join('')}</details>` : ''}<button id="aiUndo">Geri al</button></div>` : '')
       + (res.notes.length ? `<div class="aiM">${esc(res.notes.join(' · '))}</div>` : '')
       + (res.errs.length ? `<div class="aiErr">Uygulanamadı: ${esc(res.errs.join(' · '))}</div>` : '')
-      + `<div class="aiM">${esc(r.model)}${sb && ACC.remaining != null && (!ACC.prof || ACC.prof.plan !== 'pro') ? ' · kalan AI hakkı: ' + ACC.remaining : ''} · yatırım tavsiyesi değildir</div>`);
+      + `<div class="aiM">${esc(r.model)}${sb && ACC.remaining != null && (!ACC.prof || ACC.prof.plan !== 'pro') ? ' · kalan AI hakkı: ' + ACC.remaining : ''} · yatırım tavsiyesi değildir</div>`, true);
+    if (cm){ let t = '';
+      try { const r3 = await askAI(`EKRAN ÖZETİ\n${screenCtx()}\n\nUYGULAMANIN HESAPLADIĞI SONUÇLAR: ${res.an.join(' · ')}\nBu sonuçları kullanıcının sorusuna (${q}) göre en fazla 3 kısa cümlede yorumla: fiyat hangi seviyelerin arasında, en yakın seviye yüzde kaç uzakta, seviyeler birbirini destekliyor mu (ör. POC bir desteğe yakın mı). Yalnızca bu rakamları kullan, al/sat ya da hedef söyleme. actions boş olsun.`, true); t = r3.reply; } catch(e){}
+      const el = $('aiCm'); if (el){ if (t) el.textContent = t; else el.remove(); } }
+    if (!WIDE()){ clearTimeout(aiShow.t); aiShow.t = setTimeout(() => { $('aiOut').hidden = true; }, 30000); }
   } catch(e){ if (e.login){ aiShow(`${esc(e.message)}<div class="aiDone"><button id="aiLogin">Giriş yap</button></div>`, true); } else if (e.quota){ aiShow(`<div class="aiQ">${esc(q)}</div><div class="aiA">${esc(e.message)}</div><div class="aiM">Pro üyelik yakında.</div>`, true); } else aiShow(`<div class="aiQ">${esc(q)}</div><div class="aiErr">Model cevap vermedi: ${esc(e.message || e)}</div>` + (/free|rate|429/i.test(String(e.message)) ? '<div class="aiM">Ücretsiz modellerde dakika/gün sınırı var; biraz bekle.</div>' : ''), true); }
-  AI.busy = false; $('aiGo').disabled = false;
+  AI.busy = false; $('aiGo').disabled = false; renderSug();
 }
 $('aiBar').onsubmit = e => { e.preventDefault(); aiSend($('aiQ').value); };
 $('aiOut').onclick = e => { if (e.target.id === 'aiLogin'){ $('aiOut').hidden = true; openLogin(); return; } if (e.target.id === 'aiUndo'){ undoAI(); $('aiOut').hidden = true; } else if (e.target.id === 'aiX') $('aiOut').hidden = true; };
@@ -1775,8 +1781,30 @@ $('aiSet').onclick = () => { $('aiCfg').hidden = !$('aiCfg').hidden; $('aiKey').
 $('aiSave').onclick = () => { AI.key = $('aiKey').value.trim(); AI.model = $('aiModel').value.trim() || 'openrouter/free';
   try { localStorage.setItem('tfaAIkey', AI.key); localStorage.setItem('tfaAImodel', AI.model); } catch(e){} $('aiCfg').hidden = true; aiShow(AI.key ? 'Kaydedildi. Bir şey yaz: "RSI ekle", "ETH 1 saatlik", "şu an ne oluyor?"' : 'Anahtar silindi.'); };
 $('aiDel').onclick = () => { $('aiKey').value = ''; $('aiSave').onclick(); };
-document.querySelectorAll('.aiEx').forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => { $('aiExs').hidden = true; $('aiQ').blur(); aiSend(b.textContent); }; });
-$('aiQ').onfocus = () => { $('aiExs').hidden = false; };
+/* Öneriler: ekrandaki duruma göre (AI çizimleri, son olaylar, hacim, açık katmanlar). En fazla 5. */
+function aiSuggest(){
+  const n = bars.length, out = [], has = k => aio.some(o => o.src && o.src.do === k), add = t => { if (!out.includes(t)) out.push(t); };
+  if (!n) return ['Şu an ne oluyor?'];
+  if (fl && fl.events && fl.events[0] && Date.now() / 1000 + TZ - fl.events[0].t < 900) add('Son sert hareketi açıkla');
+  if (!aio.length) add('Destek ve dirençleri çiz');
+  if (has('levels')) add('En yakın seviyeye gelince haber ver');
+  if (has('trendline')) add('Trend çizgisine gelince haber ver');
+  else add(bars[n-1].close >= bars[Math.max(0, n - 100)].close ? 'Yükselen trend çizgisini çiz' : 'Alçalan trend çizgisini çiz');
+  if (has('levels') && S.tf !== '4h' && S.tf !== '1d') add('Seviyeleri 4 saatlikten hesapla');
+  if (!has('vprofile')) add('Hacim profili göster');
+  let sv = 0; for (let i = Math.max(0, n - 21); i < n - 1; i++) sv += bars[i].volume; if (n > 21 && bars[n-1].volume > 2 * sv / 20) add('Hacim patlamalarını işaretle');
+  if (S.hm && !aio.some(o => /^hz/.test(o.id))) add('Yoğun emir bölgelerini göster');
+  const mk = indOut.find(r => !r.err && r.stat && r.stat.m); if (mk) add(`${mk.spec.title} işaretlerinden sonra ne olmuş?`);
+  if (!inds.length) add('RSI ekle');
+  if (aio.length) add('AI çizimlerini temizle');
+  add('Şu an ne oluyor?');
+  return out.slice(0, 5);
+}
+function renderSug(){ const el = $('aiExs'), h = aiSuggest().map(t => `<button type="button" class="aiEx">${esc(t)}</button>`).join(''); if (el.innerHTML !== h) el.innerHTML = h; }
+$('aiExs').addEventListener('pointerdown', e => { if (e.target.closest('.aiEx')) e.preventDefault(); });
+$('aiExs').addEventListener('click', e => { const b = e.target.closest('.aiEx'); if (!b) return; $('aiExs').hidden = true; $('aiQ').blur(); aiSend(b.textContent); });
+setInterval(() => { if (!$('aiExs').hidden || WIDE()) renderSug(); }, 3000);
+$('aiQ').onfocus = () => { renderSug(); $('aiExs').hidden = false; };
 $('aiQ').onblur = () => setTimeout(() => { $('aiExs').hidden = true; }, 150);
 $('lgI').onclick = e => { e.stopPropagation(); const b = e.target.closest('.ich'); if (!b) return; const k = +b.dataset.k, r = indOut[k];
   if (r && r.err && !e.target.matches('i')){ aiShow('Gösterge hatası: ' + esc(r.err)); return; }
