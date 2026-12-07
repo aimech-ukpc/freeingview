@@ -17,7 +17,10 @@ jobs:
       - uses: actions/setup-node@v4
         if: steps.key.outputs.ok == 'true'
         with: { node-version: 22 }
-      - if: steps.key.outputs.ok == 'true'
+      - name: Uygun modeller
+        if: steps.key.outputs.ok == 'true'
+        run: node tools/or-models.mjs 1
+      - if: steps.key.outputs.ok == 'true' && inputs.models != 'liste'
         env: { OPENROUTER_KEY: '${{ secrets.OPENROUTER_KEY }}' }
         run: node tools/ai-eval.mjs "${{ inputs.models }}"
       - if: steps.key.outputs.ok == 'true'
