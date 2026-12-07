@@ -52,7 +52,7 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--acc),var(--acc2))
 section{padding-block:72px}
 h2{font:700 clamp(28px,4vw,40px)/1.1 'Space Grotesk',Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px}
 .sub{color:var(--mute);margin:0 0 32px;max-width:640px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.grid .wide{grid-column:1/-1}
 .f{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
 .f svg{display:block;width:100%;height:70px;margin-bottom:14px}
 .f h3{margin:0 0 6px;font-size:17px}
@@ -95,43 +95,44 @@ footer p{margin:0;max-width:640px}
 <body>
 <header><div class="wrap">
   <a class="logo" href="index.html"><span class="mk">TFA</span><small>Trading for All</small></a>
-  <nav><a class="btn" href="app.html#giris">Giriş</a><a class="btn pri" href="app.html">Grafiği aç</a></nav>
+  <nav><a class="btn" href="app.html#giris" data-auth="nav">Giriş</a><a class="btn pri" href="app.html">Grafiği aç</a></nav>
 </div></header>
 
 <div class="hero"><div class="wrap">
   <div>
-    <span class="kick"><i></i>Kripto vadeli · canlı borsa verisi</span>
+    <span class="kick"><i></i>Kripto vadeli ve spot · canlı borsa verisi</span>
     <h1>Mumun arkasında <em>ne olduğunu</em> gör.</h1>
     <p class="lead">TFA, borsanın ham verisini doğrudan çekip kendisi hesaplar: bekleyen emir duvarları, agresif alıcı-satıcı baskısı, açık pozisyon akışı, üst zaman uyumu ve bugüne en çok benzeyen geçmiş anlar. Hepsi tek ekranda, telefonunda.</p>
-    <div class="cta"><a class="btn pri" href="app.html">Ücretsiz başla</a><a class="btn" href="app.html#giris">Giriş yap</a></div>
-    <p class="note">Kurulum yok, kart yok. Grafik girişsiz çalışır; AI asistanı için giriş yeterli.</p>
+    <div class="cta"><a class="btn pri" href="app.html" data-auth="start">Ücretsiz başla</a><a class="btn" href="app.html#giris" data-auth="login">Giriş yap</a></div>
+    <p class="note" data-auth="note">Kurulum yok, kart yok. Grafik girişsiz çalışır; AI asistanı ve uygulama kapalıyken gelen alarmlar için giriş yeterli.</p>
   </div>
   <div class="shot"><div class="phone"><img src="img/ekran-telefon.jpg" alt="TFA telefon ekranı: 15 dakikalık BTC grafiği, arkada 4 saatlik mumlar, durum halkaları"></div></div>
 </div></div>
 
 <section><div class="wrap">
   <h2>Başka grafiklerde olmayanlar</h2>
-  <p class="sub">Sinyal vermez, ölçer. Her şey borsanın ham verisinden, senin cihazında hesaplanır.</p>
+  <p class="sub">Sinyal vermez, ölçer. Grafikteki ölçümler borsanın ham verisinden, senin cihazında hesaplanır.</p>
   <div class="grid">
     <div class="f"><svg viewBox="0 0 300 70" aria-hidden="true"><rect x="0" y="10" width="300" height="6" fill="#4c8dff" opacity=".35"/><rect x="60" y="30" width="240" height="9" fill="#f5b301" opacity=".55"/><rect x="120" y="54" width="180" height="5" fill="#f0475a" opacity=".4"/><g fill="#19c37d"><rect x="20" y="22" width="6" height="22"/><rect x="40" y="18" width="6" height="18"/></g><g fill="#f0475a"><rect x="60" y="26" width="6" height="20"/><rect x="80" y="34" width="6" height="14"/></g></svg><h3>Isı haritası</h3><p>Bekleyen büyük emirler mumların arkasında parlak bantlar. Fiyatın nerede yavaşlayabileceğini görürsün.</p></div>
     <div class="f"><svg viewBox="0 0 300 70" aria-hidden="true"><g><rect x="10" y="10" width="26" height="50" rx="2" fill="#19c37d" opacity=".35"/><rect x="10" y="30" width="26" height="30" rx="2" fill="#19c37d"/><rect x="50" y="14" width="26" height="46" rx="2" fill="#f0475a" opacity=".35"/><rect x="50" y="24" width="26" height="36" rx="2" fill="#f0475a"/><rect x="90" y="8" width="26" height="52" rx="2" fill="#19c37d" opacity=".35"/><rect x="90" y="16" width="26" height="44" rx="2" fill="#19c37d"/></g><path d="M140 52 L170 46 L200 50 L230 30 L260 24 L290 12" stroke="#9b8cff" stroke-width="3" fill="none"/></svg><h3>Alıcı-satıcı baskısı</h3><p>Mumun parlak kısmı agresif alışların payı. Altta delta ve CVD; uyumsuzluklar işaretlenir.</p></div>
     <div class="f"><svg viewBox="0 0 300 70" aria-hidden="true"><circle cx="35" cy="35" r="32" fill="none" stroke="#19c37d" stroke-width="2"/><circle cx="35" cy="35" r="26" fill="none" stroke="#19c37d" stroke-opacity=".2" stroke-width="5"/><path d="M35 9 A26 26 0 0 1 58 47" fill="none" stroke="#19c37d" stroke-width="5" stroke-linecap="round"/><circle cx="35" cy="35" r="18" fill="none" stroke="#4cc9f0" stroke-opacity=".2" stroke-width="5"/><path d="M35 17 A18 18 0 0 1 53 35" fill="none" stroke="#4cc9f0" stroke-width="5" stroke-linecap="round"/><circle cx="35" cy="35" r="10" fill="none" stroke="#f5b301" stroke-opacity=".2" stroke-width="5"/><path d="M35 25 A10 10 0 1 1 27 41" fill="none" stroke="#f5b301" stroke-width="5" stroke-linecap="round"/><text x="84" y="26" fill="#19c37d" font-size="13" font-weight="700" font-family="Inter">4s ↑ · 15dk ↓</text><text x="84" y="44" fill="#8b96ab" font-size="12" font-family="Inter">Yükselişte geri çekilme</text></svg><h3>Durum halkaları</h3><p>Alıcı gücü, pozisyon yönü, piyasa hızı ve üst zaman uyumu tek bakışta. Dokununca rakamlı açıklama.</p></div>
     <div class="f"><svg viewBox="0 0 300 70" aria-hidden="true"><g fill="#19c37d"><rect x="20" y="30" width="8" height="20"/><rect x="36" y="24" width="8" height="18"/><rect x="52" y="20" width="8" height="16"/></g><path d="M60 28 L100 18 L140 22 L180 8" stroke="#dfe7f7" stroke-width="2" fill="none"/><path d="M60 28 L100 34 L140 30 L180 40" stroke="#dfe7f7" stroke-width="1.5" stroke-dasharray="3 4" fill="none" opacity=".6"/><path d="M60 28 L100 26 L140 44 L180 56" stroke="#dfe7f7" stroke-width="1.5" stroke-dasharray="3 4" fill="none" opacity=".6"/><text x="190" y="12" fill="#5fe0a8" font-size="12" font-family="Inter">1 +%0,8</text><text x="190" y="44" fill="#5fe0a8" font-size="12" font-family="Inter">2 +%0,3</text><text x="190" y="60" fill="#ff8a98" font-size="12" font-family="Inter">3 −%1,0</text></svg><h3>Hayalet mumlar</h3><p>Şu ana en çok benzeyen geçmiş anlar ve sonrasında fiyatın yaptığı, son mumun sağında soluk yollar.</p></div>
     <div class="f"><svg viewBox="0 0 300 70" aria-hidden="true"><rect x="10" y="12" width="120" height="40" fill="#19c37d" opacity=".08" stroke="#19c37d" stroke-opacity=".35"/><rect x="140" y="6" width="120" height="30" fill="#19c37d" opacity=".08" stroke="#19c37d" stroke-opacity=".55" stroke-dasharray="4 3"/><g fill="#19c37d"><rect x="20" y="36" width="7" height="12"/><rect x="40" y="30" width="7" height="12"/><rect x="60" y="26" width="7" height="10"/><rect x="150" y="22" width="7" height="10"/><rect x="170" y="18" width="7" height="10"/></g><g fill="#f0475a"><rect x="80" y="28" width="7" height="10"/><rect x="100" y="30" width="7" height="12"/><rect x="190" y="20" width="7" height="8"/></g><path d="M0 60 H300" stroke="#ff9aa6" stroke-dasharray="6 4"/></svg><h3>Üst zaman uyumu</h3><p>15 dakikalık mumların arkasında 4 saatlik mumlar. Geri çekilme mi, trend dönüşü mü; geçmişte bu durumdan sonra ne olduğuyla birlikte.</p></div>
-    <div class="f"><svg viewBox="0 0 300 70" aria-hidden="true"><rect x="0" y="40" width="230" height="26" rx="8" fill="#0b0e14" stroke="#2a3245"/><text x="12" y="57" fill="#8b96ab" font-size="13" font-family="Inter">RSI ekle, ETH 1 saatlik aç…</text><rect x="238" y="40" width="62" height="26" rx="8" fill="#7c5cff"/><text x="250" y="57" fill="#fff" font-size="13" font-weight="600" font-family="Inter">Gönder</text><rect x="60" y="4" width="240" height="26" rx="8" fill="#251d4a"/><text x="72" y="21" fill="#e8edf6" font-size="13" font-family="Inter">✓ Gösterge: RSI 14</text></svg><h3>AI ile düzenle</h3><p>Yazarak gösterge ekle, pariteyi değiştir, seviye çiz ya da "şu an ne oluyor?" diye sor.</p></div>
+    <div class="f"><svg viewBox="0 0 300 70" aria-hidden="true"><rect x="0" y="40" width="230" height="26" rx="8" fill="#0b0e14" stroke="#2a3245"/><text x="12" y="57" fill="#8b96ab" font-size="13" font-family="Inter">Destek dirençleri çiz…</text><rect x="238" y="40" width="62" height="26" rx="8" fill="#7c5cff"/><text x="250" y="57" fill="#fff" font-size="13" font-weight="600" font-family="Inter">Gönder</text><rect x="60" y="4" width="240" height="26" rx="8" fill="#251d4a"/><text x="72" y="21" fill="#e8edf6" font-size="13" font-family="Inter">✓ Destek 1: 64.283 · 3 dönüş</text></svg><h3>AI çizer, uygulama ölçer</h3><p>"Destek dirençleri çiz", "trendi 4 saatlikten hesapla" yaz. Neyin çizileceğine AI karar verir; fiyatları uygulama mum verisinden hesaplar, AI uydurmaz.</p></div>
+    <div class="f wide"><svg viewBox="0 0 300 70" aria-hidden="true"><path d="M0 34 H300" stroke="#f5b301" stroke-dasharray="6 4"/><g fill="#19c37d"><rect x="40" y="44" width="7" height="14"/><rect x="60" y="40" width="7" height="12"/><rect x="80" y="36" width="7" height="10"/></g><rect x="100" y="28" width="7" height="12" fill="#19c37d"/><path d="M256 14a9 9 0 0 0-9 9v5l-3 5h24l-3-5v-5a9 9 0 0 0-9-9zm-4 23a4 4 0 0 0 8 0" fill="none" stroke="#f5b301" stroke-width="2"/></svg><h3>Alarmlar</h3><p>Fiyat bir seviyeyi geçince, sert hareket ya da büyük likidasyon olunca haber verir. Fiyat alarmları girişle uygulama kapalıyken de telefonuna bildirim olarak gelir; sert hareket ve likidasyon alarmları sayfa açıkken çalışır. "Dirence gelince haber ver" de yazabilirsin.</p></div>
   </div>
 </div></section>
 
 <section style="background:#0d0d16;border-block:1px solid var(--line)"><div class="wrap ai">
   <div>
     <h2>Ekranı konuşarak kur</h2>
-    <p class="sub">AI asistanı ekrandaki ölçümleri okur ve senin yerine düzenler. Tavsiye vermez; ne gördüğünü rakamlarla anlatır. Her değişiklik tek dokunuşla geri alınır.</p>
-    <div class="cta"><a class="btn pri" href="app.html#giris">Giriş yap, 5 sorgu ücretsiz</a></div>
+    <p class="sub">AI asistanı ekrandaki ölçümleri okur, çizer ve düzenler. Tavsiye vermez; ne gördüğünü rakamlarla anlatır. Her değişiklik tek dokunuşla geri alınır, sohbetler hesabında saklanır.</p>
+    <div class="cta"><a class="btn pri" href="app.html#giris" data-auth="ai">Giriş yap, ilk 5 soru ücretsiz</a></div>
   </div>
   <div class="chat" aria-label="Örnek AI konuşması">
     <div style="font-size:12px;color:var(--mute)">Örnek konuşma</div>
     <div class="q">Hacmi ortalamanın 2 katı olan mumları işaretle</div>
-    <div class="a">20 mumluk ortalamanın 2 katını aşan mumlar sarı üçgenle işaretlendi.<br><span class="ok">✓ Gösterge: Hacim 2×</span></div>
+    <div class="a">20 mumluk ortalamanın 2 katını aşan mumlar sarı üçgenle işaretlendi.<br><span class="ok">✓ Hacim 2×: 23 işaret · 10 mum sonra fiyat 23 örnekten 14 tanesinde yukarıdaydı (%61). Geçmiş, geleceğin garantisi değildir.</span></div>
     <div class="q">Şu an ne oluyor?</div>
     <div class="a">4 saatlikte yükseliş, 15 dakikalıkta geri çekilme. Alıcı gücü 100 üzerinden <b>38</b>, açık pozisyonda short kapanışı var. Bu durumdaki geçmiş mumların <b>%58</b>'inde 10 mum sonra fiyat yükselmiş. Geçmiş, geleceğin garantisi değildir.</div>
   </div>
@@ -142,8 +143,8 @@ footer p{margin:0;max-width:640px}
   <p class="sub">Arada bir veri satıcısı yok.</p>
   <div class="how">
     <div><h3>Borsadan doğrudan</h3><p>Binance ve Bybit'in herkese açık canlı verisi tarayıcına doğrudan akar.</p></div>
-    <div><h3>Cihazında hesap</h3><p>Isı haritası, baskı, koni ve benzer anlar kendi grafik motorumuzla telefonunda hesaplanır.</p></div>
-    <div><h3>Hesabınla senkron</h3><p>Giriş yaparsan göstergelerin, çizimlerin ve ayarların tüm cihazlarında aynı kalır.</p></div>
+    <div><h3>Cihazında hesap</h3><p>Isı haritası, baskı, koni, benzer anlar ve AI'ın çizdiği seviyeler kendi grafik motorumuzla telefonunda hesaplanır. AI'a yalnızca ekranın özeti gider.</p></div>
+    <div><h3>Hesabınla senkron</h3><p>Giriş yaparsan göstergelerin, çizimlerin, ayarların ve AI sohbetlerin tüm cihazlarında aynı kalır; fiyat alarmların sunucuda izlenir.</p></div>
   </div>
 </div></section>
 
@@ -151,8 +152,8 @@ footer p{margin:0;max-width:640px}
   <h2>Planlar</h2>
   <p class="sub">Grafik özelliklerinin hepsi ücretsiz.</p>
   <div class="plans">
-    <div class="plan hi"><h3>Ücretsiz</h3><div class="price">0 ₺</div><ul><li>Tüm grafik katmanları, sınırsız</li><li>Halkalar, hayaletler, üst zaman</li><li>Bulut senkron (girişle)</li><li>AI asistanı: 5 sorgu</li></ul></div>
-    <div class="plan"><h3>Pro</h3><div class="price">Yakında</div><ul><li>Ücretsizdeki her şey</li><li>AI asistanı: günlük geniş kullanım</li><li>Öncelikli yeni özellikler</li></ul></div>
+    <div class="plan hi"><h3>Ücretsiz</h3><div class="price">0 ₺</div><ul><li>Tüm grafik katmanları, sınırsız</li><li>Halkalar, hayaletler, üst zaman</li><li>Bulut senkron (girişle)</li><li>3 etkin fiyat alarmı, bildirimle</li><li>AI asistanı: toplam 5 soru</li></ul></div>
+    <div class="plan"><h3>Pro</h3><div class="price">Yakında</div><ul><li>Ücretsizdeki her şey</li><li>AI asistanı: günde 200 soru</li><li>50 etkin fiyat alarmı</li><li>Öncelikli yeni özellikler</li></ul></div>
   </div>
 </div></section>
 
@@ -160,5 +161,15 @@ footer p{margin:0;max-width:640px}
   <p>TFA yatırım tavsiyesi vermez. Gösterilen ölçümler ve istatistikler geçmiş veriye dayanır; geçmiş, geleceğin garantisi değildir. Kripto varlıklar yüksek risk içerir.</p>
   <p><a href="gizlilik.html">Gizlilik ve aydınlatma metni</a> · © 2026 TFA</p>
 </div></footer>
+<script>
+/* Girişliyse "Giriş" düğmeleri yerine hesap ve asistan; ağ isteği yok, yalnızca yerel oturum kaydına bakar */
+(() => { let on = false; try { on = Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k) && (JSON.parse(localStorage.getItem(k)) || {}).access_token); } catch(e){}
+  if (!on) return; const q = k => document.querySelector(`[data-auth="${k}"]`);
+  Object.assign(q('nav'), {href: 'hesap.html', textContent: 'Hesabım'});
+  Object.assign(q('start'), {textContent: 'Grafiği aç'});
+  Object.assign(q('login'), {href: 'hesap.html', textContent: 'Hesabım'});
+  Object.assign(q('ai'), {href: 'app.html', textContent: 'Asistanı aç'});
+  q('note').textContent = 'Giriş yaptın. Ayarların, çizimlerin ve sohbetlerin cihazların arasında senkron.'; })();
+</script>
 </body>
 </html>

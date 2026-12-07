@@ -196,3 +196,17 @@ test('grafikte basılı tutma metin seçmez; AI cevabı seçilebilir', async ({ 
   await app.mouse.move(b.x + 20, b.y + 15); await app.mouse.down(); await app.mouse.move(b.x + b.width * .6, b.y + 40, { steps: 8 }); await app.mouse.up();
   expect(await app.evaluate(() => String(getSelection()))).toBe('');
 });
+
+test.describe('tanıtım sayfası', () => {
+  test('girişsiz: giriş düğmeleri; girişli: hesap ve asistan', async ({ page }) => {
+    await page.route(/^https?:\/\/(?!127)/, r => r.abort());
+    await page.goto('/index.html');
+    await expect(page.locator('[data-auth=nav]')).toHaveText('Giriş');
+    expect(await noOverflow(page)).toBe(true);
+    await page.evaluate(() => localStorage.setItem('sb-x-auth-token', JSON.stringify({ access_token: 't' })));
+    await page.reload();
+    await expect(page.locator('[data-auth=nav]')).toHaveText('Hesabım');
+    await expect(page.locator('[data-auth=ai]')).toHaveAttribute('href', 'app.html');
+    await expect(page.locator('.plans')).toContainText('toplam 5 soru');
+  });
+});

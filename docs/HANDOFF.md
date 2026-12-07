@@ -39,7 +39,7 @@
 | `supabase/migrations/20261207120000_hata_takibi.sql` | İstemci hata takibi: `client_errors` (RLS, doğrudan erişim yok), `log_client_error(...)` (anon+authenticated, boyut kırpma, genel dakikada 300 sınırı), `admin_errors(days)` (yalnızca yönetici; mesaj+dosya+satır gruplu, en fazla 100), pg_cron `tfa-errors-clean` 30 günden eskileri siler | Yerel Postgres'te test edildi |
 | `supabase/config.toml` | CLI ayarı. `[functions.ai] verify_jwt = false` (fonksiyon jetonu kendisi doğrular) | |
 | `.github/workflows/supabase.yml` | `main`'e `supabase/**` değişince: `link` → `db push --dry-run` → `db push` → `functions deploy ai`. Elle de çalıştırılabilir (workflow_dispatch). GitHub secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` | |
-| `sw.js` | Service worker. HTML ve JS önce ağdan, diğerleri önce önbellekten; borsa API'lerine dokunmaz. `CACHE = 'tfa-v16'`. Ayrıca `push` ve `notificationclick` (alarm bildirimi; dokununca `app.html?sym=&ex=` açılır) | Sürümü her yayında artır |
+| `sw.js` | Service worker. HTML ve JS önce ağdan, diğerleri önce önbellekten; borsa API'lerine dokunmaz. `CACHE = 'tfa-v17'`. Ayrıca `push` ve `notificationclick` (alarm bildirimi; dokununca `app.html?sym=&ex=` açılır) | Sürümü her yayında artır |
 | `manifest.json`, `icons/` | PWA. `start_url = app.html` | |
 | `img/` | Tanıtım sayfasındaki ekran görüntüleri (test verisiyle alındı) | |
 | `arsiv/` | Eski sayfalar (app-v1, motor, halkalar, hikaye, eski) ve eski AI gösterge tasarım notu. Bağlantılar `../` ile düzeltildi, servis çalışanı kaydetmezler. Ayrıntı `arsiv/README.md` | Arşiv (7 Ara 2026) |
