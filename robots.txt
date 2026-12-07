@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /arsiv/
+Disallow: /yonetim.html
+Disallow: /hesap.html
+Sitemap: https://aimech-ukpc.github.io/freeingview/sitemap.xml

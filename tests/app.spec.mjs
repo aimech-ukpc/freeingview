@@ -210,3 +210,12 @@ test.describe('tanıtım sayfası', () => {
     await expect(page.locator('.plans')).toContainText('toplam 5 soru');
   });
 });
+
+test('yasal sayfalar ve paylaşım etiketleri', async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127)/, r => r.abort());
+  for (const p of ['/kosullar.html', '/gizlilik.html', '/404.html']) { await page.goto(p); expect(await noOverflow(page)).toBe(true); }
+  await page.goto('/index.html');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /img\/og\.jpg$/);
+  await expect(page.locator('footer a[href="kosullar.html"]')).toHaveCount(1);
+  const r = await page.request.get('/img/og.jpg'); expect(r.ok()).toBe(true);
+});

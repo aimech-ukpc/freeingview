@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TFA · Trading for All</title>
+<meta name="description" content="Türkçe AI ile çizilen kripto grafikleri: ısı haritası, likidasyon, alıcı-satıcı baskısı, sınırsız alarm. Ücretsiz ve reklamsız.">
+<link rel="canonical" href="https://aimech-ukpc.github.io/freeingview/app.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TFA">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:title" content="TFA · Kripto grafik ve AI asistanı">
+<meta property="og:description" content="Türkçe AI ile çizilen kripto grafikleri: ısı haritası, likidasyon, alıcı-satıcı baskısı, sınırsız alarm. Ücretsiz ve reklamsız.">
+<meta property="og:url" content="https://aimech-ukpc.github.io/freeingview/app.html">
+<meta property="og:image" content="https://aimech-ukpc.github.io/freeingview/img/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#09090f">
 <meta name="application-name" content="TFA">
@@ -2540,7 +2552,7 @@ function accUI(){
       <button id="accG" class="accBig">Google ile devam et</button>
       <div class="accOr">ya da</div>
       <form id="accMail"><input id="accEm" type="email" inputmode="email" autocomplete="email" placeholder="e-posta adresin" required><button>Giriş linki gönder</button></form>
-      <p class="accN">Devam ederek <a href="gizlilik.html" target="_blank">gizlilik ve aydınlatma metnini</a> okuduğunu kabul edersin. TFA yatırım tavsiyesi vermez.</p>`;
+      <p class="accN">Devam ederek <a href="kosullar.html" target="_blank">kullanım koşullarını</a> kabul etmiş ve <a href="gizlilik.html" target="_blank">gizlilik ve aydınlatma metnini</a> okumuş olursun. TFA yatırım tavsiyesi vermez.</p>`;
   } else {
     const p = ACC.prof || {}, rem = ACC.remaining != null ? ACC.remaining : p.plan === 'pro' ? null : Math.max(0, FREE_AI - (p.ai_used || 0));
     s.innerHTML = `<h3>Hesabın</h3><p><b>${esc(ACC.user.email || '')}</b><br>Plan: <b>${p.plan === 'pro' ? 'Pro' + (p.pro_until ? ' (' + new Date(p.pro_until).toLocaleDateString('tr-TR') + ' tarihine kadar)' : '') : 'Ücretsiz'}</b>${rem != null ? ` · AI hakkı: <b>${rem}</b>` : ''}</p>

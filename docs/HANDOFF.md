@@ -23,6 +23,9 @@
 | `app.html` | **Ana uygulama** (~2700 satır). Aşağıda ayrıntılı | **Canlı, asıl dosya** |
 | `hesap.html` | Kullanıcının hesap sayfası: plan, AI kullanımı, Pro ilgisi, veri indirme, hesap silme | Canlı |
 | `yonetim.html` | Yönetici paneli: KPI'lar, 30 günlük grafik, kullanıcı listesi, Pro/AI işlemleri | Canlı (yalnızca `is_admin`) |
+| `kosullar.html` | Kullanım koşulları **taslağı** (köşeli alanlar + hukukçu). Girişte ve hesap sayfasında bağlantı | Hukuk kontrolü bekliyor |
+| `docs/lansman.md` | **Lansman kontrol listesi** (sahip, durum). Lansmana kadar buradan yürü | |
+| `robots.txt`, `sitemap.xml`, `404.html`, `img/og.jpg` | Arama ve paylaşım. Adresler github.io; alan adı alınınca güncellenecek | |
 | `gizlilik.html` | KVKK aydınlatma metni **taslağı**, `[köşeli]` alanlar boş | Hukuk kontrolü bekliyor |
 | `config.js` | Supabase URL + publishable key (herkese açık değerler) | Dolu |
 | `supabase/schema.sql` | v1: profiles, user_state, ai_log, ai_take/ai_refund, yeni kullanıcı tetikleyicisi | Çalıştırıldı |
@@ -43,7 +46,7 @@
 | `server/` | **İş sunucusu** (Deno, henüz dağıtılmadı): `events.ts` (Binance tüm piyasa akışları, Bybit, OI → ortak olay), `rules.ts` (`Engine`: liq, liq_sum, move, funding, oi, oi_regime), `scan.ts` (tarayıcı: hacme göre ilk 150 parite, son kapanmış mum), `brief.ts` (ölçüm + AI metni), `main.ts` (bağlantılar, 30 sn kural yenileme, 5 dk OI ve tarama, saatlik brifing, `/health`, `DRY_RUN=1`), `Dockerfile` (bağlam: repo kökü), `fly.toml` (Frankfurt). Testler `deno test` (CI `Test` iş akışında). Tasarım: `docs/sunucu-mimarisi.md` | |
 | `supabase/config.toml` | CLI ayarı. `[functions.ai] verify_jwt = false` (fonksiyon jetonu kendisi doğrular) | |
 | `.github/workflows/supabase.yml` | `main`'e `supabase/**` değişince: `link` → `db push --dry-run` → `db push` → `functions deploy ai`. Elle de çalıştırılabilir (workflow_dispatch). GitHub secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` | |
-| `sw.js` | Service worker. HTML ve JS önce ağdan, diğerleri önce önbellekten; borsa API'lerine dokunmaz. `CACHE = 'tfa-v19'`. Ayrıca `push` ve `notificationclick` (alarm bildirimi; dokununca `app.html?sym=&ex=` açılır) | Sürümü her yayında artır |
+| `sw.js` | Service worker. HTML ve JS önce ağdan, diğerleri önce önbellekten; borsa API'lerine dokunmaz. `CACHE = 'tfa-v20'`. Ayrıca `push` ve `notificationclick` (alarm bildirimi; dokununca `app.html?sym=&ex=` açılır) | Sürümü her yayında artır |
 | `manifest.json`, `icons/` | PWA. `start_url = app.html` | |
 | `img/` | Tanıtım sayfasındaki ekran görüntüleri (test verisiyle alındı) | |
 | `arsiv/` | Eski sayfalar (app-v1, motor, halkalar, hikaye, eski) ve eski AI gösterge tasarım notu. Bağlantılar `../` ile düzeltildi, servis çalışanı kaydetmezler. Ayrıntı `arsiv/README.md` | Arşiv (7 Ara 2026) |

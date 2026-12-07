@@ -11,33 +11,50 @@ p,li{color:#c3cbda}a{color:var(--acc)}.d{color:var(--mute);font-size:14px}
 </style></head><body><main>
 <p><a href="index.html">← TFA</a></p>
 <h1>Gizlilik ve aydınlatma metni</h1>
-<p class="d">Son güncelleme: 5 Aralık 2026 · TASLAK</p>
+<p class="d">Son güncelleme: 7 Aralık 2026 · TASLAK</p>
 <p class="todo">Taslak: [köşeli parantez] içindeki bilgiler doldurulmalı ve metin yayına almadan önce bir hukukçuya kontrol ettirilmelidir.</p>
 
 <h2>Veri sorumlusu</h2>
 <p>[Ad Soyad / Şirket unvanı], [adres], iletişim: [e-posta]. 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında veri sorumlusudur.</p>
 
-<h2>Hangi verileri işliyoruz</h2>
+<h2>Girişsiz kullanım</h2>
+<p>Grafik verisi borsalardan (Binance, Bybit) doğrudan senin tarayıcına gelir; TFA sunucularından geçmez. Girişsiz kullanımda hesap verisi tutulmaz; ayarların, çizimlerin ve alarmların yalnızca tarayıcının yerel depolamasında (localStorage) kalır. TFA reklam ya da izleme çerezi kullanmaz. Uygulamada bir hata oluşursa hata mesajı, sayfa adresi ve tarayıcı bilgisi (user agent) teknik iyileştirme için kaydedilir; bu kayıt seni tanımlamaz ve 30 gün sonra silinir.</p>
+
+<h2>Giriş yaparsan işlenen veriler</h2>
 <ul>
 <li><b>Hesap:</b> e-posta adresin; Google ile girersen Google'ın paylaştığı ad ve profil bilgisi.</li>
-<li><b>Kullanım:</b> AI asistanına gönderdiğin sorgu sayısı, tarih ve kullanılan model (maliyet ve kota takibi için).</li>
-<li><b>Ekran ayarların:</b> seçtiğin pariteler, katmanlar, göstergeler ve çizimler (cihazlar arası senkron için).</li>
-<li><b>AI mesajları:</b> AI asistanına yazdığın mesaj ve o anki ekran özeti (fiyat ve göstergeler) cevap üretmek için yapay zekâ sağlayıcısına iletilir; TFA mesaj içeriğini saklamaz.</li>
+<li><b>Ayarlar ve içerik:</b> pariteler, katmanlar, göstergeler, çizimlerin, AI'ın çizdiği seviyeler ve <b>AI sohbet geçmişin</b> (çizim ya da hesap içermeyen soru-cevaplar). Cihazlar arası senkron için hesabında saklanır; uygulamadaki "Temizle" ile silebilirsin.</li>
+<li><b>Alarmlar:</b> kurduğun fiyat alarmları (parite, fiyat, koşul), tetiklenme kayıtları ve bildirim aboneliğin (tarayıcının verdiği bildirim adresi ve şifreleme anahtarları). Pro'da ayrıca akış alarmların, taramaların, brifing ayarların ve sana gönderilen brifing metinleri.</li>
+<li><b>AI kullanımı:</b> soru sayısı, tarih, kullanılan model ve işlenen kelime (token) sayısı; kota ve maliyet takibi için. Soru metnin bu kayıtta tutulmaz.</li>
+<li><b>Hata kayıtları:</b> girişliyken oluşan uygulama hataları hesabınla ilişkilendirilebilir (hangi kullanıcıda kaç hata olduğunu görmek için).</li>
+<li><b>Ödeme (Pro, yakında):</b> abonelik durumu ve süresi. Kart bilgilerin TFA'ya gelmez; ödeme kuruluşu ([iyzico / PayTR]) tarafından işlenir.</li>
 </ul>
-<p>Grafik verisi borsalardan doğrudan senin tarayıcına gelir; TFA sunucularından geçmez. Girişsiz kullanımda hiçbir kişisel veri toplanmaz; ayarlar yalnızca tarayıcında kalır.</p>
+
+<h2>AI asistanı</h2>
+<p>AI'a yazdığın mesaj ve o anki ekranın özeti (parite, fiyatlar, gösterge değerleri, AI çizimleri) cevap üretmek için OpenRouter üzerinden bir yapay zekâ modeline (ör. Anthropic, DeepSeek, Google) iletilir. Bu mesajlara e-posta adresin ya da hesap bilgin eklenmez. Mesajlarına kişisel bilgi yazmamanı öneririz.</p>
 
 <h2>Amaç ve hukuki sebep</h2>
-<p>Hesabını oluşturmak ve hizmeti sunmak (KVKK m.5/2-c, sözleşmenin ifası); kötüye kullanımı önlemek ve kota uygulamak (m.5/2-f, meşru menfaat).</p>
+<p>Hesabını oluşturmak, senkron, alarm ve AI hizmetlerini sunmak (KVKK m.5/2-c, sözleşmenin ifası); kötüye kullanımı önlemek, kota uygulamak ve hataları gidermek (m.5/2-f, meşru menfaat); yasal yükümlülükler, ör. faturalama (m.5/2-ç).</p>
 
 <h2>Aktarım</h2>
-<p>Veriler hizmet sağlayıcılarımızda saklanır ve işlenir: Supabase (veritabanı ve giriş; sunucu bölgesi: [AB – Frankfurt]), OpenRouter (AI mesajlarının iletildiği yapay zekâ aracısı, ABD), Google (Google ile giriş). Bu sağlayıcıların bir kısmı yurt dışındadır; yurt dışına aktarım KVKK m.9 kapsamında [açık rıza / standart sözleşme] ile yapılır.</p>
+<p>Veriler hizmet sağlayıcılarımızda saklanır ve işlenir:</p>
+<ul>
+<li>Supabase: veritabanı, giriş, sunucu fonksiyonları; sunucu bölgesi: [bölge]</li>
+<li>OpenRouter ve yapay zekâ sağlayıcıları (ABD): yalnızca AI mesajları ve ekran özeti</li>
+<li>Tarayıcı bildirim servisleri (Google, Apple, Mozilla): yalnızca alarm bildiriminin metni</li>
+<li>Google: Google ile giriş</li>
+<li>[E-posta servisi, ör. Resend]: giriş ve alarm e-postaları</li>
+<li>[Ödeme kuruluşu]: Pro ödemeleri</li>
+<li>Pro iş sunucusu: [barındırma sağlayıcısı, bölge]</li>
+</ul>
+<p>Bu sağlayıcıların bir kısmı yurt dışındadır; yurt dışına aktarım KVKK m.9 kapsamında [açık rıza / standart sözleşme] ile yapılır.</p>
 
 <h2>Saklama süresi</h2>
-<p>Hesabın açık olduğu sürece. Hesabını silmeni istersen tüm verilerin [30] gün içinde silinir.</p>
+<p>Hesabın açık olduğu sürece. Hesabını hesap sayfasından silebilirsin; silme işlemiyle ayarların, sohbetlerin, alarmların ve bildirim aboneliklerin silinir. Faturalama gibi yasal saklama yükümlülüğü olan kayıtlar yasal süre boyunca tutulur. Hata kayıtları 30 gün sonra otomatik silinir.</p>
 
 <h2>Hakların</h2>
-<p>KVKK m.11 uyarınca verilerine erişme, düzeltilmesini veya silinmesini isteme, işlemeye itiraz etme haklarına sahipsin. Başvuru: [e-posta].</p>
+<p>KVKK m.11 uyarınca verilerine erişme, düzeltilmesini veya silinmesini isteme, işlemeye itiraz etme haklarına sahipsin. Verilerinin bir kopyasını hesap sayfasından indirebilirsin. Başvuru: [e-posta].</p>
 
 <h2>Yatırım tavsiyesi değildir</h2>
-<p>TFA piyasa verisini ölçer ve açıklar; al-sat önerisi vermez. Gösterilen istatistikler geçmiş veriye dayanır; geçmiş, geleceğin garantisi değildir.</p>
+<p>TFA piyasa verisini ölçer ve açıklar; al-sat önerisi vermez. Gösterilen istatistikler geçmiş veriye dayanır; geçmiş, geleceğin garantisi değildir. Ayrıntı: <a href="kosullar.html">Kullanım koşulları</a>.</p>
 </main></body></html>

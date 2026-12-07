@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TFA · Hesabım</title>
 <meta name="theme-color" content="#09090f">
 <link rel="icon" href="icons/favicon-64.png">
@@ -93,7 +93,7 @@ async function main(){
   <section class="card"><h2>Verilerin</h2>
     <div class="row"><span>Bulut senkron</span><b>${st.data ? 'Son kayıt ' + fdt(st.data.updated_at) : 'Henüz kayıt yok'}</b></div>
     <p class="mute">Ayarların, göstergelerin, çizimlerin ve favorilerin hesabına kaydedilir. AI mesajlarının içeriği saklanmaz.</p>
-    <div class="acts"><button class="btn" id="dl">Verilerimi indir</button><a class="btn" href="gizlilik.html">Gizlilik metni</a><button class="btn" id="out">Çıkış yap</button></div>
+    <div class="acts"><button class="btn" id="dl">Verilerimi indir</button><a class="btn" href="gizlilik.html">Gizlilik metni</a><a class="btn" href="kosullar.html">Kullanım koşulları</a><button class="btn" id="out">Çıkış yap</button></div>
   </section>
   <section class="card danger-zone"><h2>Hesabı sil</h2>
     <p class="mute">Hesabın ve kayıtlı tüm verilerin kalıcı olarak silinir. Bu işlem geri alınamaz. Onaylamak için kutuya <b style="color:var(--ink)">SİL</b> yaz.</p>
@@ -106,7 +106,10 @@ async function main(){
   $('out').onclick = async () => { await sb.auth.signOut(); location.href = 'app.html'; };
   $('dl').onclick = async () => {
     const [a, b] = await Promise.all([sb.from('profiles').select('*').eq('id', u.id).maybeSingle(), sb.from('user_state').select('data,updated_at').eq('user_id', u.id).maybeSingle()]);
-    const blob = new Blob([JSON.stringify({hesap: {id: u.id, email: u.email, kayit: u.created_at, giris_yontemi: u.app_metadata?.provider}, profil: a.data, ekran_durumu: b.data, pro_ilgisi: it.data, indirme: new Date().toISOString()}, null, 2)], {type: 'application/json'});
+    /* alarmlar ve Pro verileri (RLS: yalnızca kendi satırların); tablo yoksa boş geçilir */
+    const T = {alarmlar: 'alerts', alarm_kayitlari: 'alert_log', bildirim_abonelikleri: 'push_subs', akis_alarmlari: 'flow_alerts', akis_kayitlari: 'flow_log', taramalar: 'scans', tarama_sonuclari: 'scan_hits', brifing_ayari: 'brief_prefs', brifingler: 'briefs'}, more = {};
+    await Promise.all(Object.entries(T).map(async ([k, t]) => { const r = await sb.from(t).select(t === 'push_subs' ? 'endpoint,ua,created_at' : '*').limit(5000); more[k] = r.error ? [] : r.data; }));
+    const blob = new Blob([JSON.stringify({hesap: {id: u.id, email: u.email, kayit: u.created_at, giris_yontemi: u.app_metadata?.provider}, profil: a.data, ekran_durumu: b.data, pro_ilgisi: it.data, ...more, indirme: new Date().toISOString()}, null, 2)], {type: 'application/json'});
     const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'tfa-verilerim.json'; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 2000); };
   $('delTx').oninput = e => { $('del').disabled = e.target.value.trim().toLocaleUpperCase('tr-TR') !== 'SİL'; };
   $('del').onclick = async () => {
