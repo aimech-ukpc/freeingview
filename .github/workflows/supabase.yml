@@ -42,7 +42,7 @@ jobs:
       - uses: supabase/setup-cli@v1
         if: steps.keys.outputs.ok == 'true'
         with:
-          version: latest
+          version: 3.5.0   # sabit: yeni sürümler bayrakları değiştirebiliyor (3.x: --remote)
 
       - name: Projeye bağlan
         if: steps.keys.outputs.ok == 'true'
@@ -50,12 +50,12 @@ jobs:
 
       - name: Uygulanacak SQL (önizleme)
         if: steps.keys.outputs.ok == 'true'
-        run: supabase db push --dry-run --password "$SUPABASE_DB_PASSWORD"
+        run: supabase db push --remote --dry-run --password "$SUPABASE_DB_PASSWORD"
 
       - name: SQL migration'larını uygula
         if: steps.keys.outputs.ok == 'true'
-        run: supabase db push --yes --password "$SUPABASE_DB_PASSWORD"
+        run: supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
 
       - name: Edge Function'ları yükle
         if: steps.keys.outputs.ok == 'true'
-        run: supabase functions deploy --project-ref "$PROJECT_REF"   # supabase/functions altındaki hepsi (ai, alerts-run)
+        run: supabase functions deploy --remote="$PROJECT_REF" --use-api --yes   # supabase/functions altındaki hepsi (ai, alerts-run)
