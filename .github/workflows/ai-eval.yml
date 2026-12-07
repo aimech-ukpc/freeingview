@@ -5,7 +5,7 @@ on:
     inputs:
       models:
         description: 'Virgülle modeller'
-        default: 'google/gemini-2.5-flash'
+        default: 'anthropic/claude-haiku-5.5'
 jobs:
   eval:
     runs-on: ubuntu-latest

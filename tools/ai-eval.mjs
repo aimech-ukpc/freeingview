@@ -1,12 +1,12 @@
 // TFA AI ölçümü: app.html'deki talimatla gerçek modele örnek istekleri sorar, eylemleri denetler.
-// Kullanım: OPENROUTER_KEY=... node tools/ai-eval.mjs [model,model2]   (varsayılan: google/gemini-2.5-flash)
+// Kullanım: OPENROUTER_KEY=... node tools/ai-eval.mjs [model,model2]   (varsayılan: anthropic/claude-haiku-5.5)
 // Ölçtüğü: JSON doğru mu, beklenen eylem var mı, yasak eylem yok mu, gösterge ifadesi uygulamanın dilinde mi, tavsiye vermiyor mu.
 import { readFileSync, writeFileSync } from 'node:fs';
 const html = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
 const SYS = eval(html.match(/const AI_SYS = (`[\s\S]*?`);/)[1]);
 const FN = new Set(html.match(/Fonksiyonlar: ([^\n]+)/)[1].match(/[a-z]+(?=\()/g));
 const cases = JSON.parse(readFileSync(new URL('./ai-cases.json', import.meta.url), 'utf8'));
-const models = (process.argv[2] || 'google/gemini-2.5-flash').split(',');
+const models = (process.argv[2] || 'anthropic/claude-haiku-5.5').split(',');
 const CTX = `Parite: BTCUSDT · Borsa: Binance Vadeli (binancef) · Zaman dilimi: 15m · Görünüm: single
 Son fiyat: 68397.98 · Bu mum: A 68293.49 Y 68466.37 D 68225.20 · ATR(14): 310.5
 Katmanlar: heat=kapalı, depth=açık, pressure=açık, xray=kapalı, position=kapalı, cone=kapalı, ghost=kapalı, htf=kapalı, rings=açık · ufuk: 10 mum

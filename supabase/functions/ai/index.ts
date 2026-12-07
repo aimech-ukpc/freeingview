@@ -1,7 +1,7 @@
 // TFA AI aracısı (Supabase Edge Function, adı: ai)
 // - Kullanıcının giriş jetonunu doğrular, AI hakkını düşer, isteği OpenRouter'a TFA'nın anahtarıyla iletir.
 // - OpenRouter anahtarı yalnızca burada (Supabase Secrets) durur; tarayıcıya hiç gitmez.
-// Secrets: OPENROUTER_KEY (zorunlu) · AI_MODEL (varsayılan google/gemini-2.5-flash,openrouter/free; virgülle birden fazla model = sırayla yedek)
+// Secrets: OPENROUTER_KEY (zorunlu) · AI_MODEL (varsayılan anthropic/claude-haiku-5.5,deepseek/deepseek-v4.1-flash-1017,google/gemini-3.8-flash,openrouter/free; virgülle birden fazla model = sırayla yedek)
 //          FREE_AI_LIMIT (5) · PRO_AI_DAILY (200) · AI_USER_PER_MIN (6) · AI_GLOBAL_PER_MIN (60) · ALLOWED_ORIGINS
 // Hız sınırları (supabase/migrations içindeki v3 gerekir; yoksa atlanır): kullanıcı başına dakikalık ve tüm kullanıcılar için dakikalık. Hak düşülmeden önce kontrol edilir.
 // Düzeltme turu (fix:true): son 120 sn içinde bu kullanıcının normal bir sorusu varsa ve o sorudan sonra düzeltme yapılmadıysa hak düşülmez.
@@ -9,7 +9,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const FREE = Number(Deno.env.get('FREE_AI_LIMIT') ?? '5');
 const PRO_DAY = Number(Deno.env.get('PRO_AI_DAILY') ?? '200');
-const MODELS = (Deno.env.get('AI_MODEL') ?? 'google/gemini-2.5-flash,openrouter/free').split(',').map(s => s.trim()).filter(Boolean);
+const MODELS = (Deno.env.get('AI_MODEL') ?? 'anthropic/claude-haiku-5.5,deepseek/deepseek-v4.1-flash-1017,google/gemini-3.8-flash,openrouter/free').split(',').map(s => s.trim()).filter(Boolean);
 const USER_MIN = Number(Deno.env.get('AI_USER_PER_MIN') ?? '6');
 const GLOBAL_MIN = Number(Deno.env.get('AI_GLOBAL_PER_MIN') ?? '60');
 const ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') ?? 'https://aimech-ukpc.github.io').split(',').map(s => s.trim());
