@@ -153,6 +153,8 @@ Gösterge `spec`: `{id, title, plots:[{expr, pane:'price'|'osc', color?, name?, 
 
 **AI ölçümü (7 Ara 2026, 25 istek):** gemini-3.8-flash 25/25 (3,8 sn), claude-haiku-5.5 25/25 (1,6 sn), deepseek-v4.1-flash 25/25 (1,5 sn), qwen4-35b-a3b 25/25 (1,6 sn), gpt-6-luna 20/25 (yeni hesap dakikada 20 istek sınırı). gemini-2.5-flash OpenRouter'dan kalktı. Varsayılan zincir: haiku-5.5 → deepseek → gemini-3.8-flash → openrouter/free. Test seti artık kolay kalıyor; zor istekler (çok adımlı, belirsiz, takip soruları) eklenmeli. Güncel ucuz modeller: Actions → AI ölçümü → models=`liste`.
 
+**Zor set (7 Ara 2026, 25 istek: takip soruları, çok adımlı, belirsiz, tavsiye tuzağı):** VWAP `bars` talimatı düzeltildikten sonra haiku-5.5, deepseek-v4.1-flash, gemini-3.8-flash: temel 25/25 + zor 25/25 (1,8 / 1,5 / 4,4 sn). qwen4-35b ilk ölçümde 20/25 (yanlış id, belirsiz istekte sormadan çizme). Sıradaki zorlaştırma: gerçek çok turlu konuşma (önceki cevaba atıf), Türkçe yazım hataları, aynı istekte çelişki.
+
 **Odak (Aralık 2026): AI ile grafik çizme.** Yapıldı: analiz çizim araçları, gösterge dili genişletmesi, işaret istatistiği, düzeltme turu, ölçüm seti. Sıradaki: ölçümü gerçek modellerle çalıştırıp başarısız istekleri `AI_SYS` örnekleriyle düzeltmek; AI çizimlerini elle düzenlenebilir yapmak (şimdilik yalnızca sil/geri al); "bu çizgiye gelince haber ver" (AI çizimi → alarm); çok adımlı analizde modelin sonuçları görüp yorum yapması (ikinci tur).
 
 1. **Ödeme:** Pro aylık abonelik. Sağlayıcı seçilmedi (iyzico/PayTR ya da Paddle/Lemon Squeezy). Ödeme olayı (webhook) `admin_set_plan` mantığını service_role ile tetikleyecek bir Edge Function üzerinden `pro_until`'i uzatmalı.
