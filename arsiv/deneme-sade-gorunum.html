@@ -17,15 +17,15 @@
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#09090f">
 <meta name="application-name" content="TFA">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TFA">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="../icons/favicon-64.png">
 <meta http-equiv="Cache-Control" content="no-cache">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -442,9 +442,9 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 </style>
 </head>
 <body>
-<div id="denemeBar">Deneme sayfası · <a href="app.html">Mevcut uygulamaya dön</a></div>
+<div id="denemeBar">Deneme sayfası · reddedildi (8 Ara 2026) · <a href="../app.html">Uygulamaya dön</a></div>
 <header>
-  <a class="brand" href="index.html" aria-label="TFA ana sayfa"><span class="mk">TFA</span></a>
+  <a class="brand" href="../index.html" aria-label="TFA ana sayfa"><span class="mk">TFA</span></a>
   <button class="symbtn" id="symBtn" aria-label="Parite seç"></button>
   <button class="symbtn" id="symBtn2" hidden aria-label="İkinci parite"></button>
   <div id="px" aria-live="off"><b id="pxV">—</b><span id="pxC"></span></div>
@@ -453,7 +453,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   <div class="status" title="Bağlantı"><div class="dot" id="dot"></div><span id="stTxt">—</span></div>
   <button id="acct" hidden>Giriş</button>
 </header>
-<div id="inst" hidden><img src="icons/favicon-64.png" alt=""><div id="instTxt"></div><button id="instGo" hidden>Kur</button><button id="instX" aria-label="Kapat">✕</button></div>
+<div id="inst" hidden><img src="../icons/favicon-64.png" alt=""><div id="instTxt"></div><button id="instGo" hidden>Kur</button><button id="instX" aria-label="Kapat">✕</button></div>
 <div class="legend" id="legend"><div hidden><b id="lgSym"></b><span id="lgMeta"></span></div><button id="rings" hidden aria-label="Durum ayrıntısı"><span id="ringsIn"></span><i class="rgMore" aria-hidden="true">›</i></button><div id="lgI" hidden></div></div>
 <div id="pane">
   <canvas id="base"></canvas><canvas id="over"></canvas><div id="lbPanel" hidden></div>
@@ -530,7 +530,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   <button id="rgBtn"><b>Durum halkaları</b><span>Alıcı gücü · pozisyon · hız; dokun: açıklama</span></button>
   <button id="lpBtn"><b>Açıklama paneli</b><span>Grafikte yalnızca numaralar; açıklamalar yanda (geniş ekran) ya da altta "Açıklama" sekmesinde akar</span></button>
   <p id="layNote"></p>
-  <a class="trial" href="index.html">← Ana sayfa</a>
+  <a class="trial" href="../index.html">← Ana sayfa</a>
   <p class="brand"><b>TFA</b> · Trading for All · Veriler borsalardan doğrudan alınır. Yatırım tavsiyesi değildir.</p>
 </div>
 <div id="chSheet" hidden><div class="accBox alBox chBox"><button id="chX" aria-label="Kapat">✕</button><div id="chIn"></div></div></div>
@@ -543,8 +543,8 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   <div id="feedList" hidden></div>
 </div>
 
-<script src="config.js"></script>
-<script src="expr.js"></script>
+<script src="../config.js"></script>
+<script src="../expr.js"></script>
 <script>
 /* Hata takibi: yakalanmamış JS hataları Supabase'e (log_client_error). Ana betikten bağımsız: o çökse de çalışır.
    Sayfa başına en fazla 5 farklı hata, aynısı bir kez. Yerel/test ortamında gönderilmez. */
@@ -2682,7 +2682,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && (!
 marks(); renderFeed(); load();
 setTimeout(() => { $('hint').hidden = true; }, 6000);
 /* ---------- Uygulama (PWA): service worker ve ana ekrana kurulum yönlendirmesi ---------- */
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).catch(() => {});
 {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   let dismissed = false; try { dismissed = localStorage.getItem('tfaInstX') === '1'; } catch(e){}
@@ -2712,7 +2711,7 @@ function accUI(){
       <button id="accG" class="accBig">Google ile devam et</button>
       <div class="accOr">ya da</div>
       <form id="accMail"><input id="accEm" type="email" inputmode="email" autocomplete="email" placeholder="e-posta adresin" required><button>Giriş linki gönder</button></form>
-      <p class="accN">Devam ederek <a href="kosullar.html" target="_blank">kullanım koşullarını</a> kabul etmiş ve <a href="gizlilik.html" target="_blank">gizlilik ve aydınlatma metnini</a> okumuş olursun. TFA yatırım tavsiyesi vermez.</p>`;
+      <p class="accN">Devam ederek <a href="../kosullar.html" target="_blank">kullanım koşullarını</a> kabul etmiş ve <a href="../gizlilik.html" target="_blank">gizlilik ve aydınlatma metnini</a> okumuş olursun. TFA yatırım tavsiyesi vermez.</p>`;
   } else {
     const p = ACC.prof || {}, rem = ACC.remaining != null ? ACC.remaining : p.plan === 'pro' ? null : Math.max(0, FREE_AI - (p.ai_used || 0));
     s.innerHTML = `<h3>Hesabın</h3><p><b>${esc(ACC.user.email || '')}</b><br>Plan: <b>${p.plan === 'pro' ? 'Pro' + (p.pro_until ? ' (' + new Date(p.pro_until).toLocaleDateString('tr-TR') + ' tarihine kadar)' : '') : 'Ücretsiz'}</b>${rem != null ? ` · AI hakkı: <b>${rem}</b>` : ''}</p>

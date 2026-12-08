@@ -9,6 +9,7 @@ Artık geliştirilmeyen eski sayfalar. Canlı uygulama: `../app.html`.
 | `halkalar.html` | Durum halkaları ve hayalet tasarım denemesi |
 | `hikaye.html` | Dikey "hikâye" ekranı denemesi (reddedildi) |
 | `eski.html` | lightweight-charts ile yapılmış ilk sayfa (Apache 2.0 atfı: `../NOTICE`) |
+| `deneme-sade-gorunum.html` | 10 maddelik sadeleştirme denemesi (likidite katmanları soluk, fiyat satırı yalnızca imleçte, masaüstünde tek alt panel vb.). Ürün sahibi beğenmedi, uygulamaya taşınmadı (8 Ara 2026) |
 | `ai-gosterge-sohbet.md` | AI gösterge sohbeti için eski tasarım notu; ifade dili kısmı `app.html`'de uygulandı |
 
 Bu sayfalar `sw.js` önbelleğine girmez ve servis çalışanı kaydetmez.
