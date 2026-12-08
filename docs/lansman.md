@@ -55,3 +55,46 @@ Durum: ✅ bitti · 🟡 kısmen · ⬜ yapılmadı · ⛔ engelli (sebep yanın
 1. Supabase kullanımını ve yönetim panelindeki hata listesini izle (ilk 24 saat).
 2. AI maliyetini OpenRouter panelinden izle; beklenmedik artışta `AI_GLOBAL_PER_MIN` düşürülür.
 3. Bir sorun çıkarsa geri dönüş: `main`'i önceki commit'e almak birkaç dakikalık iş (C).
+
+## Açık tespiti (8 Aralık 2026)
+
+Doğrulama: ✔ bu ortamda ölçüldü/kontrol edildi · ? senin doğrulaman gerekiyor.
+
+### Kritik: lansmanı durdurur
+
+| # | Açık | Neden önemli | Çözüm | Sahip |
+|---|---|---|---|---|
+| K1 | Giriş e-postası: özel SMTP yok, kayıtta robot koruması (captcha) yok ✔ | Giriş e-postayla bağlantı (magic link). Supabase'in yerleşik e-postası saatte birkaç e-posta; lansman günü kayıt kilitlenir. Robot koruması olmadığı için herkes başkasının adresine e-posta yağdırabilir, sahte hesap açabilir | Resend/Brevo SMTP + Cloudflare Turnstile (ücretsiz) Supabase Auth'a bağlanır | U hesaplar, C entegrasyon |
+| K2 | Google ile girişin yayın durumu ? | Google Cloud'daki onay ekranı "Testing" modundaysa yalnızca test listesindekiler girebilir | Google Cloud → OAuth consent screen → "In production" | U |
+| K3 | Sunucu alarmları canlıda hiç denenmedi, Supabase bölgesi bilinmiyor ? | Tanıtım sayfası "uygulama kapalıyken bildirim gelir" diyor | Alarm testi + bölge bilgisi; çalışmazsa sunucuyu Avrupa'ya taşıma ya da metni düzeltme | U test, C düzeltme |
+| K4 | Yasal: metinler taslak, şirket yok, 18 yaş şartı yok ✔ | KVKK, tüketici mevzuatı, SPK dili | Hukukçu kontrolü, unvan bilgileri, koşullara 18+ | U |
+| K5 | GitHub Pages'te barındırma ✔ | GitHub'ın kullanım şartları Pages'in ticari SaaS / online işletme için kullanılmasına izin vermiyor. Ücretsiz lansmanda gri alan, Pro satışında açık ihlal | Cloudflare Pages (ücretsiz) + kendi alan adı | U alan adı, C taşıma |
+| K6 | Repo herkese açık ✔ | Kod, AI talimatı, fiyat stratejisi, lansman listesi, sunucu mimarisi herkesin okuyabileceği yerde. Gizli anahtar yok (kontrol edildi) | Barındırma taşınınca repo gizli yapılır (GitHub Pages ücretsiz planda gizli repodan yayın yapmaz) | U karar |
+
+### Yüksek: ilk haftada can yakar
+
+| # | Açık | Çözüm | Sahip |
+|---|---|---|---|
+| Y1 | Supabase ücretsiz plan: yedek yok (günlük yedek Pro'da), 500 MB sınır. Ölçüm ve hata tabloları dakikada 3000 / 300 kayıtla dolabilir (kötü niyetli biri günde milyonlarca satır yazabilir) ✔ | C: cihaz başına günlük sınır, genel sınırı düşürme. U: lansmanda Supabase Pro (25 $/ay) | C + U |
+| Y2 | AI kötüye kullanım: ücretsiz 5 soru hesap başına, geçici e-postalarla sınırsız hesap | K1'deki captcha + OpenRouter panelinde aylık harcama sınırı | U (+ K1) |
+| Y3 | Uygulamada geri bildirim / iletişim yolu yok ✔ | "Geri bildirim" düğmesi → tablo → yönetim panelinde liste; destek e-postası | C + U e-posta |
+| Y4 | Gerçek veriyle uçtan uca hiç test yok; bu ortam borsalara erişemiyor ✔. Daha önce kullanıcı ağında "Failed to fetch" görüldü | Beta: farklı cihaz ve ağlar. C: veri alınamazsa açık mesaj + diğer borsaya geçiş önerisi | U beta, C mesaj |
+| Y5 | Pil/ısınma: her canlı mum güncellemesinde tüm hesap yeniden yapılıyor. 4× yavaşlatılmış telefon CPU'sunda güncelleme başına ~33 ms (ölçüldü) ✔ | Ağır hesaplar (hayalet, koni, göstergeler) mum kapanışında ya da saniyede bir | C |
+| Y6 | Çöküş haberi yok: hatalar panelde birikir ama kimse bildirim almaz; site ya da sunucu düşerse fark edilmez | C: hata patlamasında e-posta. U: UptimeRobot (ücretsiz) | C + U |
+
+### Orta
+
+- O1: `app.html` 2.900 satır, tek dosya (279 KB). Değişiklik riski yüksek; 37 uçtan uca test var ama kapsam dar. Lansman engeli değil.
+- O2: Likidasyon verisi eksik sayılır: Binance tüm piyasa akışı parite başına saniyede en fazla 1 likidasyon gönderir. Açıklamalarda belirtilmeli.
+- O3: Erişilebilirlik: kırmızı/yeşil renk körlüğü, grafik ekran okuyucuya kapalı.
+- O4: iPhone'da bildirim ancak ana ekrana eklenince çalışır; kurulum yönlendirmesi var ama alarm kurarken tekrar hatırlatılmalı.
+
+### Ürün zayıflıkları (stratejik)
+
+- Z1: Çok özellik, net tek vaat yok. Sade mod yeni ve gerçek kullanıcıyla denenmedi. Ölçüm yeni başladı.
+- Z2: AI ürünün kalbi ama ücretsiz deneyim toplam 5 soru. Kullanıcı "aha" anına varmadan hak bitebilir; beta verisiyle karar (ör. günde 3).
+- Z3: Güven ve sosyal kanıt yok: yeni marka, kripto kitlesi şüpheci, tanıtım görseli eski, kullanıcı yorumu yok.
+- Z4: Farklılaşma (Türkçe AI + emir akışı) kopyalanabilir; repo da açık.
+- Z5: Tamamen Binance/Bybit'in herkese açık API'sine bağımlı. Borsa politikası değişirse ürün durur. Ticari kullanım şartları hukuken kontrol edilmedi.
+- Z6: Gelir yok: Pro satılamıyor (şirket + ödeme yok); maliyetler (AI, Supabase Pro, alan adı) cepten.
+- Z7: Uygulama mağazasında yok; PWA keşfedilmesi zor.
