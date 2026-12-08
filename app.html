@@ -760,6 +760,9 @@ function drawBase(){
   c.stroke();
 
   c.save(); c.beginPath(); c.rect(0,0,pw,ph); c.clip(); LBL.begin();
+  /* gelecek alanı: son mumun sağı hafif ayrı zemin + ince "şimdi" çizgisi; tahminler (hayalet, koni) yalnızca burada */
+  { const xn = xOf(bars.length - 1) + view.bw / 2; if (xn < pw){ c.fillStyle = 'rgba(155,140,255,.035)'; c.fillRect(xn, 0, pw - xn, ph);
+      c.strokeStyle = 'rgba(155,140,255,.35)'; c.setLineDash([2, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(Math.round(xn) + .5, 0); c.lineTo(Math.round(xn) + .5, ph); c.stroke(); c.setLineDash([]); } }
   if (S.hm) drawHeat(c);
   if (S.pr) drawBands(c);
   if (S.ht) drawHTF(c);
@@ -1016,16 +1019,16 @@ function drawProfile(c){
   const B = hm.bs * mergeK(), sides = [[merge(s.b,B),'rgba(25,195,125,.32)',C.up],[merge(s.a,B),'rgba(240,71,90,.32)',C.dn]];
   let mx = 0; for (const [m] of sides) for (const v of m.values()) if (v > mx) mx = v;
   const L = profW();
-  c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'right';
+  c.font = '600 10px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'right';
   for (const [m,col,ink] of sides){
     let top = null; c.fillStyle = col;
     for (const [p,v] of m){ const y1 = yOf(p + B), y2 = yOf(p); if (y2 < 0 || y1 > ph) continue;
       const len = v / mx * L; c.fillRect(pw - len, y1 + .5, len, Math.max(1, y2 - y1 - 1));
       if (!top || v > top.v) top = {p, v, y:(y1 + y2) / 2, len}; }
     if (top){                                         // en büyük duvar: fiyat ve dolar büyüklüğü
-      const t = `${fmtP(top.p + B/2, decOf(B))} · $${fmtV(top.v)}`, tw = c.measureText(t).width + 12, x = pw - top.len - 6;
-      c.fillStyle = 'rgba(11,14,20,.85)'; c.fillRect(x - tw, top.y - 9, tw, 18);
-      c.fillStyle = ink; c.fillText(t, x - 6, top.y); c.fillStyle = col;
+      const t = `${fmtP(top.p + B/2, decOf(B))} · $${fmtV(top.v)}`, tw = c.measureText(t).width + 10, x = pw - 4;   // sağ kenarda, mumların üstünde değil
+      c.fillStyle = 'rgba(11,14,20,.78)'; c.fillRect(x - tw, top.y - 8, tw, 16);
+      c.fillStyle = ink; c.fillText(t, x - 5, top.y); c.fillStyle = col; LBL.obstacle(x - tw, top.y - 8, tw, 16);
     }
   }
   c.textAlign = 'left';
@@ -1399,29 +1402,18 @@ function calcGhost(skipOI){
   ghost = {cond, i0: n - 1, c0: bars[n-1].close, a0: at[n-1], H, picks, n: near.length, up, med, p10, p90, D: hasD, oi: !!oiq};
 }
 function drawGhost(c){
-  const g = ghost; if (!g) return; const bw = view.bw, body = Math.max(1, bw * .6), Y = v => yOf(g.c0 + v * g.a0);
-  /* geçmişteki eşleşmeler: hafif gölge + numara */
-  c.font = '700 10px Inter, system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  g.picks.forEach((p, m) => { const x1 = xOf(p.j) - bw / 2, x2 = xOf(p.j + g.H) + bw / 2; if (x2 < 0 || x1 > pw) return;
-    c.fillStyle = 'rgba(200,215,255,.05)'; c.fillRect(x1, 0, x2 - x1, ph);
-    const x = xOf(p.j), y = Math.max(10, yOf(bars[p.j].high) - 12);
-    c.fillStyle = '#c9d6f2'; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); c.fillStyle = '#0b0e14'; c.fillText(m + 1, x, y + .5); LBL.obstacle(x - 8, y - 8, 16, 16); });
-  /* hayaletler: en yakın olan en belirgin */
-  for (let m=g.picks.length-1;m>=0;m--){ const p = g.picks[m], al = .55;
-    c.globalAlpha = al;
-    if (m === 0) p.pts.forEach((q, k) => { const x = xOf(g.i0 + k + 1), up = q.c >= q.o; c.fillStyle = up ? C.up : C.dn;
-      c.fillRect(Math.round(x) - .5, Y(q.h), 1, Y(q.l) - Y(q.h));
-      const t1 = Y(Math.max(q.o, q.c)), t2 = Y(Math.min(q.o, q.c)); c.fillRect(x - body / 2, t1, body, Math.max(1, t2 - t1)); });
-    c.globalAlpha = m === 0 ? .95 : .5; c.strokeStyle = '#dfe7f7'; c.lineWidth = m === 0 ? 1.6 : 1.1; c.setLineDash(m === 0 ? [] : [2,3]);
-    c.beginPath(); c.moveTo(xOf(g.i0), Y(0)); p.pts.forEach((q, k) => c.lineTo(xOf(g.i0 + k + 1), Y(q.c))); c.stroke(); c.setLineDash([]); }
-  c.globalAlpha = 1;
-  /* uç etiketleri (numara + sonuç + geçmişteki tarihi) ve özet: yerleşimi LBL yapar, çakışan yer bulamazsa solarak gizlenir */
+  const g = ghost; if (!g) return; const Y = v => yOf(g.c0 + v * g.a0), x0 = xOf(g.i0);
+  /* 5 benzer anın zarfı: her adımda en düşük ve en yüksek kapanış → soluk bant (tahmin değil, geçmişteki dağılım) */
+  const lo = [], hi = []; for (let k = 0; k < g.H; k++){ let a = Infinity, b = -Infinity; for (const p of g.picks){ const v = p.pts[k].c; if (v < a) a = v; if (v > b) b = v; } lo.push(a); hi.push(b); }
+  c.fillStyle = 'rgba(223,231,247,.07)'; c.beginPath(); c.moveTo(x0, Y(0)); hi.forEach((v, k) => c.lineTo(xOf(g.i0 + k + 1), Y(v)));
+  for (let k = g.H - 1; k >= 0; k--) c.lineTo(xOf(g.i0 + k + 1), Y(lo[k])); c.closePath(); c.fill();
+  /* en benzer an: tek kesikli çizgi */
+  const p0 = g.picks[0]; c.strokeStyle = '#dfe7f7'; c.globalAlpha = .7; c.lineWidth = 1.3; c.setLineDash([4, 4]);
+  c.beginPath(); c.moveTo(x0, Y(0)); p0.pts.forEach((q, k) => c.lineTo(xOf(g.i0 + k + 1), Y(q.c))); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+  /* özet etiketi (ortanca + kaç kez yükseldi); ayrıntı ve tek tek benzer anlar panelde */
   const xe = xOf(g.i0 + g.H), wide = pw >= 600, za = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1).replace('.', ',');
   LBL.add({key:'ghS', tag:'H', ax:xe, ay:Y(g.med), r:3, t:`Ortanca ${pctS(g.med * g.a0 / g.c0)}`, sub:`${g.up}↑ ${g.n - g.up}↓${wide ? ` · ${za(g.med)} ATR` : ''}`, ps:`${g.up}↑ ${g.n - g.up}↓ · ${za(g.med)} ATR`, grp:'Hayalet', tm:1e12,
     d:`En benzer ${g.n} anda ${g.H} mum sonra fiyat ${g.up} kez yükseldi, ${g.n - g.up} kez düştü. %80 aralık ${za(g.p10)} / ${za(g.p90)} ATR.${g.oi ? ' Benzerlikte açık pozisyon değişimi de var.' : ''} Geçmiş, geleceğin garantisi değildir.`, col:'#dfe7f7', pri:800, slots:[0,2,3,1,6,7]});
-  g.picks.forEach((p, m) => LBL.add({key:'gh' + m, tag:'H' + (m + 1), ax:xe, ay:Y(p.pts[p.pts.length - 1].c), r:2, t:`${m + 1} ${pctS(p.ret)}`, sub: wide ? fmtFull(bars[p.j].time) : '', pt:`Hayalet ${m + 1} · ${pctS(p.ret)}`, ps:fmtFull(bars[p.j].time), grp:'Hayalet', tm:1e11 - m,
-    d:`${m + 1}. en benzer an: ${fmtFull(bars[p.j].time)}. O andan ${g.H} mum sonra fiyat ${pctS(p.ret)} değişti.`,
-    col: p.ret >= 0 ? '#5fe0a8' : '#ff8a98', pri:700 - m * 10, slots:[0,2,3,1]}));
 }
 function ghostLine(short){
   if (!S.gh || !ghost) return '';
