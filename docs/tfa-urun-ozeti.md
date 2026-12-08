@@ -35,7 +35,7 @@ TFA, kripto vadeli işlemlerde gün içi işlem yapan Türk bireysel yatırımc�
 |---|---|
 | **Isı haritası** | Emir defterinin zaman içindeki yoğunluğu. Bekleyen büyük emirler mumların arkasında parlak bantlar olarak görünür. |
 | **Derinlik / duvarlar** | O anki büyük alış ve satış duvarları; yaklaşınca kaybolan "sahte" duvarlar olay akışına düşer. |
-| **Baskı mumu** | Mumun parlak kısmı, o mumdaki agresif alışların (taker buy) payını gösterir. |
+| **Baskı hacmi** | Hacim çubuğunun yeşil kısmı o mumdaki agresif alışların (taker buy), kırmızı kısmı agresif satışların payı. |
 | **Hareket röntgeni** | Büyük işlemler baloncuk, likidasyonlar elmas olarak çizilir. Sert hareketlerde otomatik olay kartı oluşur (sessiz). |
 | **Gelecek konisi** | ATR'ye göre normalize edilmiş geçmiş getirilerden 5/10/20 mumluk olasılık konisi ve bir seviyeye ulaşma oranı. |
 | **Hayalet mumlar** | Şu ana en çok benzeyen 5 geçmiş an bulunur (fiyat şekli, baskı, oynaklık, aynı üst zaman durumu). Bu anlardan sonra fiyatın izlediği yollar son mumun sağına soluk çizilir. Özet istatistik en benzer 30 andan hesaplanır. |

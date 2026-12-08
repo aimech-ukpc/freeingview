@@ -514,7 +514,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   <button id="cnBtn"><b>Koni</b><span>Gelecek konisi ve seviyeye ulaşma oranı</span></button>
   <div class="seg" id="cnH" title="Koni ufku"><button disabled style="opacity:1">Ufuk</button><button data-h="5">5 mum</button><button data-h="10">10 mum</button><button data-h="20">20 mum</button></div>
   <h4>Alt panel</h4>
-  <button id="dlBtn"><b>Baskı</b><span>Delta paneli, CVD, baskı mumu</span></button>
+  <button id="dlBtn"><b>Baskı</b><span>Delta paneli, CVD; hacim çubuğu alış/satış payına bölünür</span></button>
   <button id="oiBtn"><b>Pozisyon</b><span>Açık pozisyon, fonlama, büyük trader long/short (Binance Futures)</span></button>
   <button id="xrBtn"><b>Röntgen</b><span>Büyük işlem, likidasyon, olaylar, nabız</span></button>
   <h4>Özet</h4>
@@ -766,29 +766,34 @@ function drawBase(){
   if (S.hm) drawHeat(c);
   if (S.pr) drawBands(c);
   if (S.ht) drawHTF(c);
-  const [a,b] = visRange(), bw = view.bw, body = Math.max(1, bw * .7), bc = S.dl && hasD;
-  let vmax = 0; for (let i=a;i<=b;i++) if (bars[i].volume > vmax) vmax = bars[i].volume;
-  const vh = ph * VOLF * .9;
-  for (const up of [true,false]){
-    c.fillStyle = up ? C.upA : C.dnA;
-    for (let i=a;i<=b;i++){ const k = bars[i]; if ((k.close >= k.open) !== up) continue; const h = vmax ? k.volume / vmax * vh : 0; c.fillRect(xOf(i) - body/2, ph - h, body, h); }
-    c.fillStyle = up ? C.up : C.dn;
-    for (let i=a;i<=b;i++){ const k = bars[i]; if ((k.close >= k.open) !== up) continue;
-      const x = xOf(i), yh = yOf(k.high), yl = yOf(k.low), y1 = yOf(Math.max(k.open,k.close)), y2 = yOf(Math.min(k.open,k.close));
-      c.fillRect(Math.round(x) - .5, yh, 1, yl - yh);
-      const bh = Math.max(1, y2 - y1);
-      if (bc && k.volume && bh > 3){
-        const sh = up ? k.tb / k.volume : 1 - k.tb / k.volume, fh = bh * Math.max(0, Math.min(1, sh));
-        /* gövdenin tamamı her zaman görünür: yarı saydam dolgu + tam renkli çerçeve; parlak kısım = yönü destekleyen agresif hacim payı */
-        c.globalAlpha = .42; c.fillRect(x - body/2, y1, body, bh); c.globalAlpha = 1;
-        up ? c.fillRect(x - body/2, y2 - fh, body, fh) : c.fillRect(x - body/2, y1, body, fh);
-        if (body >= 3){ c.strokeStyle = up ? C.up : C.dn; c.lineWidth = 1; c.strokeRect(x - body/2 + .5, y1 + .5, body - 1, bh - 1); }
-      } else c.fillRect(x - body/2, y1, body, bh); }
-  }
+  const [a,b] = visRange(), bw = view.bw, bc = S.dl && hasD;
+  /* EMA'lar mumların arkasında, ince ve soluk */
+  c.lineWidth = 1.2; c.globalAlpha = .75;
   for (const [arr,col] of [[e20,'#f5b301'],[e50,'#4c8dff']]){
-    c.strokeStyle = col; c.lineWidth = 1.5; c.beginPath(); let st = false;
+    c.strokeStyle = col; c.beginPath(); let st = false;
     for (let i=a;i<=b;i++){ const v = arr[i]; if (v == null) continue; const x = xOf(i), y = yOf(v); st ? c.lineTo(x,y) : c.moveTo(x,y); st = true; }
     c.stroke(); }
+  c.globalAlpha = 1;
+  /* hacim: baskı açıksa çubuk alış (yeşil) / satış (kırmızı) payına bölünür; değilse mum yönünün rengi */
+  let vmax = 0; for (let i=a;i<=b;i++) if (bars[i].volume > vmax) vmax = bars[i].volume;
+  const vh = ph * VOLF * .9, vw = Math.max(1, bw * .72);
+  for (let i=a;i<=b;i++){ const k = bars[i], h = vmax ? k.volume / vmax * vh : 0; if (h <= 0) continue; const x = xOf(i) - vw / 2;
+    if (bc && k.volume && k.tb != null){ const hb = h * Math.max(0, Math.min(1, k.tb / k.volume));
+      c.fillStyle = 'rgba(25,195,125,.38)'; c.fillRect(x, ph - hb, vw, hb); c.fillStyle = 'rgba(240,71,90,.38)'; c.fillRect(x, ph - h, vw, h - hb); }
+    else { c.fillStyle = k.close >= k.open ? 'rgba(25,195,125,.22)' : 'rgba(240,71,90,.22)'; c.fillRect(x, ph - h, vw, h); } }
+  /* mumlar: aygıt pikseline hizalı (bulanık kenar yok), gövdeler arasında en az 1 piksel boşluk, geniş gövdede hafif yuvarlak köşe */
+  c.save(); c.setTransform(1,0,0,1,0,0);
+  const D = dpr, wick = Math.max(1, Math.round(D)), half = bw * D < 4 ? 0 : Math.max(1, Math.floor((bw * D - Math.max(1, Math.round(D * 1.5))) / 2)), rad = half >= 3 ? Math.min(2 * D, half * .35) : 0;
+  for (const up of [true,false]){
+    c.fillStyle = up ? C.up : C.dn;
+    for (let i=a;i<=b;i++){ const k = bars[i]; if ((k.close >= k.open) !== up) continue;
+      const X = Math.round(xOf(i) * D), yh = Math.round(yOf(k.high) * D), yl = Math.round(yOf(k.low) * D);
+      let y1 = Math.round(yOf(Math.max(k.open, k.close)) * D), y2 = Math.round(yOf(Math.min(k.open, k.close)) * D); if (y2 - y1 < wick){ y2 = y1 + wick; }
+      c.fillRect(X - Math.floor(wick / 2), yh, wick, Math.max(wick, yl - yh));
+      if (rad && y2 - y1 > rad * 2){ c.beginPath(); c.roundRect(X - half, y1, half * 2 + 1, y2 - y1, rad); c.fill(); }
+      else c.fillRect(X - half, y1, half * 2 + 1, y2 - y1); }
+  }
+  c.restore();
   drawIndPrice(c, a, b);
   if (S.pr) drawProfile(c);
   if (dh) drawDivMarks(c, a, b);
@@ -2118,12 +2123,13 @@ function drawDeltaAxis(c){
   const mid = pb + dh / 2; c.fillText('0', pw + 8, mid);
   if (dhMax){ c.fillText('+' + fmtV(dhMax), pw + 8, pb + 10); c.fillText('−' + fmtV(dhMax), pw + 8, pb + dh - 10); }
 }
-/* Uyumsuzluk işaretleri: fiyat grafiğinde mumun üstünde turuncu (zirvede zayıf alım) / altında camgöbeği (dipte zayıf satış) üçgen */
+/* Uyumsuzluk işaretleri: fiyat grafiğinde mumun üstünde turuncu (zirvede zayıf alım) / altında camgöbeği (dipte zayıf satış) nokta */
 function drawDivMarks(c, a, b){
   for (let i=a;i<=b;i++){ const f = dv[i]; if (!f) continue;
-    const x = xOf(i), s = Math.max(4, Math.min(7, view.bw * .45));
-    if (f < 0){ const y = yOf(bars[i].high) - 6; c.fillStyle = '#ff9f43'; c.beginPath(); c.moveTo(x - s, y - s * 1.4); c.lineTo(x + s, y - s * 1.4); c.lineTo(x, y); c.fill(); }
-    else { const y = yOf(bars[i].low) + 6; c.fillStyle = '#4cc9f0'; c.beginPath(); c.moveTo(x - s, y + s * 1.4); c.lineTo(x + s, y + s * 1.4); c.lineTo(x, y); c.fill(); }
+    /* uyumsuzluk: mumun ucunda küçük soluk nokta (eskiden büyük üçgen; mumları kalabalıklaştırıyordu) */
+    const x = xOf(i), r = Math.max(1.6, Math.min(2.6, view.bw * .22));
+    c.globalAlpha = .8; c.fillStyle = f < 0 ? '#ff9f43' : '#4cc9f0';
+    c.beginPath(); c.arc(x, f < 0 ? yOf(bars[i].high) - 5 : yOf(bars[i].low) + 5, r, 0, 7); c.fill(); c.globalAlpha = 1;
   }
 }
 async function load(){
