@@ -75,11 +75,11 @@ Doğrulama: ✔ bu ortamda ölçüldü/kontrol edildi · ? senin doğrulaman ger
 
 | # | Açık | Çözüm | Sahip |
 |---|---|---|---|
-| Y1 | Supabase ücretsiz plan: yedek yok (günlük yedek Pro'da), 500 MB sınır. Ölçüm ve hata tabloları dakikada 3000 / 300 kayıtla dolabilir (kötü niyetli biri günde milyonlarca satır yazabilir) ✔ | C: cihaz başına günlük sınır, genel sınırı düşürme. U: lansmanda Supabase Pro (25 $/ay) | C + U |
+| Y1 | **Sınırlar eklendi (9 Ara).** Supabase ücretsiz plan: yedek yok (günlük yedek Pro'da), 500 MB sınır. Ölçüm ve hata tabloları dakikada 3000 / 300 kayıtla dolabilir (kötü niyetli biri günde milyonlarca satır yazabilir) ✔ | C: cihaz başına günlük sınır, genel sınırı düşürme. U: lansmanda Supabase Pro (25 $/ay) | C + U |
 | Y2 | AI kötüye kullanım: ücretsiz 5 soru hesap başına, geçici e-postalarla sınırsız hesap | K1'deki captcha + OpenRouter panelinde aylık harcama sınırı | U (+ K1) |
-| Y3 | Uygulamada geri bildirim / iletişim yolu yok ✔ | "Geri bildirim" düğmesi → tablo → yönetim panelinde liste; destek e-postası | C + U e-posta |
+| Y3 | ~~Uygulamada geri bildirim / iletişim yolu yok~~ **Yapıldı (9 Ara):** form + yönetim listesi. Destek e-postası hâlâ yok ✔ | "Geri bildirim" düğmesi → tablo → yönetim panelinde liste; destek e-postası | C + U e-posta |
 | Y4 | Gerçek veriyle uçtan uca hiç test yok; bu ortam borsalara erişemiyor ✔. Daha önce kullanıcı ağında "Failed to fetch" görüldü | Beta: farklı cihaz ve ağlar. C: veri alınamazsa açık mesaj + diğer borsaya geçiş önerisi | U beta, C mesaj |
-| Y5 | Pil/ısınma: her canlı mum güncellemesinde tüm hesap yeniden yapılıyor. 4× yavaşlatılmış telefon CPU'sunda güncelleme başına ~33 ms (ölçüldü) ✔ | Ağır hesaplar (hayalet, koni, göstergeler) mum kapanışında ya da saniyede bir | C |
+| Y5 | **Karar: değiştirilmeyecek** (anlık hesaplama ürünün görsel değeri). Pil/ısınma: her canlı mum güncellemesinde tüm hesap yeniden yapılıyor. 4× yavaşlatılmış telefon CPU'sunda güncelleme başına ~33 ms (ölçüldü) ✔ | Ağır hesaplar (hayalet, koni, göstergeler) mum kapanışında ya da saniyede bir | C |
 | Y6 | Çöküş haberi yok: hatalar panelde birikir ama kimse bildirim almaz; site ya da sunucu düşerse fark edilmez | C: hata patlamasında e-posta. U: UptimeRobot (ücretsiz) | C + U |
 
 ### Orta

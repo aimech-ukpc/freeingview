@@ -49,7 +49,7 @@
 |---|---|
 | `expr.js` | Gösterge ifade dili `TFAExpr.create(ctx)` → `parseExpr`, `evalSeries`, `evalNode`, `marks`. **Uygulama ve sunucu aynı dosyayı kullanır** (tarama = grafikteki hesap) |
 | `config.js` | Supabase URL + publishable key (herkese açık değerler) |
-| `sw.js` | Service worker. HTML/JS önce ağdan (`cache:'no-cache'`; GitHub Pages'in 10 dk önbelleği beklenmez), diğerleri önce önbellekten; borsa API'lerine dokunmaz. `push` + `notificationclick`. **`CACHE` sürümünü her yayında artır** (şu an `tfa-v27`). Kayıt `updateViaCache:'none'` |
+| `sw.js` | Service worker. HTML/JS önce ağdan (`cache:'no-cache'`; GitHub Pages'in 10 dk önbelleği beklenmez), diğerleri önce önbellekten; borsa API'lerine dokunmaz. `push` + `notificationclick`. **`CACHE` sürümünü her yayında artır** (şu an `tfa-v28`). Kayıt `updateViaCache:'none'` |
 | `manifest.json`, `icons/` | PWA, `start_url = app.html` |
 
 ### Supabase
@@ -64,6 +64,7 @@
 | `…20261207140000_alarm_sinirsiz.sql` | `alerts_limit`: plan ayrımı yok, 200 etkin alarm/kullanıcı |
 | `…20261207160000_pro_sunucu.sql` | `is_pro(uid)`, `flow_alerts`/`flow_log`, `scans`/`scan_hits`, `brief_prefs`/`briefs`; ekleme yalnızca Pro (RLS); `pro_rules()`, `flow_fire` (bekleme veritabanında), `flow_sent` |
 | `…20261207180000_guvenlik.sql` | `is_pro` girişsiz erişime kapatıldı |
+| `…20261209120000_sinirlar_geribildirim.sql` | Kötüye kullanım sınırları: `track_event` cihaz başına günde 300, genel dakikada 1000 / günde 200 bin; `log_client_error` aynı hata saatte 50, genel dakikada 100 / günde 20 bin. `feedback` + `send_feedback` (anon; cihaz başına günde 10, genel saatte 200), `admin_feedback`, `admin_feedback_mark` |
 | `…20261207200000_olcum.sql` | `events` (anonim ölçüm), `track_event` (ad listesi, `open` günde bir, dakikada 3000 genel sınır), `admin_metrics`, 180 gün temizlik |
 | `supabase/functions/ai/index.ts` | AI aracı: kullanıcı doğrulama → hız sınırları (kullanıcı 6/dk, genel 60/dk; hak düşmeden önce) → kota → model zinciri (her hatada sıradaki; JSON modu reddedilirse düz) → 45 sn zaman aşımı, hata olursa hak iadesi. `fix:true` takip turu: son normal soru 120 sn içinde ve ondan sonra ≤1 takip varsa ücretsiz |
 | `supabase/functions/alerts-run/index.ts` | Dakikalık fiyat alarmı: borsalardan tek istekle tüm fiyatlar, `last_px` kesişimi, bekleme, Web Push, push yoksa e-posta (Resend, isteğe bağlı). `GET ?vapid=1`, `POST {test:true}` |
@@ -119,6 +120,8 @@ Tek ana `<script>`; kodun tamamı en dışta bir `{ … }` bloğunda. **Yeni kod
 | Sağ panel (masaüstü) | `#sdState` (Şu an + 4 kart, sabit) + `#sdTabs`: Açıklamalar, Olaylar (rozet), Ayrıntı (`#sdMore`). `sdTabs()`, `sdGo()` |
 | Alarmlar | `AL`, `alAdd`, `alTick`, `alOnEvent`, `alOnLiq`, `alFire`, `alNotify`, `alPull/alPush`, `alSubscribe`, `alUI`, `drawAlarms` |
 | Hesap / senkron | `sb`, `ACC`, `accUI`, `syncPush` (2,5 sn gecikmeli), `syncPull`: cihaza özel ayarlar (`DEV_K`) senkrona girmez; **yalnızca ekrandaki grafiği değiştiren fark varsa** sayfa yeniden yüklenir (aksi hâlde açılışta kasılma oluyordu) |
+| Geri bildirim | `FB`, `fbOpen(kind)`, `fbSend` (`rpc/send_feedback`, bağlam: parite, tf, mod, ekran, sürüm). Katman menüsünün altında `#fbBtn`, `app.html#geribildirim`, hesap sayfasında bağlantı. Yönetimde "Geri bildirim" listesi (okundu/çözüldü) |
+| Veri hatası | `dataErr(sym, ex, e)`: `load()` başarısızsa grafikte kart: sebep (ağ / bölge / parite yok), Tekrar dene, `ALT_EX` ile diğer borsa |
 | Ölçüm | `track(name, props)`: anonim `tfaAid`; open (günde 1), ai_ask, ai_draw, alert_add, login, onb_*, mode |
 | Hata takibi | Ayrı betik: `error`/`unhandledrejection` → `log_client_error`; sayfa başına 5, tekrar yok; yerel/test'te kapalı |
 | Yatay telefon | `LAND()`, `placeLand()` (durum şeridi üst bara), `#aiFab` |
@@ -148,7 +151,7 @@ Gösterge `spec`: `{id, title, plots:[{expr, pane:'price'|'osc', color?, name?, 
 - **Yerel SQL testi:** bu ortamda Postgres var (`service postgresql start`, veritabanı `tfa`, sahte `auth` şeması; `auth.uid()` = `current_setting('test.uid')`; `service_role` BYPASSRLS). Migration'ı `sudo -u postgres psql -d tfa -v ON_ERROR_STOP=1 -q < dosya.sql` ile iki kez çalıştır (idempotent mi).
 
 ## 7. Test ve yayın
-- **Uçtan uca:** `npm ci && npx playwright test` (40 test; telefon 390×780 + masaüstü 1280×800). `tests/fixture.mjs`: sahte mumlar (3000×15m), sahte WebSocket (`window.__px(c)`), sırayla dönen sahte AI cevapları (`ai: { r: [...] }`, istekler `page.aiCalls`), `settings` (null = ilk kez gelen kullanıcı), `query`. Her testte sayfa hatası olmamalı. `tests/sync.spec.mjs` senkron/yeniden yükleme.
+- **Uçtan uca:** `npm ci && npx playwright test` (46 test; telefon 390×780 + masaüstü 1280×800). `tests/fixture.mjs`: sahte mumlar (3000×15m), sahte WebSocket (`window.__px(c)`), sırayla dönen sahte AI cevapları (`ai: { r: [...] }`, istekler `page.aiCalls`), `settings` (null = ilk kez gelen kullanıcı), `query`. Her testte sayfa hatası olmamalı. `tests/sync.spec.mjs` senkron/yeniden yükleme.
 - **Sunucu:** `cd server && deno test && deno check main.ts` (npx ile: `npx -y deno@2.9.6 …`).
 - **Görsel kontrol:** geçici bir `tests/zz.spec.mjs` ile ekran görüntüsü al, işin bitince sil. Yavaş telefon için CDP `Emulation.setCPUThrottlingRate {rate:4}`; profil için `Profiler.start/stop`.
 - **Yayın akışı:**
@@ -184,7 +187,7 @@ Tam liste ve sahipleri: **`docs/lansman.md`** (A: engeller, C: yapılanlar, D: P
 4. Yasal metinler (köşeli alanlar, hukukçu), şirket, 18+ şartı.
 5. Barındırma: GitHub Pages ticari SaaS için şartlara aykırı → Cloudflare Pages + kendi alan adı; ardından repo gizli yapılabilir.
 
-**Kod tarafında hazır bekleyenler (onay verilince):** cihaz başına ölçüm/hata sınırı, geri bildirim düğmesi, veri alınamayınca açık mesaj, ağır hesapları mum kapanışına alma (pil), hata patlamasında e-posta.
+**Kod tarafında:** ~~cihaz başına sınır, geri bildirim, veri hata kartı, 18+~~ (9 Ara yapıldı). Ağır hesapları mum kapanışına alma **reddedildi**: ürün sahibi anlık akışkan hesaplamayı istiyor. Hata patlamasında e-posta Resend hesabını bekliyor.
 
 **Pro (lansmandan sonra):** şirket + iyzico teklifi → ödeme webhook'u (`pro_until`) · iş sunucusu dağıtımı (Fly.io Frankfurt, `FLY_API_TOKEN`, ilk 48 saat `DRY_RUN=1`) · Pro arayüzü (akış alarmı, tarayıcı, brifing ekranları).
 

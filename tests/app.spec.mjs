@@ -257,7 +257,7 @@ test('yönetim paneli: ürün ölçümleri', async ({ page }) => {
   await page.route(/^https?:\/\/(?!127)/, r => r.abort());
   await page.addInitScript(() => { const ok = d => Promise.resolve({ data: d, error: null });
     window.supabase = { createClient: () => ({ auth: { getSession: () => ok({ session: { user: { id: 'u' } } }), onAuthStateChange: () => {} },
-      rpc: n => n === 'admin_users' ? ok([]) : n === 'admin_daily' ? ok([]) : n === 'admin_errors' ? ok([])
+      rpc: n => n === 'admin_users' ? ok([]) : n === 'admin_daily' ? ok([]) : n === 'admin_errors' || n === 'admin_feedback' ? ok([])
         : ok({ cohorts: [{ day: '2026-11-20', new: 10, act: 4, d1: 3, w2: 2, login: 1, d1_ready: true, w2_ready: true }, { day: '2026-12-06', new: 20, act: 10, d1: 6, w2: 0, login: 4, d1_ready: true, w2_ready: false }], daily: [], onb: { shown: 20, done: 12, skip: 5 }, modes: { uzman: 3 }, pro: 0 }) }) };
     Object.defineProperty(window, 'TFA_CFG', { value: { supabaseUrl: 'https://x.supabase.co', supabaseKey: 'k' }, writable: false }); });
   await page.goto('/yonetim.html');
@@ -294,4 +294,36 @@ test.describe('geniş ekran asistan penceresi', () => {
     await app.focus('#aiQ'); await expect(app.locator('#aiOut')).toBeVisible();
     await expect(app.locator('#aiOutIn .aiPrev')).toHaveCount(2);
   });
+});
+
+test('geri bildirim: form gönderir, sunucu cevabına göre teşekkür eder', async ({ app }) => {
+  const sent = [];
+  await app.route(/rest\/v1\/rpc\/send_feedback/, r => { sent.push(JSON.parse(r.request().postData())); return r.fulfill({ json: true, headers: { 'access-control-allow-origin': '*' } }); });
+  await app.evaluate(() => { document.getElementById('layMenu').hidden = false; });
+  await app.click('#fbBtn');
+  await expect(app.locator('#fbSheet')).toBeVisible();
+  await app.click('.fbK [data-k=hata]');
+  await app.fill('#fbT', 'Yatay ekranda AI düğmesi görünmüyor');
+  await app.fill('#fbC', 'deneme@ornek.com');
+  await app.click('#fbGo');
+  await expect(app.locator('#fbM')).toHaveText('Teşekkürler, ulaştı.');
+  expect(sent[0].p_kind).toBe('hata'); expect(sent[0].p_msg).toContain('Yatay'); expect(sent[0].p_contact).toBe('deneme@ornek.com');
+  expect(sent[0].p_ctx.sym).toBe('BTCUSDT');
+  expect(await noOverflow(app)).toBe(true);
+});
+
+test('veri alınamazsa grafikte sebep ve diğer borsa önerisi çıkar', async ({ app }) => {
+  await app.route(/fapi\.binance\.com\/fapi\/v1\/klines/, r => r.abort('internetdisconnected'));
+  await app.evaluate(() => { const el = document.getElementById('tf'); el.value = '1h'; el.dispatchEvent(new Event('change')); });   // telefonda seçim kutusu, masaüstünde düğmeler: ikisi de buna bağlı
+  await expect(app.locator('#dataErr')).toBeVisible({ timeout: 8000 });
+  await expect(app.locator('#dataErr')).toContainText('bağlanılamadı');
+  await expect(app.locator('#deAlt')).toContainText('Bybit Perp');
+  await app.click('#deAlt');
+  expect((await app.evaluate(() => window.__tfa.S())).ex).toBe('bybitl');
+});
+
+test('kullanım koşullarında 18 yaş şartı', async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127)/, r => r.abort());
+  await page.goto('/kosullar.html');
+  await expect(page.locator('main')).toContainText('18 yaşını doldurmuş');
 });

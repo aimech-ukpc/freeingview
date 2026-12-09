@@ -329,6 +329,15 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 #pane:has(#tools.open) #alBtn{display:none}
 #alSheet{position:fixed;inset:0;z-index:30;background:rgba(5,7,11,.6);display:flex;align-items:flex-end;justify-content:center}
 #alSheet[hidden]{display:none}
+#fbSheet{position:fixed;inset:0;z-index:31;background:rgba(5,7,11,.6);display:flex;align-items:flex-end;justify-content:center}#fbSheet[hidden]{display:none}
+@media (min-width:700px){#fbSheet{align-items:center}}
+#fbX{position:absolute;right:10px;top:10px;width:34px;height:34px;padding:0;background:transparent;border-color:transparent;color:var(--mute)}
+.fbBox h3{margin:0 0 4px;color:var(--ink);font-size:16px}.fbBox textarea{width:100%;min-height:110px;resize:vertical;margin:8px 0;padding:10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);color:var(--ink);font:14px/1.45 Inter,system-ui}
+.fbBox input{width:100%;height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);color:var(--ink)}
+.fbK{display:flex;gap:6px;margin-top:8px}.fbK button{flex:1;height:36px}.fbK button.on{border-color:var(--acc);color:#fff;background:#251d4a}
+.fbGo{width:100%;height:42px;margin-top:10px;background:linear-gradient(135deg,var(--acc),#9b5cff);border:0;color:#fff;font-weight:600}
+.fbMsg{margin:8px 0 0;font-size:13px}.fbMsg.ok{color:#5fe0a8}.fbMsg.err{color:#ff8a98}
+.fbBtn{margin-top:10px;border-style:dashed}
 #chSheet{position:fixed;inset:0;z-index:30;background:rgba(5,7,11,.6);display:flex;align-items:flex-end;justify-content:center}#chSheet[hidden]{display:none}
 @media (min-width:700px){#chSheet{align-items:center}}
 #chX{position:absolute;right:10px;top:10px;width:34px;height:34px;padding:0;background:transparent;border-color:transparent;color:var(--mute)}
@@ -363,6 +372,9 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 /* yatay telefon: grafik öncelikli. Durum şeridi üst bara taşınır, alt panel sekmeleri gizlenir, AI çubuğu düğmeyle açılan katmana döner. */
 #aiFab{display:none}
 #aiHead{display:none}
+#dataErr{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:6;width:min(360px,calc(100% - 32px));background:#151526;border:1px solid #3a2f7a;border-radius:14px;padding:14px 16px;box-shadow:0 18px 40px rgba(0,0,0,.55);color:#c9d2e3;font-size:13.5px;line-height:1.45}
+#dataErr[hidden]{display:none}#dataErr b{display:block;color:#fff;font-size:15px;margin-bottom:4px}#dataErr small{display:block;color:var(--mute);margin-top:6px;font-size:11.5px;word-break:break-word}
+#dataErr .deB{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}#dataErr .deB button{height:36px;padding:0 12px;font-size:13px}#dataErr .deB .pri{background:linear-gradient(135deg,var(--acc),#9b5cff);border:0;color:#fff}
 #onb{position:fixed;inset:0;z-index:60}
 #onbHole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(5,7,11,.66);outline:2px solid #7c5cff;transition:all .25s ease;pointer-events:none}
 #onbCard{position:fixed;background:#151526;border:1px solid #3a2f7a;border-radius:14px;padding:12px 14px;box-shadow:0 18px 40px rgba(0,0,0,.55);color:#c9d2e3;font-size:13.5px;line-height:1.45}
@@ -464,6 +476,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   <div id="selBar" hidden><button id="selAl" hidden>Alarm</button><button id="selDel">Sil</button><button id="selOk">Tamam</button></div>
     <div id="ringCard" hidden><button class="rcX" id="rcX">Kapat</button><div class="stat" id="lgS"></div><div id="ringCardIn"></div></div>
   <button id="nowBtn" hidden>Şimdiye dön →</button>
+  <div id="dataErr" hidden role="alert"></div>
   <div class="hint" id="hint">Sürükle: kaydır · İki parmak / tekerlek: yakınlaştır · Basılı tut: imleç · Fiyat eksenini sürükle: dikey ölçek</div>
 </div>
 <nav id="tabs" role="tablist" aria-label="Alt panel" hidden></nav>
@@ -521,9 +534,11 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   <button id="rgBtn"><b>Durum halkaları</b><span>Alıcı gücü · pozisyon · hız; dokun: açıklama</span></button>
   <button id="lpBtn"><b>Açıklama paneli</b><span>Grafikte yalnızca numaralar; açıklamalar yanda (geniş ekran) ya da altta "Açıklama" sekmesinde akar</span></button>
   <p id="layNote"></p>
+  <button id="fbBtn" class="fbBtn"><b>Geri bildirim gönder</b><span>Sorun bildir, öneri yaz. Her mesajı okuyoruz.</span></button>
   <a class="trial" href="index.html">← Ana sayfa</a>
   <p class="brand"><b>TFA</b> · Trading for All · Veriler borsalardan doğrudan alınır. Yatırım tavsiyesi değildir.</p>
 </div>
+<div id="fbSheet" hidden><div class="accBox alBox fbBox"><button id="fbX" aria-label="Kapat">✕</button><div id="fbIn"></div></div></div>
 <div id="chSheet" hidden><div class="accBox alBox chBox"><button id="chX" aria-label="Kapat">✕</button><div id="chIn"></div></div></div>
 <div id="alSheet" hidden><div class="accBox alBox"><button id="alX" aria-label="Kapat">✕</button><div id="alIn"></div></div></div>
 <div id="alToast" hidden role="alert"></div>
@@ -1849,6 +1864,37 @@ function chOpen(){
   $('chSheet').hidden = false; CH.seen = Date.now(); chSave();
 }
 $('chBtn').onclick = chOpen;
+/* Geri bildirim: girişsiz de gönderilebilir (anonim cihaz kimliği). Sunucu tarafında cihaz başına günde 10, saatte genel 200 sınırı */
+const FB = {kind: 'oneri'};
+function fbOpen(kind){
+  if (kind) FB.kind = kind; const em = ACC && ACC.user ? ACC.user.email || '' : '';
+  $('fbIn').innerHTML = `<h3>Geri bildirim</h3><p class="lmD">Ne gördün, ne bekliyordun? Ekran görüntüsü gerekiyorsa cevap adresini yaz, sana dönelim.</p>
+    <div class="fbK">${[['hata', 'Sorun'], ['oneri', 'Öneri'], ['diger', 'Diğer']].map(([k, t]) => `<button type="button" data-k="${k}" class="${FB.kind === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <textarea id="fbT" maxlength="2000" placeholder="${FB.kind === 'hata' ? 'Ne oldu? Hangi ekranda, ne yaparken?' : 'Yazabilirsin…'}"></textarea>
+    <input id="fbC" type="email" maxlength="120" placeholder="Cevap için e-posta (isteğe bağlı)" value="${esc(em)}">
+    <button type="button" class="fbGo" id="fbGo">Gönder</button><p class="fbMsg" id="fbM"></p>`;
+  $('fbSheet').hidden = false; setTimeout(() => $('fbT').focus(), 50);
+}
+async function fbSend(){
+  const msg = $('fbT').value.trim(), m = $('fbM'); if (msg.length < 3){ m.className = 'fbMsg err'; m.textContent = 'Birkaç kelime yazar mısın?'; return; }
+  const C = window.TFA_CFG || {}; if (!C.supabaseUrl){ m.className = 'fbMsg err'; m.textContent = 'Bağlantı ayarı yok.'; return; }
+  $('fbGo').disabled = true; m.className = 'fbMsg'; m.textContent = 'Gönderiliyor…';
+  let aid = ''; try { aid = localStorage.getItem('tfaAid') || crypto.randomUUID(); localStorage.setItem('tfaAid', aid); } catch(e){}
+  try {
+    const r = await fetch(C.supabaseUrl + '/rest/v1/rpc/send_feedback', {method: 'POST', headers: {'apikey': C.supabaseKey, 'Authorization': 'Bearer ' + (ACC && ACC.token || C.supabaseKey), 'Content-Type': 'application/json'},
+      body: JSON.stringify({p_aid: aid || null, p_kind: FB.kind, p_msg: msg, p_contact: $('fbC').value.trim() || null, p_page: location.pathname, p_ua: navigator.userAgent.slice(0, 200),
+        p_ctx: {sym: S.sym, ex: S.ex, tf: S.tf, mode: S.mode, w: innerWidth, h: innerHeight, ver: VER}})});
+    const ok = r.ok && (await r.json()) === true;
+    if (!ok) throw new Error(r.ok ? 'Bugünlük gönderim sınırına ulaştın.' : 'HTTP ' + r.status);
+    m.className = 'fbMsg ok'; m.textContent = 'Teşekkürler, ulaştı.'; $('fbT').value = ''; track('feedback', {kind: FB.kind}); setTimeout(() => { $('fbSheet').hidden = true; }, 1400);
+  } catch(e){ m.className = 'fbMsg err'; m.textContent = 'Gönderilemedi: ' + (e.message || e); }
+  $('fbGo').disabled = false;
+}
+$('fbBtn').onclick = () => { $('layMenu').hidden = true; $('layBack').hidden = true; fbOpen(); };
+$('fbSheet').onclick = e => { const k = e.target.closest('[data-k]');
+  if (e.target.id === 'fbSheet' || e.target.id === 'fbX') $('fbSheet').hidden = true;
+  else if (k){ FB.kind = k.dataset.k; document.querySelectorAll('.fbK button').forEach(b => b.classList.toggle('on', b === k)); $('fbT').placeholder = FB.kind === 'hata' ? 'Ne oldu? Hangi ekranda, ne yaparken?' : 'Yazabilirsin…'; }
+  else if (e.target.id === 'fbGo') fbSend(); };
 $('chSheet').onclick = e => { if (e.target.id === 'chSheet' || e.target.id === 'chX') $('chSheet').hidden = true;
   else if (e.target.id === 'chClr' && confirm('Sohbet geçmişi silinsin mi?')){ CH.list = []; chSave(); chOpen(); } };
 chBadge();
@@ -2149,19 +2195,32 @@ function drawDivMarks(c, a, b){
     c.beginPath(); c.arc(x, f < 0 ? yOf(bars[i].high) - 5 : yOf(bars[i].low) + 5, r, 0, 7); c.fill(); c.globalAlpha = 1;
   }
 }
+/* veri alınamadı: grafiğin ortasında sebep + Tekrar dene + diğer borsada aç (eskiden yalnızca küçük durum yazısı vardı) */
+const ALT_EX = {binancef: 'bybitl', bybitl: 'binancef', binance: 'bybit', bybit: 'binance'};
+function dataErr(sym, ex, e){
+  const m = String(e && e.message || e || ''), el = $('dataErr'), alt = ALT_EX[ex];
+  const why = /failed to fetch|network|load failed|zaman aşımı|timeout|abort/i.test(m) ? 'Borsaya bağlanılamadı. İnternet bağlantını, VPN\'i ya da reklam engelleyiciyi kontrol et; bazı şirket ve okul ağları borsaları engeller.'
+    : /\b(451|403)\b|restricted|not available in your|unavailable/i.test(m) ? 'Borsa bu konumdan erişime izin vermiyor.'
+    : /invalid symbol|\b400\b|not found|veri yok|-1121|symbol/i.test(m) ? `${sym} bu borsada bulunamadı.`
+    : 'Borsadan veri alınamadı.';
+  el.innerHTML = `<b>${esc(sym)} · ${esc(EXN[ex] || ex)} açılamadı</b>${why}<div class="deB"><button class="pri" id="deRetry">Tekrar dene</button>${alt ? `<button id="deAlt">Dene: ${esc(EXN[alt])}</button>` : ''}</div><small>Ayrıntı: ${esc(m.slice(0, 160) || '—')}</small>`;
+  el.hidden = false;
+  $('deRetry').onclick = () => { el.hidden = true; load(); };
+  if (alt) $('deAlt').onclick = () => { el.hidden = true; S.ex = alt; save(); marks(); load(); };
+}
 async function load(){
-  const my = ++gen; stop(); status('wait','Yükleniyor'); bars = []; symLabel(); dirty(true);
-  let A; try { A = await EX[S.ex].rest(S.sym, S.tf); } catch(e){ if (my === gen) status('err', S.sym + ': ' + e.message); return; }
+  const my = ++gen; stop(); status('wait','Yükleniyor'); bars = []; symLabel(); dirty(true); $('dataErr').hidden = true;
+  let A; try { A = await EX[S.ex].rest(S.sym, S.tf); } catch(e){ if (my === gen){ status('err', S.sym + ': ' + e.message); dataErr(S.sym, S.ex, e); } return; }
   if (my !== gen) return;
   barsB = []; mapB = new Map(); rawA = A;
   if (S.view !== 'single'){
-    try { barsB = await EX[S.ex2].rest(S.sym2, S.tf); } catch(e){ if (my === gen) status('err', S.sym2 + ': ' + e.message); return; }
+    try { barsB = await EX[S.ex2].rest(S.sym2, S.tf); } catch(e){ if (my === gen){ status('err', S.sym2 + ': ' + e.message); dataErr(S.sym2, S.ex2, e); } return; }
     if (my !== gen) return;
     for (const b of barsB) mapB.set(b.time, b);
     prec2 = barsB.length ? decimals(barsB[barsB.length-1].close) : 2;
   }
   bars = S.view === 'ratio' ? buildRatio() : A;
-  if (!bars.length){ status('err', S.view === 'ratio' ? 'İki paritenin ortak mumu yok' : 'Veri yok'); return; }
+  if (!bars.length){ status('err', S.view === 'ratio' ? 'İki paritenin ortak mumu yok' : 'Veri yok'); dataErr(S.sym, S.ex, S.view === 'ratio' ? 'İki paritenin ortak mumu yok' : 'Veri yok'); return; }
   prec = decimals(bars[bars.length-1].close); calc(); layout(); loadD(); fit();
   connect(my); if (S.view !== 'single') connectB(my);
   if (S.view !== 'ratio'){ hmStart(my); flStart(my); } else renderFeed();
@@ -2691,7 +2750,7 @@ function accUI(){
       <button id="accG" class="accBig">Google ile devam et</button>
       <div class="accOr">ya da</div>
       <form id="accMail"><input id="accEm" type="email" inputmode="email" autocomplete="email" placeholder="e-posta adresin" required><button>Giriş linki gönder</button></form>
-      <p class="accN">Devam ederek <a href="kosullar.html" target="_blank">kullanım koşullarını</a> kabul etmiş ve <a href="gizlilik.html" target="_blank">gizlilik ve aydınlatma metnini</a> okumuş olursun. TFA yatırım tavsiyesi vermez.</p>`;
+      <p class="accN">Devam ederek 18 yaşından büyük olduğunu beyan etmiş, <a href="kosullar.html" target="_blank">kullanım koşullarını</a> kabul etmiş ve <a href="gizlilik.html" target="_blank">gizlilik ve aydınlatma metnini</a> okumuş olursun. TFA yatırım tavsiyesi vermez.</p>`;
   } else {
     const p = ACC.prof || {}, rem = ACC.remaining != null ? ACC.remaining : p.plan === 'pro' ? null : Math.max(0, FREE_AI - (p.ai_used || 0));
     s.innerHTML = `<h3>Hesabın</h3><p><b>${esc(ACC.user.email || '')}</b><br>Plan: <b>${p.plan === 'pro' ? 'Pro' + (p.pro_until ? ' (' + new Date(p.pro_until).toLocaleDateString('tr-TR') + ' tarihine kadar)' : '') : 'Ücretsiz'}</b>${rem != null ? ` · AI hakkı: <b>${rem}</b>` : ''}</p>
@@ -2756,6 +2815,7 @@ async function syncPull(){
 }
 accUI();
 if (location.hash === '#giris'){ history.replaceState(null, '', location.pathname + location.search); if (sb) openLogin(); }
+if (location.hash === '#geribildirim'){ history.replaceState(null, '', location.pathname + location.search); setTimeout(() => fbOpen(), 300); }
 
 /* ================= Alarmlar =================
    Yerel liste (localStorage 'tfaAlerts'): {id, ex, sym, kind:'price'|'move'|'liq', cond, price, rep, cool_min, note, active, last_px, fired_at, srv}
