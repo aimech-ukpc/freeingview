@@ -2723,7 +2723,10 @@ function openLogin(){ $('accSheet').hidden = false; accUI(); }
 
 /* senkron: ayarlar (aiS), göstergeler (tfaInds), favoriler, çizimler (cizim_*) tek bir JSON olarak hesaba yazılır */
 const SYNC_K = k => k === 'aiS' || k === 'tfaInds' || k === 'favs' || k.startsWith('cizim_') || k.startsWith('aiobj_') || k === 'aiChat';
-function localBlob(){ const d = {}; try { for (let i=0;i<localStorage.length;i++){ const k = localStorage.key(i); if (SYNC_K(k)) d[k] = localStorage.getItem(k); } } catch(e){} return d; }
+/* cihaza özel ayarlar senkrona girmez (bir cihazda sekme seçmek ya da panel boyutu değiştirmek diğerini yeniden yüklemesin) */
+const DEV_K = ['tab', 'sdTab', 'dhR', 'nbR', 'ohR', 'stR', 'mini', 'uz'];
+const stripDev = json => { try { const o = JSON.parse(json); for (const k of DEV_K) delete o[k]; return JSON.stringify(o); } catch(e){ return json; } };
+function localBlob(){ const d = {}; try { for (let i=0;i<localStorage.length;i++){ const k = localStorage.key(i); if (SYNC_K(k)) d[k] = k === 'aiS' ? stripDev(localStorage.getItem(k)) : localStorage.getItem(k); } } catch(e){} return d; }
 let syncT = 0;
 function syncPush(){
   if (!sb || !ACC || !ACC.user) return; clearTimeout(syncT);
@@ -2735,7 +2738,20 @@ async function syncPull(){
   if (!sb || !ACC.user) return; const { data, error } = await sb.from('user_state').select('data,updated_at').eq('user_id', ACC.user.id).maybeSingle(); if (error) return;
   let loc = 0; try { loc = +(localStorage.getItem('tfaSyncAt') || 0); } catch(e){}
   const rem = data ? Date.parse(data.updated_at) : 0;
-  if (data && rem > loc){ try { for (const [k, v] of Object.entries(data.data || {})) if (SYNC_K(k) && typeof v === 'string') localStorage.setItem(k, v); localStorage.setItem('tfaSyncAt', String(rem)); } catch(e){} location.reload(); }
+  if (data && rem > loc){
+    /* yalnızca şu an ekrandakini değiştiren bir fark varsa yeniden yükle; gerisi sessizce yazılır */
+    let reload = false;
+    try {
+      for (const [k, v] of Object.entries(data.data || {})){ if (!SYNC_K(k) || typeof v !== 'string') continue; const cur = localStorage.getItem(k);
+        if (k === 'aiS'){ let o; try { o = JSON.parse(v); } catch(e){ continue; } const mine = JSON.parse(cur || '{}'); for (const d of DEV_K) if (mine[d] !== undefined) o[d] = mine[d]; else delete o[d];
+          const nv = JSON.stringify(o); if (nv !== cur){ if (stripDev(nv) !== stripDev(cur || '{}')) reload = true; localStorage.setItem(k, nv); } continue; }
+        if (v === cur) continue;
+        if (k === 'tfaInds' || k === 'cizim_' + S.sym || k === 'aiobj_' + S.sym) reload = true;   // ekrandaki grafik
+        localStorage.setItem(k, v);
+        if (k === 'aiChat'){ try { CH.list = JSON.parse(v); chBadge(); } catch(e){} } }
+      localStorage.setItem('tfaSyncAt', String(rem));
+    } catch(e){}
+    if (reload) location.reload(); }
   else if (!data || loc > rem) syncPush();
 }
 accUI();
