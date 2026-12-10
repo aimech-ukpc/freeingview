@@ -207,6 +207,7 @@ input,textarea,select,#aiOutIn,.chI,.accBox p{-webkit-user-select:text;user-sele
 #accMail input{flex:1;min-width:0;height:44px;font-size:16px}
 #accMail button{height:44px}
 .accN{font-size:12px}
+.brand{position:relative}.brand .beta{position:absolute;right:-6px;bottom:-4px;font-style:normal;font:700 8.5px/1 Inter,system-ui;letter-spacing:.04em;text-transform:uppercase;padding:2px 4px;border-radius:5px;background:#f5b301;color:#1a1300}
 .accN a{color:var(--acc)}
 .accMsg{color:#7ee7b0;font-size:13px}
 #accOut{height:44px}
@@ -448,7 +449,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 </head>
 <body>
 <header>
-  <a class="brand" href="index.html" aria-label="TFA ana sayfa"><span class="mk">TFA</span></a>
+  <a class="brand" href="index.html" aria-label="TFA ana sayfa (beta)"><span class="mk">TFA</span><i class="beta">beta</i></a>
   <button class="symbtn" id="symBtn" aria-label="Parite seç"></button>
   <button class="symbtn" id="symBtn2" hidden aria-label="İkinci parite"></button>
   <div id="px" aria-live="off"><b id="pxV">—</b><span id="pxC"></span></div>
@@ -582,9 +583,11 @@ function track(name, props){
     if (name === 'open'){ const d = new Date().toDateString(); if (localStorage.getItem('tfaOpen') === d) return; localStorage.setItem('tfaOpen', d); }
     let tok = ''; const raw = Object.keys(localStorage).find(x => /^sb-.*-auth-token$/.test(x)); if (raw) tok = (JSON.parse(localStorage.getItem(raw)) || {}).access_token || '';
     fetch(C.supabaseUrl + '/rest/v1/rpc/track_event', {method: 'POST', keepalive: true, headers: {'apikey': C.supabaseKey, 'Authorization': 'Bearer ' + (tok || C.supabaseKey), 'Content-Type': 'application/json'},
-      body: JSON.stringify({p_aid: aid, p_name: name, p_props: props || null})}).catch(() => {});
+      body: JSON.stringify({p_aid: aid, p_name: name, p_props: (() => { const ref = localStorage.getItem('tfaRef'); return ref ? {...(props || {}), ref} : (props || null); })()})}).catch(() => {});
   } catch(e){}
 }
+/* davet bağlantısı: ?ref=ad (harf, rakam, - _; en fazla 32) ilk gelişte saklanır ve ölçüm olaylarına eklenir */
+try { const r = (new URLSearchParams(location.search).get('ref') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32); if (r && !localStorage.getItem('tfaRef')) localStorage.setItem('tfaRef', r); } catch(e){}
 track('open');
 const VER = '2026.12.07';
 
@@ -2750,6 +2753,7 @@ function accUI(){
       <button id="accG" class="accBig">Google ile devam et</button>
       <div class="accOr">ya da</div>
       <form id="accMail"><input id="accEm" type="email" inputmode="email" autocomplete="email" placeholder="e-posta adresin" required><button>Giriş linki gönder</button></form>
+      <p class="accN">Beta sürecinde giriş e-postası gecikebilir ya da spam klasörüne düşebilir; birkaç dakika içinde gelmezse <b>Google ile devam et</b>.</p>
       <p class="accN">Devam ederek 18 yaşından büyük olduğunu beyan etmiş, <a href="kosullar.html" target="_blank">kullanım koşullarını</a> kabul etmiş ve <a href="gizlilik.html" target="_blank">gizlilik ve aydınlatma metnini</a> okumuş olursun. TFA yatırım tavsiyesi vermez.</p>`;
   } else {
     const p = ACC.prof || {}, rem = ACC.remaining != null ? ACC.remaining : p.plan === 'pro' ? null : Math.max(0, FREE_AI - (p.ai_used || 0));

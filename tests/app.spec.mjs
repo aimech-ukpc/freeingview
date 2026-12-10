@@ -257,7 +257,7 @@ test('yönetim paneli: ürün ölçümleri', async ({ page }) => {
   await page.route(/^https?:\/\/(?!127)/, r => r.abort());
   await page.addInitScript(() => { const ok = d => Promise.resolve({ data: d, error: null });
     window.supabase = { createClient: () => ({ auth: { getSession: () => ok({ session: { user: { id: 'u' } } }), onAuthStateChange: () => {} },
-      rpc: n => n === 'admin_users' ? ok([]) : n === 'admin_daily' ? ok([]) : n === 'admin_errors' || n === 'admin_feedback' ? ok([])
+      rpc: n => n === 'admin_users' ? ok([]) : n === 'admin_daily' ? ok([]) : n === 'admin_errors' || n === 'admin_feedback' || n === 'admin_refs' ? ok([])
         : ok({ cohorts: [{ day: '2026-11-20', new: 10, act: 4, d1: 3, w2: 2, login: 1, d1_ready: true, w2_ready: true }, { day: '2026-12-06', new: 20, act: 10, d1: 6, w2: 0, login: 4, d1_ready: true, w2_ready: false }], daily: [], onb: { shown: 20, done: 12, skip: 5 }, modes: { uzman: 3 }, pro: 0 }) }) };
     Object.defineProperty(window, 'TFA_CFG', { value: { supabaseUrl: 'https://x.supabase.co', supabaseKey: 'k' }, writable: false }); });
   await page.goto('/yonetim.html');
@@ -326,4 +326,20 @@ test('kullanım koşullarında 18 yaş şartı', async ({ page }) => {
   await page.route(/^https?:\/\/(?!127)/, r => r.abort());
   await page.goto('/kosullar.html');
   await expect(page.locator('main')).toContainText('18 yaşını doldurmuş');
+});
+
+test.describe('davet bağlantısı', () => {
+  test.use({ query: '&ref=Ahmet!42' });
+  test('?ref= temizlenip saklanır, ilk davet korunur', async ({ app }) => {
+    expect(await app.evaluate(() => localStorage.getItem('tfaRef'))).toBe('ahmet42');
+    await app.goto('/app.html?test=1&ref=baska');
+    expect(await app.evaluate(() => localStorage.getItem('tfaRef'))).toBe('ahmet42');
+    await expect(app.locator('.brand .beta')).toHaveText('beta');
+  });
+});
+
+test('yasal metinlerde doldurulmamış alan kalmadı', async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127)/, r => r.abort());
+  for (const p of ['/gizlilik.html', '/kosullar.html']){ await page.goto(p); const t = await page.locator('main').innerText();
+    expect(t).not.toMatch(/\[[^\]]{2,}\]/); expect(t).toContain('Neorka Medikal Yazılım Ltd. Şti.'); expect(t).toContain('info@neorka.com.tr'); }
 });

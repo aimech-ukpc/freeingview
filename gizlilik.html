@@ -11,11 +11,11 @@ p,li{color:#c3cbda}a{color:var(--acc)}.d{color:var(--mute);font-size:14px}
 </style></head><body><main>
 <p><a href="index.html">← TFA</a></p>
 <h1>Gizlilik ve aydınlatma metni</h1>
-<p class="d">Son güncelleme: 7 Aralık 2026 · TASLAK</p>
-<p class="todo">Taslak: [köşeli parantez] içindeki bilgiler doldurulmalı ve metin yayına almadan önce bir hukukçuya kontrol ettirilmelidir.</p>
+<p class="d">Son güncelleme: 10 Aralık 2026 · beta sürümü</p>
+<p class="todo">Bu metin TFA'nın beta (deneme) sürümü içindir; hukuki gözden geçirmesi sürüyor. Sorular için: <a href="mailto:info@neorka.com.tr">info@neorka.com.tr</a></p>
 
 <h2>Veri sorumlusu</h2>
-<p>[Ad Soyad / Şirket unvanı], [adres], iletişim: [e-posta]. 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında veri sorumlusudur.</p>
+<p>Neorka Medikal Yazılım Ltd. Şti. ("TFA"), iletişim: <a href="mailto:info@neorka.com.tr">info@neorka.com.tr</a>. 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında veri sorumlusudur.</p>
 
 <h2>Girişsiz kullanım</h2>
 <p>Grafik verisi borsalardan (Binance, Bybit) doğrudan senin tarayıcına gelir; TFA sunucularından geçmez. Girişsiz kullanımda hesap verisi tutulmaz; ayarların, çizimlerin ve alarmların yalnızca tarayıcının yerel depolamasında (localStorage) kalır. TFA reklam ya da izleme çerezi kullanmaz. Ürünü geliştirmek için anonim kullanım ölçümü yapılır: tarayıcına rastgele bir kimlik atanır ve uygulamayı açma, AI'a soru sorma, alarm kurma gibi olayların yalnızca adı ve zamanı kaydedilir (giriş yaptıysan hesabınla ilişkilendirilir). Soru içeriği, IP adresi ya da e-posta bu kayda girmez; kayıtlar 180 gün sonra silinir. Uygulamada bir hata oluşursa hata mesajı, sayfa adresi ve tarayıcı bilgisi (user agent) teknik iyileştirme için kaydedilir; bu kayıt seni tanımlamaz ve 30 gün sonra silinir.</p>
@@ -28,7 +28,7 @@ p,li{color:#c3cbda}a{color:var(--acc)}.d{color:var(--mute);font-size:14px}
 <li><b>AI kullanımı:</b> soru sayısı, tarih, kullanılan model ve işlenen kelime (token) sayısı; kota ve maliyet takibi için. Soru metnin bu kayıtta tutulmaz.</li>
 <li><b>Geri bildirim:</b> gönderdiğin mesaj, istersen yazdığın cevap e-postası, o anki parite/zaman dilimi/ekran boyutu ve tarayıcı bilgisi. Girişsiz de gönderilebilir.</li>
 <li><b>Hata kayıtları:</b> girişliyken oluşan uygulama hataları hesabınla ilişkilendirilebilir (hangi kullanıcıda kaç hata olduğunu görmek için).</li>
-<li><b>Ödeme (Pro, yakında):</b> abonelik durumu ve süresi. Kart bilgilerin TFA'ya gelmez; ödeme kuruluşu ([iyzico / PayTR]) tarafından işlenir.</li>
+<li><b>Ödeme:</b> Pro henüz satışta değil, ödeme verisi işlenmiyor. Satış başladığında kart bilgilerin TFA'ya gelmeyecek, ödeme kuruluşunca işlenecek; bu metin o zaman güncellenecek.</li>
 </ul>
 
 <h2>AI asistanı</h2>
@@ -40,21 +40,19 @@ p,li{color:#c3cbda}a{color:var(--acc)}.d{color:var(--mute);font-size:14px}
 <h2>Aktarım</h2>
 <p>Veriler hizmet sağlayıcılarımızda saklanır ve işlenir:</p>
 <ul>
-<li>Supabase: veritabanı, giriş, sunucu fonksiyonları; sunucu bölgesi: [bölge]</li>
+<li>Supabase: veritabanı, giriş, sunucu fonksiyonları</li>
 <li>OpenRouter ve yapay zekâ sağlayıcıları (ABD): yalnızca AI mesajları ve ekran özeti</li>
 <li>Tarayıcı bildirim servisleri (Google, Apple, Mozilla): yalnızca alarm bildiriminin metni</li>
 <li>Google: Google ile giriş</li>
-<li>[E-posta servisi, ör. Resend]: giriş ve alarm e-postaları</li>
-<li>[Ödeme kuruluşu]: Pro ödemeleri</li>
-<li>Pro iş sunucusu: [barındırma sağlayıcısı, bölge]</li>
+<li>GitHub (GitHub Pages): sitenin barındırılması</li>
 </ul>
-<p>Bu sağlayıcıların bir kısmı yurt dışındadır; yurt dışına aktarım KVKK m.9 kapsamında [açık rıza / standart sözleşme] ile yapılır.</p>
+<p>Bu sağlayıcıların bir kısmı yurt dışındadır; yurt dışına aktarım KVKK m.9 kapsamında yapılır. Yeni bir sağlayıcı (ör. e-posta ya da ödeme hizmeti) eklendiğinde bu liste güncellenir.</p>
 
 <h2>Saklama süresi</h2>
 <p>Hesabın açık olduğu sürece. Hesabını hesap sayfasından silebilirsin; silme işlemiyle ayarların, sohbetlerin, alarmların ve bildirim aboneliklerin silinir. Faturalama gibi yasal saklama yükümlülüğü olan kayıtlar yasal süre boyunca tutulur. Hata kayıtları 30 gün sonra otomatik silinir.</p>
 
 <h2>Hakların</h2>
-<p>KVKK m.11 uyarınca verilerine erişme, düzeltilmesini veya silinmesini isteme, işlemeye itiraz etme haklarına sahipsin. Verilerinin bir kopyasını hesap sayfasından indirebilirsin. Başvuru: [e-posta].</p>
+<p>KVKK m.11 uyarınca verilerine erişme, düzeltilmesini veya silinmesini isteme, işlemeye itiraz etme haklarına sahipsin. Verilerinin bir kopyasını hesap sayfasından indirebilirsin. Başvuru: <a href="mailto:info@neorka.com.tr">info@neorka.com.tr</a>.</p>
 
 <h2>Yatırım tavsiyesi değildir</h2>
 <p>TFA piyasa verisini ölçer ve açıklar; al-sat önerisi vermez. Gösterilen istatistikler geçmiş veriye dayanır; geçmiş, geleceğin garantisi değildir. Ayrıntı: <a href="kosullar.html">Kullanım koşulları</a>.</p>

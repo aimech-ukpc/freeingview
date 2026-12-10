@@ -82,16 +82,16 @@ const fd = d => d ? new Intl.DateTimeFormat('tr-TR', {day: 'numeric', month: 'sh
 const fdt = d => d ? new Intl.DateTimeFormat('tr-TR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}).format(new Date(d)) : '—';
 const nf = v => new Intl.NumberFormat('tr-TR').format(v || 0);
 let sb = null; try { sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey); } catch(e){}
-let USERS = [], DAILY = [], ERRS = null, MET = null, FBK = null, filt = 'all', q = '';
+let USERS = [], DAILY = [], ERRS = null, MET = null, FBK = null, REFS = null, filt = 'all', q = '';
 const proOn = u => u.plan === 'pro' && (!u.pro_until || new Date(u.pro_until) > new Date());
 
 async function load(){
   if (!sb){ M.innerHTML = '<p class="msg err">Supabase bağlantısı yok.</p>'; return; }
   const { data: { session } } = await sb.auth.getSession();
   if (!session){ M.innerHTML = '<p class="msg">Önce giriş yap. <a class="btn pri" href="app.html#giris">Giriş</a></p>'; return; }
-  const [a, b, c, m, f] = await Promise.all([sb.rpc('admin_users'), sb.rpc('admin_daily'), sb.rpc('admin_errors', {days: 7}), sb.rpc('admin_metrics', {days: 28}), sb.rpc('admin_feedback', {days: 60})]);
+  const [a, b, c, m, f, rf] = await Promise.all([sb.rpc('admin_users'), sb.rpc('admin_daily'), sb.rpc('admin_errors', {days: 7}), sb.rpc('admin_metrics', {days: 28}), sb.rpc('admin_feedback', {days: 60}), sb.rpc('admin_refs', {days: 60})]);
   if (a.error){ M.innerHTML = `<p class="msg err">${/yetki/.test(a.error.message) ? 'Bu sayfa yalnızca yöneticiler içindir.' : 'Hata: ' + esc(a.error.message)}</p>`; return; }
-  USERS = a.data || []; DAILY = b.data || []; ERRS = c.error ? null : (c.data || []); MET = m.error ? null : m.data; FBK = f.error ? null : (Array.isArray(f.data) ? f.data : []); render();
+  USERS = a.data || []; DAILY = b.data || []; ERRS = c.error ? null : (c.data || []); MET = m.error ? null : m.data; FBK = f.error ? null : (Array.isArray(f.data) ? f.data : []); REFS = rf.error ? null : (Array.isArray(rf.data) ? rf.data : []); render();
 }
 function chart(){
   const W = 600, H = 140, n = DAILY.length || 1, mx = Math.max(1, ...DAILY.map(d => +d.ai_queries)), ms = Math.max(1, ...DAILY.map(d => +d.signups)), bw = W / n;
@@ -102,6 +102,14 @@ function chart(){
 }
 /* ürün ölçümleri: aktivasyon (ilk 24 saatte AI ya da alarm), ertesi gün ve 2. hafta tutunma, girişe dönüşüm */
 /* geri bildirim: en yeni üstte; yeni olanlar vurgulu, dokununca okundu / çözüldü */
+/* davet bağlantıları: …/app.html?ref=ad ile gelenler */
+function refBox(){
+  if (!REFS) return '';
+  const base = location.href.replace(/yonetim\.html.*$/, 'app.html?ref=');
+  return `<section class="errs refs"><h2>Davet bağlantıları · son 60 gün</h2><p class="sub">Her kişiye ayrı bağlantı ver: <code>${esc(base)}ad</code> (harf, rakam, - ya da _)</p>
+  ${REFS.length ? `<div class="tw"><table><thead><tr><th>Davet</th><th class="n">Cihaz</th><th class="n">AI kullanan</th><th class="n">AI sorusu</th><th class="n">Alarm kuran</th><th class="n">Giriş</th><th>İlk / son</th></tr></thead><tbody>
+  ${REFS.map(r => `<tr><td><b>${esc(r.ref)}</b></td><td class="n">${nf(r.devices)}</td><td class="n">${nf(r.ai_users)}</td><td class="n">${nf(r.ai_asks)}</td><td class="n">${nf(r.alert_users)}</td><td class="n">${nf(r.logins)}</td><td class="sub">${fdt(r.first_at)} · ${fdt(r.last_at)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="sub">Henüz davet bağlantısıyla gelen yok.</p>'}</section>`;
+}
 function fbBox(){
   if (!FBK) return '';
   const nw = FBK.filter(x => x.status === 'yeni').length, K = {hata: 'Sorun', oneri: 'Öneri', diger: 'Diğer'};
@@ -149,6 +157,7 @@ function render(){
   </div>
   <div class="chart"><h2>Son 30 gün</h2><div class="leg"><span><i style="background:#7c5cff"></i>AI sorgusu</span><span><i style="background:#22d3ee"></i>Yeni kayıt</span></div>${chart()}</div>
   ${fbBox()}
+  ${refBox()}
   ${metBox()}
   ${errBox()}
   <section class="users">

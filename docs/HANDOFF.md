@@ -14,6 +14,8 @@
 | Arka uç | Supabase: Auth (Google + e-posta bağlantısı), Postgres (RLS), Edge Function `ai` ve `alerts-run`, pg_cron. Şema ve fonksiyonlar GitHub Actions ile dağıtılır |
 | AI | OpenRouter. Varsayılan zincir `anthropic/claude-haiku-5.5 → deepseek/deepseek-v4.1-flash-1017 → google/gemini-3.8-flash → openrouter/free`. Anahtar yalnızca Supabase Secrets'ta |
 | İş sunucusu | `server/` (Deno) yazıldı, testli; **henüz dağıtılmadı** (Pro: 7/24 akış alarmları, tarayıcı, brifing) |
+| Şirket | **Neorka Medikal Yazılım Ltd. Şti.**, iletişim info@neorka.com.tr (yasal metinlerde veri sorumlusu ve hizmet sağlayıcı). Adres henüz metinlerde yok |
+| Durum | **Beta** (10 Ara 2026): 1–2 Türk kripto topluluğu kişisine davetle kapalı deneme. Uygulamada "beta" etiketi, yasal metinler "beta sürümü" notuyla |
 | Ürün sahibi | Utku. Yazılımcı değil (tasarımcı/mühendis). Türkçe, kısa ve net cevap, küçük adımlar, telefonda denenebilir çıktı ister |
 
 ## 2. Ürün kararları (değiştirmeden önce sor)
@@ -49,7 +51,7 @@
 |---|---|
 | `expr.js` | Gösterge ifade dili `TFAExpr.create(ctx)` → `parseExpr`, `evalSeries`, `evalNode`, `marks`. **Uygulama ve sunucu aynı dosyayı kullanır** (tarama = grafikteki hesap) |
 | `config.js` | Supabase URL + publishable key (herkese açık değerler) |
-| `sw.js` | Service worker. HTML/JS önce ağdan (`cache:'no-cache'`; GitHub Pages'in 10 dk önbelleği beklenmez), diğerleri önce önbellekten; borsa API'lerine dokunmaz. `push` + `notificationclick`. **`CACHE` sürümünü her yayında artır** (şu an `tfa-v28`). Kayıt `updateViaCache:'none'` |
+| `sw.js` | Service worker. HTML/JS önce ağdan (`cache:'no-cache'`; GitHub Pages'in 10 dk önbelleği beklenmez), diğerleri önce önbellekten; borsa API'lerine dokunmaz. `push` + `notificationclick`. **`CACHE` sürümünü her yayında artır** (şu an `tfa-v29`). Kayıt `updateViaCache:'none'` |
 | `manifest.json`, `icons/` | PWA, `start_url = app.html` |
 
 ### Supabase
@@ -123,6 +125,7 @@ Tek ana `<script>`; kodun tamamı en dışta bir `{ … }` bloğunda. **Yeni kod
 | Hesap / senkron | `sb`, `ACC`, `accUI`, `syncPush` (2,5 sn gecikmeli), `syncPull`: cihaza özel ayarlar (`DEV_K`) senkrona girmez; **yalnızca ekrandaki grafiği değiştiren fark varsa** sayfa yeniden yüklenir (aksi hâlde açılışta kasılma oluyordu) |
 | Geri bildirim | `FB`, `fbOpen(kind)`, `fbSend` (`rpc/send_feedback`, bağlam: parite, tf, mod, ekran, sürüm). Katman menüsünün altında `#fbBtn`, `app.html#geribildirim`, hesap sayfasında bağlantı. Yönetimde "Geri bildirim" listesi (okundu/çözüldü) |
 | Veri hatası | `dataErr(sym, ex, e)`: `load()` başarısızsa grafikte kart: sebep (ağ / bölge / parite yok), Tekrar dene, `ALT_EX` ile diğer borsa |
+| Davet | `?ref=ad` ilk gelişte `localStorage.tfaRef`'e yazılır (küçük harf, `[a-z0-9_-]`, ≤32), her ölçüm olayına `props.ref` eklenir. Yönetimde "Davet bağlantıları" (`admin_refs`, migration `20261210140000_davet.sql`) |
 | Ölçüm | `track(name, props)`: anonim `tfaAid`; open (günde 1), ai_ask, ai_draw, alert_add, login, onb_*, mode |
 | Hata takibi | Ayrı betik: `error`/`unhandledrejection` → `log_client_error`; sayfa başına 5, tekrar yok; yerel/test'te kapalı |
 | Yatay telefon | `LAND()`, `placeLand()` (durum şeridi üst bara), `#aiFab` |
@@ -152,7 +155,7 @@ Gösterge `spec`: `{id, title, plots:[{expr, pane:'price'|'osc', color?, name?, 
 - **Yerel SQL testi:** bu ortamda Postgres var (`service postgresql start`, veritabanı `tfa`, sahte `auth` şeması; `auth.uid()` = `current_setting('test.uid')`; `service_role` BYPASSRLS). Migration'ı `sudo -u postgres psql -d tfa -v ON_ERROR_STOP=1 -q < dosya.sql` ile iki kez çalıştır (idempotent mi).
 
 ## 7. Test ve yayın
-- **Uçtan uca:** `npm ci && npx playwright test` (46 test; telefon 390×780 + masaüstü 1280×800). `tests/fixture.mjs`: sahte mumlar (3000×15m), sahte WebSocket (`window.__px(c)`), sırayla dönen sahte AI cevapları (`ai: { r: [...] }`, istekler `page.aiCalls`), `settings` (null = ilk kez gelen kullanıcı), `query`. Her testte sayfa hatası olmamalı. `tests/sync.spec.mjs` senkron/yeniden yükleme.
+- **Uçtan uca:** `npm ci && npx playwright test` (50 test; telefon 390×780 + masaüstü 1280×800). `tests/fixture.mjs`: sahte mumlar (3000×15m), sahte WebSocket (`window.__px(c)`), sırayla dönen sahte AI cevapları (`ai: { r: [...] }`, istekler `page.aiCalls`), `settings` (null = ilk kez gelen kullanıcı), `query`. Her testte sayfa hatası olmamalı. `tests/sync.spec.mjs` senkron/yeniden yükleme.
 - **Sunucu:** `cd server && deno test && deno check main.ts` (npx ile: `npx -y deno@2.9.6 …`).
 - **Görsel kontrol:** geçici bir `tests/zz.spec.mjs` ile ekran görüntüsü al, işin bitince sil. Yavaş telefon için CDP `Emulation.setCPUThrottlingRate {rate:4}`; profil için `Profiler.start/stop`.
 - **Yayın akışı:**
