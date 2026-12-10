@@ -113,6 +113,10 @@ Hepsinde `cool_min` (bekleme) ve `rep` (tekrarlı) var; fiyat alarmlarındaki gi
 - Push gönderimi: tetik başına cihaz sayısı kadar istek; eşzamanlılık sınırı 20.
 - Darboğaz olursa ilk adım: tarayıcıyı ayrı sürece ayırmak.
 
+## Veri kaydı
+
+Aynı sunucu `RECORD=1` ile alış/satış (1 dk), likidasyon ve büyük işlemleri veritabanına kaydeder. Ayrıntı: `docs/veri-kaydi.md`.
+
 ## Açık kararlar (ürün sahibi)
 
 1. Barındırma: Fly.io (öneri) mı, Hetzner mı? Hesap açılıp `FLY_API_TOKEN` GitHub secret olarak eklenecek.

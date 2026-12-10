@@ -1,17 +1,19 @@
 // TFA iş sunucusu: 7/24 akış alarmları, tarayıcı, günlük brifing. Ayrıntı: docs/sunucu-mimarisi.md
 // Ortam: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (zorunlu) · OPENROUTER_KEY, AI_MODEL (brifing) · DRY_RUN=1 (push yok, yalnızca kayıt/log) · PORT (sağlık, 8080)
+//        RECORD=1 (alış/satış + likidasyon + büyük işlem kaydı, docs/veri-kaydi.md) · REC_TOP (1 dk akış parite sayısı, 50) · REC_BIG (büyük işlem parite sayısı, 20)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { makeVapid, sendPush, type Vapid } from '../supabase/functions/_shared/webpush.ts';
 import { BINANCE_ALL, BYBIT_LINEAR, parseBinance, parseBybit, parseBinanceOI, type Ev } from './events.ts';
 import { Engine, type Hit, type Rule } from './rules.ts';
 import { fetchMany, runScans, topSymbols, klines, type Scan } from './scan.ts';
 import { metrics, writeBrief } from './brief.ts';
+import { Recorder, parseKline, parseAggTrade, liqRow, restKline, klineUrls, aggUrl } from './recorder.ts';
 
 const env = (k: string, d = '') => Deno.env.get(k) ?? d;
 const DRY = env('DRY_RUN') === '1', SUBJECT = 'mailto:bildirim@tfa.app', MODELS = env('AI_MODEL', 'anthropic/claude-haiku-5.5,deepseek/deepseek-v4.1-flash-1017').split(',').map(s => s.trim()).filter(Boolean);
 const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
 const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
-const stat = { started: Date.now(), events: 0, hits: 0, fired: 0, pushed: 0, scans: 0, briefs: 0, ws: {} as Record<string, number>, rules: 0, err: '' };
+const stat: Record<string, any> = { started: Date.now(), events: 0, hits: 0, fired: 0, pushed: 0, scans: 0, briefs: 0, ws: {} as Record<string, number>, rules: 0, err: '' };
 
 /* ---------- kurallar (30 sn'de bir veritabanından) ---------- */
 const eng = new Engine();
@@ -46,7 +48,7 @@ async function onHits(hits: Hit[]) {
     const n = await push(h.rule.user_id, { title: h.title, body: h.body + ' · TFA ölçer, tavsiye vermez', url: appUrl(h.rule.sym, h.rule.ex), tag: 'flow-' + h.rule.id });
     await db.rpc('flow_sent', { p_log: lid, p_sent: n }); }
 }
-const handle = (evs: Ev[]) => { for (const e of evs) { stat.events++; if ('px' in e && e.px > 0) lastPx.set(e.ex + ':' + e.sym, e.px); const h = eng.on(e); if (h.length) onHits(h).catch(e2 => stat.err = String(e2)); } };
+const handle = (evs: Ev[]) => { for (const e of evs) { stat.events++; if (REC && e.t === 'liq') REC.addLiq(liqRow(e)); if ('px' in e && e.px > 0) lastPx.set(e.ex + ':' + e.sym, e.px); const h = eng.on(e); if (h.length) onHits(h).catch(e2 => stat.err = String(e2)); } };
 const lastPx = new Map<string, number>();
 
 /* ---------- WebSocket: yeniden bağlanan, 30 sn sessizlikte bağlantıyı yenileyen ---------- */
@@ -112,6 +114,26 @@ const every = (ms: number, f: () => Promise<unknown>, offset = 0) => { const run
   setTimeout(() => { run(); setInterval(run, ms); }, offset ? (ms - Date.now() % ms + offset) % ms : 0); };
 await loadRules();
 every(30e3, loadRules);
+
+/* ---------- veri kaydı (RECORD=1): 1 dk alış/satış, likidasyon (yukarıdaki akıştan), büyük işlem ---------- */
+var REC: Recorder | null = null;
+if (env('RECORD') === '1') {
+  REC = new Recorder(async p => { const { data, error } = await db.rpc('rec_write', { p }); if (error) throw new Error(error.message); stat.rec = data; });
+  const nTop = +env('REC_TOP', '50'), nBig = +env('REC_BIG', '20'); let socks: WebSocket[] = [], recSyms: string[] = [];
+  const startRec = async () => {
+    const top = await topSymbols(nTop); if (top.join() === recSyms.join()) return; recSyms = top;
+    for (const w of socks) w.close(); socks = [];
+    klineUrls(top).forEach((u, i) => { const get = stream('rec-kline-' + i, u, m => { const r = parseKline(m); if (r) REC!.addFlow(r); }); setTimeout(() => { const w = get(); if (w) socks.push(w); }, 1000); });
+    const getB = stream('rec-big', aggUrl(top.slice(0, nBig)), m => { const r = parseAggTrade(m); if (r) REC!.addBig(r); }); setTimeout(() => { const w = getB(); if (w) socks.push(w); }, 1000);
+    /* boşluk doldurma: son 60 dk kapanmış mumlar (yeniden başlatmada kaçanlar; tekrar yazılırsa tek satır kalır) */
+    for (const sym of top){ try { const r = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${sym}&interval=1m&limit=61`, { signal: AbortSignal.timeout(8000) });
+      if (r.ok) (await r.json()).slice(0, -1).forEach((k: any[]) => REC!.addFlow(restKline(sym, k))); } catch { /* sonraki günlük yenilemede */ } }
+    log('kayıt başladı', top.length, 'parite');
+  };
+  startRec().catch(e => { stat.err = 'kayıt: ' + e; });
+  setInterval(() => startRec().catch(e => { stat.err = 'kayıt: ' + e; }), 24 * 3600e3);   // parite listesi günde bir
+  setInterval(() => REC!.flush(), 5000);
+}
 every(5 * 60e3, pollOI, 30e3);
 every(5 * 60e3, scanRun, 20e3);
 every(60 * 60e3, briefRun, 2 * 60e3);
@@ -119,7 +141,7 @@ every(60 * 60e3, briefRun, 2 * 60e3);
 /* ---------- sağlık: /health (barındırma bunu yoklar) ---------- */
 Deno.serve({ port: +env('PORT', '8080') }, req => {
   if (new URL(req.url).pathname !== '/health') return new Response('TFA iş sunucusu', { status: 200 });
-  const fresh = Object.values(stat.ws).some(t => Date.now() - t < 60e3);
-  return Response.json({ ok: fresh, dry: DRY, up_min: Math.round((Date.now() - stat.started) / 60e3), ...stat }, { status: fresh ? 200 : 503 });
+  const fresh = Object.values(stat.ws as Record<string, number>).some(t => Date.now() - t < 60e3);
+  return Response.json({ ok: fresh, dry: DRY, up_min: Math.round((Date.now() - stat.started) / 60e3), ...stat, rec: REC ? { buffered: REC.size, ...REC.stat } : null }, { status: fresh ? 200 : 503 });
 });
 log('TFA iş sunucusu başladı', DRY ? '(deneme: push yok)' : '');

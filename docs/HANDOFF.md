@@ -1,7 +1,7 @@
 # TFA — Teknik devir notu (handoff)
 
 > Bu projeyi başka bir oturumun ya da geliştiricinin kaldığı yerden sürdürmesi için. **Son güncelleme: 9 Aralık 2026.**
-> Önce oku: ürün için `docs/tfa-urun-ozeti.md`, lansman durumu için `docs/lansman.md`, Pro sunucusu için `docs/sunucu-mimarisi.md`.
+> Önce oku: ürün için `docs/tfa-urun-ozeti.md`, lansman durumu için `docs/lansman.md`, Pro sunucusu için `docs/sunucu-mimarisi.md`, alış/satış ve likidasyon kaydı için `docs/veri-kaydi.md`.
 
 ## 1. Hızlı bakış
 
@@ -65,6 +65,7 @@
 | `…20261207160000_pro_sunucu.sql` | `is_pro(uid)`, `flow_alerts`/`flow_log`, `scans`/`scan_hits`, `brief_prefs`/`briefs`; ekleme yalnızca Pro (RLS); `pro_rules()`, `flow_fire` (bekleme veritabanında), `flow_sent` |
 | `…20261207180000_guvenlik.sql` | `is_pro` girişsiz erişime kapatıldı |
 | `…20261209120000_sinirlar_geribildirim.sql` | Kötüye kullanım sınırları: `track_event` cihaz başına günde 300, genel dakikada 1000 / günde 200 bin; `log_client_error` aynı hata saatte 50, genel dakikada 100 / günde 20 bin. `feedback` + `send_feedback` (anon; cihaz başına günde 10, genel saatte 200), `admin_feedback`, `admin_feedback_mark` |
+| `…20261210120000_veri_kaydi.sql` | **Veri kaydı:** `flow_1m` (1 dk alış/satış $, 30 gün), `flow_1h` (saatlik özet + likidasyon ve büyük işlem toplamları, süresiz), `liq_log` (365 gün), `big_trades` (180 gün); `rec_write(jsonb)` toplu yazma (yalnızca service_role, tekrarlara dayanıklı), `flow_rollup(hours)`; pg_cron `tfa-flow-rollup` (saat başı +2), `tfa-rec-clean` (gece). Tablolar boş; kayıt iş sunucusu `RECORD=1` ile başlar |
 | `…20261207200000_olcum.sql` | `events` (anonim ölçüm), `track_event` (ad listesi, `open` günde bir, dakikada 3000 genel sınır), `admin_metrics`, 180 gün temizlik |
 | `supabase/functions/ai/index.ts` | AI aracı: kullanıcı doğrulama → hız sınırları (kullanıcı 6/dk, genel 60/dk; hak düşmeden önce) → kota → model zinciri (her hatada sıradaki; JSON modu reddedilirse düz) → 45 sn zaman aşımı, hata olursa hak iadesi. `fix:true` takip turu: son normal soru 120 sn içinde ve ondan sonra ≤1 takip varsa ücretsiz |
 | `supabase/functions/alerts-run/index.ts` | Dakikalık fiyat alarmı: borsalardan tek istekle tüm fiyatlar, `last_px` kesişimi, bekleme, Web Push, push yoksa e-posta (Resend, isteğe bağlı). `GET ?vapid=1`, `POST {test:true}` |
@@ -74,7 +75,7 @@
 ### Sunucu, araçlar, CI
 | Dosya | Ne |
 |---|---|
-| `server/` | İş sunucusu (Deno 2.9.6): `events.ts` (Binance tüm piyasa likidasyon/fiyat/fonlama, Bybit, OI), `rules.ts` (`Engine`: liq, liq_sum, move, funding, oi, oi_regime), `scan.ts` (hacme göre ilk 150 parite, son kapanmış mum), `brief.ts`, `main.ts` (`/health`, `DRY_RUN=1`), `Dockerfile` (bağlam: repo kökü), `fly.toml` (Frankfurt). 12 birim testi |
+| `server/` | İş sunucusu (Deno 2.9.6, 19 birim testi): `events.ts` (Binance tüm piyasa likidasyon/fiyat/fonlama, Bybit, OI), `rules.ts` (`Engine`: liq, liq_sum, move, funding, oi, oi_regime), `scan.ts` (hacme göre ilk 150 parite, son kapanmış mum), `brief.ts`, `recorder.ts` (1 dk mum alış/satış, büyük işlem ≥100/250 bin $, likidasyon; 5 sn toplu yazma, 20 bin satır tampon, açılışta son 60 dk boşluk doldurma), `main.ts` (`/health`, `DRY_RUN=1`, `RECORD=1`, `REC_TOP=50`, `REC_BIG=20`), `Dockerfile` (bağlam: repo kökü), `fly.toml` (Frankfurt). |
 | `tools/ai-eval.mjs` + `ai-cases.json` (temel 25) + `ai-cases-zor.json` (zor 25) | Gerçek modelle AI ölçümü. `OPENROUTER_KEY=… node tools/ai-eval.mjs model1,model2 [temel,zor]` |
 | `tools/or-models.mjs` | OpenRouter'da JSON modu destekleyen ucuz güncel modeller |
 | `tests/` | Playwright uçtan uca testler (§7) |
