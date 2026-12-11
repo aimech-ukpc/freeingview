@@ -374,3 +374,26 @@ test('yasal metinlerde doldurulmamış alan kalmadı', async ({ page }) => {
   for (const p of ['/gizlilik.html', '/kosullar.html']){ await page.goto(p); const t = await page.locator('main').innerText();
     expect(t).not.toMatch(/\[[^\]]{2,}\]/); expect(t).toContain('Neorka Medikal Yazılım Ltd. Şti.'); expect(t).toContain('info@neorka.com.tr'); }
 });
+
+test.describe('elle çizim', () => {
+  test.use({ settings: { mode: 'sade', hm: false, pr: false, dl: false, xr: false, oi: false, ht: false } });
+  test('Sade görünümde çiz, dokunarak sil, tümünü sil: görünüm ve katmanlar değişmez', async ({ app }) => {
+    const st = () => app.evaluate(() => { const S = window.__tfa.S(); return { mode: S.mode, hm: !!S.hm, pr: !!S.pr, xr: !!S.xr }; });
+    const before = await st();
+    const b = await app.locator('#over').boundingBox(), x = b.x + b.width * .5, y = b.y + b.height * .4;
+    await app.click('#toolFab');
+    await app.click('#tools [data-m=h]');
+    await expect(app.locator('#tools [data-m=h]')).toHaveClass(/on/);   // çizim modu gerçekten açıldı
+    await app.mouse.click(x, y);
+    await expect.poll(() => app.evaluate(() => window.__tfa.drawings())).toBe(1);
+    await app.click('#tools [data-m=del]');
+    await app.mouse.click(x, y);
+    await expect.poll(() => app.evaluate(() => window.__tfa.drawings())).toBe(0);
+    await app.click('#tools [data-m=h]'); await app.mouse.click(x, y);
+    await expect.poll(() => app.evaluate(() => window.__tfa.drawings())).toBe(1);
+    app.once('dialog', d => d.accept());
+    await app.click('#tools [data-m=clr]');
+    await expect.poll(() => app.evaluate(() => window.__tfa.drawings())).toBe(0);
+    expect(await st()).toEqual(before);
+  });
+});

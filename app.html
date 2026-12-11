@@ -2639,14 +2639,15 @@ $('view').onchange = () => { S.view = $('view').value; save(); setMode(null); lo
 /* Katmanlar menüsü: açık kalır, dışarı dokununca kapanır */
 const layOpen = o => { $('layMenu').hidden = !o; $('layBack').hidden = !o; $('layBtn').setAttribute('aria-expanded', o); };
 $('layX').onclick = () => layOpen(false);
-/* mod geçişi: uzmanın katman seçimi saklanır, geri dönünce aynen gelir */
-function setMode(m){
-  if (m === S.mode) return;
+/* görünüm geçişi (Sade/Uzman): uzmanın katman seçimi saklanır, geri dönünce aynen gelir.
+   Adı çizim modunun setMode'undan farklı olmalı: aynı blokta ikinci tanım birincisini ezer */
+function setViewMode(m){
+  if ((m !== 'sade' && m !== 'uzman') || m === S.mode) return;
   if (m === 'sade'){ S.uz = Object.fromEntries(LAYK.map(k => [k, !!S[k]])); for (const k of LAYK) S[k] = false; }
   else Object.assign(S, S.uz || {hm: true, pr: true, dl: true, xr: true, oi: true, cn: false, gh: true, ht: true, lp: false});
   S.mode = m; RG.h = ''; save(); marks(); load(); track('mode', {m});
 }
-$('modeSeg').onclick = e => { const b = e.target.closest('[data-m]'); if (b) setMode(b.dataset.m); };
+$('modeSeg').onclick = e => { const b = e.target.closest('[data-m]'); if (b) setViewMode(b.dataset.m); };
 $('viewSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (!b || S.view === b.dataset.v) return; $('view').value = b.dataset.v; $('view').onchange(); layOpen(false); };
 $('layBtn').onclick = e => { e.stopPropagation(); layOpen($('layMenu').hidden); };
 document.addEventListener('pointerdown', e => { if (!$('layMenu').hidden && !e.target.closest('#layMenu,#layBtn')) layOpen(false); });
