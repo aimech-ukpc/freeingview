@@ -12,6 +12,7 @@ function makeBars(seed = 7) {
 }
 export const BARS = makeBars();
 export const LAST = BARS[BARS.length - 1];
+const LAST_C = LAST[4];
 
 export const test = base.extend({
   // ai.r: modelin sırayla vereceği cevaplar ({reply, actions}); istek gövdeleri page.aiCalls'ta.
@@ -25,7 +26,13 @@ export const test = base.extend({
     let k = 0;
     await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => {
       const u = route.request().url(), H = { 'access-control-allow-origin': '*' };
+      if (/graph-api\.btcturk\.com\/v1\/klines\/history/.test(u)) { const B = BARS.slice(-1000);
+        return route.fulfill({ headers: H, json: { s: 'ok', t: B.map(b => b[0] / 1000), o: B.map(b => b[1]), h: B.map(b => b[2]), l: B.map(b => b[3]), c: B.map(b => b[4]), v: B.map(b => b[5]) } }); }
+      // TL primi: BtcTurk USDT/TL = 40, Binance X/USDT son kapanışın %1 primli karşılığı (beklenen prim +%1,00)
+      if (/api\.btcturk\.com\/api\/v2\/ticker\?pairSymbol=USDTTRY/.test(u)) return route.fulfill({ headers: H, json: { success: true, data: [{ pair: 'USDTTRY', last: 40 }] } });
+      if (/\/api\/v3\/ticker\/price\?symbol=/.test(u)) return route.fulfill({ headers: H, json: { symbol: 'BTCUSDT', price: '' + LAST_C / 40 / 1.01 } });
       if (/klines/.test(u)) return route.fulfill({ headers: H, json: BARS.slice(-1000).map(b => [b[0], '' + b[1], '' + b[2], '' + b[3], '' + b[4], '' + b[5], b[0] + STEP * 1000 - 1, '0', 10, '' + b[6], '0', '0']) });
+      if (/api\.bybit\.com\/v5\/market\/kline/.test(u)) return route.fulfill({ headers: H, json: { retCode: 0, result: { list: BARS.slice(-1000).map(b => ['' + b[0], '' + b[1], '' + b[2], '' + b[3], '' + b[4], '' + b[5], '0']).reverse() } } });
       if (/openrouter/.test(u)) { calls.push(JSON.parse(route.request().postData() || '{}'));
         const x = ai.r[Math.min(k++, ai.r.length - 1)] || { reply: 'tamam', actions: [] };
         return route.fulfill({ headers: H, json: { model: 'test-model', choices: [{ message: { content: JSON.stringify(x) } }] } }); }
