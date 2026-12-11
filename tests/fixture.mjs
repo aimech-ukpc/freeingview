@@ -31,6 +31,13 @@ export const test = base.extend({
       // TL primi: BtcTurk USDT/TL = 40, Binance X/USDT son kapanışın %1 primli karşılığı (beklenen prim +%1,00)
       if (/api\.btcturk\.com\/api\/v2\/ticker\?pairSymbol=USDTTRY/.test(u)) return route.fulfill({ headers: H, json: { success: true, data: [{ pair: 'USDTTRY', last: 40 }] } });
       if (/\/api\/v3\/ticker\/price\?symbol=/.test(u)) return route.fulfill({ headers: H, json: { symbol: 'BTCUSDT', price: '' + LAST_C / 40 / 1.01 } });
+      // Hyperliquid: iki büyük pozisyon (A long, B short), C'nin BTC pozisyonu yok
+      if (/api\.hyperliquid\.xyz\/info/.test(u)) { const q = JSON.parse(route.request().postData() || '{}'), A = '0x' + 'a'.repeat(40), B = '0x' + 'b'.repeat(40);
+        if (q.type === 'meta') return route.fulfill({ headers: H, json: { universe: [{ name: 'BTC' }, { name: 'ETH' }, { name: 'kPEPE' }] } });
+        const P = { [A]: { coin: 'BTC', szi: '50', positionValue: '5000000', entryPx: '' + LAST_C * .97, liquidationPx: '' + LAST_C * .9, leverage: { type: 'cross', value: 10 } },
+          [B]: { coin: 'BTC', szi: '-20', positionValue: '2000000', entryPx: '' + LAST_C * 1.01, liquidationPx: '' + LAST_C * 1.05, leverage: { type: 'isolated', value: 5 } } };
+        if (q.type === 'clearinghouseState') return route.fulfill({ headers: H, json: { assetPositions: P[q.user] ? [{ type: 'oneWay', position: P[q.user] }] : [] } });
+        return route.fulfill({ headers: H, json: [] }); }
       if (/klines/.test(u)) return route.fulfill({ headers: H, json: BARS.slice(-1000).map(b => [b[0], '' + b[1], '' + b[2], '' + b[3], '' + b[4], '' + b[5], b[0] + STEP * 1000 - 1, '0', 10, '' + b[6], '0', '0']) });
       if (/api\.bybit\.com\/v5\/market\/kline/.test(u)) return route.fulfill({ headers: H, json: { retCode: 0, result: { list: BARS.slice(-1000).map(b => ['' + b[0], '' + b[1], '' + b[2], '' + b[3], '' + b[4], '' + b[5], '0']).reverse() } } });
       if (/openrouter/.test(u)) { calls.push(JSON.parse(route.request().postData() || '{}'));
