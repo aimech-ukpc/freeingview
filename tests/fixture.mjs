@@ -26,6 +26,7 @@ export const test = base.extend({
     await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => {
       const u = route.request().url(), H = { 'access-control-allow-origin': '*' };
       if (/klines/.test(u)) return route.fulfill({ headers: H, json: BARS.slice(-1000).map(b => [b[0], '' + b[1], '' + b[2], '' + b[3], '' + b[4], '' + b[5], b[0] + STEP * 1000 - 1, '0', 10, '' + b[6], '0', '0']) });
+      if (/api\.bybit\.com\/v5\/market\/kline/.test(u)) return route.fulfill({ headers: H, json: { retCode: 0, result: { list: BARS.slice(-1000).map(b => ['' + b[0], '' + b[1], '' + b[2], '' + b[3], '' + b[4], '' + b[5], '0']).reverse() } } });
       if (/openrouter/.test(u)) { calls.push(JSON.parse(route.request().postData() || '{}'));
         const x = ai.r[Math.min(k++, ai.r.length - 1)] || { reply: 'tamam', actions: [] };
         return route.fulfill({ headers: H, json: { model: 'test-model', choices: [{ message: { content: JSON.stringify(x) } }] } }); }
