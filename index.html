@@ -16,7 +16,7 @@
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 
-<meta name="theme-color" content="#09090f">
+<meta name="theme-color" content="#0b0f14">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -26,10 +26,10 @@
 /* VOICE  work: bir trader terminalinin vitrini — koyu, kesin, rakam odaklı
    IDEA   ekranın kendisi: ısı haritası bantları ve halkalar sayfanın dili
    PICTURE gerçek uygulama ekranı (telefon) + halkalar çizimi
-   COLOUR mürekkep #0b0e14, yüzey #111621, yeşil #19c37d (alıcı), kırmızı #f0475a (satıcı), mavi #4c8dff (eylem), sarı #f5b301 (vurgu)
+   COLOUR mürekkep #0b0f14, yüzey #121a24, yeşil #19c37d (alıcı), kırmızı #f0475a (satıcı), mavi #22d3ee (eylem), sarı #f5b301 (vurgu)
    TYPE   Space Grotesk başlık + Inter metin
    LAYOUT masaüstü: başlık solda, telefon ekranı sağda; telefon: başlık, ekran, düğmeler */
-:root{--bg:#09090f;--panel:#11121b;--line:#232537;--ink:#e6e8f2;--mute:#8d92ab;--up:#19c37d;--dn:#f0475a;--acc:#7c5cff;--acc2:#22d3ee;--amb:#f5b301}
+:root{--bg:#0b0f14;--panel:#121a24;--line:#232537;--ink:#e6e8f2;--mute:#8b98a9;--up:#19c37d;--dn:#f0475a;--acc:#22d3ee;--acc2:#F5A524;--amb:#f5b301}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit}
@@ -37,16 +37,16 @@ a{color:inherit}
 header{position:sticky;top:0;z-index:5;background:rgba(11,14,20,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 header .wrap{display:flex;align-items:center;gap:12px;height:60px}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 20px 'Space Grotesk',Inter,sans-serif;letter-spacing:-.02em}
-.mk{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;font:700 13px 'Space Grotesk',Inter,sans-serif;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.mk{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;font:700 13px 'Space Grotesk',Inter,sans-serif;color:transparent;font-size:0;background:#121A24 url(icons/tfa.svg) center/cover no-repeat}
 .logo small{font:500 13px Inter,sans-serif;color:var(--mute);letter-spacing:0}
 header nav{margin-left:auto;display:flex;gap:8px}
 .btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 18px;border-radius:10px;border:1px solid #2a3245;background:var(--panel);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
-.btn.pri{background:linear-gradient(135deg,var(--acc),#9b5cff);border-color:var(--acc);color:#fff}
+.btn.pri{background:linear-gradient(135deg,var(--acc),#0891b2);border-color:var(--acc);color:#04121a}
 .btn:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 header .btn{height:38px;padding:0 14px;font-size:14px}
 .hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
 .hero::before{content:"";position:absolute;inset:0;background:
-  linear-gradient(90deg,transparent 0 52%,rgba(124,92,255,.12) 52% 100%) 0 22%/100% 3px no-repeat,
+  linear-gradient(90deg,transparent 0 52%,rgba(34,211,238,.12) 52% 100%) 0 22%/100% 3px no-repeat,
   linear-gradient(90deg,transparent 0 40%,rgba(245,179,1,.16) 40% 100%) 0 47%/100% 5px no-repeat,
   linear-gradient(90deg,transparent 0 60%,rgba(240,71,90,.12) 60% 100%) 0 71%/100% 4px no-repeat;pointer-events:none}
 .hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center;padding-block:56px 0}
@@ -58,7 +58,7 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--acc),var(--acc2))
 .cta{display:flex;flex-wrap:wrap;gap:10px}
 .note{font-size:13px;color:var(--mute);margin-top:14px}
 .shot{align-self:end;display:flex;justify-content:center}
-.phone{width:min(330px,80vw);border-radius:30px 30px 0 0;border:1px solid #2a3245;border-bottom:0;padding:10px 10px 0;background:#0e121a;box-shadow:0 -10px 70px rgba(124,92,255,.25)}
+.phone{width:min(330px,80vw);border-radius:30px 30px 0 0;border:1px solid #2a3245;border-bottom:0;padding:10px 10px 0;background:#0e121a;box-shadow:0 -10px 70px rgba(34,211,238,.25)}
 .phone img{display:block;width:100%;border-radius:22px 22px 0 0;aspect-ratio:780/1080;object-fit:cover;object-position:top}
 section{padding-block:72px}
 h2{font:700 clamp(28px,4vw,40px)/1.1 'Space Grotesk',Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px}
@@ -70,7 +70,7 @@ h2{font:700 clamp(28px,4vw,40px)/1.1 'Space Grotesk',Inter,sans-serif;letter-spa
 .f p{margin:0;color:var(--mute);font-size:15px}
 .ai{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
 .chat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;font-size:15px}
-.q{align-self:flex-end;background:#251d4a;border-radius:12px 12px 2px 12px;padding:8px 12px;max-width:85%}
+.q{align-self:flex-end;background:#0f2a33;border-radius:12px 12px 2px 12px;padding:8px 12px;max-width:85%}
 .a{align-self:flex-start;background:#0e131c;border:1px solid var(--line);border-radius:12px 12px 12px 2px;padding:8px 12px;max-width:92%;color:#c9d2e3}
 .a b{color:var(--ink)}
 .ok{display:inline-block;font-size:12px;color:#7ee7b0;background:#19c37d1a;border-radius:6px;padding:1px 8px;margin:6px 6px 0 0}
@@ -124,12 +124,12 @@ footer p{margin:0;max-width:640px}
   <h2>Başka grafiklerde olmayanlar</h2>
   <p class="sub">Sinyal vermez, ölçer. Grafikteki ölçümler borsanın ham verisinden, senin cihazında hesaplanır.</p>
   <div class="grid">
-    <div class="f"><svg viewBox="0 0 300 70" aria-hidden="true"><rect x="0" y="10" width="300" height="6" fill="#4c8dff" opacity=".35"/><rect x="60" y="30" width="240" height="9" fill="#f5b301" opacity=".55"/><rect x="120" y="54" width="180" height="5" fill="#f0475a" opacity=".4"/><g fill="#19c37d"><rect x="20" y="22" width="6" height="22"/><rect x="40" y="18" width="6" height="18"/></g><g fill="#f0475a"><rect x="60" y="26" width="6" height="20"/><rect x="80" y="34" width="6" height="14"/></g></svg><h3>Isı haritası</h3><p>Bekleyen büyük emirler mumların arkasında parlak bantlar. Fiyatın nerede yavaşlayabileceğini görürsün.</p></div>
-    <div class="f"><svg viewBox="0 0 300 70" aria-hidden="true"><g><rect x="10" y="10" width="26" height="50" rx="2" fill="#19c37d" opacity=".35"/><rect x="10" y="30" width="26" height="30" rx="2" fill="#19c37d"/><rect x="50" y="14" width="26" height="46" rx="2" fill="#f0475a" opacity=".35"/><rect x="50" y="24" width="26" height="36" rx="2" fill="#f0475a"/><rect x="90" y="8" width="26" height="52" rx="2" fill="#19c37d" opacity=".35"/><rect x="90" y="16" width="26" height="44" rx="2" fill="#19c37d"/></g><path d="M140 52 L170 46 L200 50 L230 30 L260 24 L290 12" stroke="#9b8cff" stroke-width="3" fill="none"/></svg><h3>Alıcı-satıcı baskısı</h3><p>Hacim çubuğunun yeşil kısmı agresif alışların, kırmızı kısmı agresif satışların payı. Altta delta ve CVD; uyumsuzluklar işaretlenir.</p></div>
+    <div class="f"><svg viewBox="0 0 300 70" aria-hidden="true"><rect x="0" y="10" width="300" height="6" fill="#22d3ee" opacity=".35"/><rect x="60" y="30" width="240" height="9" fill="#f5b301" opacity=".55"/><rect x="120" y="54" width="180" height="5" fill="#f0475a" opacity=".4"/><g fill="#19c37d"><rect x="20" y="22" width="6" height="22"/><rect x="40" y="18" width="6" height="18"/></g><g fill="#f0475a"><rect x="60" y="26" width="6" height="20"/><rect x="80" y="34" width="6" height="14"/></g></svg><h3>Isı haritası</h3><p>Bekleyen büyük emirler mumların arkasında parlak bantlar. Fiyatın nerede yavaşlayabileceğini görürsün.</p></div>
+    <div class="f"><svg viewBox="0 0 300 70" aria-hidden="true"><g><rect x="10" y="10" width="26" height="50" rx="2" fill="#19c37d" opacity=".35"/><rect x="10" y="30" width="26" height="30" rx="2" fill="#19c37d"/><rect x="50" y="14" width="26" height="46" rx="2" fill="#f0475a" opacity=".35"/><rect x="50" y="24" width="26" height="36" rx="2" fill="#f0475a"/><rect x="90" y="8" width="26" height="52" rx="2" fill="#19c37d" opacity=".35"/><rect x="90" y="16" width="26" height="44" rx="2" fill="#19c37d"/></g><path d="M140 52 L170 46 L200 50 L230 30 L260 24 L290 12" stroke="#67e8f9" stroke-width="3" fill="none"/></svg><h3>Alıcı-satıcı baskısı</h3><p>Hacim çubuğunun yeşil kısmı agresif alışların, kırmızı kısmı agresif satışların payı. Altta delta ve CVD; uyumsuzluklar işaretlenir.</p></div>
     <div class="f"><svg viewBox="0 0 300 70" aria-hidden="true"><circle cx="35" cy="35" r="32" fill="none" stroke="#19c37d" stroke-width="2"/><circle cx="35" cy="35" r="26" fill="none" stroke="#19c37d" stroke-opacity=".2" stroke-width="5"/><path d="M35 9 A26 26 0 0 1 58 47" fill="none" stroke="#19c37d" stroke-width="5" stroke-linecap="round"/><circle cx="35" cy="35" r="18" fill="none" stroke="#4cc9f0" stroke-opacity=".2" stroke-width="5"/><path d="M35 17 A18 18 0 0 1 53 35" fill="none" stroke="#4cc9f0" stroke-width="5" stroke-linecap="round"/><circle cx="35" cy="35" r="10" fill="none" stroke="#f5b301" stroke-opacity=".2" stroke-width="5"/><path d="M35 25 A10 10 0 1 1 27 41" fill="none" stroke="#f5b301" stroke-width="5" stroke-linecap="round"/><text x="84" y="26" fill="#19c37d" font-size="13" font-weight="700" font-family="Inter">4s ↑ · 15dk ↓</text><text x="84" y="44" fill="#8b96ab" font-size="12" font-family="Inter">Yükselişte geri çekilme</text></svg><h3>Durum halkaları</h3><p>Alıcı gücü, pozisyon yönü, piyasa hızı ve üst zaman uyumu tek bakışta. Dokununca rakamlı açıklama.</p></div>
     <div class="f"><svg viewBox="0 0 300 70" aria-hidden="true"><g fill="#19c37d"><rect x="20" y="30" width="8" height="20"/><rect x="36" y="24" width="8" height="18"/><rect x="52" y="20" width="8" height="16"/></g><path d="M60 28 L100 18 L140 22 L180 8" stroke="#dfe7f7" stroke-width="2" fill="none"/><path d="M60 28 L100 34 L140 30 L180 40" stroke="#dfe7f7" stroke-width="1.5" stroke-dasharray="3 4" fill="none" opacity=".6"/><path d="M60 28 L100 26 L140 44 L180 56" stroke="#dfe7f7" stroke-width="1.5" stroke-dasharray="3 4" fill="none" opacity=".6"/><text x="190" y="12" fill="#5fe0a8" font-size="12" font-family="Inter">1 +%0,8</text><text x="190" y="44" fill="#5fe0a8" font-size="12" font-family="Inter">2 +%0,3</text><text x="190" y="60" fill="#ff8a98" font-size="12" font-family="Inter">3 −%1,0</text></svg><h3>Hayalet mumlar</h3><p>Şu ana en çok benzeyen geçmiş anlar ve sonrasında fiyatın yaptığı, son mumun sağında soluk yollar.</p></div>
     <div class="f"><svg viewBox="0 0 300 70" aria-hidden="true"><rect x="10" y="12" width="120" height="40" fill="#19c37d" opacity=".08" stroke="#19c37d" stroke-opacity=".35"/><rect x="140" y="6" width="120" height="30" fill="#19c37d" opacity=".08" stroke="#19c37d" stroke-opacity=".55" stroke-dasharray="4 3"/><g fill="#19c37d"><rect x="20" y="36" width="7" height="12"/><rect x="40" y="30" width="7" height="12"/><rect x="60" y="26" width="7" height="10"/><rect x="150" y="22" width="7" height="10"/><rect x="170" y="18" width="7" height="10"/></g><g fill="#f0475a"><rect x="80" y="28" width="7" height="10"/><rect x="100" y="30" width="7" height="12"/><rect x="190" y="20" width="7" height="8"/></g><path d="M0 60 H300" stroke="#ff9aa6" stroke-dasharray="6 4"/></svg><h3>Üst zaman uyumu</h3><p>15 dakikalık mumların arkasında 4 saatlik mumlar. Geri çekilme mi, trend dönüşü mü; geçmişte bu durumdan sonra ne olduğuyla birlikte.</p></div>
-    <div class="f"><svg viewBox="0 0 300 70" aria-hidden="true"><rect x="0" y="40" width="230" height="26" rx="8" fill="#0b0e14" stroke="#2a3245"/><text x="12" y="57" fill="#8b96ab" font-size="13" font-family="Inter">Destek dirençleri çiz…</text><rect x="238" y="40" width="62" height="26" rx="8" fill="#7c5cff"/><text x="250" y="57" fill="#fff" font-size="13" font-weight="600" font-family="Inter">Gönder</text><rect x="60" y="4" width="240" height="26" rx="8" fill="#251d4a"/><text x="72" y="21" fill="#e8edf6" font-size="13" font-family="Inter">✓ Destek 1: 64.283 · 3 dönüş</text></svg><h3>AI çizer, uygulama ölçer</h3><p>"Destek dirençleri çiz", "trendi 4 saatlikten hesapla" yaz. Neyin çizileceğine AI karar verir; fiyatları uygulama mum verisinden hesaplar, AI uydurmaz.</p></div>
+    <div class="f"><svg viewBox="0 0 300 70" aria-hidden="true"><rect x="0" y="40" width="230" height="26" rx="8" fill="#0b0f14" stroke="#2a3245"/><text x="12" y="57" fill="#8b96ab" font-size="13" font-family="Inter">Destek dirençleri çiz…</text><rect x="238" y="40" width="62" height="26" rx="8" fill="#22d3ee"/><text x="250" y="57" fill="#fff" font-size="13" font-weight="600" font-family="Inter">Gönder</text><rect x="60" y="4" width="240" height="26" rx="8" fill="#0f2a33"/><text x="72" y="21" fill="#e8edf6" font-size="13" font-family="Inter">✓ Destek 1: 64.283 · 3 dönüş</text></svg><h3>AI çizer, uygulama ölçer</h3><p>"Destek dirençleri çiz", "trendi 4 saatlikten hesapla" yaz. Neyin çizileceğine AI karar verir; fiyatları uygulama mum verisinden hesaplar, AI uydurmaz.</p></div>
     <div class="f wide"><svg viewBox="0 0 300 70" aria-hidden="true"><path d="M0 34 H300" stroke="#f5b301" stroke-dasharray="6 4"/><g fill="#19c37d"><rect x="40" y="44" width="7" height="14"/><rect x="60" y="40" width="7" height="12"/><rect x="80" y="36" width="7" height="10"/></g><rect x="100" y="28" width="7" height="12" fill="#19c37d"/><path d="M256 14a9 9 0 0 0-9 9v5l-3 5h24l-3-5v-5a9 9 0 0 0-9-9zm-4 23a4 4 0 0 0 8 0" fill="none" stroke="#f5b301" stroke-width="2"/></svg><h3>Alarmlar</h3><p>Fiyat bir seviyeyi geçince, sert hareket ya da büyük likidasyon olunca haber verir. Fiyat alarmları girişle uygulama kapalıyken de telefonuna bildirim olarak gelir; sert hareket ve likidasyon alarmları sayfa açıkken çalışır. "Dirence gelince haber ver" de yazabilirsin.</p></div>
   </div>
 </div></section>
