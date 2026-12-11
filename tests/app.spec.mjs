@@ -397,3 +397,30 @@ test.describe('elle çizim', () => {
     expect(await st()).toEqual(before);
   });
 });
+
+test.describe('parite listesi', () => {
+  const rows = [['BTC', 68000, -2, 9e9], ['ETH', 3500, 4, 3e9], ['SOL', 150, 9, 1e9], ['DOGE', .2, -7, 5e8], ['XAU', 2400, 1, 2e8]]
+    .map(([b, p, c, v]) => ({ symbol: b + 'USDT', lastPrice: '' + p, priceChangePercent: '' + c, quoteVolume: '' + v }));
+  test('sırala, filtrele, ara; seçim cihazda kalır; parite seçince grafik değişir', async ({ app }) => {
+    await app.route(/ticker\/24hr/, r => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: rows }));
+    const names = () => app.locator('#pkList .row .nm b').allTextContents();
+    await app.click('#symBtn');
+    await expect(app.locator('#pkN')).toHaveText('5 parite');
+    expect(await names()).toEqual(['BTC', 'ETH', 'SOL', 'DOGE', 'XAU']);   // varsayılan: hacim yüksekten
+    await app.selectOption('#pkSort', 'ch:1');
+    expect(await names()).toEqual(['DOGE', 'BTC', 'XAU', 'ETH', 'SOL']);
+    await app.click('#pkTools [data-f=up]');
+    expect(await names()).toEqual(['XAU', 'ETH', 'SOL']);
+    await app.click('#pkTools [data-f=up]');   // tekrar dokununca filtre kalkar
+    await expect(app.locator('#pkN')).toHaveText('5 parite');
+    await app.fill('#pkQ', 'altın');
+    expect(await names()).toEqual(['XAU']);
+    await app.click('#pkQx'); await expect(app.locator('#pkN')).toHaveText('5 parite');
+    expect(await noOverflow(app)).toBe(true);
+    await app.click('#pkClose'); await app.click('#symBtn');
+    await expect(app.locator('#pkSort')).toHaveValue('ch:1');   // sıralama hatırlanır
+    await app.click('#pkList .row[data-s=SOLUSDT]');
+    await expect(app.locator('#pick')).toBeHidden();
+    await expect.poll(() => app.evaluate(() => window.__tfa.S().sym)).toBe('SOLUSDT');
+  });
+});

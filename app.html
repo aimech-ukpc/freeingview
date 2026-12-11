@@ -104,27 +104,43 @@ input,textarea,select,#aiOutIn,.accBox p{-webkit-user-select:text;user-select:te
 #pick{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);display:flex;justify-content:center;align-items:flex-end}
 #pick[hidden]{display:none}
 .sheet{width:min(560px,100%);height:min(88vh,760px);background:var(--panel);border:1px solid var(--line);border-radius:14px 14px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
-.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 12px 8px}
-.ph strong{font-size:17px}
-.pkbar{display:flex;flex-direction:column;gap:8px;padding:0 12px 8px}
-#pkQ{width:100%;font-size:16px;text-transform:uppercase}
-#pkTabs,#pkEx{overflow-x:auto;scrollbar-width:none}
-#pkTabs button,#pkEx button{white-space:nowrap;height:32px}
-.row .nm{line-height:1.25}
-.row .nm em{display:block;font-style:normal;font-size:12px;color:var(--mute)}
-.cols{display:grid;grid-template-columns:32px minmax(0,1fr) auto 62px 58px;align-items:center;gap:6px;padding:0 12px 0 4px}
-.pkHead{font-size:12px;color:var(--mute);height:28px;border-bottom:1px solid var(--line)}
-.pkHead span:nth-child(n+3),.row .n{text-align:right;white-space:nowrap}
-#pkList{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
-.row{height:48px;border-bottom:1px solid var(--line);cursor:pointer}
-.row:hover{background:#151b28}
-.row.cur{background:#152036}
-.row b{font-weight:600}
-.row small{color:var(--mute);margin-left:2px}
-.st{width:32px;height:48px;display:grid;place-items:center;color:#3a4358;font-size:17px}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 12px 10px 16px}
+.ph strong{font:700 17px var(--disp,Inter);color:var(--ink)}
+#pkClose{width:34px;height:34px;padding:0;border-radius:50%;background:transparent;border-color:transparent;color:var(--mute);font-size:15px}
+.pkbar{display:flex;flex-direction:column;gap:10px;padding:0 12px 10px}
+.pkTop{display:flex;gap:8px}
+.pkS{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:42px;padding:0 6px 0 12px;background:var(--bg);border:1px solid var(--line2,#2f3248);border-radius:12px}
+.pkS:focus-within{border-color:var(--acc)}
+.pkS svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round}
+#pkQ{flex:1;min-width:0;height:40px;border:0;background:transparent;padding:0 4px;font-size:16px;color:var(--ink)}#pkQ:focus-visible{outline:0}
+#pkQx{flex:none;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:var(--panel2,#1a2430);color:var(--mute);font-size:12px}#pkQx[hidden]{display:none}
+#pkEx{flex:none;max-width:44%;height:42px;padding:0 28px 0 12px;border-radius:12px;font-size:13px;font-weight:600;color:var(--ink);background:var(--panel2,#1a2430) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b98a9' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 10px center/10px 6px;border:1px solid var(--line2,#2f3248);-webkit-appearance:none;appearance:none}
+.pkRow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}.pkRow::-webkit-scrollbar{display:none}
+.pkRow button{flex:none;height:32px;padding:0 13px;border-radius:16px;font-size:13px;white-space:nowrap;color:var(--mute);background:transparent;border:1px solid var(--line2,#2f3248)}
+.pkRow button.on{color:#04121a;background:var(--acc);border-color:var(--acc);font-weight:600}
+.pkRow i{flex:none;width:1px;align-self:stretch;margin:4px 2px;background:var(--line2,#2f3248)}
+#pkTools button{height:30px;padding:0 12px;font-size:12.5px;border-radius:15px}
+#pkTools button.on{color:var(--acc);background:rgba(34,211,238,.1);border-color:#155e6e;font-weight:600}
+.pkHead{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mute);height:36px;padding:0 10px 0 16px;border-bottom:1px solid var(--line)}
+.pkSo{display:flex;align-items:center;gap:4px}
+#pkSort{height:28px;padding:0 22px 0 6px;border:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2322d3ee' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 6px center/9px 6px;color:var(--acc);font-size:12.5px;font-weight:600;-webkit-appearance:none;appearance:none;cursor:pointer}
+#pkSort option{background:var(--panel);color:var(--ink)}
+#pkList{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.row{display:flex;align-items:center;gap:10px;height:58px;padding:0 14px 0 4px;border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer}
+.row:hover{background:rgba(255,255,255,.03)}
+.row.cur{background:rgba(34,211,238,.07);box-shadow:inset 3px 0 0 var(--acc)}
+.st{flex:none;width:30px;height:58px;display:grid;place-items:center;color:#3a4358;font-size:16px}
 .st.on{color:#f5b301}
+.av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:700 11px var(--disp,Inter);color:#fff;letter-spacing:-.02em}
+.row .nm{flex:1;min-width:0;line-height:1.25;overflow:hidden}
+.row .nm b{font-weight:600;font-size:14.5px;color:var(--ink)}.row .nm small{color:var(--mute);margin-left:2px;font-size:12px}
+.row .nm em{display:block;font-style:normal;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .pr{flex:none;text-align:right;line-height:1.25}
+.row .pr b{display:block;font-weight:600;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+.chg{display:inline-block;min-width:62px;margin-top:3px;padding:1px 6px;border-radius:6px;font-size:12px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+.chg.up{color:#3ee29a;background:rgba(25,195,125,.14)}.chg.dn{color:#ff7d8c;background:rgba(240,71,90,.14)}.chg.nil{color:var(--mute)}
 .pkMsg{padding:24px 16px;color:var(--mute)}
-@media(min-width:700px){#pick{align-items:center}.sheet{border-radius:14px}}
+@media(min-width:700px){#pick{align-items:center}.sheet{border-radius:18px!important}}
 #feed{border-top:1px solid var(--line);background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
 #feed[hidden]{display:none}
 #feedHead{width:100%;height:auto;min-height:40px;border:0;border-radius:0;background:transparent;display:flex;align-items:center;gap:10px;padding:8px max(12px,env(safe-area-inset-left));text-align:left;font-size:13px}
@@ -325,7 +341,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 #feedList{max-height:60vh}
 #feedHead{border-bottom:1px solid var(--line)}
 #feedArr{font-size:12px;color:var(--acc2)}
-.accBox,.sheet{border-color:var(--line2)}
+.accBox,.sheet{border-color:var(--line2)}.sheet{border-radius:18px 18px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.5)}
 /* açıklama paneli: telefonda grafiğin altında (sekme), geniş ekranda sağ panelde */
 #lbPanel{position:absolute;left:0;right:0;bottom:0;overflow-y:auto;background:var(--panel);border-top:1px solid var(--line);z-index:3;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #lbPanel[hidden]{display:none}
@@ -488,13 +504,14 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 <nav id="tabs" role="tablist" aria-label="Alt panel" hidden></nav>
 <div id="pick" hidden>
   <div class="sheet">
-    <div class="ph"><strong id="pkTitle">Parite seç</strong><button id="pkClose">Kapat</button></div>
+    <div class="ph"><strong id="pkTitle">Parite seç</strong><button id="pkClose" type="button" aria-label="Kapat">✕</button></div>
     <div class="pkbar">
-      <input id="pkQ" placeholder="Filtrele (isteğe bağlı)" autocomplete="off" spellcheck="false">
-      <div class="seg" id="pkEx"></div>
-      <div class="seg" id="pkTabs"></div>
+      <div class="pkTop"><label class="pkS"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg><span class="sr">Parite ara</span><input id="pkQ" placeholder="Ara: BTC, SOL, altın…" autocomplete="off" spellcheck="false" enterkeyhint="search"><button id="pkQx" type="button" aria-label="Aramayı temizle" hidden>✕</button></label>
+        <select id="pkEx" aria-label="Borsa"></select></div>
+      <div class="pkRow" id="pkTabs" role="tablist"></div>
+      <div class="pkRow" id="pkTools"></div>
     </div>
-    <div class="cols pkHead"><span></span><span>Parite</span><span>Fiyat</span><span>24s</span><span>Hacim</span></div>
+    <div class="pkHead"><span id="pkN"></span><label class="pkSo"><span>Sırala</span><select id="pkSort" aria-label="Sırala"></select></label></div>
     <div id="pkList"></div>
   </div>
 </div>
@@ -2297,6 +2314,12 @@ function connect(my){
 
 /* ---------- Parite listesi: borsa seçilir, satıra dokunulur; Emtia sekmesi iki vadeli borsayı birlikte listeler ---------- */
 let pkTab = 'USDT', pkExSel = 'binance', tkRows = [], tkCache = {};
+/* sıralama ve hızlı filtre: cihazda kalır (senkron edilmez). k: v hacim, ch değişim, p fiyat, s ad; d: -1 büyükten küçüğe */
+const PK = {k: 'v', d: -1, f: 'all'};
+try { Object.assign(PK, JSON.parse(localStorage.getItem('pkSort') || '{}')); } catch(e){}
+const PKS = [['v:-1', 'Hacim (yüksek)'], ['v:1', 'Hacim (düşük)'], ['ch:-1', 'En çok yükselen'], ['ch:1', 'En çok düşen'], ['p:-1', 'Fiyat (yüksek)'], ['p:1', 'Fiyat (düşük)'], ['s:1', 'A–Z'], ['s:-1', 'Z–A']],
+  PKF = [['up', 'Yükselenler'], ['dn', 'Düşenler'], ['top', 'En hacimli 50']];
+const avCol = b => { let h = 0; for (const ch of b) h = (h * 31 + ch.charCodeAt(0)) % 360; return `hsl(${h} 45% 38%)`; };
 let favs = new Set(['BTCUSDT','ETHUSDT','SOLUSDT','XAUUSDT']);
 try { const f = JSON.parse(localStorage.getItem('favs')||'null'); if (Array.isArray(f)) favs = new Set(f); } catch(e){}
 const saveFav = () => { try { localStorage.setItem('favs', JSON.stringify([...favs])); } catch(e){} syncPush(); };
@@ -2318,35 +2341,48 @@ async function fillRows(){
   renderTabs(); renderPick();
 }
 function renderTabs(){
-  $('pkEx').innerHTML = Object.keys(EX).map(k=>`<button data-x="${k}" class="${pkTab!=='com'&&k===pkExSel?'on':''}">${EXN[k]}</button>`).join('');
+  $('pkEx').innerHTML = Object.keys(EX).map(k => `<option value="${k}"${k === pkExSel ? ' selected' : ''}>${EXN[k]}</option>`).join('');
+  $('pkEx').disabled = pkTab === 'com'; $('pkEx').title = pkTab === 'com' ? 'Emtia iki vadeli borsayı birlikte listeler' : '';
   const own = (tkCache[pkExSel]?.d) || [];
   const qs = QUOTES.filter(q => own.some(r=>r.q===q));
-  $('pkTabs').innerHTML = [['fav','Favoriler'], ['com','Emtia'], ...qs.map(q=>[q,q]), ['all','Tümü']].map(([k,l])=>`<button data-k="${k}" class="${k===pkTab?'on':''}">${l}</button>`).join('');
+  $('pkTabs').innerHTML = [['fav','★ Favoriler'], ['com','Emtia'], ...qs.map(q=>[q,q]), ['all','Tümü']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${k===pkTab}" data-k="${k}" class="${k===pkTab?'on':''}">${l}</button>`).join('');
+  $('pkTools').innerHTML = PKF.map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${PK.f === k}" class="${PK.f === k ? 'on' : ''}">${l}${PK.f === k ? ' ✕' : ''}</button>`).join('');
+  $('pkSort').innerHTML = PKS.map(([v, l]) => `<option value="${v}"${PK.k + ':' + PK.d === v ? ' selected' : ''}>${l}</option>`).join('');
 }
 let pickT = 'A';
 function openPick(t){
   pickT = t === 'B' ? 'B' : 'A'; pkExSel = pickT === 'B' ? S.ex2 : S.ex;
   const cur = pickT === 'B' ? S.sym2 : S.sym;
   if (COMM[cur] && COMM_EX.includes(pkExSel)) pkTab = 'com'; else if (pkTab==='com') pkTab = 'USDT';
-  $('pkTitle').textContent = pickT === 'B' ? 'B paritesi' : (S.view === 'single' ? 'Parite seç' : 'A paritesi'); $('pkQ').value = '';
+  $('pkTitle').textContent = pickT === 'B' ? 'B paritesi' : (S.view === 'single' ? 'Parite seç' : 'A paritesi'); $('pkQ').value = ''; $('pkQx').hidden = true;
   $('pick').hidden = false; renderTabs(); fillRows();
 }
 function renderPick(){
   const q = $('pkQ').value.trim().toUpperCase(), curS = pickT === 'B' ? S.sym2 : S.sym, curX = pickT === 'B' ? S.ex2 : S.ex;
-  const rows = tkRows.filter(r => (pkTab==='all' || (pkTab==='fav' ? favs.has(r.s) : pkTab==='com' ? !!COMM[r.s] : r.q===pkTab)) && (!q || r.s.includes(q) || (COMM[r.s]||'').toUpperCase().includes(q)))
-    .sort((a,b)=>b.v-a.v).slice(0, 300);
-  if (!rows.length){ $('pkList').innerHTML = `<div class="pkMsg">${pkTab==='fav' ? 'Bu borsada favori yok. Bir paritenin yıldızına dokun.' : 'Eşleşen parite yok.'}</div>`; return; }
-  $('pkList').innerHTML = rows.map(r => `<div class="cols row${r.s===curS&&r.ex===curX?' cur':''}" data-s="${r.s}" data-x="${r.ex}">
-    <span class="st${favs.has(r.s)?' on':''}" data-star="${r.s}">★</span>
-    <span class="nm"><b>${r.b}</b><small>/${r.q||'?'}</small>${COMM[r.s] ? `<em>${COMM[r.s]} · ${EXN[r.ex]}</em>` : ''}</span>
-    <span class="n">${isFinite(r.p) ? fmtP(r.p, decimals(r.p)) : '—'}</span>
-    <span class="n ${r.ch>=0?'up':'dn'}">${isFinite(r.ch) ? (r.ch>=0?'+':'')+r.ch.toFixed(2).replace('.', ',')+'%' : ''}</span>
-    <span class="n" style="color:var(--mute)">${r.v ? fmtV(r.v) : ''}</span></div>`).join('');
+  let rows = tkRows.filter(r => (pkTab==='all' || (pkTab==='fav' ? favs.has(r.s) : pkTab==='com' ? !!COMM[r.s] : r.q===pkTab)) && (!q || r.s.includes(q) || (COMM[r.s]||'').toLocaleUpperCase('tr').includes(q.toLocaleUpperCase('tr'))));
+  if (PK.f === 'up') rows = rows.filter(r => r.ch > 0); else if (PK.f === 'dn') rows = rows.filter(r => r.ch < 0);
+  else if (PK.f === 'top') rows = rows.slice().sort((a, b) => (b.v || 0) - (a.v || 0)).slice(0, 50);
+  const k = PK.k, d = PK.d, val = r => k === 'p' ? r.p : k === 'ch' ? r.ch : r.v;
+  rows = rows.slice().sort(k === 's' ? (a, b) => d * a.s.localeCompare(b.s) : (a, b) => { const x = val(a), y = val(b); if (!isFinite(x)) return isFinite(y) ? 1 : 0; if (!isFinite(y)) return -1; return d * (x - y); });
+  // değişimde "düşenler önce" seçilince en çok düşen başa gelir; ad sıralamasında d = 1 A'dan Z'ye
+  const n = rows.length; rows = rows.slice(0, 300);
+  $('pkN').textContent = n ? `${n} parite${n > 300 ? ' · ilk 300' : ''}` : '';
+  if (!rows.length){ $('pkList').innerHTML = `<div class="pkMsg">${pkTab==='fav' && !q && PK.f === 'all' ? 'Bu borsada favori yok. Bir paritenin yıldızına dokun.' : 'Eşleşen parite yok.'}</div>`; return; }
+  $('pkList').innerHTML = rows.map(r => `<div class="row${r.s===curS&&r.ex===curX?' cur':''}" data-s="${r.s}" data-x="${r.ex}">
+    <span class="st${favs.has(r.s)?' on':''}" data-star="${r.s}" role="button" aria-label="Favori">★</span>
+    <span class="av" style="background:${avCol(r.b)}" aria-hidden="true">${esc(r.b.replace(/^1000+/, '').slice(0, 3))}</span>
+    <span class="nm"><b>${r.b}</b><small>/${r.q||'?'}</small><em>${COMM[r.s] ? COMM[r.s] + ' · ' + EXN[r.ex] + (r.v ? ' · ' : '') : ''}${r.v ? 'Hacim ' + fmtV(r.v) : ''}</em></span>
+    <span class="pr"><b>${isFinite(r.p) ? fmtP(r.p, decimals(r.p)) : '—'}</b><span class="chg ${isFinite(r.ch) ? (r.ch >= 0 ? 'up' : 'dn') : 'nil'}">${isFinite(r.ch) ? (r.ch>=0?'+':'')+r.ch.toFixed(2).replace('.', ',')+'%' : '—'}</span></span></div>`).join('');
 }
-$('pkEx').onclick = e => { const x = e.target.dataset.x; if (!x) return; pkExSel = x; if (pkTab==='com') pkTab = 'USDT'; renderTabs(); fillRows(); };
-$('pkTabs').onclick = e => { const k = e.target.dataset.k; if (!k || k===pkTab) return;
+$('pkEx').onchange = () => { pkExSel = $('pkEx').value; if (pkTab==='com') pkTab = 'USDT'; renderTabs(); fillRows(); };
+$('pkTools').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  PK.f = PK.f === b.dataset.f ? 'all' : b.dataset.f; pkSave(); };   // seçili filtreye tekrar dokunmak kapatır
+const pkSave = () => { try { localStorage.setItem('pkSort', JSON.stringify(PK)); } catch(e){} renderTabs(); renderPick(); $('pkList').scrollTop = 0; };
+$('pkSort').onchange = () => { const [k, d] = $('pkSort').value.split(':'); PK.k = k; PK.d = +d; pkSave(); };
+$('pkQx').onclick = () => { $('pkQ').value = ''; $('pkQx').hidden = true; renderPick(); $('pkQ').focus(); };
+$('pkTabs').onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; if (!k || k===pkTab) return;
   const reload = k==='com' || pkTab==='com'; pkTab = k; renderTabs(); reload ? fillRows() : renderPick(); };
-$('pkQ').oninput = renderPick;
+$('pkQ').oninput = () => { $('pkQx').hidden = !$('pkQ').value; renderPick(); };
 $('pkClose').onclick = () => { $('pick').hidden = true; };
 $('pick').onclick = e => { if (e.target.id==='pick') $('pick').hidden = true; };
 $('pkList').onclick = e => {
