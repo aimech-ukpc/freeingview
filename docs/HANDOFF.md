@@ -51,7 +51,7 @@
 |---|---|
 | `expr.js` | Gösterge ifade dili `TFAExpr.create(ctx)` → `parseExpr`, `evalSeries`, `evalNode`, `marks`. **Uygulama ve sunucu aynı dosyayı kullanır** (tarama = grafikteki hesap) |
 | `config.js` | Supabase URL + publishable key (herkese açık değerler) |
-| `sw.js` | Service worker. HTML/JS önce ağdan (`cache:'no-cache'`; GitHub Pages'in 10 dk önbelleği beklenmez), diğerleri önce önbellekten; borsa API'lerine dokunmaz. `push` + `notificationclick`. **`CACHE` sürümünü her yayında artır** (şu an `tfa-v35`). Kayıt `updateViaCache:'none'` |
+| `sw.js` | Service worker. HTML/JS önce ağdan (`cache:'no-cache'`; GitHub Pages'in 10 dk önbelleği beklenmez), diğerleri önce önbellekten; borsa API'lerine dokunmaz. `push` + `notificationclick`. **`CACHE` sürümünü her yayında artır** (şu an `tfa-v36`). Kayıt `updateViaCache:'none'` |
 | `manifest.json`, `icons/` | PWA, `start_url = app.html` |
 
 ### Supabase
@@ -142,6 +142,8 @@ Gösterge `spec`: `{id, title, plots:[{expr, pane:'price'|'osc', color?, name?, 
 - **Binance Spot:** `BN_HOSTS` yedekli. Bir kullanıcı ağında "Failed to fetch" görüldü.
 - **Bybit:** v5; `tb` yok → baskı katmanı kapalı. Pozisyon katmanı Bybit Perp'te de var: OI geçmişi `/v5/market/open-interest` (coin cinsinden, en fazla 3×200), oran `/v5/market/account-ratio` (tüm hesaplar, büyük trader değil), fonlama ve canlı OI `/v5/market/tickers`.
 - **Emir defteri (ısı haritası, derinlik):** canlı fark akışından yerel defter (`lbOpen`): Binance Spot `<sym>@depth` (1 sn), Binance Vadeli `wss://fstream.binance.com/public/stream?streams=<sym>@depth@500ms` (derinlik `/public` yolunda), Bybit `orderbook.200` (spot) / `orderbook.1000` (perp). Binance'te REST anlık görüntüsüyle eşitleme ve ardışıklık denetimi (spot `U = önceki u + 1`, vadeli `pu = önceki u`). Akış 3 kez düşerse o parite için REST'e (2 sn) kalınır; katman kapalıyken ve sekme gizliyken akış kapanır. Isı haritası düğmesinde "canlı akış" yazısı akışın çalıştığını gösterir.
+- **BtcTurk (TL pariteleri):** mum `graph-api.btcturk.com/v1/klines/history` (`resolution` dakika: 1, 5, 15, 60, 240, 1440, 10080), canlı fiyat `wss://ws-feed-pro.btcturk.com/` işlem kanalı (`[151,{type:151,channel:'trade',event:<parite>,join:true}]`, mesaj `[422,{P,A,S,D}]`); BtcTurk'te mum akışı yok, son mum işlemlerden güncellenir. Emir defteri REST `api.btcturk.com/api/v2/orderbook` (100 kademe, 2 sn). Pozisyon ve likidasyon yok; sunucu fiyat alarmı yok (alarm yalnızca uygulama açıkken).
+- **TL primi:** BtcTurk X/TL ÷ (Binance X/USDT × BtcTurk USDT/TL) − 1, yalnızca BtcTurk'ün TL paritelerinde (`tlpStart`, 15 sn). Bilgi şeridinde, Şu an cümlesinde ve halkaların yanında.
 - **Likidasyon:** Binance tüm piyasa akışı parite başına saniyede en fazla 1 emir gönderir → toplamlar gerçeğin altında.
 - **OI** kontrat adediyle sınıflandırılır. **Zaman:** mum zamanları yerel saate kaydırılmış (`TZ`).
 - Bu bulut ortamı borsalara, Supabase'e ve github.io'ya **erişemiyor**; tüm doğrulama sahte veriyle. GitHub API (`gh api`) çalışıyor.
@@ -204,6 +206,7 @@ Tam liste ve sahipleri: **`docs/lansman.md`** (A: engeller, C: yapılanlar, D: P
 - Tarayıcı kapanınca canlı izleme ve ısı haritası birikimi durur (sunucu fiyat alarmı hariç).
 - Bybit'te alıcı/satıcı ayrımı yok. Pozisyon katmanı Binance Vadeli ve Bybit Perp'te; Bybit'in long/short oranı tüm hesaplar içindir.
 - Canlı emir defteri akışı gerçek borsaya karşı bu ortamdan denenemedi (yalnızca sahte veriyle test edildi).
+- BtcTurk bu ortamdan denenemedi: tarayıcıdan doğrudan çağrıya (CORS) izin verip vermediği, mum `resolution` değerlerinin (5, 1440, 10080) ve işlem mesajındaki `S` alanının (0 alış, 1 satış) gerçekte bu anlama gelip gelmediği doğrulanmadı.
 - Senkronda çakışma çözümü yok: son yazan kazanır.
 - Her canlı mum güncellemesinde tüm hesap yeniden yapılıyor (4× yavaş CPU'da ~33 ms/güncelleme); düşük segment telefonda pil.
 - Testlerin tamamı sahte veriyle; gerçek veriyle uçtan uca test yok.
