@@ -626,8 +626,8 @@ const bybitWs = cat => (s,tf) => ({url:`wss://stream.bybit.com/v5/public/${cat}`
   parse:m => m.topic && m.data ? m.data.map(d=>mk(d.start,d.open,d.high,d.low,d.close,d.volume)) : null});
 const bybitDepth = (cat,lim) => async s => { const j = await getJson([`https://api.bybit.com/v5/market/orderbook?category=${cat}&symbol=${s}&limit=${lim}`]); return {b:lv(j.result.b), a:lv(j.result.a)}; };
 const binK = (...us) => async (s,tf) => (await getJson(us.map(u => u(s,tf)))).map(r=>mk(r[0],r[1],r[2],r[3],r[4],r[5],r[9]));
-const EXN = {binance:'Binance Spot', binancef:'Binance Futures', bybit:'Bybit Spot', bybitl:'Bybit Perp'};
-const EXS = {binance:'BN', binancef:'BN-F', bybit:'BB', bybitl:'BB-P'};
+const EXN = {binance:'Binance Spot', binancef:'Binance Futures', bybit:'Bybit Spot', bybitl:'Bybit Perp', btcturk:'BtcTurk'};
+const EXS = {binance:'BN', binancef:'BN-F', bybit:'BB', bybitl:'BB-P', btcturk:'BTK'};
 /* Emtia kontratları: listede yalnızca borsada gerçekten işlem görenler çıkar */
 const COMM = {XAUUSDT:'Altın', XAGUSDT:'Gümüş', XPTUSDT:'Platin', XPDUSDT:'Paladyum', CLUSDT:'WTI petrol', BZUSDT:'Brent petrol',
   NATGASUSDT:'Doğalgaz', COPPERUSDT:'Bakır', HGUSDT:'Bakır', XAUTUSDT:'Altın (XAUT token)', PAXGUSDT:'Altın (PAXG token)'};
@@ -638,6 +638,12 @@ const norm = (s,p,ch,v) => { const [b,q] = splitSym(s); return {s,b,q,p,ch,v}; }
 const okSym = s => /^[A-Z0-9]{3,20}$/.test(s);
 const bybitTk = cat => async () => { const j = await getJson([`https://api.bybit.com/v5/market/tickers?category=${cat}`]);
   return j.result.list.filter(x=>okSym(x.symbol) && +x.turnover24h>0).map(x=>norm(x.symbol,+x.lastPrice,+x.price24hPcnt*100,+x.turnover24h)); };
+/* BtcTurk (TL pariteleri): mum graph-api'den, canlı fiyat işlem akışından (mum akışı yok, son mum işlemlerden güncellenir), emir defteri REST'ten (2 sn).
+   Abonelik: [151, {type:151, channel, event: parite, join:true}]; işlem mesajı [422, {P fiyat, A miktar, S 0 alış / 1 satış, D ms}]. */
+const BTR = {'1m':1,'5m':5,'15m':15,'1h':60,'4h':240,'1d':1440,'1w':10080};
+const btSub = (ch, s) => [151, {type:151, channel:ch, event:s, join:true}];
+const btTrade = m => Array.isArray(m) && m[0] === 422 && m[1] && +m[1].P > 0 ? m[1] : null;
+const btBars = s => s === S.sym && S.ex === 'btcturk' ? (S.view === 'ratio' ? rawA : bars) : barsB;
 const EX = {
   binance:{ rest:binK(...BN_HOSTS.slice(0, 4).map(h => (s,tf)=>`${h}/api/v3/klines?symbol=${s}&interval=${tf}&limit=1000`)),
     ws:(s,tf)=>({url:`wss://stream.binance.com:9443/ws/${s.toLowerCase()}@kline_${tf}`, parse:m=>m.k?[mk(m.k.t,m.k.o,m.k.h,m.k.l,m.k.c,m.k.v,m.k.V)]:null}),
@@ -651,6 +657,22 @@ const EX = {
           .filter(x=>okSym(x.symbol) && +x.quoteVolume>0).map(x=>norm(x.symbol,+x.lastPrice,+x.priceChangePercent,+x.quoteVolume)) },
   bybit:{ rest:bybitRest('spot'), ws:bybitWs('spot'), depth:bybitDepth('spot',200), tk:bybitTk('spot') },
   bybitl:{ rest:bybitRest('linear'), ws:bybitWs('linear'), depth:bybitDepth('linear',500), tk:bybitTk('linear') },
+  btcturk:{
+    rest: async (s,tf) => { const to = Math.floor(Date.now() / 1000), from = to - 1000 * BS[tf];
+      const j = await getJson([`https://graph-api.btcturk.com/v1/klines/history?symbol=${s}&resolution=${BTR[tf]}&from=${from}&to=${to}`]);
+      if (!j || !Array.isArray(j.t)) throw new Error(j && j.s === 'no_data' ? 'Veri yok' : 'beklenmeyen cevap');
+      return j.t.map((t,i) => mk(t * 1000, j.o[i], j.h[i], j.l[i], j.c[i], j.v[i])).filter(b => b.close > 0); },
+    /* son mum işlemlerden: işlem son mumun süresi içindeyse günceller, sonraysa yeni mum açar. TL paritelerinde işlem seyrek olabilir: bekçi 5 dk */
+    ws: (s,tf) => ({url:'wss://ws-feed-pro.btcturk.com/', sub:btSub('trade', s), wd:300000,
+      parse: m => { const d = btTrade(m); if (!d) return null; const p = +d.P, q = +d.A || 0, bs = BS[tf], tt = Math.floor(+d.D / 1000) + TZ, arr = btBars(s), l = arr[arr.length - 1];
+        if (!isFinite(tt)) return null;
+        if (l && tt < l.time) return null;
+        if (l && tt < l.time + bs) return [{...l, high: Math.max(l.high, p), low: Math.min(l.low, p), close: p, volume: l.volume + q}];
+        const t = l ? l.time + Math.floor((tt - l.time) / bs) * bs : Math.floor((tt - TZ) / bs) * bs + TZ;
+        return [{time: t, open: p, high: p, low: p, close: p, volume: q, tb: null}]; }}),
+    depth: async s => { const j = await getJson([`https://api.btcturk.com/api/v2/orderbook?pairSymbol=${s}&limit=100`]); if (!j || !j.data) throw new Error('boş cevap'); return {b:lv(j.data.bids), a:lv(j.data.asks)}; },
+    tk: async () => { const j = await getJson(['https://api.btcturk.com/api/v2/ticker']);
+      return (j.data || []).filter(x => okSym(x.pair) && +x.last > 0).map(x => norm(x.pair, +x.last, +x.dailyPercent, +x.volume * +x.last)); } },
 };
 /* İşlem ve likidasyon akışı. side: +1 agresif alış, −1 agresif satış. Likidasyonda 'long' = long pozisyon zorla kapatıldı (piyasaya satış) */
 const bnTrade = d => ({t:d.T, p:+d.p, q:+d.q, side: d.m ? -1 : 1});
@@ -670,6 +692,8 @@ const FLOW = {
       if (m.topic.startsWith('allLiquidation')) return {lq:m.data.map(d=>({t:d.T, p:+d.p, usd:+d.p*+d.v, side: d.S === 'Buy' ? 'long' : 'short'}))};
       return null; }}),
 };
+FLOW.btcturk = s => ({url:'wss://ws-feed-pro.btcturk.com/', sub:btSub('trade', s), wd:300000,
+  parse: m => { const d = btTrade(m); return d ? {tr:[{t:+d.D, p:+d.P, q:+d.A || 0, side: +d.S === 1 ? -1 : 1}]} : null; }});   // S: 0 alış, 1 satış (BtcTurk dokümanı)
 const HAS_LIQ = {binancef:true, bybitl:true};
 const ema = (v,n) => { const o=Array(v.length).fill(null), k=2/(n+1); let e=null,s=0,c=0;
   for (let i=0;i<v.length;i++){ const x=v[i]; if(x==null) continue; if(e==null){ s+=x; if(++c===n){ e=s/n; o[i]=e; } } else { e=x*k+e*(1-k); o[i]=e; } } return o; };
@@ -909,7 +933,7 @@ function legend(i){
     el.innerHTML = kb ? `<span><b style="font-size:13px">B ${S.sym2}</b></span>` + [['A',kb.open],['Y',kb.high],['D',kb.low],['K',kb.close]].map(([l,v])=>`<span>${l} <em class="${kb.close>=kb.open?'up':'dn'}">${fmtP(v, prec2)}</em></span>`).join('') : (S.view === 'stack' ? `<span><b style="font-size:13px">B ${S.sym2}</b> bu mumda veri yok</span>` : ''); }
   const k = i == null ? null : bars[i];
   $('lgO').innerHTML = k ? [['A',k.open],['Y',k.high],['D',k.low],['K',k.close]].map(([l,v])=>`<span>${l} <em class="${k.close>=k.open?'up':'dn'}">${fmtP(v)}</em></span>`).join('') + (S.view === 'ratio' ? '' : `<span>Hcm <em>${fmtV(k.volume)}</em></span>`) + (k.tb != null && k.volume ? `<span>Alıcı <em class="${k.tb*2>=k.volume?'up':'dn'}">%${Math.round(k.tb/k.volume*100)}</em></span><span>Δ <em class="${dlt[i]>=0?'up':'dn'}">${dlt[i]>=0?'+':'−'}${fmtV(Math.abs(dlt[i]))}</em></span>` : '') : '';
-  { const html = (S.rg ? [coneLine().replace(/^ · /, '')] : [statHTML(), coneLine().replace(/^ · /, ''), pozHTML(), ghostLine()]).filter(Boolean).join('<br>'), el = $('lgS');   // her seferinde tek hamlede, sıfırdan
+  { const html = (S.rg ? [coneLine().replace(/^ · /, '')] : [statHTML(), coneLine().replace(/^ · /, ''), pozHTML(), tlpHTML(), ghostLine()]).filter(Boolean).join('<br>'), el = $('lgS');   // her seferinde tek hamlede, sıfırdan
     if (el.innerHTML !== html) el.innerHTML = html; el.hidden = !html; }
   $('lgH').hidden = !S.hm || S.view === 'ratio'; $('lgHt').textContent = `az → çok emir · ${Math.round(hm.snaps.length * 2 / 60)} dk birikti`;
 }
@@ -1191,7 +1215,7 @@ function flStart(my){
   fl.moveThr = Math.max(.0015, 3 * med / Math.sqrt(BS[S.tf] / 60));
   const w = FLOW[S.ex](S.sym), ws = fl.ws = new WebSocket(w.url), f = fl;
   ws.onopen = () => { if (w.sub) ws.send(JSON.stringify(w.sub)); if (w.ping) f.ping = setInterval(() => ws.readyState === 1 && ws.send(JSON.stringify(w.ping)), 20000);
-    f.last = Date.now(); f.wd = setInterval(() => { if (Date.now() - f.last > 30000) ws.close(); }, 5000); };
+    f.last = Date.now(); f.wd = setInterval(() => { if (Date.now() - f.last > (w.wd || 30000)) ws.close(); }, 5000); };
   ws.onmessage = e => { if (my !== gen) return; let m; try { m = JSON.parse(e.data); } catch(_){ return; } const r = w.parse(m); if (!r) return; f.last = Date.now();
     if (r.tr) onTrades(r.tr); if (r.lq) onLiqs(r.lq); };
   ws.onclose = () => { clearInterval(f.ping); clearInterval(f.wd); if (my !== gen || f !== fl) return; f.retry = setTimeout(() => { if (my === gen && f === fl){ const keep = {big:f.big, liq:f.liq, events:f.events, sec:f.sec}; flStart(my); Object.assign(fl, keep); } }, 3000); };
@@ -1400,7 +1424,7 @@ $('feedList').onclick = e => { const el = e.target.closest('.ev'); if (!el || !b
 
 /* ---------- Veri akışı ---------- */
 let gen = 0, ws = null, pingT = 0, retryT = 0, wdT = 0, lastMsg = 0, gotMsg = false;
-function stop(){ pozReset(); clearInterval(pingT); clearInterval(wdT); clearInterval(pingB); clearInterval(wdB); clearTimeout(retryT); hmReset(); flReset(); feedUnseen = 0;
+function stop(){ pozReset(); tlpReset(); clearInterval(pingT); clearInterval(wdT); clearInterval(pingB); clearInterval(wdB); clearTimeout(retryT); hmReset(); flReset(); feedUnseen = 0;
   if (ws){ ws.onclose = null; ws.close(); ws = null; } if (wsB){ wsB.onclose = null; wsB.close(); wsB = null; } }
 function calc(){ const c = bars.map(b => b.close); e20 = ema(c,20); e50 = ema(c,50); calcDelta(); calcCone(); htfCalc(); calcGhost(); const o0 = hasOsc(); calcInds(); if (hasOsc() !== o0) layout(); renderIndChips(); }
 
@@ -1769,7 +1793,7 @@ KURALLAR
 - Eylem gerekmiyorsa actions boş dizi olsun. İstek belirsizse eylem üretme, reply ile kısa bir soru sor.
 
 EYLEMLER (actions dizisinin elemanları)
-{"do":"pair","sym":"ETHUSDT","ex":"binancef"}   ex: binance | binancef | bybit | bybitl (yazılmazsa aynı borsa)
+{"do":"pair","sym":"ETHUSDT","ex":"binancef"}   ex: binance | binancef | bybit | bybitl | btcturk (TL pariteleri, ör. BTCTRY; yazılmazsa aynı borsa)
 {"do":"tf","tf":"15m"}   1m 5m 15m 1h 4h 1d
 {"do":"layer","name":"heat","on":true}   name: heat(ısı haritası) depth(derinlik) pressure(baskı) xray(röntgen/nabız) position(açık pozisyon) cone(koni) ghost(hayalet) htf(üst zaman) rings(halkalar)
 {"do":"horizon","n":10}   5 | 10 | 20 mum
@@ -2102,6 +2126,7 @@ const arcPath = (r, v) => { if (Math.abs(v) < .005) return ''; const a = Math.mi
 function nowLine(html = true){
   const n = bars.length; if (n < 30) return ''; const px = bars[n-1].close, parts = [], B = t => html ? `<b>${t}</b>` : t;
   const I = htfInfo(); if (I && !I.err) parts.push(`${B(I.nm)} (${I.ht} ${TST[I.Hs][1]} · ${I.lt} ${TST[I.Ls][1]})`);
+  const tv = tlpVal(); if (tv != null) parts.push(`TL primi ${B(pctS(tv))}`);
   /* en yakın seviye: önce AI'ın çizdiği seviyeler, yoksa üst zamanın önceki mumunun tepe/dibi */
   let lv = aio.filter(o => o.k === 'lv').map(o => ({p: o.p, nm: o.name}));
   if (!lv.length && htf && htf.ready && htf.bars.length > 1){ const P = htf.bars[htf.bars.length - 2]; lv = [{p: P.high, nm: `${TFN[htf.tf]} önceki tepe`}, {p: P.low, nm: `${TFN[htf.tf]} önceki dip`}]; }
@@ -2124,7 +2149,7 @@ function rings(){
   const svg = R.map(([k, r]) => `<circle cx="36" cy="36" r="${r}" fill="none" stroke="${d[k].col}" stroke-opacity=".18" stroke-width="6"/><path d="${arcPath(r, d[k].v)}" fill="none" stroke="${d[k].col}" stroke-width="6" stroke-linecap="round"/>`).join('');
   const I = htfInfo(), hr = I && !I.err ? `<circle cx="36" cy="36" r="35" fill="none" stroke="${I.col}" stroke-width="2"/>` : '';
   const hx = I && !I.err ? `<span class="rgH" style="color:${I.col}">${I.ht} ${TST[I.Hs][1]} · ${I.lt} ${TST[I.Ls][1]} <small>${I.nm}</small></span>` : '';
-  const html = `<svg viewBox="0 0 72 72" width="64" height="64">${hr}${svg}</svg><div class="rgTx">${hx}${R.map(([k]) => `<span style="color:${d[k].col === '#3a4358' ? '#6b768c' : d[k].col}">${d[k].short}</span>`).join('')}${S.gh && ghost ? `<span style="color:#dfe7f7">Hayalet · ${ghost.n} benzer an, ${ghost.H} mum sonra: <b class="up">${ghost.up}↑</b> <b class="dn">${ghost.n - ghost.up}↓</b></span>` : ''}</div>`;
+  const html = `<svg viewBox="0 0 72 72" width="64" height="64">${hr}${svg}</svg><div class="rgTx">${hx}${R.map(([k]) => `<span style="color:${d[k].col === '#3a4358' ? '#6b768c' : d[k].col}">${d[k].short}</span>`).join('')}${tlpVal() != null ? `<span style="color:#22d3ee">TL primi ${pctS(tlpVal())}</span>` : ''}${S.gh && ghost ? `<span style="color:#dfe7f7">Hayalet · ${ghost.n} benzer an, ${ghost.H} mum sonra: <b class="up">${ghost.up}↑</b> <b class="dn">${ghost.n - ghost.up}↓</b></span>` : ''}</div>`;
   const nl = SADE() ? nowLine() : '', html1 = SADE() ? `<svg viewBox="0 0 72 72" width="40" height="40">${hr}${svg}</svg><div class="rgNow">${nl || 'Piyasa okunuyor…'}</div>` : html;
   if (RG.h !== html1){ RG.h = html1; $('ringsIn').innerHTML = html1; }
   if (!$('ringCard').hidden){
@@ -2211,6 +2236,31 @@ async function pozStartBy(my, sym, per){
       p.fund = fund(t) || p.fund; dirty(true);
     } catch(e){} };
   tick(); p.timer = setInterval(tick, 15000);
+}
+/* ---------- TL primi (BtcTurk'ün TL paritelerinde) ----------
+   BtcTurk'teki X/TL fiyatının, Binance'teki X/USDT fiyatı ile BtcTurk'teki USDT/TL kurunun çarpımına oranı − 1; TCMB kuruna gerek yok.
+   X/TL için grafikteki son fiyat; Binance X/USDT ve BtcTurk USDT/TL 15 sn'de bir okunur. X = USDT ise hesaplanmaz. */
+let tlp = null;
+function tlpReset(){ if (tlp) clearInterval(tlp.timer); tlp = null; }
+function tlpStart(my){
+  tlpReset(); const [b, q] = splitSym(S.sym);
+  if (S.ex !== 'btcturk' || q !== 'TRY' || b === 'USDT' || S.view === 'ratio') return;
+  const p = tlp = {b, usd:null, kur:null, err:null, timer:0};
+  const tick = async () => { if (my !== gen || p !== tlp || document.hidden) return;
+    try { const [u, k] = await Promise.all([getJson(BN_HOSTS.slice(0, 3).map(h => `${h}/api/v3/ticker/price?symbol=${b}USDT`), 7000),
+        getJson(['https://api.btcturk.com/api/v2/ticker?pairSymbol=USDTTRY'], 7000)]);
+      if (p !== tlp) return; const kd = Array.isArray(k && k.data) ? k.data[0] : k && k.data, kur = +(kd && kd.last), usd = +(u && u.price);
+      if (!(kur > 0)) throw new Error('USDT/TL kuru alınamadı'); if (!(usd > 0)) throw new Error(`Binance'te ${b}/USDT yok`);
+      p.usd = usd; p.kur = kur; p.err = null; dirty(true);
+    } catch(e){ if (p === tlp){ p.err = String(e.message || e); dirty(true); } } };
+  tick(); p.timer = setInterval(tick, 15000);
+}
+const tlpVal = () => tlp && tlp.usd && tlp.kur && bars.length ? bars[bars.length - 1].close / (tlp.usd * tlp.kur) - 1 : null;
+const trN = (x, d) => x.toLocaleString('tr-TR', {maximumFractionDigits: d});
+function tlpHTML(){
+  if (!tlp || !bars.length) return ''; const v = tlpVal(), tag = '<span class="tag" style="background:#22d3ee22;color:#22d3ee">TL primi</span>';
+  if (v == null) return tag + (tlp.err ? 'hesaplanamadı (' + esc(tlp.err) + ')' : 'hesaplanıyor…');
+  return tag + `<b>${pctS(v)}</b> · BtcTurk ${tlp.b}/TL ${fmtP(bars[bars.length - 1].close)}, Binance ${tlp.b}/USDT ${trN(tlp.usd, 8)} × BtcTurk USDT/TL ${trN(tlp.kur, 4)}`;
 }
 /* geçmiş + son canlı nokta */
 function pozPts(){
@@ -2363,7 +2413,7 @@ function drawDivMarks(c, a, b){
   }
 }
 /* veri alınamadı: grafiğin ortasında sebep + Tekrar dene + diğer borsada aç (eskiden yalnızca küçük durum yazısı vardı) */
-const ALT_EX = {binancef: 'bybitl', bybitl: 'binancef', binance: 'bybit', bybit: 'binance'};
+const ALT_EX = {binancef: 'bybitl', bybitl: 'binancef', binance: 'bybit', bybit: 'binance', btcturk: 'binance'};
 function dataErr(sym, ex, e){
   const m = String(e && e.message || e || ''), el = $('dataErr'), alt = ALT_EX[ex];
   const why = /failed to fetch|network|load failed|zaman aşımı|timeout|abort/i.test(m) ? 'Borsaya bağlanılamadı. İnternet bağlantını, VPN\'i ya da reklam engelleyiciyi kontrol et; bazı şirket ve okul ağları borsaları engeller.'
@@ -2391,7 +2441,7 @@ async function load(){
   prec = decimals(bars[bars.length-1].close); calc(); layout(); loadD(); fit();
   connect(my); if (S.view !== 'single') connectB(my);
   if (S.view !== 'ratio'){ hmStart(my); flStart(my); } else renderFeed();
-  pozStart(my); htfStart(my);
+  pozStart(my); tlpStart(my); htfStart(my);
   layNote();
 }
 /* Oran mumu: açılış ve kapanış kesin; yüksek/düşük yaklaşık (A.yüksek/B.yüksek, A.düşük/B.düşük). Hacim ve alıcı verisi yok. */
@@ -2409,7 +2459,7 @@ let wsB = null, pingB = 0, wdB = 0, lastB = 0;
 function connectB(my){
   const w = EX[S.ex2].ws(S.sym2, S.tf), sock = wsB = new WebSocket(w.url);
   sock.onopen = () => { if (w.sub) sock.send(JSON.stringify(w.sub)); if (w.ping) pingB = setInterval(() => sock.readyState === 1 && sock.send(JSON.stringify(w.ping)), 20000);
-    lastB = Date.now(); wdB = setInterval(() => { if (Date.now() - lastB > 30000) sock.close(); }, 5000); };
+    lastB = Date.now(); wdB = setInterval(() => { if (Date.now() - lastB > (w.wd || 30000)) sock.close(); }, 5000); };
   sock.onmessage = e => { if (my !== gen) return; let m; try { m = JSON.parse(e.data); } catch(_){ return; } const r = w.parse(m); if (!r || !r.length) return; lastB = Date.now();
     for (const b of r){ upsertBar(barsB, b, false); mapB.set(b.time, b); }
     if (S.view === 'ratio') syncRatio(); calc(); dirty(true); };
@@ -2420,7 +2470,7 @@ function connect(my){
   ws.onopen = () => { if (w.sub) ws.send(JSON.stringify(w.sub)); if (w.ping) pingT = setInterval(() => ws.readyState === 1 && ws.send(JSON.stringify(w.ping)), 20000);
     lastMsg = Date.now(); gotMsg = false; status('wait','Bağlandı, veri bekleniyor');
     /* Bekçi: bağlantı açık ama 30 sn veri yoksa uyar ve yeniden bağlan */
-    wdT = setInterval(() => { if (Date.now() - lastMsg > 30000){ status('err','Canlı veri gelmiyor, yeniden bağlanılıyor'); ws.close(); } }, 5000); };
+    wdT = setInterval(() => { if (Date.now() - lastMsg > (w.wd || 30000)){ status('err','Canlı veri gelmiyor, yeniden bağlanılıyor'); ws.close(); } }, 5000); };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_){ return; } const r = w.parse(m); if (!r || !r.length) return;
     lastMsg = Date.now(); if (!gotMsg){ gotMsg = true; status('live','Canlı'); }
     if (S.view === 'ratio'){ for (const b of r) upsertBar(rawA, b, false); syncRatio(); }
@@ -2656,7 +2706,7 @@ function drawAIO(c){
 }
 
 /* testler için salt okunur kanca (yalnızca ?test=1 ile) */
-if (/[?&]test=1/.test(location.search)) window.__tfa = {bars: () => bars.length, aio: () => aio.map(o => ({...o})), inds: () => indOut.map(r => ({id: r.spec.id, err: r.err, marks: r.marks.length, stat: r.stat})), S: () => ({...S}), drawings: () => drawings.length, alerts: () => AL.list.map(a => ({...a})), depth: () => ({snaps: hm.snaps.length, live: lbLive(), ex: hm.lb && hm.lb.ex, book: p => hm.lb ? [hm.lb.b.get(p) ?? null, hm.lb.a.get(p) ?? null] : null}), poz: () => poz && {ready: poz.ready, err: poz.err, oi: poz.oi.length, ls: poz.ls.length, fund: poz.fund, live: poz.live.length}};
+if (/[?&]test=1/.test(location.search)) window.__tfa = {bars: () => bars.length, aio: () => aio.map(o => ({...o})), inds: () => indOut.map(r => ({id: r.spec.id, err: r.err, marks: r.marks.length, stat: r.stat})), S: () => ({...S}), drawings: () => drawings.length, alerts: () => AL.list.map(a => ({...a})), depth: () => ({snaps: hm.snaps.length, live: lbLive(), ex: hm.lb && hm.lb.ex, book: p => hm.lb ? [hm.lb.b.get(p) ?? null, hm.lb.a.get(p) ?? null] : null}), tlp: () => tlp && {v: tlpVal(), err: tlp.err}, poz: () => poz && {ready: poz.ready, err: poz.err, oi: poz.oi.length, ls: poz.ls.length, fund: poz.fund, live: poz.live.length}};
 /* ---------- Çizim araçları: noktalar {t: yerel zaman sn, p: fiyat}; sembol başına saklanır (ana sayfayla ortak) ---------- */
 const DC = {t:'#22d3ee', h:'#f5b301', r:'#67e8f9'};
 let drawings = [], dmode = null, pend = null, hover = null;
@@ -3032,8 +3082,9 @@ async function alPull(){
   AL.list = keep; alSave();
   for (const a of AL.list) if (a.kind === 'price' && !a.srv) await alPush(a);
 }
+const SRV_EX = {binance:1, binancef:1, bybit:1, bybitl:1};   // sunucu fiyat alarmının okuduğu borsalar (BtcTurk alarmı yalnızca uygulama açıkken)
 async function alPush(a){
-  if (!alSrvOn() || a.kind !== 'price') return true;
+  if (!alSrvOn() || a.kind !== 'price' || !SRV_EX[a.ex]) return true;
   const { error } = await sb.from('alerts').upsert(alSrvRow(a));
   if (error){ AL.err = /alarm sınırı/.test(error.message) ? `Sunucu alarm sınırına ulaştın (${error.message.replace(/.*en fazla /, 'en fazla ')}). Bu alarm yalnızca uygulama açıkken çalışır.` : 'Sunucuya kaydedilemedi: ' + error.message; a.srv = false; alSave(); return false; }
   a.srv = true; alSave(); return true;

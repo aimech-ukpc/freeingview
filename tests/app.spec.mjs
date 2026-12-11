@@ -492,3 +492,24 @@ test.describe('Bybit Perp', () => {
     expect(await noOverflow(app)).toBe(true);
   });
 });
+
+/* ---------- BtcTurk ve TL primi ---------- */
+test.describe('BtcTurk', () => {
+  test.use({ settings: { ex: 'btcturk', sym: 'BTCTRY', oi: false, rg: false } });
+
+  test('TL paritesi açılır, son mum işlem akışından güncellenir, TL primi gösterilir', async ({ app }) => {
+    await expect(app.locator('#lgMeta')).toContainText('BtcTurk');
+    expect(await app.evaluate(() => document.getElementById('oiBtn').disabled)).toBe(true);   // pozisyon yalnızca vadelide
+    await expect.poll(() => app.evaluate(() => window.__tfa.tlp() && window.__tfa.tlp().v)).toBeCloseTo(0.01, 4);
+    await expect(app.locator('#lgS')).toContainText('TL primi');
+    await expect(app.locator('#lgS')).toContainText('+%1,00');
+    // abonelik ve işlem: son mumun kapanışı işlem fiyatı olur
+    const sock = await app.evaluate(() => window.__ws.filter(w => /ws-feed-pro\.btcturk\.com/.test(w.u)).length);
+    expect(sock).toBeGreaterThan(0);
+    const px = Math.round(LAST[4] * 1.002);
+    await app.evaluate(([px, t]) => { for (const w of window.__ws) if (/ws-feed-pro\.btcturk\.com/.test(w.u) && w.onmessage)
+      w.onmessage({ data: JSON.stringify([422, { PS: 'BTCTRY', P: '' + px, A: '0.5', S: 0, D: t, I: '1' }]) }); }, [px, Date.now()]);
+    await expect(app.locator('#stTxt')).toContainText('Canlı');
+    expect(await noOverflow(app)).toBe(true);
+  });
+});
