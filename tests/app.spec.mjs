@@ -513,3 +513,37 @@ test.describe('BtcTurk', () => {
     expect(await noOverflow(app)).toBe(true);
   });
 });
+
+test.describe('Balinalar', () => {
+  test.use({ settings: { ex: 'binancef', sym: 'BTCUSDT', wh: true, oi: false, rg: false } });
+
+  test('Hyperliquid işlem akışındaki büyük adreslerin pozisyonları okunur, likidasyon seviyeleri gösterilir', async ({ app }) => {
+    await expect.poll(() => app.evaluate(() => window.__tfa.wh() && window.__tfa.wh().coin)).toBe('BTC');
+    await expect(app.locator('#lgS')).toContainText('Balinalar');
+    await expect(app.locator('#lgS')).toContainText('işlem bekleniyor');
+    await expect.poll(() => app.evaluate(() => window.__ws.filter(w => /api\.hyperliquid\.xyz\/ws/.test(w.u) && w.onmessage).length)).toBeGreaterThan(0);
+    // biri eşiğin altında (C yalnız küçük işlemde), ikisi büyük; C'nin pozisyonu yok
+    const A = '0x' + 'a'.repeat(40), B = '0x' + 'b'.repeat(40), C = '0x' + 'c'.repeat(40), px = LAST[4];
+    await app.evaluate(([A, B, C, px]) => { for (const w of window.__ws) if (/api\.hyperliquid\.xyz\/ws/.test(w.u) && w.onmessage)
+      w.onmessage({ data: JSON.stringify({ channel: 'trades', data: [
+        { coin: 'BTC', px: '' + px, sz: '' + 200000 / px, users: [A, B] },
+        { coin: 'BTC', px: '' + px, sz: '' + 1000 / px, users: [C, A] },
+        { coin: 'BTC', px: '' + px, sz: '' + 150000 / px, users: [C, B] }] }) }); }, [A, B, C, px]);
+    await expect.poll(() => app.evaluate(() => window.__tfa.wh().top.length)).toBe(2);
+    const w = await app.evaluate(() => window.__tfa.wh());
+    expect(w.cand).toBe(2);   // pozisyonu olmayan C listeden çıkar
+    expect(w.top[0]).toMatchObject({ L: true, val: 5000000 });
+    await expect(app.locator('#lgS')).toContainText('2 büyük pozisyon');
+    await expect(app.locator('#lgS')).toContainText('en yakın: short likidasyonu');
+    expect(await noOverflow(app)).toBe(true);
+  });
+});
+
+test.describe('Balinalar, TL paritesi', () => {
+  test.use({ settings: { ex: 'btcturk', sym: 'BTCTRY', wh: true, oi: false, rg: false } });
+
+  test('USD dışı paritede açıklama gösterir, akış açmaz', async ({ app }) => {
+    await expect(app.locator('#lgS')).toContainText('yalnızca USDT/USDC paritelerinde');
+    expect(await app.evaluate(() => window.__ws.filter(w => /hyperliquid/.test(w.u)).length)).toBe(0);
+  });
+});

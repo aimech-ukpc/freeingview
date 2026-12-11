@@ -547,6 +547,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   <button id="prBtn"><b>Derinlik</b><span>Anlık alış/satış duvarları ve bantlar</span></button>
   <button id="htBtn"><b>Üst zaman</b><span>Bir üst zaman diliminin mumları gölge olarak, EMA'ları, önceki tepe/dip; halkalarda uyum</span></button>
   <button id="ghBtn"><b>Hayalet mumlar</b><span>Şu ana en çok benzeyen 5 geçmiş anın devamı (ufuk: yukarıdaki seçim)</span></button>
+  <button id="whBtn"><b>Balinalar</b><span>Hyperliquid'deki büyük pozisyonların likidasyon seviyeleri (USDT/USDC paritelerinde)</span></button>
   <button id="cnBtn"><b>Koni</b><span>Gelecek konisi ve seviyeye ulaşma oranı</span></button>
   <div class="seg" id="cnH" title="Koni ufku"><button disabled style="opacity:1">Ufuk</button><button data-h="5">5 mum</button><button data-h="10">10 mum</button><button data-h="20">20 mum</button></div>
   <h4>Alt panel</h4>
@@ -610,7 +611,7 @@ function track(name, props){
 /* davet bağlantısı: ?ref=ad (harf, rakam, - _; en fazla 32) ilk gelişte saklanır ve ölçüm olaylarına eklenir */
 try { const r = (new URLSearchParams(location.search).get('ref') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32); if (r && !localStorage.getItem('tfaRef')) localStorage.setItem('tfaRef', r); } catch(e){}
 track('open');
-const VER = '2026.12.11';
+const VER = '2026.12.11.2';
 
 /* ---------- Veri adaptörleri: mum (rest + ws) ve emir defteri (depth) ---------- */
 const TZ = -new Date().getTimezoneOffset() * 60;
@@ -705,7 +706,7 @@ let FIRST = false; try { FIRST = !localStorage.getItem('aiS') && !localStorage.g
 try { Object.assign(S, JSON.parse(localStorage.getItem('aiS') || localStorage.getItem('halkaS') || localStorage.getItem('motorS') || '{}')); } catch(e){}
 /* Görünüm modu: sade (yeni kullanıcı: mumlar + Şu an + AI + alarm) | uzman (tüm katmanlar). Eski kullanıcılar uzman kalır.
    Sade, katman bayraklarını kapatır; arka planda üst zaman, işlem akışı ve pozisyon verisi yine toplanır (Şu an cümlesi için). */
-const LAYK = ['hm','pr','dl','xr','oi','cn','gh','ht','lp'];
+const LAYK = ['hm','pr','dl','xr','oi','cn','gh','ht','lp','wh'];
 const SADE = () => S.mode === 'sade';
 if (!S.mode){ S.mode = FIRST ? 'sade' : 'uzman'; if (FIRST) for (const k of LAYK) S[k] = false; }
 if (S.rg === undefined) S.rg = true; if (S.ht === undefined) S.ht = true; if (S.gh === undefined) S.gh = true;
@@ -831,6 +832,7 @@ function drawBase(){
   if (S.hm) drawHeat(c);
   if (S.pr) drawBands(c);
   if (S.ht) drawHTF(c);
+  if (whOn()) drawWh(c);
   const [a,b] = visRange(), bw = view.bw, bc = S.dl && hasD;
   /* EMA'lar mumların arkasında, ince ve soluk */
   c.lineWidth = 1.2; c.globalAlpha = .75;
@@ -933,7 +935,7 @@ function legend(i){
     el.innerHTML = kb ? `<span><b style="font-size:13px">B ${S.sym2}</b></span>` + [['A',kb.open],['Y',kb.high],['D',kb.low],['K',kb.close]].map(([l,v])=>`<span>${l} <em class="${kb.close>=kb.open?'up':'dn'}">${fmtP(v, prec2)}</em></span>`).join('') : (S.view === 'stack' ? `<span><b style="font-size:13px">B ${S.sym2}</b> bu mumda veri yok</span>` : ''); }
   const k = i == null ? null : bars[i];
   $('lgO').innerHTML = k ? [['A',k.open],['Y',k.high],['D',k.low],['K',k.close]].map(([l,v])=>`<span>${l} <em class="${k.close>=k.open?'up':'dn'}">${fmtP(v)}</em></span>`).join('') + (S.view === 'ratio' ? '' : `<span>Hcm <em>${fmtV(k.volume)}</em></span>`) + (k.tb != null && k.volume ? `<span>Alıcı <em class="${k.tb*2>=k.volume?'up':'dn'}">%${Math.round(k.tb/k.volume*100)}</em></span><span>Δ <em class="${dlt[i]>=0?'up':'dn'}">${dlt[i]>=0?'+':'−'}${fmtV(Math.abs(dlt[i]))}</em></span>` : '') : '';
-  { const html = (S.rg ? [coneLine().replace(/^ · /, '')] : [statHTML(), coneLine().replace(/^ · /, ''), pozHTML(), tlpHTML(), ghostLine()]).filter(Boolean).join('<br>'), el = $('lgS');   // her seferinde tek hamlede, sıfırdan
+  { const html = (S.rg ? [coneLine().replace(/^ · /, '')] : [statHTML(), coneLine().replace(/^ · /, ''), pozHTML(), tlpHTML(), whHTML(), ghostLine()]).filter(Boolean).join('<br>'), el = $('lgS');   // her seferinde tek hamlede, sıfırdan
     if (el.innerHTML !== html) el.innerHTML = html; el.hidden = !html; }
   $('lgH').hidden = !S.hm || S.view === 'ratio'; $('lgHt').textContent = `az → çok emir · ${Math.round(hm.snaps.length * 2 / 60)} dk birikti`;
 }
@@ -1322,7 +1324,7 @@ const LBL = {st:new Map(), q:[], obs:[], nums:new Map(), items:[], fk:null, fu:0
     if (busy) requestAnimationFrame(() => dirty(true));
   }};
 /* Açıklama paneli: anahtarlı güncelleme; yeni öğe üstten kayarak girer, var olanın yalnızca metni değişir */
-let lbPend = 0; const lbDom = new Map(), LBG = ['AI çizimleri', 'Alarmlar', 'Büyük işlemler', 'Likidasyonlar', 'Hayalet', 'Koni'];
+let lbPend = 0; const lbDom = new Map(), LBG = ['AI çizimleri', 'Alarmlar', 'Balinalar', 'Büyük işlemler', 'Likidasyonlar', 'Hayalet', 'Koni'];
 function renderLb(){
   const el = $('lbPanel'); if (!el || el.hidden) return;
   const it = S.lp ? LBL.items : [];
@@ -1424,7 +1426,7 @@ $('feedList').onclick = e => { const el = e.target.closest('.ev'); if (!el || !b
 
 /* ---------- Veri akışı ---------- */
 let gen = 0, ws = null, pingT = 0, retryT = 0, wdT = 0, lastMsg = 0, gotMsg = false;
-function stop(){ pozReset(); tlpReset(); clearInterval(pingT); clearInterval(wdT); clearInterval(pingB); clearInterval(wdB); clearTimeout(retryT); hmReset(); flReset(); feedUnseen = 0;
+function stop(){ pozReset(); tlpReset(); whReset(); clearInterval(pingT); clearInterval(wdT); clearInterval(pingB); clearInterval(wdB); clearTimeout(retryT); hmReset(); flReset(); feedUnseen = 0;
   if (ws){ ws.onclose = null; ws.close(); ws = null; } if (wsB){ wsB.onclose = null; wsB.close(); wsB = null; } }
 function calc(){ const c = bars.map(b => b.close); e20 = ema(c,20); e50 = ema(c,50); calcDelta(); calcCone(); htfCalc(); calcGhost(); const o0 = hasOsc(); calcInds(); if (hasOsc() !== o0) layout(); renderIndChips(); }
 
@@ -2262,6 +2264,92 @@ function tlpHTML(){
   if (v == null) return tag + (tlp.err ? 'hesaplanamadı (' + esc(tlp.err) + ')' : 'hesaplanıyor…');
   return tag + `<b>${pctS(v)}</b> · BtcTurk ${tlp.b}/TL ${fmtP(bars[bars.length - 1].close)}, Binance ${tlp.b}/USDT ${trN(tlp.usd, 8)} × BtcTurk USDT/TL ${trN(tlp.kur, 4)}`;
 }
+/* ---------- Balinalar: Hyperliquid'deki büyük pozisyonların likidasyon seviyeleri ----------
+   Hyperliquid zincir üstü bir vadeli borsa; her işlemin alıcı ve satıcı adresi herkese açık. İşlem akışında büyük işlem yapan
+   adresler aday olur, adayların pozisyonu clearinghouseState ile okunur (10 sn'de en fazla 4 adres, istek ağırlığı 2).
+   Paritenin taban varlığı Hyperliquid'de varsa (1000PEPE → kPEPE) büyük pozisyonların likidasyon fiyatı grafikte yatay çizgi olur.
+   Adres hiçbir yerde gösterilmez. Hyperliquid fiyatları USD olduğu için yalnızca USDT/USDC/FDUSD paritelerinde. */
+const HL_API = 'https://api.hyperliquid.xyz/info', HL_WS = 'wss://api.hyperliquid.xyz/ws';
+const WH_Q = {USDT:1, USDC:1, FDUSD:1}, WH_T = 100000, WH_MIN = 100000, WH_N = 12, WH_CAND = 80;   // aday işlem ve gösterilecek pozisyon alt sınırı (USD), en fazla çizgi, en fazla aday
+let wh = null, hlNames = null;
+const whOn = () => !!S.wh && S.view !== 'ratio';
+async function hlPost(body, ms = 9000){
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+  try { const r = await fetch(HL_API, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), signal: ac.signal});
+    if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  catch(e){ throw new Error(e.name === 'AbortError' ? 'zaman aşımı' : e.message); } finally { clearTimeout(t); }
+}
+const hlCoin = (b, names) => names.has(b) ? b : (/^1000(.+)$/.test(b) && names.has('k' + b.slice(4)) ? 'k' + b.slice(4) : null);
+let whKeep = null;   // zaman dilimi değişince (load → stop → whStart) aynı varlığın adayları korunur
+function whReset(){ if (!wh) return; whKeep = {b: wh.b, cand: wh.cand, pos: wh.pos}; clearInterval(wh.timer); clearInterval(wh.ping); clearTimeout(wh.soon); clearTimeout(wh.retry); if (wh.ws){ wh.ws.onclose = null; try { wh.ws.close(); } catch(e){} } wh = null; }
+async function whStart(my){
+  whReset(); const old = whKeep; whKeep = null; if (!whOn() || !bars.length) return;
+  const [b, q] = splitSym(S.sym), keep = old && old.b === b,
+    p = wh = {b, coin: null, err: null, ready: false, ws: null, timer: 0, ping: 0, soon: 0, retry: 0, tries: 0, busy: false, cand: keep ? old.cand : new Map(), pos: keep ? old.pos : new Map()};
+  if (!WH_Q[q]){ p.err = 'yalnızca USDT/USDC paritelerinde'; p.ready = true; dirty(true); return; }
+  try {
+    if (!hlNames){ const m = await hlPost({type: 'meta'}); hlNames = new Set(((m && m.universe) || []).filter(u => !u.isDelisted).map(u => u.name)); if (!hlNames.size){ hlNames = null; throw new Error('piyasa listesi boş'); } }
+    if (my !== gen || p !== wh) return;
+    p.coin = hlCoin(b, hlNames); if (!p.coin) throw new Error(`Hyperliquid'de ${b} vadelisi yok`);
+  } catch(e){ if (p === wh){ p.err = String(e.message || e); p.ready = true; dirty(true); } return; }
+  p.ready = true; dirty(true);
+  /* geçmiş büyük işlemler (varsa) ilk adayları verir; yoksa akış dolduracak */
+  hlPost({type: 'recentTrades', coin: p.coin}).then(r => { if (p === wh && Array.isArray(r)) r.forEach(whTrade); }).catch(() => {});
+  whConnect(my, p);
+  p.timer = setInterval(() => whTick(p), 10000);
+}
+function whConnect(my, p){
+  if (my !== gen || p !== wh) return;
+  let w; try { w = p.ws = new WebSocket(HL_WS); } catch(e){ p.err = 'akış açılamadı'; dirty(true); return; }
+  w.onopen = () => { p.tries = 0; w.send(JSON.stringify({method: 'subscribe', subscription: {type: 'trades', coin: p.coin}})); };
+  w.onmessage = ev => { if (p !== wh) return; let j; try { j = JSON.parse(ev.data); } catch(e){ return; } if (j.channel === 'trades' && Array.isArray(j.data)) j.data.forEach(whTrade); };
+  w.onclose = () => { if (p !== wh) return; clearInterval(p.ping); p.retry = setTimeout(() => whConnect(my, p), Math.min(60000, 3000 * 2 ** p.tries++)); };
+  clearInterval(p.ping); p.ping = setInterval(() => { try { if (w.readyState === 1) w.send('{"method":"ping"}'); } catch(e){} }, 50000);   // sunucu 60 sn sessiz bağlantıyı kapatır
+}
+function whTrade(t){
+  const p = wh; if (!p || !t || t.coin !== p.coin || !Array.isArray(t.users)) return; const usd = +t.px * +t.sz; if (!(usd >= WH_T)) return;
+  let add = false;
+  for (const u of t.users){ if (!/^0x[0-9a-fA-F]{40}$/.test(u)) continue; const c = p.cand.get(u); if (c){ c.usd = Math.max(c.usd, usd); continue; } p.cand.set(u, {usd, chk: 0}); add = true; }
+  if (p.cand.size > WH_CAND){ const drop = [...p.cand].filter(([a]) => !p.pos.has(a)).sort((x, y) => x[1].usd - y[1].usd); for (const [a] of drop.slice(0, p.cand.size - WH_CAND)) p.cand.delete(a); }
+  if (add && !p.soon) p.soon = setTimeout(() => { p.soon = 0; whTick(p); }, 400);
+}
+async function whTick(p){
+  if (p !== wh || p.busy || document.hidden || !p.coin) return;
+  const now = Date.now(), list = [...p.cand].filter(([a, c]) => !c.chk || (p.pos.has(a) && now - c.chk > 30000))
+    .sort((x, y) => (!!x[1].chk - !!y[1].chk) || (x[1].chk - y[1].chk) || (y[1].usd - x[1].usd)).slice(0, 4);
+  if (!list.length) return; p.busy = true;
+  try {
+    await Promise.all(list.map(async ([a, c]) => {
+      const r = await hlPost({type: 'clearinghouseState', user: a}).catch(() => null); if (p !== wh) return; c.chk = Date.now(); if (!r) return;
+      const ap = (r.assetPositions || []).map(x => x && x.position).find(x => x && x.coin === p.coin), sz = ap ? +ap.szi : 0;
+      if (!sz){ p.pos.delete(a); p.cand.delete(a); return; }
+      p.pos.set(a, {L: sz > 0, sz: Math.abs(sz), val: Math.abs(+ap.positionValue) || 0, entry: +ap.entryPx || 0, liq: +ap.liquidationPx || 0, lev: ap.leverage && +ap.leverage.value || 0, cross: !ap.leverage || ap.leverage.type !== 'isolated', t: c.chk});
+    }));
+    p.err = null;
+  } finally { if (p === wh){ p.busy = false; dirty(true); } }
+}
+/* gösterilecek pozisyonlar: alt sınırı geçen en büyük WH_N tanesi */
+const whTop = () => wh ? [...wh.pos.values()].filter(x => x.val >= WH_MIN).sort((a, b) => b.val - a.val).slice(0, WH_N) : [];
+function drawWh(c){
+  const top = whTop(); if (!top.length) return; const mx = top[0].val, x0 = Math.round(pw * .5);
+  for (const [i, x] of top.entries()){ if (!(x.liq > 0)) continue; const y = Math.round(yOf(x.liq)) + .5; if (y < 0 || y > ph) continue;
+    const col = x.L ? '#f0475a' : '#19c37d', a = .35 + .55 * Math.sqrt(x.val / mx);
+    c.strokeStyle = col; c.globalAlpha = a; c.lineWidth = 1 + 1.5 * Math.sqrt(x.val / mx); c.setLineDash([5, 4]);
+    c.beginPath(); c.moveTo(x0, y); c.lineTo(pw, y); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; c.lineWidth = 1;
+    LBL.add({key: 'wh' + i + (x.L ? 'L' : 'S') + Math.round(x.liq), ax: pw - 2, ay: y, r: 0, t: `${x.L ? 'Long' : 'Short'} likidasyonu ${fmtP(x.liq)}`, ps: `$${fmtV(x.val)}${x.lev ? ' · ' + x.lev + 'x' : ''}`, grp: 'Balinalar', tm: 2e12 - i,
+      d: `Hyperliquid'de $${fmtV(x.val)} büyüklüğünde bir ${x.L ? 'long' : 'short'} pozisyon; giriş ${fmtP(x.entry)}. Fiyat ${fmtP(x.liq)} seviyesine ${x.L ? 'inerse' : 'çıkarsa'} bu pozisyon tasfiye edilir${x.cross ? ' (çapraz teminat: hesap bakiyesi değiştikçe seviye kayar)' : ''}.`,
+      col, pri: 400 + Math.min(99, x.val / 1e6), slots: [1, 6, 7], line: false}); }
+}
+function whHTML(){
+  if (!whOn() || !wh || !wh.ready) return ''; const tag = '<span class="tag" style="background:#f5a52422;color:#f5a524">Balinalar</span>';
+  if (wh.err && !wh.coin) return tag + 'gösterilemiyor (' + esc(wh.err) + ')';
+  const top = whTop(); if (!top.length) return tag + `Hyperliquid ${esc(wh.coin)}: ` + (wh.cand.size ? `${wh.cand.size} adres kontrol ediliyor…` : `$${fmtV(WH_T)} üstü işlem bekleniyor…`);
+  const sum = L => top.filter(x => x.L === L).reduce((s, x) => s + x.val, 0), pc = bars.length ? bars[bars.length - 1].close : 0;
+  let h = tag + `Hyperliquid ${esc(wh.coin)}: <b>${top.length} büyük pozisyon</b> · long $${fmtV(sum(true))}, short $${fmtV(sum(false))}`;
+  const nz = top.filter(x => x.liq > 0 && pc).sort((a, b) => Math.abs(a.liq / pc - 1) - Math.abs(b.liq / pc - 1))[0];
+  if (nz) h += ` · en yakın: ${nz.L ? 'long' : 'short'} likidasyonu <b>${fmtP(nz.liq)}</b> (${pctS(nz.liq / pc - 1)}, $${fmtV(nz.val)})`;
+  return h + '<br><span style="font-size:11px">Çizgiler: <span style="color:#f0475a">●</span> long likidasyonu (fiyat inerse) &nbsp;<span style="color:#19c37d">●</span> short likidasyonu (fiyat çıkarsa); kalınlık = büyüklük. Hyperliquid fiyatıyla; adresler gösterilmez.</span>';
+}
 /* geçmiş + son canlı nokta */
 function pozPts(){
   const p = poz; if (!p) return []; const pts = p.oi.slice(), L = p.live[p.live.length - 1];
@@ -2441,7 +2529,7 @@ async function load(){
   prec = decimals(bars[bars.length-1].close); calc(); layout(); loadD(); fit();
   connect(my); if (S.view !== 'single') connectB(my);
   if (S.view !== 'ratio'){ hmStart(my); flStart(my); } else renderFeed();
-  pozStart(my); tlpStart(my); htfStart(my);
+  pozStart(my); tlpStart(my); whStart(my); htfStart(my);
   layNote();
 }
 /* Oran mumu: açılış ve kapanış kesin; yüksek/düşük yaklaşık (A.yüksek/B.yüksek, A.düşük/B.düşük). Hacim ve alıcı verisi yok. */
@@ -2706,7 +2794,7 @@ function drawAIO(c){
 }
 
 /* testler için salt okunur kanca (yalnızca ?test=1 ile) */
-if (/[?&]test=1/.test(location.search)) window.__tfa = {bars: () => bars.length, aio: () => aio.map(o => ({...o})), inds: () => indOut.map(r => ({id: r.spec.id, err: r.err, marks: r.marks.length, stat: r.stat})), S: () => ({...S}), drawings: () => drawings.length, alerts: () => AL.list.map(a => ({...a})), depth: () => ({snaps: hm.snaps.length, live: lbLive(), ex: hm.lb && hm.lb.ex, book: p => hm.lb ? [hm.lb.b.get(p) ?? null, hm.lb.a.get(p) ?? null] : null}), tlp: () => tlp && {v: tlpVal(), err: tlp.err}, poz: () => poz && {ready: poz.ready, err: poz.err, oi: poz.oi.length, ls: poz.ls.length, fund: poz.fund, live: poz.live.length}};
+if (/[?&]test=1/.test(location.search)) window.__tfa = {bars: () => bars.length, aio: () => aio.map(o => ({...o})), inds: () => indOut.map(r => ({id: r.spec.id, err: r.err, marks: r.marks.length, stat: r.stat})), S: () => ({...S}), drawings: () => drawings.length, alerts: () => AL.list.map(a => ({...a})), depth: () => ({snaps: hm.snaps.length, live: lbLive(), ex: hm.lb && hm.lb.ex, book: p => hm.lb ? [hm.lb.b.get(p) ?? null, hm.lb.a.get(p) ?? null] : null}), tlp: () => tlp && {v: tlpVal(), err: tlp.err}, wh: () => wh && {coin: wh.coin, err: wh.err, cand: wh.cand.size, top: whTop().map(x => ({L: x.L, val: x.val, liq: x.liq}))}, poz: () => poz && {ready: poz.ready, err: poz.err, oi: poz.oi.length, ls: poz.ls.length, fund: poz.fund, live: poz.live.length}};
 /* ---------- Çizim araçları: noktalar {t: yerel zaman sn, p: fiyat}; sembol başına saklanır (ana sayfayla ortak) ---------- */
 const DC = {t:'#22d3ee', h:'#f5b301', r:'#67e8f9'};
 let drawings = [], dmode = null, pend = null, hover = null;
@@ -2847,7 +2935,7 @@ $('layX').onclick = () => layOpen(false);
 function setViewMode(m){
   if ((m !== 'sade' && m !== 'uzman') || m === S.mode) return;
   if (m === 'sade'){ S.uz = Object.fromEntries(LAYK.map(k => [k, !!S[k]])); for (const k of LAYK) S[k] = false; }
-  else Object.assign(S, S.uz || {hm: true, pr: true, dl: true, xr: true, oi: true, cn: false, gh: true, ht: true, lp: false});
+  else Object.assign(S, S.uz || {hm: true, pr: true, dl: true, xr: true, oi: true, cn: false, gh: true, ht: true, lp: false, wh: false});
   S.mode = m; RG.h = ''; save(); marks(); load(); track('mode', {m});
 }
 $('modeSeg').onclick = e => { const b = e.target.closest('[data-m]'); if (b) setViewMode(b.dataset.m); };
@@ -2855,10 +2943,10 @@ $('viewSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (!b || 
 $('layBtn').onclick = e => { e.stopPropagation(); layOpen($('layMenu').hidden); };
 document.addEventListener('pointerdown', e => { if (!$('layMenu').hidden && !e.target.closest('#layMenu,#layBtn')) layOpen(false); });
 function layNote(){
-  const r = S.view === 'ratio'; for (const id of ['hmBtn','prBtn','xrBtn']) $(id).disabled = r;
+  const r = S.view === 'ratio'; for (const id of ['hmBtn','prBtn','xrBtn','whBtn']) $(id).disabled = r;
   $('oiBtn').disabled = r || !POZ_EX[S.ex];
   const m = [];
-  if (r) m.push('Oran görünümünde emir defteri ve işlem akışı yok; ısı, derinlik, röntgen ve pozisyon kapalı. Baskı verisi de oran mumunda bulunmuyor.');
+  if (r) m.push('Oran görünümünde emir defteri ve işlem akışı yok; ısı, derinlik, röntgen, balinalar ve pozisyon kapalı. Baskı verisi de oran mumunda bulunmuyor.');
   else { if (!hasD && S.dl) m.push('Bu borsada alıcı/satıcı ayrımı yok; baskı katmanı için Binance seç.'); if (!POZ_EX[S.ex]) m.push('Pozisyon katmanı yalnızca vadeli paritelerde (Binance Futures, Bybit Perp) çalışır.'); }
   $('layNote').textContent = m.join(' ');
 }
@@ -2866,7 +2954,7 @@ $('symBtn').onclick = () => openPick('A');
 const applyMini = () => $('legend').classList.toggle('mini', !!S.mini);
 
 applyMini();
-const marks = () => { document.querySelectorAll('#modeSeg [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === S.mode)); $('modeD').textContent = SADE() ? 'Mumlar, Şu an özeti, AI ve alarmlar. Katmanları tek tek açabilir ya da Uzman\'a geçebilirsin.' : 'Tüm katmanlar: ısı haritası, baskı, röntgen, pozisyon, hayalet, üst zaman.'; { const h = document.querySelector('#lgE .h4'); if (h) h.hidden = !S.ht; } document.querySelectorAll('#viewSeg [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.view)); $('htBtn').classList.toggle('on', !!S.ht); $('rgBtn').classList.toggle('on', !!S.rg); $('lpBtn').classList.toggle('on', !!S.lp); $('ghBtn').classList.toggle('on', !!S.gh); $('oiBtn').classList.toggle('on', !!S.oi); document.querySelectorAll('#cnH [data-h]').forEach(b => b.classList.toggle('on', +b.dataset.h === ([5,10,20].includes(S.cnH) ? S.cnH : 10))); $('cnBtn').classList.toggle('on', S.cn); $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); $('dlBtn').classList.toggle('on', S.dl); $('xrBtn').classList.toggle('on', S.xr); };
+const marks = () => { document.querySelectorAll('#modeSeg [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === S.mode)); $('modeD').textContent = SADE() ? 'Mumlar, Şu an özeti, AI ve alarmlar. Katmanları tek tek açabilir ya da Uzman\'a geçebilirsin.' : 'Tüm katmanlar: ısı haritası, baskı, röntgen, pozisyon, hayalet, üst zaman.'; { const h = document.querySelector('#lgE .h4'); if (h) h.hidden = !S.ht; } document.querySelectorAll('#viewSeg [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.view)); $('htBtn').classList.toggle('on', !!S.ht); $('rgBtn').classList.toggle('on', !!S.rg); $('lpBtn').classList.toggle('on', !!S.lp); $('ghBtn').classList.toggle('on', !!S.gh); $('oiBtn').classList.toggle('on', !!S.oi); $('whBtn').classList.toggle('on', !!S.wh); document.querySelectorAll('#cnH [data-h]').forEach(b => b.classList.toggle('on', +b.dataset.h === ([5,10,20].includes(S.cnH) ? S.cnH : 10))); $('cnBtn').classList.toggle('on', S.cn); $('hmBtn').classList.toggle('on', S.hm); $('prBtn').classList.toggle('on', S.pr); $('dlBtn').classList.toggle('on', S.dl); $('xrBtn').classList.toggle('on', S.xr); };
 $('tf').onchange = () => { S.tf = $('tf').value; save(); tfMark(); load(); };
 const tfMark = () => document.querySelectorAll('#tfSeg [data-tf]').forEach(b => b.classList.toggle('on', b.dataset.tf === S.tf));
 $('tfSeg').onclick = e => { const b = e.target.closest('[data-tf]'); if (!b || b.dataset.tf === S.tf) return; $('tf').value = b.dataset.tf; $('tf').onchange(); };
@@ -2876,6 +2964,7 @@ $('prBtn').onclick = () => { S.pr = !S.pr; save(); marks(); fit(); };
 $('fitBtn').onclick = fit;
 $('xrBtn').onclick = () => { S.xr = !S.xr; save(); marks(); layout(); clampView(); if (bars.length) flStart(gen); renderFeed(); dirty(true); };
 $('oiBtn').onclick = () => { S.oi = !S.oi; save(); marks(); if (S.oi) pozStart(gen); else { pozReset(); layout(); clampView(); dirty(true); } };
+$('whBtn').onclick = () => { S.wh = !S.wh; save(); marks(); if (S.wh) whStart(gen); else whReset(); dirty(true); };
 $('cnBtn').onclick = () => { S.cn = !S.cn; save(); marks(); fit(); };
 $('cnH').onclick = e => { const h = +e.target.dataset.h; if (!h) return; S.cnH = h; save(); marks(); if (bars.length){ calc(); fit(); } };
 $('htBtn').onclick = () => { S.ht = !S.ht; save(); marks(); if (S.ht) htfStart(gen); else { htf = null; hst = []; calc(); dirty(true); } };

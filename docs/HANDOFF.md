@@ -51,7 +51,7 @@
 |---|---|
 | `expr.js` | Gösterge ifade dili `TFAExpr.create(ctx)` → `parseExpr`, `evalSeries`, `evalNode`, `marks`. **Uygulama ve sunucu aynı dosyayı kullanır** (tarama = grafikteki hesap) |
 | `config.js` | Supabase URL + publishable key (herkese açık değerler) |
-| `sw.js` | Service worker. HTML/JS önce ağdan (`cache:'no-cache'`; GitHub Pages'in 10 dk önbelleği beklenmez), diğerleri önce önbellekten; borsa API'lerine dokunmaz. `push` + `notificationclick`. **`CACHE` sürümünü her yayında artır** (şu an `tfa-v36`). Kayıt `updateViaCache:'none'` |
+| `sw.js` | Service worker. HTML/JS önce ağdan (`cache:'no-cache'`; GitHub Pages'in 10 dk önbelleği beklenmez), diğerleri önce önbellekten; borsa API'lerine dokunmaz. `push` + `notificationclick`. **`CACHE` sürümünü her yayında artır** (şu an `tfa-v37`). Kayıt `updateViaCache:'none'` |
 | `manifest.json`, `icons/` | PWA, `start_url = app.html` |
 
 ### Supabase
@@ -110,6 +110,7 @@ Tek ana `<script>`; kodun tamamı en dışta bir `{ … }` bloğunda. **Yeni kod
 | Röntgen/akış | `flStart`, `onTrades`, `onLiqs`, `makeEvent`, `renderFeed`, `flowTip` |
 | Baskı | `calcDelta`, `calcStat`, `drawDelta`, `drawDivMarks` (küçük noktalar) |
 | Pozisyon | `pozStart`, `pozOn()` (çizim) / `pozData()` (veri; Sade'de de) — yalnızca `binancef` |
+| Balinalar | `whStart`, `whTrade`, `whTick`, `whTop`, `drawWh`, `whHTML`; `whKeep` zaman dilimi değişince adayları korur |
 | Koni / Hayalet | `calcCone`/`drawCone`; `calcGhost(skipOI)`/`drawGhost` |
 | Üst zaman | `HT`, `htfStart`, `htfCalc`, `htfInfo`, `drawHTF` (eksen etiketleri `AXT`), `COMBO` |
 | Halkalar / Şu an | `ringData()`, `nowLine(html)` (rejim → en yakın seviye → likidasyon/sert hareket → alıcı gücü → pozisyon; en fazla 4 parça), `rings()` |
@@ -143,6 +144,7 @@ Gösterge `spec`: `{id, title, plots:[{expr, pane:'price'|'osc', color?, name?, 
 - **Bybit:** v5; `tb` yok → baskı katmanı kapalı. Pozisyon katmanı Bybit Perp'te de var: OI geçmişi `/v5/market/open-interest` (coin cinsinden, en fazla 3×200), oran `/v5/market/account-ratio` (tüm hesaplar, büyük trader değil), fonlama ve canlı OI `/v5/market/tickers`.
 - **Emir defteri (ısı haritası, derinlik):** canlı fark akışından yerel defter (`lbOpen`): Binance Spot `<sym>@depth` (1 sn), Binance Vadeli `wss://fstream.binance.com/public/stream?streams=<sym>@depth@500ms` (derinlik `/public` yolunda), Bybit `orderbook.200` (spot) / `orderbook.1000` (perp). Binance'te REST anlık görüntüsüyle eşitleme ve ardışıklık denetimi (spot `U = önceki u + 1`, vadeli `pu = önceki u`). Akış 3 kez düşerse o parite için REST'e (2 sn) kalınır; katman kapalıyken ve sekme gizliyken akış kapanır. Isı haritası düğmesinde "canlı akış" yazısı akışın çalıştığını gösterir.
 - **BtcTurk (TL pariteleri):** mum `graph-api.btcturk.com/v1/klines/history` (`resolution` dakika: 1, 5, 15, 60, 240, 1440, 10080), canlı fiyat `wss://ws-feed-pro.btcturk.com/` işlem kanalı (`[151,{type:151,channel:'trade',event:<parite>,join:true}]`, mesaj `[422,{P,A,S,D}]`); BtcTurk'te mum akışı yok, son mum işlemlerden güncellenir. Emir defteri REST `api.btcturk.com/api/v2/orderbook` (100 kademe, 2 sn). Pozisyon ve likidasyon yok; sunucu fiyat alarmı yok (alarm yalnızca uygulama açıkken).
+- **Hyperliquid (Balinalar katmanı, `S.wh`, varsayılan kapalı):** `POST https://api.hyperliquid.xyz/info` (anahtar yok; IP başına dakikada 1.200 ağırlık, `clearinghouseState` 2, `meta` 20) ve `wss://api.hyperliquid.xyz/ws` `trades` kanalı (her işlemde `users: [alıcı, satıcı]`; 50 sn'de bir `{"method":"ping"}`). 100 bin $ üstü işlem yapan adresler aday olur (en fazla 80), 10 sn'de en fazla 4 adresin pozisyonu okunur; 100 bin $ üstü en büyük 12 pozisyonun likidasyon fiyatı grafikte kesikli çizgi (kırmızı long, yeşil short), bilgi şeridinde özet. Coin = taban varlık (`1000PEPE` → `kPEPE`); yalnızca USDT/USDC/FDUSD paritelerinde. Adres hiçbir yerde gösterilmez. Şart (app.hyperliquid.xyz/terms, 15 Haziran 2026) yalnızca arayüzü kapsıyor; veri gösterimini ya da ticari kullanımı sınırlayan madde yok, 3.1.8 hız sınırını aşan otomatik kullanımı yasaklıyor. Kısıtlı kişiler: ABD, Ontario, yaptırımlı ülkeler (Türkiye değil).
 - **TL primi:** BtcTurk X/TL ÷ (Binance X/USDT × BtcTurk USDT/TL) − 1, yalnızca BtcTurk'ün TL paritelerinde (`tlpStart`, 15 sn). Bilgi şeridinde, Şu an cümlesinde ve halkaların yanında.
 - **Likidasyon:** Binance tüm piyasa akışı parite başına saniyede en fazla 1 emir gönderir → toplamlar gerçeğin altında.
 - **OI** kontrat adediyle sınıflandırılır. **Zaman:** mum zamanları yerel saate kaydırılmış (`TZ`).
@@ -200,13 +202,14 @@ Tam liste ve sahipleri: **`docs/lansman.md`** (A: engeller, C: yapılanlar, D: P
 
 **AI:** test seti zorlaştırılabilir (çok turlu konuşma, yazım hataları). Model zinciri değişirse `tools/or-models.mjs` + ölçüm.
 
-**Diğer:** tanıtım ekran görüntüsü eski (`img/ekran-telefon.jpg`); yeni veri kaynakları (BtcTurk primi, Deribit, Hyperliquid) bu ortamın ağ izni olmadığı için doğrulanamadı.
+**Diğer:** tanıtım ekran görüntüsü eski (`img/ekran-telefon.jpg`); BtcTurk ve Hyperliquid eklendi ama bu ortamın ağ izni olmadığı için canlı doğrulanamadı; Deribit sırada.
 
 ## 10. Bilinen sınırlar
 - Tarayıcı kapanınca canlı izleme ve ısı haritası birikimi durur (sunucu fiyat alarmı hariç).
 - Bybit'te alıcı/satıcı ayrımı yok. Pozisyon katmanı Binance Vadeli ve Bybit Perp'te; Bybit'in long/short oranı tüm hesaplar içindir.
 - Canlı emir defteri akışı gerçek borsaya karşı bu ortamdan denenemedi (yalnızca sahte veriyle test edildi).
 - BtcTurk bu ortamdan denenemedi: tarayıcıdan doğrudan çağrıya (CORS) izin verip vermediği, mum `resolution` değerlerinin (5, 1440, 10080) ve işlem mesajındaki `S` alanının (0 alış, 1 satış) gerçekte bu anlama gelip gelmediği doğrulanmadı.
+- Hyperliquid bu ortamdan denenemedi: tarayıcıdan `POST` (CORS ön isteği) kabul edip etmediği ve `recentTrades` isteğinin çalışıp çalışmadığı doğrulanmadı. Adaylar yalnızca uygulama açıkken görülen büyük işlemlerden geldiği için ilk dakikalarda liste boş ya da eksik olabilir; çapraz teminatlı pozisyonların likidasyon fiyatı hesap bakiyesiyle değişir.
 - Senkronda çakışma çözümü yok: son yazan kazanır.
 - Her canlı mum güncellemesinde tüm hesap yeniden yapılıyor (4× yavaş CPU'da ~33 ms/güncelleme); düşük segment telefonda pil.
 - Testlerin tamamı sahte veriyle; gerçek veriyle uçtan uca test yok.
