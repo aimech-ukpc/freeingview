@@ -145,24 +145,35 @@ test.describe('yorum turu ve öneriler', () => {
   });
 });
 
-test.describe('sohbet geçmişi', () => {
+test.describe('sohbet', () => {
   test.use({ ai: { r: [
     { reply: 'Alıcılar son 3 mumda zayıf; üst zaman yükselişte.', actions: [] },
-    { reply: 'RSI eklendi.', actions: [{ do: 'indicator', spec: { id: 'rsi14', plots: [{ expr: 'rsi(14)', pane: 'osc' }] } }] }] } });
-  test('eylemsiz cevaplar sohbet ekranında saklanır, eylemli olanlar saklanmaz; yenilemede kalır', async ({ app }) => {
+    { reply: 'RSI eklendi.', actions: [{ do: 'indicator', spec: { id: 'rsi14', plots: [{ expr: 'rsi(14)', pane: 'osc' }] } }] },
+    { reply: 'x', actions: [] }] } });
+  test('tüm turlar tek akışta kalır, panel kendiliğinden kapanmaz, yenilemede geri gelir; geri al yalnızca son turda', async ({ app }) => {
     await expect(app.locator('#chBtn')).toBeHidden();
     await ask(app, 'Şu an ne oluyor?');
     await ask(app, 'RSI ekle');
-    await app.locator('#aiOut').evaluate(e => { e.hidden = true; });
-    await app.click('#chBtn');
-    await expect(app.locator('#chSheet .chI')).toHaveCount(1);
-    await expect(app.locator('#chSheet')).toContainText('Alıcılar son 3 mumda zayıf');
+    await expect(app.locator('#aiOutIn .aiT')).toHaveCount(2);
+    await expect(app.locator('#aiOutIn .aiU').first()).toHaveText('Şu an ne oluyor?');
+    await expect(app.locator('#aiOutIn .aiT.last #aiUndo')).toHaveCount(1);
+    await expect(app.locator('#aiOutIn .aiNxB').first()).toBeVisible();   // devam önerileri
+    await expect(app.locator('#aiOutIn')).not.toContainText('test-model');   // model adı yalnızca ipucunda
+    await expect(app.locator('#aiFoot')).toContainText('Yatırım tavsiyesi değildir');
     expect(await noOverflow(app)).toBe(true);
-    await app.click('#chX');
+    await app.click('#aiUndo');
+    expect(await app.evaluate(() => window.__tfa.inds().length)).toBe(0);
+    await expect(app.locator('#aiOutIn .aiT.last')).toContainText('Geri alındı');
+    await app.click('#aiX'); await expect(app.locator('#aiOut')).toBeHidden();
     await app.reload();
     await expect.poll(() => app.evaluate(() => window.__tfa && window.__tfa.bars())).toBeGreaterThan(500);
     await app.click('#chBtn');
-    await expect(app.locator('#chSheet .chI')).toHaveCount(1);
+    await expect(app.locator('#aiOutIn .aiT')).toHaveCount(2);
+    await expect(app.locator('#aiOutIn #aiUndo')).toHaveCount(0);   // yenilemeden sonra geri alınacak bir şey yok
+    app.once('dialog', d => d.accept());
+    await app.click('#aiClr');
+    await expect(app.locator('#aiOutIn .aiT')).toHaveCount(0);
+    await expect(app.locator('#aiOutIn .aiIntro')).toBeVisible();
   });
 });
 
@@ -280,20 +291,39 @@ test('geniş ekran sağ panel: Şu an sabit, sekmeler tek bölüm gösterir', as
 
 test.describe('geniş ekran asistan penceresi', () => {
   test.use({ ai: { r: [{ reply: 'Alıcılar zayıf.', actions: [] }, { reply: 'RSI eklendi.', actions: [{ do: 'indicator', spec: { id: 'rsi14', plots: [{ expr: 'rsi(14)', pane: 'osc' }] } }] }] } });
-  test('kendi penceresinde açılır, oturumdaki konuşmalar akış olarak kalır, kapanıp yeniden açılır', async ({ app }) => {
+  test('kendi penceresinde açılır, konuşmalar akış olarak kalır, kapanıp yeniden açılır', async ({ app }) => {
     test.skip(test.info().project.name !== 'masaüstü', 'yalnızca geniş ekran');
     await expect(app.locator('#aiOut')).toBeHidden();
     await ask(app, 'Şu an ne oluyor?'); await ask(app, 'RSI ekle');
     await expect(app.locator('#aiHead')).toBeVisible();
-    await expect(app.locator('#aiOutIn .aiPrev')).toHaveCount(1);
-    await expect(app.locator('#aiOutIn .aiPrev')).toContainText('Alıcılar zayıf');
-    await expect(app.locator('#aiOutIn .aiCur #aiUndo')).toHaveCount(1);
+    await expect(app.locator('#aiOutIn .aiT.old')).toHaveCount(1);
+    await expect(app.locator('#aiOutIn .aiT.old')).toContainText('Alıcılar zayıf');
+    await expect(app.locator('#aiOutIn .aiT.last #aiUndo')).toHaveCount(1);
     const pane = await app.locator('#pane').boundingBox(), box = await app.locator('#aiOut').boundingBox();
     expect(box.x + box.width).toBeLessThanOrEqual(pane.x + pane.width);   // grafik alanında, sağ panelde değil
+    await app.mouse.click(pane.x + pane.width - 120, pane.y + 60); await expect(app.locator('#aiOut')).toBeVisible();   // masaüstünde grafiğe tıklamak kapatmaz
     await app.click('#aiX'); await expect(app.locator('#aiOut')).toBeHidden();
     await app.focus('#aiQ'); await expect(app.locator('#aiOut')).toBeVisible();
-    await expect(app.locator('#aiOutIn .aiPrev')).toHaveCount(2);
+    await expect(app.locator('#aiOutIn .aiT')).toHaveCount(2);
   });
+});
+
+test('telefon: sohbet grafiğe dokununca kapanır, düğmeyle geri açılır; hata olursa tekrar dene', async ({ app }) => {
+  test.skip(test.info().project.name !== 'telefon', 'yalnızca telefon');
+  await app.route(/openrouter/, r => r.fulfill({ status: 500, body: 'x' }));
+  await app.fill('#aiQ', 'Şu an ne oluyor?'); await app.press('#aiQ', 'Enter');
+  await expect(app.locator('#aiOutIn .aiRe')).toBeVisible();
+  await expect(app.locator('#aiOutIn .aiU')).toHaveText('Şu an ne oluyor?');
+  await app.unroute(/openrouter/);
+  await app.route(/openrouter/, r => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { model: 'm', choices: [{ message: { content: JSON.stringify({ reply: 'Şimdi oldu.', actions: [] }) } }] } }));
+  await app.click('#aiOutIn .aiRe');
+  await expect(app.locator('#aiOutIn .aiT.last')).toContainText('Şimdi oldu.');
+  await expect(app.locator('#aiOutIn .aiT')).toHaveCount(1);
+  await app.waitForTimeout(300);
+  const b = await app.locator('#pane').boundingBox();
+  await app.mouse.click(b.x + b.width / 2, b.y + 80);
+  await expect(app.locator('#aiOut')).toBeHidden();
+  await app.click('#chBtn'); await expect(app.locator('#aiOut')).toBeVisible();
 });
 
 test('geri bildirim: form gönderir, sunucu cevabına göre teşekkür eder', async ({ app }) => {
@@ -302,6 +332,7 @@ test('geri bildirim: form gönderir, sunucu cevabına göre teşekkür eder', as
   await app.evaluate(() => { document.getElementById('layMenu').hidden = false; });
   await app.click('#fbBtn');
   await expect(app.locator('#fbSheet')).toBeVisible();
+  await expect(app.locator('#fbT')).toBeFocused();   // açılıştaki gecikmeli odak yazmayı bölmesin
   await app.click('.fbK [data-k=hata]');
   await app.fill('#fbT', 'Yatay ekranda AI düğmesi görünmüyor');
   await app.fill('#fbC', 'deneme@ornek.com');
