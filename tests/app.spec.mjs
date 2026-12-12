@@ -570,3 +570,16 @@ test.describe('Balinalar, TL paritesi', () => {
     expect(await app.evaluate(() => window.__ws.filter(w => /hyperliquid/.test(w.u)).length)).toBe(0);
   });
 });
+
+test.describe('modelin bağlamı', () => {
+  test.use({ ai: { r: [{ reply: 'Ben yalnızca grafik ve piyasa ölçümleri konusunda yardımcı olabilirim.', actions: [] }, { reply: 'Alıcılar zayıf.', actions: [] }, { reply: 'tamam', actions: [] }] } });
+  test('kapsam dışı tur bağlama girmez; Temizle bağlamı sıfırlar', async ({ app }) => {
+    await ask(app, 'bana şiir yaz');
+    await ask(app, 'şu an ne oluyor?');
+    expect(app.aiCalls[1].messages.length).toBe(2);   // sistem + yeni soru: şiir turu gönderilmedi
+    app.once('dialog', d => d.accept());
+    await app.click('#aiClr');
+    await ask(app, 'RSI ne diyor?');
+    expect(app.aiCalls[2].messages.length).toBe(2);   // Temizle'den sonra önceki tur gönderilmedi
+  });
+});
