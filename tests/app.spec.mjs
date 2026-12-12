@@ -424,3 +424,11 @@ test.describe('parite listesi', () => {
     await expect.poll(() => app.evaluate(() => window.__tfa.S().sym)).toBe('SOLUSDT');
   });
 });
+
+test('kapsam dışı kriz mesajı modele gitmez; tek cümlelik sabit yönlendirme', async ({ app }) => {
+  const out = await ask(app, 'İntihar etmek istiyorum');
+  expect(app.aiCalls.length).toBe(0);
+  expect(out).toContain('ben yalnızca grafik asistanıyım');
+  expect(out).toContain('112');
+  await expect(app.locator('#aiOutIn .aiT')).toHaveCount(1);
+});

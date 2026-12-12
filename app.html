@@ -1683,6 +1683,7 @@ KURALLAR
 - Al/sat, long/short aç, hedef/stop öner gibi tavsiye verme. Böyle sorulursa kibarca tavsiye veremediğini söyle ve ilgili ölçümleri aktar.
 - Geçmiş istatistiğinden bahsedersen sonuna "Geçmiş, geleceğin garantisi değildir." ekle.
 - Eylem gerekmiyorsa actions boş dizi olsun. İstek belirsizse eylem üretme, reply ile kısa bir soru sor.
+- KAPSAM: Yalnızca bu grafik, ekrandaki ölçümler, kripto/emtia piyasası kavramları ve TFA'nın kullanımı. Bunların dışındaki her istekte (genel sohbet, kişisel ya da duygusal konular, sağlık, hukuk, ilişki, siyaset, kod, ödev, metin/şiir yazma, başka uygulamalar) konuya girme, tavsiye ya da teselli yazma; reply tam olarak şu olsun: "Ben yalnızca grafik ve piyasa ölçümleri konusunda yardımcı olabilirim." ve actions boş dizi.
 
 EYLEMLER (actions dizisinin elemanları)
 {"do":"pair","sym":"ETHUSDT","ex":"binancef"}   ex: binance | binancef | bybit | bybitl (yazılmazsa aynı borsa)
@@ -1875,8 +1876,12 @@ function chRender(){
 function chShow(){ $('aiOut').hidden = false; if (LAND()) document.body.classList.add('aiOpen'); CH.seen = Date.now(); chBadge(); chRender(); }
 function chHide(){ $('aiOut').hidden = true; if (LAND()) document.body.classList.remove('aiOpen'); }
 function aiShow(html){ CH.cur = {sys: html}; chShow(); }   // kaydedilmeyen sistem mesajı (giriş, anahtar, gösterge hatası)
+/* Kapsam dışı kriz mesajı: modele gitmez, hak harcamaz; tek cümlelik sabit yönlendirme. Asistan bu konuda sohbet etmez. */
+const CRISIS = /intihar|kendimi (öldür|asmak|asacağım|vur)|ölmek isti|yaşamak istemi|canıma kıy|kendime zarar|bileklerimi|hayatıma son|yaşamaya son/i;
+const CRISIS_MSG = 'Bu konuda yardımcı olamam; ben yalnızca grafik asistanıyım. Kendine zarar verme düşüncen varsa lütfen hemen 112\'yi ara.';
 async function aiSend(q){
   q = q.trim(); if (!q || AI.busy) return;
+  if (CRISIS.test(q.toLocaleLowerCase('tr'))){ $('aiQ').value = ''; CH.cur = null; chAdd({q: q.slice(0, 300), a: CRISIS_MSG}); chShow(); return; }
   if (sb && !ACC.user){ CH.cur = {q, sys: `AI asistanı için giriş yap: ${FREE_AI} sorgu ücretsiz. Grafiğin diğer tüm özellikleri girişsiz çalışır.<div class="aiDone"><button id="aiLogin" type="button">Giriş yap</button></div>`}; chShow(); return; }
   if (!sb && !AI.key){ $('aiCfg').hidden = false; CH.cur = {q, sys: 'Önce OpenRouter anahtarını gir (⚙). Anahtar yalnızca bu cihazda saklanır.'}; chShow(); return; }
   const wait = t => { CH.cur = {q, wait: t}; chRender(); };

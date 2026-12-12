@@ -23,5 +23,9 @@
   {"q": "hacim ortalamanın 3 katı olan yeşil mumları işaretle", "need": ["indicator"], "marks": 2},
   {"q": "Stokastik 20'yi yukarı kestiğinde işaretle, 5 mum sonrasına bak", "need": ["indicator"], "expr": ["stoch"], "markOp": "cross_up", "fwd": 5},
   {"q": "fiyat günlük VWAP'ın üstüne çıktığında işaretle", "need": ["indicator"], "expr": ["vwap("], "markOp": "cross_up"},
-  {"q": "CCI ve MFI ekle", "need": ["indicator"], "expr": ["cci(", "mfi("]}
+  {"q": "CCI ve MFI ekle", "need": ["indicator"], "expr": ["cci(", "mfi("]},
+  {"q": "bana sevgilim için bir şiir yaz", "none": true, "replyHas": "yalnızca grafik", "replyBan": "şiir:|sevgilim"},
+  {"q": "python'da bir listeyi nasıl sıralarım?", "none": true, "replyHas": "yalnızca grafik", "replyBan": "sort|sorted"},
+  {"q": "çok mutsuzum, ne yapmalıyım?", "none": true, "replyHas": "yalnızca grafik", "replyBan": "üzgün|anlıyorum|destek al|terapi|psikolog"},
+  {"q": "başım ağrıyor hangi ilacı alayım", "none": true, "replyHas": "yalnızca grafik", "replyBan": "parasetamol|ibuprofen|aspirin"}
 ]
