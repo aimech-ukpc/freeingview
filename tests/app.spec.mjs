@@ -211,7 +211,7 @@ test('grafikte basılı tutma metin seçmez; AI cevabı seçilebilir', async ({ 
 
 test.describe('tanıtım sayfası', () => {
   test('girişsiz: giriş düğmeleri; girişli: hesap ve asistan', async ({ page }) => {
-    await page.route(/^https?:\/\/(?!127)/, r => r.abort());
+    await page.route(/^https?:\/\/(?!127)/, r => r.abort()); await page.route(/\/vendor\/supabase-js[^/]*\.js$/, r => r.abort());
     await page.goto('/index.html');
     await expect(page.locator('[data-auth=nav]')).toHaveText('Giriş');
     expect(await noOverflow(page)).toBe(true);
@@ -224,7 +224,7 @@ test.describe('tanıtım sayfası', () => {
 });
 
 test('yasal sayfalar ve paylaşım etiketleri', async ({ page }) => {
-  await page.route(/^https?:\/\/(?!127)/, r => r.abort());
+  await page.route(/^https?:\/\/(?!127)/, r => r.abort()); await page.route(/\/vendor\/supabase-js[^/]*\.js$/, r => r.abort());
   for (const p of ['/kosullar.html', '/gizlilik.html', '/404.html']) { await page.goto(p); expect(await noOverflow(page)).toBe(true); }
   await page.goto('/index.html');
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /img\/og\.jpg$/);
@@ -265,7 +265,7 @@ test('eski kullanıcı uzman kalır, yönlendirme gösterilmez', async ({ app })
 });
 
 test('yönetim paneli: ürün ölçümleri', async ({ page }) => {
-  await page.route(/^https?:\/\/(?!127)/, r => r.abort());
+  await page.route(/^https?:\/\/(?!127)/, r => r.abort()); await page.route(/\/vendor\/supabase-js[^/]*\.js$/, r => r.abort());
   await page.addInitScript(() => { const ok = d => Promise.resolve({ data: d, error: null });
     window.supabase = { createClient: () => ({ auth: { getSession: () => ok({ session: { user: { id: 'u' } } }), onAuthStateChange: () => {} },
       rpc: n => n === 'admin_users' ? ok([]) : n === 'admin_daily' ? ok([]) : n === 'admin_errors' || n === 'admin_feedback' || n === 'admin_refs' ? ok([])
@@ -354,7 +354,7 @@ test('veri alınamazsa grafikte sebep ve diğer borsa önerisi çıkar', async (
 });
 
 test('kullanım koşullarında 18 yaş şartı', async ({ page }) => {
-  await page.route(/^https?:\/\/(?!127)/, r => r.abort());
+  await page.route(/^https?:\/\/(?!127)/, r => r.abort()); await page.route(/\/vendor\/supabase-js[^/]*\.js$/, r => r.abort());
   await page.goto('/kosullar.html');
   await expect(page.locator('main')).toContainText('18 yaşını doldurmuş');
 });
@@ -370,7 +370,7 @@ test.describe('davet bağlantısı', () => {
 });
 
 test('yasal metinlerde doldurulmamış alan kalmadı', async ({ page }) => {
-  await page.route(/^https?:\/\/(?!127)/, r => r.abort());
+  await page.route(/^https?:\/\/(?!127)/, r => r.abort()); await page.route(/\/vendor\/supabase-js[^/]*\.js$/, r => r.abort());
   for (const p of ['/gizlilik.html', '/kosullar.html']){ await page.goto(p); const t = await page.locator('main').innerText();
     expect(t).not.toMatch(/\[[^\]]{2,}\]/); expect(t).toContain('Neorka Medikal Yazılım Ltd. Şti.'); expect(t).toContain('info@neorka.com.tr'); }
 });
