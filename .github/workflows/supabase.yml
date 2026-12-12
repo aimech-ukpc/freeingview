@@ -2,6 +2,7 @@
 #  1) supabase/migrations içindeki yeni SQL dosyalarını veritabanına uygular (uygulananlar tekrar çalışmaz)
 #  2) Edge Function'ları (ai, alerts-run) yükler
 # Gerekli GitHub secrets: SUPABASE_ACCESS_TOKEN (hesap → Access Tokens), SUPABASE_DB_PASSWORD (veritabanı şifresi)
+#  (btcturk: BtcTurk açık verisi için aktarıcı, gizli ayarı yok)
 # Fonksiyonun kendi gizli ayarları (OPENROUTER_KEY vb.) Supabase'te kalır; bu iş akışı onlara dokunmaz.
 name: Supabase
 
@@ -58,4 +59,4 @@ jobs:
 
       - name: Edge Function'ları yükle
         if: steps.keys.outputs.ok == 'true'
-        run: supabase functions deploy --remote="$PROJECT_REF" --use-api --yes   # supabase/functions altındaki hepsi (ai, alerts-run)
+        run: supabase functions deploy --remote="$PROJECT_REF" --use-api --yes   # supabase/functions altındaki hepsi (ai, alerts-run, btcturk)

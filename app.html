@@ -611,7 +611,7 @@ function track(name, props){
 /* davet bağlantısı: ?ref=ad (harf, rakam, - _; en fazla 32) ilk gelişte saklanır ve ölçüm olaylarına eklenir */
 try { const r = (new URLSearchParams(location.search).get('ref') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32); if (r && !localStorage.getItem('tfaRef')) localStorage.setItem('tfaRef', r); } catch(e){}
 track('open');
-const VER = '2026.12.11.2';
+const VER = '2026.12.12.1';
 
 /* ---------- Veri adaptörleri: mum (rest + ws) ve emir defteri (depth) ---------- */
 const TZ = -new Date().getTimezoneOffset() * 60;
@@ -619,6 +619,11 @@ const mk = (t,o,h,l,c,v,tb) => ({time:Math.floor(t/1000)+TZ, open:+o, high:+h, l
 const BY = {'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240','1d':'D','1w':'W'};
 const BS = {'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400,'1w':604800};
 const getJson = async (urls, ms = 9000) => { let last; for (const u of urls) { const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms); try { const r = await fetch(u, {signal: ac.signal}); if (r.ok) return await r.json(); last = 'HTTP ' + r.status; } catch(e){ last = e.name === 'AbortError' ? 'zaman aşımı' : e.message; } finally { clearTimeout(t); } } throw new Error('REST hatası: '+last); };
+/* BtcTurk REST adresleri tarayıcıya CORS izni vermiyor (github.io'dan "Failed to fetch"). Önce TFA'nın aktarıcısı
+   (supabase/functions/btcturk), olmazsa doğrudan adres denenir. Aktarıcı girişsizdir, anahtar istemez. */
+const BT_PROXY = (() => { const C = window.TFA_CFG || {}; return C.supabaseUrl ? String(C.supabaseUrl).replace(/\/+$/, '') + '/functions/v1/btcturk?' : ''; })();
+const btJson = (q, direct, ms) => getJson(BT_PROXY ? [BT_PROXY + q, direct] : [direct], ms);
+let btBook = null;   // emir defteri en çok 4 sn'de bir istenir (aktarıcı yükü)
 /* Binance spot için yedek adresler: biri engellenirse diğeri denenir */
 const BN_HOSTS = ['https://api.binance.com','https://data-api.binance.vision','https://api-gcp.binance.com','https://api1.binance.com','https://api2.binance.com','https://api3.binance.com','https://api4.binance.com'];
 const lv = a => a.map(([p,q]) => [+p, +q]);
@@ -660,7 +665,7 @@ const EX = {
   bybitl:{ rest:bybitRest('linear'), ws:bybitWs('linear'), depth:bybitDepth('linear',500), tk:bybitTk('linear') },
   btcturk:{
     rest: async (s,tf) => { const to = Math.floor(Date.now() / 1000), from = to - 1000 * BS[tf];
-      const j = await getJson([`https://graph-api.btcturk.com/v1/klines/history?symbol=${s}&resolution=${BTR[tf]}&from=${from}&to=${to}`]);
+      const j = await btJson(`p=klines&symbol=${s}&resolution=${BTR[tf]}&from=${from}&to=${to}`, `https://graph-api.btcturk.com/v1/klines/history?symbol=${s}&resolution=${BTR[tf]}&from=${from}&to=${to}`);
       if (!j || !Array.isArray(j.t)) throw new Error(j && j.s === 'no_data' ? 'Veri yok' : 'beklenmeyen cevap');
       return j.t.map((t,i) => mk(t * 1000, j.o[i], j.h[i], j.l[i], j.c[i], j.v[i])).filter(b => b.close > 0); },
     /* son mum işlemlerden: işlem son mumun süresi içindeyse günceller, sonraysa yeni mum açar. TL paritelerinde işlem seyrek olabilir: bekçi 5 dk */
@@ -671,8 +676,10 @@ const EX = {
         if (l && tt < l.time + bs) return [{...l, high: Math.max(l.high, p), low: Math.min(l.low, p), close: p, volume: l.volume + q}];
         const t = l ? l.time + Math.floor((tt - l.time) / bs) * bs : Math.floor((tt - TZ) / bs) * bs + TZ;
         return [{time: t, open: p, high: p, low: p, close: p, volume: q, tb: null}]; }}),
-    depth: async s => { const j = await getJson([`https://api.btcturk.com/api/v2/orderbook?pairSymbol=${s}&limit=100`]); if (!j || !j.data) throw new Error('boş cevap'); return {b:lv(j.data.bids), a:lv(j.data.asks)}; },
-    tk: async () => { const j = await getJson(['https://api.btcturk.com/api/v2/ticker']);
+    depth: async s => { if (btBook && btBook.s === s && Date.now() - btBook.t < 4000) return btBook.d;
+      const j = await btJson(`p=orderbook&pairSymbol=${s}&limit=100`, `https://api.btcturk.com/api/v2/orderbook?pairSymbol=${s}&limit=100`); if (!j || !j.data) throw new Error('boş cevap');
+      const d = {b:lv(j.data.bids), a:lv(j.data.asks)}; btBook = {s, t: Date.now(), d}; return d; },
+    tk: async () => { const j = await btJson('p=ticker', 'https://api.btcturk.com/api/v2/ticker');
       return (j.data || []).filter(x => okSym(x.pair) && +x.last > 0).map(x => norm(x.pair, +x.last, +x.dailyPercent, +x.volume * +x.last)); } },
 };
 /* İşlem ve likidasyon akışı. side: +1 agresif alış, −1 agresif satış. Likidasyonda 'long' = long pozisyon zorla kapatıldı (piyasaya satış) */
@@ -2250,7 +2257,7 @@ function tlpStart(my){
   const p = tlp = {b, usd:null, kur:null, err:null, timer:0};
   const tick = async () => { if (my !== gen || p !== tlp || document.hidden) return;
     try { const [u, k] = await Promise.all([getJson(BN_HOSTS.slice(0, 3).map(h => `${h}/api/v3/ticker/price?symbol=${b}USDT`), 7000),
-        getJson(['https://api.btcturk.com/api/v2/ticker?pairSymbol=USDTTRY'], 7000)]);
+        btJson('p=ticker&pairSymbol=USDTTRY', 'https://api.btcturk.com/api/v2/ticker?pairSymbol=USDTTRY', 7000)]);
       if (p !== tlp) return; const kd = Array.isArray(k && k.data) ? k.data[0] : k && k.data, kur = +(kd && kd.last), usd = +(u && u.price);
       if (!(kur > 0)) throw new Error('USDT/TL kuru alınamadı'); if (!(usd > 0)) throw new Error(`Binance'te ${b}/USDT yok`);
       p.usd = usd; p.kur = kur; p.err = null; dirty(true);

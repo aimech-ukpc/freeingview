@@ -9,3 +9,7 @@ verify_jwt = false
 [functions.alerts-run]
 # pg_cron jetonsuz çağırır; fonksiyon kendi kilidiyle 45 sn'den sık çalışmaz. Deneme bildirimi kullanıcı jetonunu kendisi doğrular.
 verify_jwt = false
+
+[functions.btcturk]
+# BtcTurk açık verisi için aktarıcı: girişsiz herkes kullanır, jeton yok. Yalnızca üç açık GET adresini geçirir.
+verify_jwt = false

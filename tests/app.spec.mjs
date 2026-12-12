@@ -512,6 +512,21 @@ test.describe('BtcTurk', () => {
     await expect(app.locator('#stTxt')).toContainText('Canlı');
     expect(await noOverflow(app)).toBe(true);
   });
+
+  test('BtcTurk REST istekleri TFA aktarıcısından geçer (tarayıcıya CORS izni yok)', async ({ app }) => {
+    await expect.poll(() => app.btProxy.some(q => /p=klines/.test(q) && /symbol=BTCTRY/.test(q))).toBe(true);
+    await expect.poll(() => app.btProxy.some(q => /p=ticker/.test(q) && /pairSymbol=USDTTRY/.test(q))).toBe(true);
+  });
+
+  test('aktarıcı çalışmazsa doğrudan BtcTurk adresi denenir', async ({ app }) => {
+    await app.route(/\/functions\/v1\/btcturk/, r => r.abort());
+    const direct = [];
+    app.on('request', r => { if (/graph-api\.btcturk\.com\/v1\/klines\/history/.test(r.url())) direct.push(r.url()); });
+    await app.evaluate(() => { const t = document.getElementById('tf'); t.value = '1h'; t.onchange(); });
+    await expect.poll(() => direct.length).toBeGreaterThan(0);
+    await expect.poll(() => app.evaluate(() => window.__tfa.bars())).toBeGreaterThan(500);
+    await expect(app.locator('#dataErr')).toBeHidden();
+  });
 });
 
 test.describe('Balinalar', () => {

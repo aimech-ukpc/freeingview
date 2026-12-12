@@ -21,11 +21,17 @@ export const test = base.extend({
   settings: [{}, { option: true }],   // null: ilk kez gelen kullanıcı (kayıtlı ayar yok)
   query: ['', { option: true }],
   app: async ({ page, ai, settings, query }, use) => {
-    const errors = [], calls = [];
+    const errors = [], calls = [], btProxy = [];
     page.on('pageerror', e => errors.push(e.message));
     let k = 0;
     await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => {
       const u = route.request().url(), H = { 'access-control-allow-origin': '*' };
+      // BtcTurk aktarıcısı (Supabase Edge Function): doğrudan adreslerle aynı cevap; istekler page.btProxy'de
+      if (/\/functions\/v1\/btcturk\?/.test(u)) { const q = new URL(u).searchParams; btProxy.push(q.toString());
+        if (q.get('p') === 'klines') { const B = BARS.slice(-1000);
+          return route.fulfill({ headers: H, json: { s: 'ok', t: B.map(b => b[0] / 1000), o: B.map(b => b[1]), h: B.map(b => b[2]), l: B.map(b => b[3]), c: B.map(b => b[4]), v: B.map(b => b[5]) } }); }
+        if (q.get('p') === 'ticker' && q.get('pairSymbol') === 'USDTTRY') return route.fulfill({ headers: H, json: { success: true, data: [{ pair: 'USDTTRY', last: 40 }] } });
+        return route.fulfill({ headers: H, json: { success: true, data: [] } }); }
       if (/graph-api\.btcturk\.com\/v1\/klines\/history/.test(u)) { const B = BARS.slice(-1000);
         return route.fulfill({ headers: H, json: { s: 'ok', t: B.map(b => b[0] / 1000), o: B.map(b => b[1]), h: B.map(b => b[2]), l: B.map(b => b[3]), c: B.map(b => b[4]), v: B.map(b => b[5]) } }); }
       // TL primi: BtcTurk USDT/TL = 40, Binance X/USDT son kapanışın %1 primli karşılığı (beklenen prim +%1,00)
@@ -58,7 +64,7 @@ export const test = base.extend({
     }, [LAST, settings]);
     await page.goto('/app.html?test=1' + query);
     await expect.poll(() => page.evaluate(() => window.__tfa && window.__tfa.bars())).toBeGreaterThan(500);
-    page.aiCalls = calls;
+    page.aiCalls = calls; page.btProxy = btProxy;
     await use(page);
     expect(errors, 'sayfa hatası').toEqual([]);
   },
