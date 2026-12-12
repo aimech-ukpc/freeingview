@@ -24,6 +24,8 @@ export const test = base.extend({
     const errors = [], calls = [], btProxy = [];
     page.on('pageerror', e => errors.push(e.message));
     let k = 0;
+    // Supabase istemcisi repodan (vendor/) geliyor; testler girişsiz çalışır, eskiden CDN'in kesildiği gibi bu dosya da kesilir
+    await page.route(/\/vendor\/supabase-js[^/]*\.js$/, route => route.abort());
     await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => {
       const u = route.request().url(), H = { 'access-control-allow-origin': '*' };
       // BtcTurk aktarıcısı (Supabase Edge Function): doğrudan adreslerle aynı cevap; istekler page.btProxy'de
