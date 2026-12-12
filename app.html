@@ -592,7 +592,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   addEventListener('unhandledrejection', e => { const r = e.reason || {}; send('Promise: ' + (r.message || String(r)), '', 0, r.stack); });
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="vendor/supabase-js-2.45.4.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -2630,10 +2630,10 @@ function renderPick(){
   const n = rows.length; rows = rows.slice(0, 300);
   $('pkN').textContent = n ? `${n} parite${n > 300 ? ' · ilk 300' : ''}` : '';
   if (!rows.length){ $('pkList').innerHTML = `<div class="pkMsg">${pkTab==='fav' && !q && PK.f === 'all' ? 'Bu borsada favori yok. Bir paritenin yıldızına dokun.' : 'Eşleşen parite yok.'}</div>`; return; }
-  $('pkList').innerHTML = rows.map(r => `<div class="row${r.s===curS&&r.ex===curX?' cur':''}" data-s="${r.s}" data-x="${r.ex}">
-    <span class="st${favs.has(r.s)?' on':''}" data-star="${r.s}" role="button" aria-label="Favori">★</span>
+  $('pkList').innerHTML = rows.map(r => `<div class="row${r.s===curS&&r.ex===curX?' cur':''}" data-s="${esc(r.s)}" data-x="${esc(r.ex)}">
+    <span class="st${favs.has(r.s)?' on':''}" data-star="${esc(r.s)}" role="button" aria-label="Favori">★</span>
     <span class="av" style="background:${avCol(r.b)}" aria-hidden="true">${esc(r.b.replace(/^1000+/, '').slice(0, 3))}</span>
-    <span class="nm"><b>${r.b}</b><small>/${r.q||'?'}</small><em>${COMM[r.s] ? COMM[r.s] + ' · ' + EXN[r.ex] + (r.v ? ' · ' : '') : ''}${r.v ? 'Hacim ' + fmtV(r.v) : ''}</em></span>
+    <span class="nm"><b>${esc(r.b)}</b><small>/${esc(r.q||'?')}</small><em>${COMM[r.s] ? COMM[r.s] + ' · ' + EXN[r.ex] + (r.v ? ' · ' : '') : ''}${r.v ? 'Hacim ' + fmtV(r.v) : ''}</em></span>
     <span class="pr"><b>${isFinite(r.p) ? fmtP(r.p, decimals(r.p)) : '—'}</b><span class="chg ${isFinite(r.ch) ? (r.ch >= 0 ? 'up' : 'dn') : 'nil'}">${isFinite(r.ch) ? (r.ch>=0?'+':'')+r.ch.toFixed(2).replace('.', ',')+'%' : '—'}</span></span></div>`).join('');
 }
 $('pkEx').onchange = () => { pkExSel = $('pkEx').value; if (pkTab==='com') pkTab = 'USDT'; renderTabs(); fillRows(); };
