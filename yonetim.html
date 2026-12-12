@@ -73,7 +73,7 @@ tr:last-child td{border-bottom:0}
 <main id="m"><p class="msg">Yükleniyor…</p></main>
 
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="vendor/supabase-js-2.45.4.js"></script>
 <script>
 const CFG = window.TFA_CFG || {}, FREE_AI = CFG.freeAI || 5;
 const $ = id => document.getElementById(id), M = $('m');
@@ -130,7 +130,7 @@ function metBox(){
     <div class="k"><small>Giriş yapan</small><b>${pc(sum(C, 'login'), sum(C, 'new'))}</b><span>Pro: ${nf(MET.pro || 0)}</span></div>
     <div class="k"><small>Yönlendirme</small><b>${pc(o.done || 0, o.shown || 0)}</b><span>tamamlayan · ${nf(o.skip || 0)} geçti</span></div>
   </div>
-  <details><summary>Günlük kohortlar ${Object.keys(md).length ? '· mod geçişleri: ' + Object.entries(md).map(([k, v]) => `${k} ${v}`).join(', ') : ''}</summary>
+  <details><summary>Günlük kohortlar ${Object.keys(md).length ? '· mod geçişleri: ' + Object.entries(md).map(([k, v]) => `${esc(k)} ${nf(v)}`).join(', ') : ''}</summary>
   <div class="tw"><table><thead><tr><th>Gün</th><th class="n">Yeni</th><th class="n">Aktif</th><th class="n">Ertesi gün</th><th class="n">2. hafta</th><th class="n">Giriş</th></tr></thead><tbody>
   ${[...C].reverse().slice(0, 21).map(x => `<tr><td>${fd(x.day)}</td><td class="n">${nf(x.new)}</td><td class="n">${pc(x.act, x.new)}</td><td class="n">${x.d1_ready ? pc(x.d1, x.new) : '…'}</td><td class="n">${x.w2_ready ? pc(x.w2, x.new) : '…'}</td><td class="n">${pc(x.login, x.new)}</td></tr>`).join('') || '<tr><td colspan="6" class="sub">Henüz veri yok.</td></tr>'}
   </tbody></table></div></details></section>`;

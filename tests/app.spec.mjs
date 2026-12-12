@@ -211,7 +211,7 @@ test('grafikte basılı tutma metin seçmez; AI cevabı seçilebilir', async ({ 
 
 test.describe('tanıtım sayfası', () => {
   test('girişsiz: giriş düğmeleri; girişli: hesap ve asistan', async ({ page }) => {
-    await page.route(/^https?:\/\/(?!127)/, r => r.abort());
+    await page.route(/^https?:\/\/(?!127)/, r => r.abort()); await page.route(/\/vendor\/supabase-js[^/]*\.js$/, r => r.abort());
     await page.goto('/index.html');
     await expect(page.locator('[data-auth=nav]')).toHaveText('Giriş');
     expect(await noOverflow(page)).toBe(true);
@@ -224,7 +224,7 @@ test.describe('tanıtım sayfası', () => {
 });
 
 test('yasal sayfalar ve paylaşım etiketleri', async ({ page }) => {
-  await page.route(/^https?:\/\/(?!127)/, r => r.abort());
+  await page.route(/^https?:\/\/(?!127)/, r => r.abort()); await page.route(/\/vendor\/supabase-js[^/]*\.js$/, r => r.abort());
   for (const p of ['/kosullar.html', '/gizlilik.html', '/404.html']) { await page.goto(p); expect(await noOverflow(page)).toBe(true); }
   await page.goto('/index.html');
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /img\/og\.jpg$/);
@@ -265,7 +265,7 @@ test('eski kullanıcı uzman kalır, yönlendirme gösterilmez', async ({ app })
 });
 
 test('yönetim paneli: ürün ölçümleri', async ({ page }) => {
-  await page.route(/^https?:\/\/(?!127)/, r => r.abort());
+  await page.route(/^https?:\/\/(?!127)/, r => r.abort()); await page.route(/\/vendor\/supabase-js[^/]*\.js$/, r => r.abort());
   await page.addInitScript(() => { const ok = d => Promise.resolve({ data: d, error: null });
     window.supabase = { createClient: () => ({ auth: { getSession: () => ok({ session: { user: { id: 'u' } } }), onAuthStateChange: () => {} },
       rpc: n => n === 'admin_users' ? ok([]) : n === 'admin_daily' ? ok([]) : n === 'admin_errors' || n === 'admin_feedback' || n === 'admin_refs' ? ok([])
@@ -354,7 +354,7 @@ test('veri alınamazsa grafikte sebep ve diğer borsa önerisi çıkar', async (
 });
 
 test('kullanım koşullarında 18 yaş şartı', async ({ page }) => {
-  await page.route(/^https?:\/\/(?!127)/, r => r.abort());
+  await page.route(/^https?:\/\/(?!127)/, r => r.abort()); await page.route(/\/vendor\/supabase-js[^/]*\.js$/, r => r.abort());
   await page.goto('/kosullar.html');
   await expect(page.locator('main')).toContainText('18 yaşını doldurmuş');
 });
@@ -370,7 +370,7 @@ test.describe('davet bağlantısı', () => {
 });
 
 test('yasal metinlerde doldurulmamış alan kalmadı', async ({ page }) => {
-  await page.route(/^https?:\/\/(?!127)/, r => r.abort());
+  await page.route(/^https?:\/\/(?!127)/, r => r.abort()); await page.route(/\/vendor\/supabase-js[^/]*\.js$/, r => r.abort());
   for (const p of ['/gizlilik.html', '/kosullar.html']){ await page.goto(p); const t = await page.locator('main').innerText();
     expect(t).not.toMatch(/\[[^\]]{2,}\]/); expect(t).toContain('Neorka Medikal Yazılım Ltd. Şti.'); expect(t).toContain('info@neorka.com.tr'); }
 });
@@ -431,4 +431,142 @@ test('kapsam dışı kriz mesajı modele gitmez; tek cümlelik sabit yönlendirm
   expect(out).toContain('ben yalnızca grafik asistanıyım');
   expect(out).toContain('112');
   await expect(app.locator('#aiOutIn .aiT')).toHaveCount(1);
+});
+
+/* ---------- Canlı emir defteri ve Bybit pozisyon katmanı ---------- */
+const H = { 'access-control-allow-origin': '*' };
+const toDepth = (page, m) => page.evaluate(m => { for (const w of window.__ws) if (w.kind === 'depth' && w.onmessage) w.onmessage({ data: JSON.stringify(m) }); }, m);
+const lvl = (page, p) => page.evaluate(p => { const d = window.__tfa.depth(); return d.book ? d.book(p) : null; }, p);
+
+test('ısı haritası: Binance Vadeli defteri canlı fark akışından tutulur, kopuklukta yeniden eşitlenir', async ({ app }) => {
+  let id = 100;
+  await app.route(/fapi\.binance\.com\/fapi\/v1\/depth/, r => r.fulfill({ headers: H,
+    json: { lastUpdateId: id, bids: [['59990', '2'], ['59980', '1']], asks: [['60010', '1.5'], ['60020', '3']] } }));
+  await expect.poll(() => app.evaluate(() => window.__ws.some(w => w.kind === 'depth' && /fstream\.binance\.com\/public\/stream\?streams=btcusdt@depth@500ms/.test(w.u)))).toBe(true);
+  const ev = (U, u, pu, b, a = []) => ({ stream: 'btcusdt@depth@500ms', data: { e: 'depthUpdate', U, u, pu, b, a } });
+  await toDepth(app, ev(95, 101, 90, [['59990', '5']]));   // anlık görüntüyü kapsayan ilk olay
+  await expect.poll(() => app.evaluate(() => window.__tfa.depth().live), { timeout: 5000 }).toBe(true);
+  expect(await lvl(app, 59990)).toEqual([5, null]);
+  await toDepth(app, ev(102, 105, 101, [['59980', '0']], [['60030', '4']]));   // 0 = seviye silinir
+  expect(await lvl(app, 59980)).toEqual([null, null]);
+  expect(await lvl(app, 60030)).toEqual([null, 4]);
+  id = 305;
+  await toDepth(app, ev(300, 310, 200, [['59970', '7']]));   // pu önceki u değil: kopukluk
+  expect(await app.evaluate(() => window.__tfa.depth().live)).toBe(false);
+  await expect.poll(() => app.evaluate(() => window.__tfa.depth().live), { timeout: 5000 }).toBe(true);
+  expect(await lvl(app, 59970)).toEqual([7, null]);   // yeniden alınan görüntü + bekleyen olay
+  expect(await lvl(app, 60030)).toEqual([null, null]);   // eski defter atıldı
+  await expect.poll(() => app.evaluate(() => window.__tfa.depth().snaps), { timeout: 6000 }).toBeGreaterThan(0);
+  await expect(app.locator('#hmBtn span')).toContainText('canlı akış');
+});
+
+test.describe('Bybit Perp', () => {
+  test.use({ settings: { ex: 'bybitl', oi: false, rg: false } });
+
+  test('ısı haritası defteri Bybit akışından: tam defter, değişiklik, yeniden başlatma', async ({ app }) => {
+    await expect.poll(() => app.evaluate(() => window.__ws.some(w => w.kind === 'depth' && /stream\.bybit\.com\/v5\/public\/linear/.test(w.u)))).toBe(true);
+    const ob = (type, b, a, u) => ({ topic: 'orderbook.1000.BTCUSDT', type, ts: Date.now(), data: { s: 'BTCUSDT', b, a, u, seq: u } });
+    await toDepth(app, { success: true, ret_msg: '', op: 'subscribe' });
+    await toDepth(app, ob('delta', [['59990', '9']], [], 5));   // tam defterden önce gelen değişiklik yok sayılır
+    expect(await app.evaluate(() => window.__tfa.depth().live)).toBe(false);
+    await toDepth(app, ob('snapshot', [['59990', '2'], ['59980', '1']], [['60010', '1']], 10));
+    await expect.poll(() => app.evaluate(() => window.__tfa.depth().live)).toBe(true);
+    await toDepth(app, ob('delta', [['59980', '0']], [['60010', '3']], 11));
+    expect(await lvl(app, 59980)).toEqual([null, null]);
+    expect(await lvl(app, 60010)).toEqual([null, 3]);
+    await toDepth(app, ob('delta', [['59900', '4']], [['60100', '1']], 1));   // u = 1: servis yeniden başladı, defter baştan
+    expect(await lvl(app, 59990)).toEqual([null, null]);
+    expect(await lvl(app, 59900)).toEqual([4, null]);
+  });
+
+  test('pozisyon katmanı: Bybit açık pozisyon, fonlama ve hesap oranı', async ({ app }) => {
+    const now = Date.now(), T = [...Array(300)].map((_, i) => Math.floor(now / 900000) * 900000 - i * 900000);   // yeniden eskiye
+    await app.route(/api\.bybit\.com\/v5\/market\/open-interest/, r => r.fulfill({ headers: H, json: { retCode: 0, result: {
+      list: T.map((t, i) => ({ openInterest: '' + (50000 + (300 - i) * 10), timestamp: '' + t })), nextPageCursor: '' } } }));
+    await app.route(/api\.bybit\.com\/v5\/market\/account-ratio/, r => r.fulfill({ headers: H, json: { retCode: 0, result: {
+      list: T.slice(0, 50).map(t => ({ symbol: 'BTCUSDT', buyRatio: '0.6', sellRatio: '0.4', timestamp: '' + t })) } } }));
+    await app.route(/api\.bybit\.com\/v5\/market\/tickers\?category=linear&symbol=BTCUSDT/, r => r.fulfill({ headers: H, json: { retCode: 0, result: {
+      list: [{ symbol: 'BTCUSDT', fundingRate: '0.0001', nextFundingTime: '' + (now + 3600000), openInterest: '53100', openInterestValue: '3186000000', markPrice: '60000' }] } } }));
+    expect(await app.evaluate(() => document.getElementById('oiBtn').disabled)).toBe(false);
+    await app.evaluate(() => document.getElementById('oiBtn').click());
+    await expect.poll(() => app.evaluate(() => window.__tfa.poz() && window.__tfa.poz().ready)).toBe(true);
+    const p = await app.evaluate(() => window.__tfa.poz());
+    expect(p.err).toBeNull();
+    expect(p.oi).toBe(300);
+    expect(p.ls).toBe(50);
+    expect(p.fund.r).toBeCloseTo(0.0001);
+    await expect(app.locator('#lgS')).toContainText('tüm hesaplar');
+    await expect(app.locator('#lgS')).toContainText('%60 long');
+    expect(await noOverflow(app)).toBe(true);
+  });
+});
+
+/* ---------- BtcTurk ve TL primi ---------- */
+test.describe('BtcTurk', () => {
+  test.use({ settings: { ex: 'btcturk', sym: 'BTCTRY', oi: false, rg: false } });
+
+  test('TL paritesi açılır, son mum işlem akışından güncellenir, TL primi gösterilir', async ({ app }) => {
+    await expect(app.locator('#lgMeta')).toContainText('BtcTurk');
+    expect(await app.evaluate(() => document.getElementById('oiBtn').disabled)).toBe(true);   // pozisyon yalnızca vadelide
+    await expect.poll(() => app.evaluate(() => window.__tfa.tlp() && window.__tfa.tlp().v)).toBeCloseTo(0.01, 4);
+    await expect(app.locator('#lgS')).toContainText('TL primi');
+    await expect(app.locator('#lgS')).toContainText('+%1,00');
+    // abonelik ve işlem: son mumun kapanışı işlem fiyatı olur
+    const sock = await app.evaluate(() => window.__ws.filter(w => /ws-feed-pro\.btcturk\.com/.test(w.u)).length);
+    expect(sock).toBeGreaterThan(0);
+    const px = Math.round(LAST[4] * 1.002);
+    await app.evaluate(([px, t]) => { for (const w of window.__ws) if (/ws-feed-pro\.btcturk\.com/.test(w.u) && w.onmessage)
+      w.onmessage({ data: JSON.stringify([422, { PS: 'BTCTRY', P: '' + px, A: '0.5', S: 0, D: t, I: '1' }]) }); }, [px, Date.now()]);
+    await expect(app.locator('#stTxt')).toContainText('Canlı');
+    expect(await noOverflow(app)).toBe(true);
+  });
+
+  test('BtcTurk REST istekleri TFA aktarıcısından geçer (tarayıcıya CORS izni yok)', async ({ app }) => {
+    await expect.poll(() => app.btProxy.some(q => /p=klines/.test(q) && /symbol=BTCTRY/.test(q))).toBe(true);
+    await expect.poll(() => app.btProxy.some(q => /p=ticker/.test(q) && /pairSymbol=USDTTRY/.test(q))).toBe(true);
+  });
+
+  test('aktarıcı çalışmazsa doğrudan BtcTurk adresi denenir', async ({ app }) => {
+    await app.route(/\/functions\/v1\/btcturk/, r => r.abort());
+    const direct = [];
+    app.on('request', r => { if (/graph-api\.btcturk\.com\/v1\/klines\/history/.test(r.url())) direct.push(r.url()); });
+    await app.evaluate(() => { const t = document.getElementById('tf'); t.value = '1h'; t.onchange(); });
+    await expect.poll(() => direct.length).toBeGreaterThan(0);
+    await expect.poll(() => app.evaluate(() => window.__tfa.bars())).toBeGreaterThan(500);
+    await expect(app.locator('#dataErr')).toBeHidden();
+  });
+});
+
+test.describe('Balinalar', () => {
+  test.use({ settings: { ex: 'binancef', sym: 'BTCUSDT', wh: true, oi: false, rg: false } });
+
+  test('Hyperliquid işlem akışındaki büyük adreslerin pozisyonları okunur, likidasyon seviyeleri gösterilir', async ({ app }) => {
+    await expect.poll(() => app.evaluate(() => window.__tfa.wh() && window.__tfa.wh().coin)).toBe('BTC');
+    await expect(app.locator('#lgS')).toContainText('Balinalar');
+    await expect(app.locator('#lgS')).toContainText('işlem bekleniyor');
+    await expect.poll(() => app.evaluate(() => window.__ws.filter(w => /api\.hyperliquid\.xyz\/ws/.test(w.u) && w.onmessage).length)).toBeGreaterThan(0);
+    // biri eşiğin altında (C yalnız küçük işlemde), ikisi büyük; C'nin pozisyonu yok
+    const A = '0x' + 'a'.repeat(40), B = '0x' + 'b'.repeat(40), C = '0x' + 'c'.repeat(40), px = LAST[4];
+    await app.evaluate(([A, B, C, px]) => { for (const w of window.__ws) if (/api\.hyperliquid\.xyz\/ws/.test(w.u) && w.onmessage)
+      w.onmessage({ data: JSON.stringify({ channel: 'trades', data: [
+        { coin: 'BTC', px: '' + px, sz: '' + 200000 / px, users: [A, B] },
+        { coin: 'BTC', px: '' + px, sz: '' + 1000 / px, users: [C, A] },
+        { coin: 'BTC', px: '' + px, sz: '' + 150000 / px, users: [C, B] }] }) }); }, [A, B, C, px]);
+    await expect.poll(() => app.evaluate(() => window.__tfa.wh().top.length)).toBe(2);
+    const w = await app.evaluate(() => window.__tfa.wh());
+    expect(w.cand).toBe(2);   // pozisyonu olmayan C listeden çıkar
+    expect(w.top[0]).toMatchObject({ L: true, val: 5000000 });
+    await expect(app.locator('#lgS')).toContainText('2 büyük pozisyon');
+    await expect(app.locator('#lgS')).toContainText('en yakın: short likidasyonu');
+    expect(await noOverflow(app)).toBe(true);
+  });
+});
+
+test.describe('Balinalar, TL paritesi', () => {
+  test.use({ settings: { ex: 'btcturk', sym: 'BTCTRY', wh: true, oi: false, rg: false } });
+
+  test('USD dışı paritede açıklama gösterir, akış açmaz', async ({ app }) => {
+    await expect(app.locator('#lgS')).toContainText('yalnızca USDT/USDC paritelerinde');
+    expect(await app.evaluate(() => window.__ws.filter(w => /hyperliquid/.test(w.u)).length)).toBe(0);
+  });
 });

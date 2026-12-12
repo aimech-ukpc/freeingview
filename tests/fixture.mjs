@@ -12,6 +12,7 @@ function makeBars(seed = 7) {
 }
 export const BARS = makeBars();
 export const LAST = BARS[BARS.length - 1];
+const LAST_C = LAST[4];
 
 export const test = base.extend({
   // ai.r: modelin sırayla vereceği cevaplar ({reply, actions}); istek gövdeleri page.aiCalls'ta.
@@ -20,12 +21,33 @@ export const test = base.extend({
   settings: [{}, { option: true }],   // null: ilk kez gelen kullanıcı (kayıtlı ayar yok)
   query: ['', { option: true }],
   app: async ({ page, ai, settings, query }, use) => {
-    const errors = [], calls = [];
+    const errors = [], calls = [], btProxy = [];
     page.on('pageerror', e => errors.push(e.message));
     let k = 0;
+    // Supabase istemcisi repodan (vendor/) geliyor; testler girişsiz çalışır, eskiden CDN'in kesildiği gibi bu dosya da kesilir
+    await page.route(/\/vendor\/supabase-js[^/]*\.js$/, route => route.abort());
     await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => {
       const u = route.request().url(), H = { 'access-control-allow-origin': '*' };
+      // BtcTurk aktarıcısı (Supabase Edge Function): doğrudan adreslerle aynı cevap; istekler page.btProxy'de
+      if (/\/functions\/v1\/btcturk\?/.test(u)) { const q = new URL(u).searchParams; btProxy.push(q.toString());
+        if (q.get('p') === 'klines') { const B = BARS.slice(-1000);
+          return route.fulfill({ headers: H, json: { s: 'ok', t: B.map(b => b[0] / 1000), o: B.map(b => b[1]), h: B.map(b => b[2]), l: B.map(b => b[3]), c: B.map(b => b[4]), v: B.map(b => b[5]) } }); }
+        if (q.get('p') === 'ticker' && q.get('pairSymbol') === 'USDTTRY') return route.fulfill({ headers: H, json: { success: true, data: [{ pair: 'USDTTRY', last: 40 }] } });
+        return route.fulfill({ headers: H, json: { success: true, data: [] } }); }
+      if (/graph-api\.btcturk\.com\/v1\/klines\/history/.test(u)) { const B = BARS.slice(-1000);
+        return route.fulfill({ headers: H, json: { s: 'ok', t: B.map(b => b[0] / 1000), o: B.map(b => b[1]), h: B.map(b => b[2]), l: B.map(b => b[3]), c: B.map(b => b[4]), v: B.map(b => b[5]) } }); }
+      // TL primi: BtcTurk USDT/TL = 40, Binance X/USDT son kapanışın %1 primli karşılığı (beklenen prim +%1,00)
+      if (/api\.btcturk\.com\/api\/v2\/ticker\?pairSymbol=USDTTRY/.test(u)) return route.fulfill({ headers: H, json: { success: true, data: [{ pair: 'USDTTRY', last: 40 }] } });
+      if (/\/api\/v3\/ticker\/price\?symbol=/.test(u)) return route.fulfill({ headers: H, json: { symbol: 'BTCUSDT', price: '' + LAST_C / 40 / 1.01 } });
+      // Hyperliquid: iki büyük pozisyon (A long, B short), C'nin BTC pozisyonu yok
+      if (/api\.hyperliquid\.xyz\/info/.test(u)) { const q = JSON.parse(route.request().postData() || '{}'), A = '0x' + 'a'.repeat(40), B = '0x' + 'b'.repeat(40);
+        if (q.type === 'meta') return route.fulfill({ headers: H, json: { universe: [{ name: 'BTC' }, { name: 'ETH' }, { name: 'kPEPE' }] } });
+        const P = { [A]: { coin: 'BTC', szi: '50', positionValue: '5000000', entryPx: '' + LAST_C * .97, liquidationPx: '' + LAST_C * .9, leverage: { type: 'cross', value: 10 } },
+          [B]: { coin: 'BTC', szi: '-20', positionValue: '2000000', entryPx: '' + LAST_C * 1.01, liquidationPx: '' + LAST_C * 1.05, leverage: { type: 'isolated', value: 5 } } };
+        if (q.type === 'clearinghouseState') return route.fulfill({ headers: H, json: { assetPositions: P[q.user] ? [{ type: 'oneWay', position: P[q.user] }] : [] } });
+        return route.fulfill({ headers: H, json: [] }); }
       if (/klines/.test(u)) return route.fulfill({ headers: H, json: BARS.slice(-1000).map(b => [b[0], '' + b[1], '' + b[2], '' + b[3], '' + b[4], '' + b[5], b[0] + STEP * 1000 - 1, '0', 10, '' + b[6], '0', '0']) });
+      if (/api\.bybit\.com\/v5\/market\/kline/.test(u)) return route.fulfill({ headers: H, json: { retCode: 0, result: { list: BARS.slice(-1000).map(b => ['' + b[0], '' + b[1], '' + b[2], '' + b[3], '' + b[4], '' + b[5], '0']).reverse() } } });
       if (/openrouter/.test(u)) { calls.push(JSON.parse(route.request().postData() || '{}'));
         const x = ai.r[Math.min(k++, ai.r.length - 1)] || { reply: 'tamam', actions: [] };
         return route.fulfill({ headers: H, json: { model: 'test-model', choices: [{ message: { content: JSON.stringify(x) } }] } }); }
@@ -44,7 +66,7 @@ export const test = base.extend({
     }, [LAST, settings]);
     await page.goto('/app.html?test=1' + query);
     await expect.poll(() => page.evaluate(() => window.__tfa && window.__tfa.bars())).toBeGreaterThan(500);
-    page.aiCalls = calls;
+    page.aiCalls = calls; page.btProxy = btProxy;
     await use(page);
     expect(errors, 'sayfa hatası').toEqual([]);
   },
