@@ -1,6 +1,7 @@
 // TFA iş sunucusu: 7/24 akış alarmları, tarayıcı, günlük brifing. Ayrıntı: docs/sunucu-mimarisi.md
 // Ortam: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (zorunlu) · OPENROUTER_KEY, AI_MODEL (brifing) · DRY_RUN=1 (push yok, yalnızca kayıt/log) · PORT (sağlık, 8080)
 //        RECORD=1 (alış/satış + likidasyon + büyük işlem kaydı, docs/veri-kaydi.md) · REC_TOP (1 dk akış parite sayısı, 50) · REC_BIG (büyük işlem parite sayısı, 20)
+//        NEWS=1 (haber/paylaşım takibi, docs/haber-modulu.md) · X_BEARER (X API jetonu; yoksa X kaynakları atlanır)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { makeVapid, sendPush, type Vapid } from '../supabase/functions/_shared/webpush.ts';
 import { BINANCE_ALL, BYBIT_LINEAR, parseBinance, parseBybit, parseBinanceOI, type Ev } from './events.ts';
@@ -8,6 +9,7 @@ import { Engine, type Hit, type Rule } from './rules.ts';
 import { fetchMany, runScans, topSymbols, klines, type Scan } from './scan.ts';
 import { metrics, writeBrief } from './brief.ts';
 import { Recorder, parseKline, parseAggTrade, liqRow, restKline, klineUrls, aggUrl } from './recorder.ts';
+import { feedReq, parse, extractSyms, pollEvery, Seen, type Src } from './news.ts';
 
 const env = (k: string, d = '') => Deno.env.get(k) ?? d;
 const DRY = env('DRY_RUN') === '1', SUBJECT = 'mailto:bildirim@tfa.app', MODELS = env('AI_MODEL', 'anthropic/claude-haiku-5.5,deepseek/deepseek-v4.1-flash-1017').split(',').map(s => s.trim()).filter(Boolean);
@@ -134,6 +136,35 @@ if (env('RECORD') === '1') {
   setInterval(() => startRec().catch(e => { stat.err = 'kayıt: ' + e; }), 24 * 3600e3);   // parite listesi günde bir
   setInterval(() => REC!.flush(), 5000);
 }
+/* ---------- haber / paylaşım takibi (NEWS=1): kaynaklar news_sources tablosunda, sonuçlar news_items ---------- */
+const NEWS = env('NEWS') === '1', news = { polled: 0, saved: 0, err: '' as string, last: {} as Record<string, number> };
+if (NEWS) {
+  const seen = new Seen(); let known = new Set<string>(), srcs: Src[] = [];
+  const refresh = async () => {
+    try { known = new Set(await topSymbols(400)); } catch (e) { news.err = 'pariteler: ' + e; }
+    const { data, error } = await db.from('news_sources').select('id,kind,handle,name,lang').eq('active', true); if (error) news.err = 'kaynaklar: ' + error.message; else srcs = data as Src[];
+  };
+  const tick = async () => {
+    for (const s of srcs) {
+      if (Date.now() - (news.last[s.id] ?? 0) < pollEvery(s.kind)) continue;
+      const q = feedReq(s, env('X_BEARER')); if (!q) continue; news.last[s.id] = Date.now();
+      try {
+        const r = await fetch(q.url, { headers: q.headers, signal: AbortSignal.timeout(10000) }); news.polled++;
+        if (!r.ok) { news.err = `${s.id}: HTTP ${r.status}`; continue; }
+        const items = seen.fresh(parse(s, await r.text())).map(i => {
+          const syms = extractSyms(i.title, known), recent = Date.now() - Date.parse(i.published_at) < 10 * 60e3;
+          const px = recent ? Object.fromEntries(syms.map(y => [y, lastPx.get('binancef:' + y)]).filter(([, v]) => v)) : {};   // yalnızca yeni paylaşımda o anki fiyat
+          return { ...i, syms, px: Object.keys(px).length ? px : null };
+        });
+        if (!items.length) continue;
+        if (DRY) { log('[deneme] haber', s.id, items.length); continue; }
+        const { error } = await db.from('news_items').upsert(items, { onConflict: 'src,ext_id', ignoreDuplicates: true });
+        if (error) news.err = 'yazma: ' + error.message; else news.saved += items.length;
+      } catch (e) { news.err = `${s.id}: ${e}`; }
+    }
+  };
+  refresh().then(tick); setInterval(refresh, 30 * 60e3); setInterval(() => tick().catch(e => news.err = String(e)), 30e3);
+}
 every(5 * 60e3, pollOI, 30e3);
 every(5 * 60e3, scanRun, 20e3);
 every(60 * 60e3, briefRun, 2 * 60e3);
@@ -142,6 +173,6 @@ every(60 * 60e3, briefRun, 2 * 60e3);
 Deno.serve({ port: +env('PORT', '8080') }, req => {
   if (new URL(req.url).pathname !== '/health') return new Response('TFA iş sunucusu', { status: 200 });
   const fresh = Object.values(stat.ws as Record<string, number>).some(t => Date.now() - t < 60e3);
-  return Response.json({ ok: fresh, dry: DRY, up_min: Math.round((Date.now() - stat.started) / 60e3), ...stat, rec: REC ? { buffered: REC.size, ...REC.stat } : null }, { status: fresh ? 200 : 503 });
+  return Response.json({ ok: fresh, dry: DRY, up_min: Math.round((Date.now() - stat.started) / 60e3), ...stat, rec: REC ? { buffered: REC.size, ...REC.stat } : null, news: NEWS ? news : null }, { status: fresh ? 200 : 503 });
 });
 log('TFA iş sunucusu başladı', DRY ? '(deneme: push yok)' : '');
