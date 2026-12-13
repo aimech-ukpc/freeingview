@@ -1,6 +1,8 @@
 # Haber ve paylaşım takibi (tasarım)
 
-Durum: **teknik hazırlık** (13 Aralık 2026). Tablolar `supabase/migrations/20261213120000_haber.sql`, toplayıcı `server/news.ts` (testler `server/news.test.ts`). Toplama, iş sunucusu dağıtılınca `NEWS=1` ile başlar. Bugün hiçbir yerde haber toplanmıyor; uygulamada henüz görünmüyor.
+Durum: **devrede, ücretsiz kaynaklar** (13 Aralık 2026). Toplayıcı Supabase fonksiyonu `news-run`, pg_cron `tfa-news` ile 3 dakikada bir çalışır (iş sunucusu gerekmez). Ortak kod `supabase/functions/_shared/news.ts` (testler `server/news.test.ts`); iş sunucusu dağıtılınca `NEWS=1` ile aynı işi yapabilir (ikisi birden açılmamalı). Tablolar `…20261213120000_haber.sql`, `…20261213140000_haber_toplayici.sql`. Görünüm: ayrı sayfa `haberler.html` (Katman menüsünde "Haberler beta"); ana grafikte henüz yok.
+
+**Açık kaynaklar:** CoinDesk, Cointelegraph, Decrypt, The Block, Bitcoin Magazine, CryptoSlate, Koin Bülteni, CoinTürk (RSS), Google Haberler (TR: kripto, bitcoin · EN: crypto), Binance duyuruları. Bluesky hazır, hesap listesi bekleniyor. X kapalı (ücretli). Çalışmayan kaynak sayfanın altındaki "Kaynaklar" bölümünde "okunamadı" görünür.
 
 ## Ne yapar
 

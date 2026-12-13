@@ -13,3 +13,7 @@ verify_jwt = false
 [functions.btcturk]
 # BtcTurk açık verisi için aktarıcı: girişsiz herkes kullanır, jeton yok. Yalnızca üç açık GET adresini geçirir.
 verify_jwt = false
+
+[functions.news-run]
+# pg_cron jetonsuz çağırır; fonksiyon kendi kilidiyle 120 sn'den sık çalışmaz. Yalnızca açık kaynakları okur, istemciye bir şey döndürmez.
+verify_jwt = false

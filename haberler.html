@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TFA · Haberler</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="icons/favicon-64.png">
+<link rel="manifest" href="manifest.json">
+<script src="config.js"></script>
+<style>
+:root{--bg:#0b0f14;--panel:#121a24;--panel2:#1a2430;--line:#232537;--line2:#2f3248;--ink:#e6e8f2;--mute:#8b98a9;--acc:#22d3ee;--up:#19c37d;--dn:#f0475a;--disp:'Space Grotesk',Inter,system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+a{color:inherit}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:10px}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));padding-top:max(10px,env(safe-area-inset-top));background:var(--bg);border-bottom:1px solid var(--line)}
+header h1{margin:0;font:700 18px var(--disp)}
+header .beta{font:700 10px Inter;color:#04121a;background:#f5b301;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:3px}
+.back{display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line2);text-decoration:none;color:var(--mute);font-size:13px;margin-left:auto}
+main{max-width:860px;margin:0 auto;padding:12px max(14px,env(safe-area-inset-left)) 40px}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px 2px}.row::-webkit-scrollbar{display:none}
+.row button{flex:none;height:32px;padding:0 13px;border-radius:16px;font-size:13px;color:var(--mute);background:transparent;white-space:nowrap}
+.row button.on{color:#04121a;background:var(--acc);border-color:var(--acc);font-weight:600}
+.row button small{opacity:.7;margin-left:4px}
+.tools{display:flex;gap:8px;align-items:center;margin:10px 0}
+.tools input{flex:1;min-width:0;height:38px;padding:0 12px;font-size:16px}
+.tools select{height:38px;padding:0 8px}
+#chartBox{position:relative;margin:4px 0 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}
+#chartBox[hidden]{display:none}
+#cv{display:block;width:100%;height:300px;touch-action:pan-y}
+#chartHead{display:flex;justify-content:space-between;align-items:center;padding:8px 12px 0;font-size:12.5px;color:var(--mute)}
+#chartHead b{color:var(--ink);font:700 15px var(--disp)}
+#chartMsg{position:absolute;inset:40px 0 0;display:grid;place-items:center;color:var(--mute);font-size:13px;pointer-events:none}
+.it{display:flex;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.it.hl{background:rgba(34,211,238,.07);box-shadow:inset 3px 0 0 var(--acc)}
+.it time{flex:none;width:52px;color:var(--mute);font-size:12px;line-height:1.3;text-align:right;padding-top:2px}
+.it time b{display:block;color:var(--ink);font-size:13.5px;font-weight:600}
+.it .bd{flex:1;min-width:0}
+.it .src{font-size:11.5px;color:var(--mute)}
+.it a.t{display:block;margin:2px 0 4px;font-size:15px;font-weight:600;text-decoration:none;line-height:1.35;word-break:break-word}
+.it a.t:hover{text-decoration:underline}
+.tags{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.tags button{height:24px;padding:0 8px;font-size:11.5px;border-radius:12px;color:#a5f3fc;border-color:#155e6e;background:rgba(34,211,238,.07)}
+.tags .cn{font-size:11.5px;color:var(--mute)}
+.empty{padding:30px 10px;text-align:center;color:var(--mute)}
+details{margin-top:22px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel)}
+summary{cursor:pointer;color:var(--mute);font-size:13px}
+.srcs{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin-top:10px;font-size:12.5px}
+.srcs .ok{color:#3ee29a}.srcs .bad{color:#ff7d8c}.srcs .wait{color:var(--mute)}
+.note{margin-top:16px;font-size:11.5px;color:#5d6880}
+</style>
+</head>
+<body>
+<header><h1>Haberler<span class="beta">beta</span></h1><a class="back" href="app.html">← Grafiğe dön</a></header>
+<main>
+  <div class="row" id="syms" role="tablist" aria-label="Parite"></div>
+  <div class="tools">
+    <input id="q" placeholder="Parite ara: SOL, ENA…" autocomplete="off" spellcheck="false" aria-label="Parite ara">
+    <select id="lang" aria-label="Dil"><option value="">Tüm diller</option><option value="tr">Türkçe</option><option value="en">İngilizce</option></select>
+    <select id="tf" aria-label="Mum aralığı"><option value="15m">15 dk</option><option value="1h" selected>1 saat</option><option value="4h">4 saat</option></select>
+  </div>
+  <div id="chartBox" hidden><div id="chartHead"><span><b id="chSym"></b> · <span id="chTf"></span></span><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:5px"></i>haber</span></div><canvas id="cv"></canvas><div id="chartMsg"></div></div>
+  <div id="list" aria-live="polite"><div class="empty">Yükleniyor…</div></div>
+  <details id="srcBox"><summary>Kaynaklar</summary><div class="srcs" id="srcs"></div></details>
+  <p class="note">Başlıklar kaynağından alınır, tıklayınca kaynağa gidilir. Bilgi amaçlıdır, yatırım tavsiyesi değildir. Bir haberin ardından fiyatın nasıl hareket ettiği geleceğin garantisi değildir.</p>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id), C = window.TFA_CFG || {};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const TF = {'15m': 900, '1h': 3600, '4h': 14400}, TFN = {'15m': '15 dk', '1h': '1 saat', '4h': '4 saat'};
+const st = {sym: new URLSearchParams(location.search).get('sym') || '', lang: '', tf: '1h', items: [], all: [], bars: [], hl: null};
+try { Object.assign(st, JSON.parse(localStorage.getItem('tfaNews') || '{}')); } catch(e){}
+const P = new URLSearchParams(location.search).get('sym'); if (P) st.sym = P.toUpperCase();
+const save = () => { try { localStorage.setItem('tfaNews', JSON.stringify({sym: st.sym, lang: st.lang, tf: st.tf})); } catch(e){} };
+const H = () => ({apikey: C.supabaseKey, Authorization: 'Bearer ' + C.supabaseKey, 'Content-Type': 'application/json'});
+const rpc = async (fn, body) => { const r = await fetch(C.supabaseUrl + '/rest/v1/rpc/' + fn, {method: 'POST', headers: H(), body: JSON.stringify(body)}); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+const fmtT = t => new Intl.DateTimeFormat('tr-TR', {hour: '2-digit', minute: '2-digit'}).format(new Date(t));
+const fmtD = t => { const d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? 'bugün' : new Intl.DateTimeFormat('tr-TR', {day: 'numeric', month: 'short'}).format(d); };
+const fmtP = v => v >= 1000 ? v.toLocaleString('tr-TR', {maximumFractionDigits: 2}) : v.toLocaleString('tr-TR', {maximumSignificantDigits: 5});
+const ago = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60e3); return m < 1 ? 'az önce' : m < 60 ? m + ' dk önce' : m < 1440 ? Math.round(m / 60) + ' sa önce' : Math.round(m / 1440) + ' gün önce'; };
+const base = s => s.replace(/^1000/, '').replace(/USDT$/, '');
+const candle = (iso, tf) => Math.floor(Date.parse(iso) / 1000 / TF[tf]) * TF[tf];
+
+/* ---------- veri ---------- */
+async function loadNews(){
+  if (!C.supabaseUrl){ $('list').innerHTML = '<div class="empty">Bağlantı ayarı yok.</div>'; return; }
+  try {
+    const [all, mine] = await Promise.all([rpc('news_latest', {p_lang: st.lang || null, p_limit: 300}), st.sym ? rpc('news_latest', {p_sym: st.sym, p_lang: st.lang || null, p_limit: 300}) : null]);
+    st.all = all; st.items = st.sym ? mine : all; renderSyms(); renderList(); drawChart();
+  } catch(e){ $('list').innerHTML = `<div class="empty">Haberler alınamadı (${esc(e.message)}). Biraz sonra tekrar dene.</div>`; }
+}
+async function loadBars(){
+  if (!st.sym){ st.bars = []; $('chartBox').hidden = true; return; }
+  $('chartBox').hidden = false; $('chSym').textContent = base(st.sym) + '/USDT · Binance Vadeli'; $('chTf').textContent = TFN[st.tf]; $('chartMsg').textContent = 'Mumlar yükleniyor…';
+  try { const r = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${st.sym}&interval=${st.tf}&limit=150`); if (!r.ok) throw new Error('HTTP ' + r.status);
+    st.bars = (await r.json()).map(k => ({t: k[0] / 1000, o: +k[1], h: +k[2], l: +k[3], c: +k[4]})); $('chartMsg').textContent = ''; }
+  catch(e){ st.bars = []; $('chartMsg').textContent = 'Mumlar alınamadı. Haber listesi aşağıda.'; }
+  drawChart();
+}
+async function loadSrcs(){
+  try { const r = await fetch(C.supabaseUrl + '/rest/v1/news_sources?select=id,name,kind,lang,active,last_ok,last_err,last_n&active=eq.true&order=name', {headers: H()}); if (!r.ok) return;
+    const s = await r.json(), okN = s.filter(x => x.last_ok && !x.last_err).length;
+    $('srcBox').querySelector('summary').textContent = `Kaynaklar · ${okN}/${s.length} çalışıyor`;
+    $('srcs').innerHTML = s.map(x => `<span>${esc(x.name)} <small style="color:var(--mute)">${x.kind === 'rss' ? '' : x.kind} ${x.lang === 'tr' ? 'TR' : ''}</small></span>`
+      + (x.last_err ? `<span class="bad" title="${esc(x.last_err)}">okunamadı</span>` : x.last_ok ? `<span class="ok">${ago(x.last_ok)} · ${x.last_n ?? 0}</span>` : '<span class="wait">sırada</span>')).join(''); } catch(e){}
+}
+
+/* ---------- liste ---------- */
+function renderSyms(){
+  const cnt = {}; for (const n of st.all) for (const s of n.syms || []) cnt[s] = (cnt[s] || 0) + 1;
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x[0]);
+  if (st.sym && !top.includes(st.sym)) top.unshift(st.sym);
+  $('syms').innerHTML = `<button type="button" data-s="" class="${st.sym ? '' : 'on'}">Tümü</button>` + top.map(s => `<button type="button" data-s="${s}" class="${s === st.sym ? 'on' : ''}">${base(s)}<small>${cnt[s] || 0}</small></button>`).join('');
+}
+function renderList(){
+  const L = st.items;
+  if (!L.length){ $('list').innerHTML = `<div class="empty">${st.sym ? base(st.sym) + ' için haber yok.' : 'Henüz haber yok. Toplayıcı birkaç dakikada bir kaynakları okur.'}</div>`; return; }
+  $('list').innerHTML = L.map(n => { const c = candle(n.published_at, st.tf), p = st.sym && n.px ? n.px[st.sym] : null;
+    return `<div class="it" data-id="${n.id}" data-c="${c}"><time><b>${fmtT(n.published_at)}</b>${fmtD(n.published_at)}</time><div class="bd">
+      <div class="src">${esc(n.author || n.src_name)}${n.author && n.src_name && n.author !== n.src_name ? ' · ' + esc(n.src_name) : ''}</div>
+      <a class="t" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>
+      <div class="tags">${(n.syms || []).map(s => `<button type="button" data-s="${s}">${base(s)}</button>`).join('')}${st.sym ? `<span class="cn">Mum: ${fmtD(c * 1000)} ${fmtT(c * 1000)} (${TFN[st.tf]})${p ? ' · o an ' + fmtP(+p) : ''}</span>` : ''}</div></div></div>`; }).join('');
+}
+
+/* ---------- grafik: mumlar + haber işaretleri ---------- */
+const cv = $('cv'); let marks = [];
+const hiRaw = B => Math.max(...B.map(b => b.h)) * 1.01, loRaw = B => Math.min(...B.map(b => b.l));
+function drawChart(){
+  if ($('chartBox').hidden) return;
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth, Hh = cv.clientHeight; cv.width = W * dpr; cv.height = Hh * dpr;
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, Hh); marks = [];
+  const B = st.bars; if (!B.length) return;
+  c.font = '11px Inter,system-ui'; const padR = Math.ceil(Math.max(c.measureText(fmtP(hiRaw(B))).width, c.measureText(fmtP(loRaw(B))).width)) + 14, top = 30, bot = 22, pw = W - padR, ph = Hh - top - bot, n = B.length, bw = pw / n;
+  let lo = Infinity, hi = -Infinity; for (const b of B){ if (b.l < lo) lo = b.l; if (b.h > hi) hi = b.h; } const pad = (hi - lo) * .06; lo -= pad; hi += pad;
+  const y = v => top + (hi - v) / (hi - lo) * ph, x = i => i * bw + bw / 2;
+  c.font = '11px Inter,system-ui'; c.fillStyle = '#5d6880'; c.strokeStyle = '#1c2230'; c.lineWidth = 1;
+  for (let k = 0; k <= 4; k++){ const v = lo + (hi - lo) * k / 4, yy = Math.round(y(v)) + .5; c.beginPath(); c.moveTo(0, yy); c.lineTo(pw, yy); c.stroke(); c.fillText(fmtP(v), pw + 6, yy + 4); }
+  const idx = new Map(B.map((b, i) => [b.t, i]));
+  if (st.hl != null && idx.has(st.hl)){ const i = idx.get(st.hl); c.fillStyle = 'rgba(34,211,238,.12)'; c.fillRect(i * bw, top - 22, Math.max(bw, 3), ph + 22); }
+  for (let i = 0; i < n; i++){ const b = B[i], up = b.c >= b.o; c.strokeStyle = c.fillStyle = up ? '#19c37d' : '#f0475a';
+    c.beginPath(); c.moveTo(Math.round(x(i)) + .5, y(b.h)); c.lineTo(Math.round(x(i)) + .5, y(b.l)); c.stroke();
+    const y1 = y(Math.max(b.o, b.c)), y2 = y(Math.min(b.o, b.c)); c.fillRect(x(i) - Math.max(1, bw * .35), y1, Math.max(2, bw * .7), Math.max(1, y2 - y1)); }
+  /* aynı mumdaki haberler tek işaret; içinde sayı */
+  const by = new Map(); for (const nw of st.items){ const t = candle(nw.published_at, st.tf); if (idx.has(t)) by.set(t, (by.get(t) || 0) + 1); }
+  for (const [t, k] of by){ const i = idx.get(t), cx = x(i), cy = Math.max(12, y(B[i].h) - 12), r = k > 1 ? 8 : 6;
+    c.fillStyle = t === st.hl ? '#f5b301' : '#22d3ee'; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill();
+    if (k > 1){ c.fillStyle = '#04121a'; c.font = '700 9.5px Inter,system-ui'; c.textAlign = 'center'; c.fillText(k, cx, cy + 3.5); c.textAlign = 'left'; }
+    marks.push({t, cx, cy, r: r + 8}); }
+  c.fillStyle = '#5d6880'; c.font = '11px Inter,system-ui';
+  for (const i of [0, Math.floor(n / 2), n - 1]){ const s = fmtD(B[i].t * 1000) + ' ' + fmtT(B[i].t * 1000), w = c.measureText(s).width; c.fillText(s, Math.min(Math.max(0, x(i) - w / 2), pw - w), Hh - 6); }
+  if (!by.size) { c.fillStyle = '#8b98a9'; c.fillText('Bu aralıkta haber yok', 10, 18); }
+}
+cv.addEventListener('click', e => { const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  const m = marks.find(m => Math.hypot(m.cx - px, m.cy - py) <= m.r); if (!m) return; highlight(m.t, true); });
+function highlight(t, scroll){
+  st.hl = t; drawChart(); let first = null;
+  document.querySelectorAll('.it').forEach(el => { const on = +el.dataset.c === t; el.classList.toggle('hl', on); if (on && !first) first = el; });
+  if (scroll && first) first.scrollIntoView({behavior: 'smooth', block: 'center'});
+}
+
+/* ---------- etkileşim ---------- */
+const pick = s => { st.sym = s; st.hl = null; save(); history.replaceState(null, '', s ? '?sym=' + s : location.pathname); loadBars(); loadNews(); scrollTo({top: 0, behavior: 'smooth'}); };
+$('syms').onclick = e => { const b = e.target.closest('[data-s]'); if (b) pick(b.dataset.s); };
+$('list').onclick = e => { const b = e.target.closest('.tags [data-s]'); if (b){ pick(b.dataset.s); return; }
+  const it = e.target.closest('.it'); if (it && st.sym && !e.target.closest('a')) highlight(+it.dataset.c, false); };
+$('q').onkeydown = e => { if (e.key !== 'Enter') return; let s = $('q').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!s) return; if (!s.endsWith('USDT')) s += 'USDT'; $('q').value = ''; $('q').blur(); pick(s); };
+$('lang').value = st.lang; $('tf').value = st.tf;
+$('lang').onchange = () => { st.lang = $('lang').value; save(); loadNews(); };
+$('tf').onchange = () => { st.tf = $('tf').value; st.hl = null; save(); loadBars(); renderList(); };
+addEventListener('resize', () => drawChart());
+loadNews(); loadBars(); loadSrcs();
+setInterval(() => { if (!document.hidden){ loadNews(); loadSrcs(); } }, 60e3);
+if (/[?&]test=1/.test(location.search)) window.__news = st;
+}
+</script>
+</body>
+</html>

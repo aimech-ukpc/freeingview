@@ -371,6 +371,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 .fbGo{width:100%;height:42px;margin-top:10px;background:linear-gradient(135deg,var(--acc),#0891b2);border:0;color:#04121a;font-weight:600}
 .fbMsg{margin:8px 0 0;font-size:13px}.fbMsg.ok{color:#5fe0a8}.fbMsg.err{color:#ff8a98}
 .fbBtn{margin-top:10px;border-style:dashed}
+.newsLnk{display:flex;flex-direction:column;gap:2px;margin-top:10px;padding:8px 12px;min-height:48px;justify-content:center;border:1px solid var(--line);border-radius:10px;background:var(--panel2);text-decoration:none;color:var(--ink)}.newsLnk b{font-weight:600}.newsLnk i{font:700 9.5px Inter,system-ui;color:#04121a;background:#f5b301;border-radius:5px;padding:1px 4px;margin-left:4px;vertical-align:2px}.newsLnk span{font-size:12px;color:var(--mute)}
 #chBtn{position:relative;width:36px;height:36px;padding:0;border:0;background:transparent;display:grid;place-items:center}#chBtn[hidden]{display:none}
 #chBtn svg{width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linejoin:round}
 #chN{position:absolute;right:2px;top:2px;min-width:15px;height:15px;border-radius:8px;background:var(--acc);color:#04121a;font:700 9.5px/15px Inter,system-ui;font-style:normal;text-align:center;padding:0 3px}#chN:empty{display:none}
@@ -558,6 +559,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   <button id="rgBtn"><b>Durum halkaları</b><span>Alıcı gücü · pozisyon · hız; dokun: açıklama</span></button>
   <button id="lpBtn"><b>Açıklama paneli</b><span>Grafikte yalnızca numaralar; açıklamalar yanda (geniş ekran) ya da altta "Açıklama" sekmesinde akar</span></button>
   <p id="layNote"></p>
+  <a id="newsLnk" class="newsLnk" href="haberler.html"><b>Haberler <i>beta</i></b><span>Kripto haberleri ve hangi mumda geldikleri</span></a>
   <button id="fbBtn" class="fbBtn"><b>Geri bildirim gönder</b><span>Sorun bildir, öneri yaz. Her mesajı okuyoruz.</span></button>
   <a class="trial" href="index.html">← Ana sayfa</a>
   <p class="brand"><b>TFA</b> · Trading for All · Veriler borsalardan doğrudan alınır. Yatırım tavsiyesi değildir.</p>

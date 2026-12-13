@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1';
-import { parseRss, parseBsky, parseX, parseBinanceAnn, extractSyms, candleOf, clean, feedReq, Seen, parse, type Src } from './news.ts';
+import { parseRss, parseBsky, parseX, parseBinanceAnn, extractSyms, candleOf, clean, feedReq, Seen, parse, due, type Src } from './news.ts';
 
 const R: Src = { id: 'cd', kind: 'rss', handle: 'https://ornek/rss', name: 'CoinDesk' };
 const KNOWN = new Set(['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', '1000PEPEUSDT', 'ENAUSDT', 'XAUUSDT', 'OPUSDT']);
@@ -56,4 +56,22 @@ Deno.test('istek: X jetonsuz atlanır; metin kısaltılır; tekrar süzgeci', ()
   assertEquals(s.fresh([it('1'), it('2'), it('1')]).length, 2);
   assertEquals(s.fresh([it('3')]).length, 1);
   assertEquals(s.fresh([it('1')]).length, 1);   // kapasite 2: en eski unutuldu
+});
+
+Deno.test('Google Haberler: asıl yayıncı yazar olur, başlıktaki " - Yayıncı" kırpılır', () => {
+  const xml = `<rss><channel><item><title>Bitcoin 100 bin doları aştı - Dünya</title><link>https://news.google.com/x</link><guid>gn1</guid><pubDate>Sat, 13 Dec 2026 08:00:00 GMT</pubDate><source url="https://dunya.com">Dünya</source></item></channel></rss>`;
+  const it = parseRss(xml, { id: 'gn', kind: 'rss', handle: '', name: 'Google Haberler' });
+  assertEquals([it[0].author, it[0].title], ['Dünya', 'Bitcoin 100 bin doları aştı']);
+});
+
+Deno.test('sıra: süresi dolan kaynaklar, en uzun bekleyen önce', () => {
+  const now = Date.parse('2026-12-13T10:00:00Z'), ago = (m: number) => new Date(now - m * 60e3).toISOString();
+  const srcs = [
+    { id: 'r1', kind: 'rss' as const, handle: '', name: '', last_at: ago(2) },      // 5 dk dolmadı
+    { id: 'r2', kind: 'rss' as const, handle: '', name: '', last_at: ago(6) },
+    { id: 'b1', kind: 'bsky' as const, handle: '', name: '', last_at: ago(3) },
+    { id: 'n1', kind: 'rss' as const, handle: '', name: '', last_at: null },        // hiç okunmadı
+  ];
+  assertEquals(due(srcs, now).map(s => s.id), ['n1', 'r2', 'b1']);
+  assertEquals(due(srcs, now, 1).map(s => s.id), ['n1']);
 });
