@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TFA · Haberler (deneme)</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="icons/favicon-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+/* Haberler, mum mum: grafik vitrin; liste, haberin düştüğü muma göre gruplanır ve her grubun başında o mumun hareketi durur.
+   Renk: TFA zemini, haber turkuaz, seçim amber, yükseliş/düşüş yeşil/kırmızı. Yazı: saat, yüzde, başlık Space Grotesk; metin Inter. */
+:root{--bg:#0b0f14;--lift:#101720;--rule:#1d2733;--ink:#e6e8f2;--soft:#b9c2d0;--mute:#7d8a9b;--news:#22d3ee;--pick:#f5a524;--up:#19c37d;--dn:#f0475a;
+  --disp:'Space Grotesk',Inter,system-ui,sans-serif;--body:Inter,system-ui,-apple-system,sans-serif;--g:16px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);-webkit-text-size-adjust:100%}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--news);outline-offset:2px;border-radius:4px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(var(--g),env(safe-area-inset-right)) 0 max(var(--g),env(safe-area-inset-left))}
+
+/* üst */
+header{padding-top:max(14px,env(safe-area-inset-top))}
+.top{display:flex;align-items:center;gap:12px;height:44px}
+.back{display:grid;place-items:center;width:36px;height:36px;margin-left:-8px;border-radius:50%;text-decoration:none;color:var(--soft)}
+.back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1{margin:0;font:700 22px/1 var(--disp);letter-spacing:-.01em}
+h1 sup{font:600 10px var(--body);color:var(--pick);margin-left:4px;letter-spacing:.02em}
+.lang{margin-left:auto;display:flex;gap:2px;font-size:13px}
+.lang button{border:0;background:none;padding:6px 8px;color:var(--mute);border-radius:6px;cursor:pointer}
+.lang button[aria-pressed=true]{color:var(--ink);background:var(--lift)}
+
+/* parite sekmeleri: alt çizgili, sayı üst simge */
+.pairs{display:flex;align-items:flex-end;gap:18px;overflow-x:auto;scrollbar-width:none;margin:10px calc(-1 * var(--g)) 0;padding:0 var(--g);border-bottom:1px solid var(--rule)}
+.pairs::-webkit-scrollbar{display:none}
+.pairs button{flex:none;border:0;background:none;padding:10px 0 9px;color:var(--mute);font:600 15px var(--disp);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.pairs button sup{font:500 10px var(--body);color:var(--mute);margin-left:2px}
+.pairs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--news)}
+.pairs form{flex:none;display:flex;align-items:center;padding:6px 0}
+.pairs input{width:88px;height:30px;padding:0 10px;border:1px dashed var(--rule);border-radius:15px;background:transparent;font-size:13px;color:var(--soft)}
+.pairs input::placeholder{color:var(--mute)}
+.pairs input:focus{width:120px;border-style:solid;border-color:var(--news);outline:0}
+
+/* grafik: tam genişlik */
+.chart{position:relative;max-width:792px;margin:0 auto;background:linear-gradient(var(--bg),var(--lift))}
+@media (min-width:792px){.chart{border-radius:0 0 14px 14px}}
+.chart[hidden]{display:none}
+#cv{display:block;width:100%;height:min(46vh,340px);touch-action:pan-y;cursor:pointer}
+.cbar{display:flex;align-items:center;gap:14px;padding:10px var(--g) 12px;border-bottom:1px solid var(--rule);font-size:13px;color:var(--mute)}
+.cbar b{font:600 15px var(--disp);color:var(--ink)}
+.tf{margin-left:auto;display:flex;gap:2px}
+.tf button{border:0;background:none;padding:5px 9px;border-radius:6px;color:var(--mute);font-size:13px;cursor:pointer}
+.tf button[aria-pressed=true]{background:var(--lift);color:var(--ink)}
+#chartMsg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:13px;pointer-events:none}
+
+/* zaman çizgisi: mum grupları */
+#list{padding:6px 0 10px}
+.grp{position:relative;padding:14px 0 4px 64px}
+.grp::before{content:'';position:absolute;left:47px;top:0;bottom:0;width:1px;background:var(--rule)}
+.gh{position:relative;display:flex;align-items:baseline;gap:10px;margin:0 0 6px -64px;padding:0;border:0;background:none;text-align:left;width:calc(100% + 64px);cursor:pointer}
+.gh time{width:40px;text-align:right;font:600 15px var(--disp);color:var(--ink);font-variant-numeric:tabular-nums}
+.gh .k{position:relative;flex:none;width:15px;height:22px;align-self:center}
+.gh .k i{position:absolute;left:7px;width:1px}
+.gh .k b{position:absolute;left:3px;width:9px;border-radius:2px}
+.gh .k.nil b{background:var(--rule)!important}
+.gh .chg{font:600 15px var(--disp);font-variant-numeric:tabular-nums}
+.gh .meta{color:var(--mute);font-size:13px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.grp.on .gh time{color:var(--pick)}
+.grp.on::before{background:var(--pick)}
+.it{position:relative;padding:8px 0 12px}
+.it::before{content:'';position:absolute;left:-20px;top:16px;width:7px;height:7px;border-radius:50%;background:var(--news);box-shadow:0 0 0 3px var(--bg)}
+.grp.on .it::before{background:var(--pick)}
+.it .by{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.it .by span{color:var(--soft)}
+.it a{display:block;margin-top:2px;font:500 17px/1.35 var(--disp);letter-spacing:-.005em;text-decoration:none;max-width:60ch;text-wrap:pretty}
+.it a:hover{text-decoration:underline;text-decoration-color:var(--news);text-underline-offset:3px}
+.it .also{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}
+.it .also button{border:0;background:none;padding:0;font:600 12.5px var(--disp);color:var(--news);cursor:pointer}
+.day{margin:18px 0 0 64px;font:600 13px var(--body);color:var(--mute)}
+.empty{padding:40px 0;color:var(--mute);max-width:46ch}
+.empty b{display:block;color:var(--ink);font:600 17px var(--disp);margin-bottom:4px}
+
+footer{padding:18px 0 calc(28px + env(safe-area-inset-bottom));border-top:1px solid var(--rule);color:var(--mute);font-size:12.5px}
+footer button{border:0;background:none;padding:0;color:var(--soft);font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.srcs{margin:10px 0 0;padding:0;list-style:none;columns:2;column-gap:24px}
+.srcs[hidden]{display:none}
+.srcs li{break-inside:avoid;padding:3px 0;display:flex;justify-content:space-between;gap:8px}
+.srcs .bad{color:var(--dn)}
+footer p{margin:14px 0 0;max-width:60ch}
+@media (max-width:420px){.srcs{columns:1}}
+@media (prefers-reduced-motion:no-preference){.grp.flash .gh time{animation:fl 1.2s ease-out}}
+@keyframes fl{from{color:var(--pick);text-shadow:0 0 12px var(--pick)}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="top">
+    <a class="back" href="app.html" aria-label="Grafiğe dön"><svg viewBox="0 0 20 20"><path d="M12.5 4.5L7 10l5.5 5.5"/></svg></a>
+    <h1>Haberler<sup>deneme</sup></h1>
+    <div class="lang" role="group" aria-label="Dil"><button type="button" data-l="">Tümü</button><button type="button" data-l="tr">TR</button><button type="button" data-l="en">EN</button></div>
+  </div>
+  <nav class="pairs" id="syms" aria-label="Parite"></nav>
+</header>
+<section class="chart" id="chartBox" hidden aria-label="Mum grafiği ve haberler">
+  <canvas id="cv"></canvas><div id="chartMsg"></div>
+  <div class="cbar"><b id="chSym"></b><span>Binance Vadeli</span><div class="tf" role="group" aria-label="Mum aralığı"><button type="button" data-tf="15m">15 dk</button><button type="button" data-tf="1h">1 sa</button><button type="button" data-tf="4h">4 sa</button></div></div>
+</section>
+<main class="wrap"><div id="list" aria-live="polite"><p class="empty">Yükleniyor…</p></div></main>
+<footer class="wrap">
+  <span id="srcSum">Kaynaklar yükleniyor</span> <button type="button" id="srcTog" aria-expanded="false">Kaynakları göster</button>
+  <ul class="srcs" id="srcs" hidden></ul>
+  <p>Başlıklar kaynağından alınır; başlığa dokununca habere gidersin. Bilgi amaçlıdır, yatırım tavsiyesi değildir. Bir haberin ardından fiyatın ne yaptığı geleceğin garantisi değildir.</p>
+</footer>
+<script>
+{
+const $ = id => document.getElementById(id), C = window.TFA_CFG || {};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const TF = {'15m': 900, '1h': 3600, '4h': 14400};
+const st = {sym: '', lang: '', tf: '1h', items: [], all: [], bars: [], hl: null};
+try { Object.assign(st, JSON.parse(localStorage.getItem('tfaNews') || '{}')); } catch(e){}
+const P = new URLSearchParams(location.search).get('sym'); if (P) st.sym = P.toUpperCase();
+const save = () => { try { localStorage.setItem('tfaNews', JSON.stringify({sym: st.sym, lang: st.lang, tf: st.tf})); } catch(e){} };
+const H = () => ({apikey: C.supabaseKey, Authorization: 'Bearer ' + C.supabaseKey, 'Content-Type': 'application/json'});
+const rpc = async (fn, body) => { const r = await fetch(C.supabaseUrl + '/rest/v1/rpc/' + fn, {method: 'POST', headers: H(), body: JSON.stringify(body)}); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+const hm = t => new Intl.DateTimeFormat('tr-TR', {hour: '2-digit', minute: '2-digit'}).format(new Date(t));
+const dayOf = t => { const d = new Date(t), n = new Date(), y = new Date(n - 864e5); return d.toDateString() === n.toDateString() ? 'Bugün' : d.toDateString() === y.toDateString() ? 'Dün' : new Intl.DateTimeFormat('tr-TR', {day: 'numeric', month: 'long', weekday: 'long'}).format(d); };
+const fmtP = v => v >= 1000 ? v.toLocaleString('tr-TR', {maximumFractionDigits: 1}) : v.toLocaleString('tr-TR', {maximumSignificantDigits: 5});
+const pct = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2).replace('.', ',') + '%';
+const ago = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60e3); return m < 1 ? 'az önce' : m < 60 ? m + ' dk önce' : m < 1440 ? Math.round(m / 60) + ' sa önce' : Math.round(m / 1440) + ' gün önce'; };
+const base = s => s.replace(/^1000/, '').replace(/USDT$/, '');
+const bucket = (iso, tf) => Math.floor(Date.parse(iso) / 1000 / TF[tf]) * TF[tf];
+
+/* ---------- veri ---------- */
+async function loadNews(){
+  if (!C.supabaseUrl){ empty('Bağlantı ayarı yok', 'config.js içinde Supabase adresi tanımlı değil.'); return; }
+  try {
+    const [all, mine] = await Promise.all([rpc('news_latest', {p_lang: st.lang || null, p_limit: 300}), st.sym ? rpc('news_latest', {p_sym: st.sym, p_lang: st.lang || null, p_limit: 300}) : null]);
+    st.all = all; st.items = st.sym ? mine : all; renderPairs(); renderList(); draw();
+  } catch(e){ empty('Haberler alınamadı', `Sunucu ${esc(e.message)} döndü. Sayfa bir dakika içinde kendiliğinden yeniden dener.`); }
+}
+async function loadBars(){
+  if (!st.sym){ st.bars = []; $('chartBox').hidden = true; return; }
+  $('chartBox').hidden = false; $('chSym').textContent = base(st.sym) + '/USDT'; $('chartMsg').textContent = 'Mumlar yükleniyor';
+  try { const r = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${st.sym}&interval=${st.tf}&limit=120`); if (!r.ok) throw new Error('HTTP ' + r.status);
+    st.bars = (await r.json()).map(k => ({t: k[0] / 1000, o: +k[1], h: +k[2], l: +k[3], c: +k[4]})); $('chartMsg').textContent = ''; }
+  catch(e){ st.bars = []; $('chartMsg').textContent = 'Binance mumları alınamadı; haberler aşağıda.'; }
+  draw(); renderList();
+}
+async function loadSrcs(){
+  try { const r = await fetch(C.supabaseUrl + '/rest/v1/news_sources?select=id,name,kind,lang,active,last_ok,last_err,last_n&active=eq.true&order=name', {headers: H()}); if (!r.ok) return;
+    const s = await r.json(), ok = s.filter(x => x.last_ok && !x.last_err);
+    $('srcSum').textContent = ok.length === s.length ? `${s.length} kaynağın hepsi okunuyor.` : `${s.length} kaynaktan ${ok.length} tanesi okunuyor.`;
+    $('srcs').innerHTML = s.map(x => `<li><span>${esc(x.name)}</span>${x.last_err ? `<span class="bad" title="${esc(x.last_err)}">okunamadı</span>` : `<span>${x.last_ok ? ago(x.last_ok) : 'sırada'}</span>`}</li>`).join(''); } catch(e){}
+}
+const empty = (h, p) => { $('list').innerHTML = `<div class="empty"><b>${h}</b>${p}</div>`; };
+
+/* ---------- parite sekmeleri ---------- */
+function renderPairs(){
+  const cnt = {}; for (const n of st.all) for (const s of n.syms || []) cnt[s] = (cnt[s] || 0) + 1;
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => x[0]); if (st.sym && !top.includes(st.sym)) top.unshift(st.sym);
+  const keep = document.activeElement && document.activeElement.id === 'q';
+  $('syms').innerHTML = `<button type="button" role="tab" data-s="" aria-selected="${!st.sym}">Tümü</button>` + top.map(s => `<button type="button" role="tab" data-s="${s}" aria-selected="${s === st.sym}">${base(s)}<sup>${cnt[s] || ''}</sup></button>`).join('')
+    + `<form id="qf"><input id="q" placeholder="Parite ekle" autocomplete="off" spellcheck="false" aria-label="Parite ara" enterkeyhint="go"></form>`;
+  if (keep) $('q').focus();
+}
+
+/* ---------- liste: mum gruplarına göre ---------- */
+function groups(){
+  const tf = st.sym ? st.tf : '1h', m = new Map();
+  for (const n of st.items){ const t = bucket(n.published_at, tf); if (!m.has(t)) m.set(t, []); m.get(t).push(n); }
+  return [...m.entries()].sort((a, b) => b[0] - a[0]).map(([t, L]) => ({t, L: L.sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))}));
+}
+function glyph(b){
+  if (!b) return '<span class="k nil" aria-hidden="true"><b style="top:6px;height:10px"></b></span>';
+  const hi = b.h, lo = b.l, sc = v => 2 + (hi - v) / ((hi - lo) || 1) * 18, col = b.c >= b.o ? 'var(--up)' : 'var(--dn)';
+  return `<span class="k" aria-hidden="true"><i style="top:${sc(hi)}px;height:${sc(lo) - sc(hi)}px;background:${col}"></i><b style="top:${sc(Math.max(b.o, b.c))}px;height:${Math.max(2, sc(Math.min(b.o, b.c)) - sc(Math.max(b.o, b.c)))}px;background:${col}"></b></span>`;
+}
+function renderList(){
+  if (!st.items.length){ empty(st.sym ? `${base(st.sym)} için haber yok` : 'Henüz haber yok', st.sym ? 'Bu parite son haberlerde geçmedi. Üstten başka bir parite seç ya da Tümü\'ne dön.' : 'Kaynaklar 3 dakikada bir okunuyor; ilk haberler birkaç dakika içinde gelir.'); return; }
+  const bars = new Map(st.bars.map(b => [b.t, b])); let lastDay = '', html = '';
+  for (const g of groups()){
+    const d = dayOf(g.t * 1000); if (d !== lastDay){ html += `<div class="day">${d}</div>`; lastDay = d; }
+    const b = st.sym ? bars.get(g.t) : null, ch = b ? (b.c / b.o - 1) * 100 : null;
+    const head = st.sym
+      ? `${glyph(b)}${ch != null ? `<span class="chg ${ch >= 0 ? 'up' : 'dn'}">${pct(ch)}</span>` : ''}<span class="meta">${b ? 'bu mumda' : 'mum grafikte yok'}, ${g.L.length} haber</span>`
+      : `<span class="meta">${g.L.length} haber</span>`;
+    html += `<section class="grp${g.t === st.hl ? ' on' : ''}" data-c="${g.t}"><button type="button" class="gh" data-c="${g.t}" aria-label="${hm(g.t * 1000)} mumunu grafikte göster"><time>${hm(g.t * 1000)}</time>${head}</button>`
+      + g.L.map(n => { const p = st.sym && n.px ? n.px[st.sym] : null, others = (n.syms || []).filter(s => s !== st.sym);
+        return `<article class="it" data-id="${n.id}"><div class="by">${hm(n.published_at)} <span>${esc(n.author || n.src_name)}</span>${p ? `, o an ${fmtP(+p)}` : ''}</div>
+          <a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>${others.length ? `<div class="also">${others.map(s => `<button type="button" data-s="${s}">${base(s)}</button>`).join('')}</div>` : ''}</article>`; }).join('')
+      + '</section>';
+  }
+  $('list').innerHTML = html;
+}
+
+/* ---------- grafik: üstte haber şeridi, noktadan muma inen çizgi ---------- */
+const cv = $('cv'); let pins = [];
+function draw(){
+  if ($('chartBox').hidden) return;
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth, Hh = cv.clientHeight; cv.width = W * dpr; cv.height = Hh * dpr;
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, Hh); pins = [];
+  const B = st.bars; if (!B.length) return;
+  let lo = Infinity, hi = -Infinity; for (const b of B){ lo = Math.min(lo, b.l); hi = Math.max(hi, b.h); }
+  c.font = '500 11px "Space Grotesk",Inter,system-ui';
+  const axW = Math.ceil(Math.max(c.measureText(fmtP(hi)).width, c.measureText(fmtP(lo)).width)) + 12;
+  const lane = 30, top = lane + 10, bot = 22, pw = W - axW - 6, ph = Hh - top - bot, n = B.length, bw = pw / n, pad = (hi - lo) * .04;
+  lo -= pad; hi += pad;
+  const y = v => top + (hi - v) / (hi - lo) * ph, x = i => i * bw + bw / 2, idx = new Map(B.map((b, i) => [b.t, i]));
+  /* eksen */
+  c.fillStyle = '#5f6c7d'; c.textAlign = 'left';
+  for (let k = 0; k <= 3; k++){ const v = lo + (hi - lo) * (k + .5) / 4; c.fillText(fmtP(v), pw + 10, y(v) + 4); }
+  /* haber noktaları ve çizgileri (mumların arkasında) */
+  const by = new Map(); for (const nw of st.items){ const t = bucket(nw.published_at, st.tf); if (idx.has(t)) by.set(t, (by.get(t) || 0) + 1); }
+  for (const [t, k] of by){ const i = idx.get(t), cx = x(i), sel = t === st.hl, col = sel ? '#f5a524' : '#22d3ee';
+    c.strokeStyle = col; c.globalAlpha = sel ? .9 : .45; c.setLineDash([2, 3]); c.lineWidth = 1;
+    c.beginPath(); c.moveTo(Math.round(cx) + .5, lane / 2 + 6); c.lineTo(Math.round(cx) + .5, y(B[i].h) - 3); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    if (sel){ c.fillStyle = 'rgba(245,165,36,.10)'; c.fillRect(cx - Math.max(bw, 6) / 2, lane, Math.max(bw, 6), ph + 10); }
+    const r = k > 1 ? 8 : 4.5; c.fillStyle = col; c.beginPath(); c.arc(cx, lane / 2, r, 0, 7); c.fill();
+    if (k > 1){ c.fillStyle = '#0b0f14'; c.font = '700 10px "Space Grotesk",Inter'; c.textAlign = 'center'; c.fillText(k, cx, lane / 2 + 3.5); c.textAlign = 'left'; c.font = '500 11px "Space Grotesk",Inter,system-ui'; }
+    pins.push({t, cx, r: Math.max(14, bw)}); }
+  /* mumlar */
+  const cw = Math.max(1, Math.min(9, bw * .62));
+  for (let i = 0; i < n; i++){ const b = B[i], up = b.c >= b.o, dim = st.hl != null && b.t !== st.hl;
+    c.globalAlpha = dim ? .55 : 1; c.fillStyle = c.strokeStyle = up ? '#19c37d' : '#f0475a';
+    c.fillRect(Math.round(x(i)), y(b.h), 1, Math.max(1, y(b.l) - y(b.h)));
+    const y1 = y(Math.max(b.o, b.c)), y2 = y(Math.min(b.o, b.c)); c.fillRect(Math.round(x(i) - cw / 2), Math.round(y1), Math.round(cw), Math.max(1, Math.round(y2 - y1))); }
+  c.globalAlpha = 1;
+  /* zaman */
+  c.fillStyle = '#5f6c7d';
+  for (const i of [Math.round(n * .08), Math.round(n * .5), n - 1]){ const s = st.tf === '15m' ? hm(B[i].t * 1000) : new Intl.DateTimeFormat('tr-TR', {day: 'numeric', month: 'short'}).format(B[i].t * 1000), w = c.measureText(s).width;   // 1 sa/4 sa: günler
+    c.fillText(s, Math.min(Math.max(0, x(i) - w / 2), pw - w), Hh - 6); }
+  if (!by.size){ c.fillStyle = '#7d8a9b'; c.fillText('Bu aralıkta haber yok', 12, lane / 2 + 4); }
+}
+cv.addEventListener('click', e => { const r = cv.getBoundingClientRect(), px = e.clientX - r.left;
+  let best = null; for (const p of pins){ const d = Math.abs(p.cx - px); if (d <= p.r && (!best || d < best.d)) best = {...p, d}; } if (best) focusCandle(best.t, true); });
+function focusCandle(t, scroll){
+  st.hl = st.hl === t && !scroll ? null : t; draw();
+  document.querySelectorAll('.grp').forEach(g => g.classList.toggle('on', +g.dataset.c === st.hl));
+  const g = document.querySelector(`.grp[data-c="${t}"]`);
+  if (scroll && g){ g.classList.remove('flash'); void g.offsetWidth; g.classList.add('flash'); g.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); }
+  else if (!scroll) $('chartBox').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+
+/* ---------- etkileşim ---------- */
+const pick = s => { st.sym = s; st.hl = null; save(); history.replaceState(null, '', s ? '?sym=' + s : location.pathname); loadBars(); loadNews(); scrollTo({top: 0}); };
+$('syms').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) pick(b.dataset.s); });
+$('syms').addEventListener('submit', e => { e.preventDefault(); let s = $('q').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!s) return; if (!s.endsWith('USDT')) s += 'USDT'; $('q').blur(); pick(s); });
+$('list').addEventListener('click', e => { const b = e.target.closest('.also [data-s]'); if (b){ pick(b.dataset.s); return; }
+  const h = e.target.closest('.gh'); if (h && st.sym) focusCandle(+h.dataset.c, false); });
+const setPressed = (sel, attr, v) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', b.dataset[attr] === v));
+document.querySelector('.lang').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (!b) return; st.lang = b.dataset.l; setPressed('.lang button', 'l', st.lang); save(); loadNews(); });
+document.querySelector('.tf').addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if (!b) return; st.tf = b.dataset.tf; st.hl = null; setPressed('.tf button', 'tf', st.tf); save(); loadBars(); });
+$('srcTog').onclick = () => { const o = $('srcs').hidden; $('srcs').hidden = !o; $('srcTog').setAttribute('aria-expanded', o); $('srcTog').textContent = o ? 'Gizle' : 'Kaynakları göster'; };
+setPressed('.lang button', 'l', st.lang); setPressed('.tf button', 'tf', st.tf);
+addEventListener('resize', () => draw());
+loadNews(); loadBars(); loadSrcs();
+setInterval(() => { if (!document.hidden){ loadNews(); loadSrcs(); } }, 60e3);
+if (/[?&]test=1/.test(location.search)) window.__news = st;
+}
+</script>
+</body>
+</html>
