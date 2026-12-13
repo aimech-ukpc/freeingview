@@ -75,3 +75,16 @@ Deno.test('sıra: süresi dolan kaynaklar, en uzun bekleyen önce', () => {
   assertEquals(due(srcs, now).map(s => s.id), ['n1', 'r2', 'b1']);
   assertEquals(due(srcs, now, 1).map(s => s.id), ['n1']);
 });
+
+Deno.test('gerçek veriden çıkan hatalar: Binance borsa adı, ARK Invest, Bitcoin Cash; tahmin sayfaları atlanır', () => {
+  const K = new Set([...KNOWN, 'BNBUSDT', 'ARKUSDT', 'BCHUSDT']);
+  assertEquals(extractSyms('Why Does Trump Media Keep Sending Bitcoin to Binance?', K), ['BTCUSDT']);
+  assertEquals(extractSyms('ARK Invest flags Bitcoin’s drop', K), ['BTCUSDT']);
+  assertEquals(extractSyms('Bitcoin Cash (USD - BCH) jumps', K), ['BCHUSDT']);
+  assertEquals(extractSyms('BNB zinciri güncellendi', K), ['BNBUSDT']);
+  const xml = (t: string) => `<rss><item><title>${t}</title><link>https://x</link><guid>${t}</guid><pubDate>Sat, 13 Dec 2026 08:00:00 GMT</pubDate></item></rss>`;
+  const R2: Src = { id: 'g', kind: 'rss', handle: '', name: 'g' };
+  assertEquals(parse(R2, xml('BTC price range on Dec 13, 2026 at 3pm EST Crypto Prediction Market')).length, 0);
+  assertEquals(parse(R2, xml('United States dollar - Bitcoin Cash (USD - BCH) price chart')).length, 0);
+  assertEquals(parse(R2, xml('Bitcoin hits two-year low')).length, 1);
+});

@@ -62,7 +62,10 @@ export function parseBinanceAnn(j: any, s: Src): Item[] {
   return arts.filter((a: any) => a.code && a.title && a.releaseDate).map((a: any) => ({ src: s.id, ext_id: String(a.code),
     url: `https://www.binance.com/tr/support/announcement/${a.code}`, author: 'Binance', title: clean(a.title, 300), published_at: iso(+a.releaseDate), syms: [] }));
 }
-export function parse(s: Src, body: string): Item[] {
+/* otomatik üretilen fiyat/tahmin sayfaları haber değildir */
+export const NOISE = /prediction market|price (chart|today|prediction)\b|\bprice range on\b|fiyat tahmini/i;
+export function parse(s: Src, body: string): Item[] { return parseAll(s, body).filter(i => !NOISE.test(i.title)); }
+function parseAll(s: Src, body: string): Item[] {
   if (s.kind === 'rss') return parseRss(body, s);
   let j: any; try { j = JSON.parse(body); } catch { return []; }
   return s.kind === 'bsky' ? parseBsky(j, s) : s.kind === 'x' ? parseX(j, s) : parseBinanceAnn(j, s);
@@ -72,13 +75,13 @@ export function parse(s: Src, body: string): Item[] {
    1) $BTC / #ETH etiketleri  2) adlar (bitcoin, ethereum, …)  3) büyük harfle yazılmış 3+ harfli kısaltmalar (yalnızca bilinen parite listesinde ve yasak sözcüklerde değilse).
    known: Binance Vadeli USDT pariteleri (BTCUSDT…). Sonuç: parite adları, en fazla 5. */
 const NAMES: Record<string, string> = { bitcoin: 'BTC', btc: 'BTC', ethereum: 'ETH', ether: 'ETH', solana: 'SOL', ripple: 'XRP', dogecoin: 'DOGE', cardano: 'ADA', avalanche: 'AVAX',
-  chainlink: 'LINK', polkadot: 'DOT', litecoin: 'LTC', toncoin: 'TON', tron: 'TRX', binance: 'BNB', bnb: 'BNB', sui: 'SUI', pepe: '1000PEPE', shiba: '1000SHIB', altın: 'XAU', gold: 'XAU', gümüş: 'XAG', silver: 'XAG' };
-const STOP = new Set(['THE', 'AND', 'FOR', 'NOT', 'ALL', 'NEW', 'NOW', 'ONE', 'TOP', 'CEO', 'SEC', 'ETF', 'USD', 'USA', 'API', 'NFT', 'DAO', 'FED', 'CPI', 'GDP', 'ATH', 'BUY', 'OUT', 'BIG', 'WIN', 'ANY', 'HIGH', 'LOW', 'TL', 'AI']);
+  chainlink: 'LINK', polkadot: 'DOT', litecoin: 'LTC', toncoin: 'TON', tron: 'TRX', bnb: 'BNB', 'bitcoin cash': 'BCH', sui: 'SUI', pepe: '1000PEPE', shiba: '1000SHIB', altın: 'XAU', gold: 'XAU', gümüş: 'XAG', silver: 'XAG' };
+const STOP = new Set(['THE', 'AND', 'FOR', 'NOT', 'ALL', 'NEW', 'NOW', 'ONE', 'TOP', 'CEO', 'SEC', 'ETF', 'USD', 'USA', 'API', 'NFT', 'DAO', 'FED', 'CPI', 'GDP', 'ATH', 'BUY', 'OUT', 'BIG', 'WIN', 'ANY', 'HIGH', 'LOW', 'TL', 'AI', 'ARK']);   // ARK: çoğunlukla ARK Invest
 export function extractSyms(text: string, known: Set<string>): string[] {
   const out: string[] = [], add = (b: string) => { for (const sym of [b + 'USDT', '1000' + b + 'USDT']) if (known.has(sym) && !out.includes(sym)) { out.push(sym); return; } };
   for (const m of text.matchAll(/[$#]([A-Za-z][A-Za-z0-9]{1,9})\b/g)) add(m[1].toUpperCase());
-  const low = text.toLocaleLowerCase('tr');
-  for (const [w, b] of Object.entries(NAMES)) if (new RegExp(`(^|[^a-zçğıöşü])${w}([^a-zçğıöşü]|$)`).test(low)) { const k = b + 'USDT'; if (known.has(k) && !out.includes(k)) out.push(k); }
+  const low = text.toLocaleLowerCase('tr'), noCash = low.replace(/bitcoin cash/g, ' ');   // Bitcoin Cash, BTC değil
+  for (const [w, b] of Object.entries(NAMES)) if (new RegExp(`(^|[^a-zçğıöşü])${w}([^a-zçğıöşü]|$)`).test(w === 'bitcoin cash' ? low : noCash)) { const k = b + 'USDT'; if (known.has(k) && !out.includes(k)) out.push(k); }
   for (const m of text.matchAll(/\b([A-Z][A-Z0-9]{2,9})\b/g)) if (!STOP.has(m[1])) add(m[1]);
   return out.slice(0, 5);
 }
