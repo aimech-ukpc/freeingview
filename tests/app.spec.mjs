@@ -562,6 +562,46 @@ test.describe('Balinalar', () => {
   });
 });
 
+/* ---------- Opsiyon beklentisi (Bybit opsiyonları) ---------- */
+test.describe('Opsiyon beklentisi', () => {
+  test.use({ settings: { ex: 'binancef', sym: 'BTCUSDT', cn: true, cnH: 10, oi: false, rg: false } });
+
+  test('koni açıkken Bybit opsiyonlarından başa baş IV okunur, ufka göre ±1σ hareket gösterilir', async ({ app }) => {
+    await expect.poll(() => app.evaluate(() => window.__tfa.iv() && window.__tfa.iv().exps)).toBe(2);
+    expect(app.ivReq).toContain('BTC');
+    const r = await app.evaluate(() => window.__tfa.iv().now);
+    expect(r.iv).toBeCloseTo(0.5, 6);   // ufuk (10 × 15 dk) ilk vadeden önce: ilk vadenin başa baş IV'si; uzak kullanım fiyatının %90'ı karışmaz
+    expect(r.m).toBeCloseTo(Math.exp(0.5 * Math.sqrt(9000 / (365 * 86400))) - 1, 6);
+    await expect(app.locator('#lgS')).toContainText('Opsiyon');
+    await expect(app.locator('#lgS')).toContainText('yıllık IV %50');
+    await expect(app.locator('#lgS')).toContainText('±%0,85');
+    // koni kapanınca okuma durur
+    await app.evaluate(() => document.getElementById('cnBtn').click());
+    expect(await app.evaluate(() => window.__tfa.iv())).toBeNull();
+    await expect(app.locator('#lgS')).not.toContainText('Opsiyon');
+    expect(await noOverflow(app)).toBe(true);
+  });
+
+  test('vadeler arasında kalan ufukta toplam varyansla ara değer alınır', async ({ app }) => {
+    await expect.poll(() => app.evaluate(() => window.__tfa.iv() && window.__tfa.iv().exps)).toBe(2);
+    await app.evaluate(() => { const t = document.getElementById('tf'); t.value = '1d'; t.onchange(); });   // 10 gün: 2. ve 12. gün vadeleri arası
+    await expect.poll(() => app.evaluate(() => window.__tfa.iv() && window.__tfa.iv().now && window.__tfa.iv().now.Ts.length)).toBe(2);
+    const v = await app.evaluate(() => window.__tfa.iv().now.iv);
+    expect(v).toBeGreaterThan(0.5); expect(v).toBeLessThan(0.6);
+    await expect(app.locator('#lgS')).toContainText('vadeleri arası');
+  });
+});
+
+test.describe('Opsiyon beklentisi, opsiyonu olmayan varlık', () => {
+  test.use({ settings: { ex: 'binancef', sym: 'ETHUSDT', cn: true, oi: false, rg: false } });
+
+  test('Bybit\'te opsiyon yoksa hiçbir şey gösterilmez', async ({ app }) => {
+    await expect.poll(() => app.ivReq.includes('ETH')).toBe(true);
+    await expect.poll(() => app.evaluate(() => window.__tfa.iv())).toBeNull();
+    await expect(app.locator('#lgS')).not.toContainText('Opsiyon');
+  });
+});
+
 test.describe('Balinalar, TL paritesi', () => {
   test.use({ settings: { ex: 'btcturk', sym: 'BTCTRY', wh: true, oi: false, rg: false } });
 
