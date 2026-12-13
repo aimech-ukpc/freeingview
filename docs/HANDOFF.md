@@ -51,7 +51,7 @@
 |---|---|
 | `expr.js` | Gösterge ifade dili `TFAExpr.create(ctx)` → `parseExpr`, `evalSeries`, `evalNode`, `marks`. **Uygulama ve sunucu aynı dosyayı kullanır** (tarama = grafikteki hesap) |
 | `config.js` | Supabase URL + publishable key (herkese açık değerler) |
-| `sw.js` | Service worker. HTML/JS önce ağdan (`cache:'no-cache'`; GitHub Pages'in 10 dk önbelleği beklenmez), diğerleri önce önbellekten; borsa API'lerine dokunmaz. `push` + `notificationclick`. **`CACHE` sürümünü her yayında artır** (şu an `tfa-v38`). Kayıt `updateViaCache:'none'` |
+| `sw.js` | Service worker. HTML/JS önce ağdan (`cache:'no-cache'`; GitHub Pages'in 10 dk önbelleği beklenmez), diğerleri önce önbellekten; borsa API'lerine dokunmaz. `push` + `notificationclick`. **`CACHE` sürümünü her yayında artır** (şu an `tfa-v45`). Kayıt `updateViaCache:'none'` |
 | `manifest.json`, `icons/` | PWA, `start_url = app.html` |
 
 ### Supabase
@@ -111,6 +111,7 @@ Tek ana `<script>`; kodun tamamı en dışta bir `{ … }` bloğunda. **Yeni kod
 | Baskı | `calcDelta`, `calcStat`, `drawDelta`, `drawDivMarks` (küçük noktalar) |
 | Pozisyon | `pozStart`, `pozOn()` (çizim) / `pozData()` (veri; Sade'de de) — yalnızca `binancef` |
 | Balinalar | `whStart`, `whTrade`, `whTick`, `whTop`, `drawWh`, `whHTML`; `whKeep` zaman dilimi değişince adayları korur |
+| Opsiyon beklentisi | `ivStart`, `ivParse`, `ivAt`, `ivNow`, `drawIv`, `ivLine`; koni (`S.cn`) açıkken çalışır |
 | Koni / Hayalet | `calcCone`/`drawCone`; `calcGhost(skipOI)`/`drawGhost` |
 | Üst zaman | `HT`, `htfStart`, `htfCalc`, `htfInfo`, `drawHTF` (eksen etiketleri `AXT`), `COMBO` |
 | Halkalar / Şu an | `ringData()`, `nowLine(html)` (rejim → en yakın seviye → likidasyon/sert hareket → alıcı gücü → pozisyon; en fazla 4 parça), `rings()` |
@@ -145,6 +146,7 @@ Gösterge `spec`: `{id, title, plots:[{expr, pane:'price'|'osc', color?, name?, 
 - **Emir defteri (ısı haritası, derinlik):** canlı fark akışından yerel defter (`lbOpen`): Binance Spot `<sym>@depth` (1 sn), Binance Vadeli `wss://fstream.binance.com/public/stream?streams=<sym>@depth@500ms` (derinlik `/public` yolunda), Bybit `orderbook.200` (spot) / `orderbook.1000` (perp). Binance'te REST anlık görüntüsüyle eşitleme ve ardışıklık denetimi (spot `U = önceki u + 1`, vadeli `pu = önceki u`). Akış 3 kez düşerse o parite için REST'e (2 sn) kalınır; katman kapalıyken ve sekme gizliyken akış kapanır. Isı haritası düğmesinde "canlı akış" yazısı akışın çalıştığını gösterir.
 - **BtcTurk (TL pariteleri):** mum `graph-api.btcturk.com/v1/klines/history` (`resolution` dakika: 1, 5, 15, 60, 240, 1440, 10080), canlı fiyat `wss://ws-feed-pro.btcturk.com/` işlem kanalı (`[151,{type:151,channel:'trade',event:<parite>,join:true}]`, mesaj `[422,{P,A,S,D}]`); BtcTurk'te mum akışı yok, son mum işlemlerden güncellenir. Emir defteri REST `api.btcturk.com/api/v2/orderbook` (100 kademe, en sık 4 sn). **BtcTurk REST tarayıcıya CORS izni vermiyor:** mum, fiyat listesi, emir defteri ve USDT/TL kuru `supabase/functions/btcturk` aktarıcısından geçer (`btJson`: önce aktarıcı, olmazsa doğrudan adres; girişsiz, `verify_jwt=false`, yalnızca bu üç GET). WebSocket CORS'a tabi değil, doğrudan bağlanır. Pozisyon ve likidasyon yok; sunucu fiyat alarmı yok (alarm yalnızca uygulama açıkken).
 - **Hyperliquid (Balinalar katmanı, `S.wh`, varsayılan kapalı):** `POST https://api.hyperliquid.xyz/info` (anahtar yok; IP başına dakikada 1.200 ağırlık, `clearinghouseState` 2, `meta` 20) ve `wss://api.hyperliquid.xyz/ws` `trades` kanalı (her işlemde `users: [alıcı, satıcı]`; 50 sn'de bir `{"method":"ping"}`). 100 bin $ üstü işlem yapan adresler aday olur (en fazla 80), 10 sn'de en fazla 4 adresin pozisyonu okunur; 100 bin $ üstü en büyük 12 pozisyonun likidasyon fiyatı grafikte kesikli çizgi (kırmızı long, yeşil short), bilgi şeridinde özet. Coin = taban varlık (`1000PEPE` → `kPEPE`); yalnızca USDT/USDC/FDUSD paritelerinde. Adres hiçbir yerde gösterilmez. Şart (app.hyperliquid.xyz/terms, 15 Haziran 2026) yalnızca arayüzü kapsıyor; veri gösterimini ya da ticari kullanımı sınırlayan madde yok, 3.1.8 hız sınırını aşan otomatik kullanımı yasaklıyor. Kısıtlı kişiler: ABD, Ontario, yaptırımlı ülkeler (Türkiye değil).
+- **Bybit opsiyonları (koni üstünde opsiyon beklentisi):** `GET https://api.bybit.com/v5/market/tickers?category=option&baseCoin=<X>` dakikada bir, yalnızca koni açıkken. Sembol `BTC-27DEC26-100000-C(-USDT)`, vade 08:00 UTC. Her vadede dayanağa en yakın kullanım fiyatının `markIv` ortalaması = başa baş IV; koni ufkuna göre vadeler arası toplam varyansla ara değer. Konide turuncu noktalı ±1σ çizgisi (fiyat × e^(±IV·√t)), bilgi şeridinde yıllık IV ve ufuktaki ±% hareket. Opsiyonu olmayan taban varlık 30 dk tekrar sorulmaz. **Şart:** bybit.com hizmet şartları (BVAPO, 30 Kasım 2026) 7.1(b): piyasa verisini de kapsayan "Material" yalnızca kullanıcı için, Bybit'in yazılı izni olmadan dağıtılamaz; 6.2 üçüncü kişiye erişim sağlamayı yasaklıyor. Tüm Bybit katmanları için hukuki görüş bekleniyor. Deribit (üyelik şartları 2.10, yazılı izin olmadan gösterim yasak) bu yüzden kullanılmadı.
 - **TL primi:** BtcTurk X/TL ÷ (Binance X/USDT × BtcTurk USDT/TL) − 1, yalnızca BtcTurk'ün TL paritelerinde (`tlpStart`, 15 sn). Bilgi şeridinde, Şu an cümlesinde ve halkaların yanında.
 - **Likidasyon:** Binance tüm piyasa akışı parite başına saniyede en fazla 1 emir gönderir → toplamlar gerçeğin altında.
 - **OI** kontrat adediyle sınıflandırılır. **Zaman:** mum zamanları yerel saate kaydırılmış (`TZ`).
@@ -202,7 +204,7 @@ Tam liste ve sahipleri: **`docs/lansman.md`** (A: engeller, C: yapılanlar, D: P
 
 **AI:** test seti zorlaştırılabilir (çok turlu konuşma, yazım hataları). Model zinciri değişirse `tools/or-models.mjs` + ölçüm.
 
-**Diğer:** tanıtım ekran görüntüsü eski (`img/ekran-telefon.jpg`); BtcTurk ve Hyperliquid eklendi ama bu ortamın ağ izni olmadığı için canlı doğrulanamadı; Deribit sırada.
+**Diğer:** tanıtım ekran görüntüsü eski (`img/ekran-telefon.jpg`); BtcTurk ve Hyperliquid eklendi ama bu ortamın ağ izni olmadığı için canlı doğrulanamadı; Deribit şartı yüzünden yerine Bybit opsiyonları eklendi (Bybit API'si bu ortamın tarayıcısına coğrafi engelli, canlı denenemedi).
 
 ## 10. Bilinen sınırlar
 - Tarayıcı kapanınca canlı izleme ve ısı haritası birikimi durur (sunucu fiyat alarmı hariç).

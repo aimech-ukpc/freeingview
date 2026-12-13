@@ -611,7 +611,7 @@ function track(name, props){
 /* davet bağlantısı: ?ref=ad (harf, rakam, - _; en fazla 32) ilk gelişte saklanır ve ölçüm olaylarına eklenir */
 try { const r = (new URLSearchParams(location.search).get('ref') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32); if (r && !localStorage.getItem('tfaRef')) localStorage.setItem('tfaRef', r); } catch(e){}
 track('open');
-const VER = '2026.12.12.1';
+const VER = '2026.12.13.1';
 
 /* ---------- Veri adaptörleri: mum (rest + ws) ve emir defteri (depth) ---------- */
 const TZ = -new Date().getTimezoneOffset() * 60;
@@ -1433,7 +1433,7 @@ $('feedList').onclick = e => { const el = e.target.closest('.ev'); if (!el || !b
 
 /* ---------- Veri akışı ---------- */
 let gen = 0, ws = null, pingT = 0, retryT = 0, wdT = 0, lastMsg = 0, gotMsg = false;
-function stop(){ pozReset(); tlpReset(); whReset(); clearInterval(pingT); clearInterval(wdT); clearInterval(pingB); clearInterval(wdB); clearTimeout(retryT); hmReset(); flReset(); feedUnseen = 0;
+function stop(){ pozReset(); tlpReset(); whReset(); ivReset(); clearInterval(pingT); clearInterval(wdT); clearInterval(pingB); clearInterval(wdB); clearTimeout(retryT); hmReset(); flReset(); feedUnseen = 0;
   if (ws){ ws.onclose = null; ws.close(); ws = null; } if (wsB){ wsB.onclose = null; wsB.close(); wsB = null; } }
 function calc(){ const c = bars.map(b => b.close); e20 = ema(c,20); e50 = ema(c,50); calcDelta(); calcCone(); htfCalc(); calcGhost(); const o0 = hasOsc(); calcInds(); if (hasOsc() !== o0) layout(); renderIndChips(); }
 
@@ -1481,6 +1481,7 @@ function drawCone(c){
   /* uçta %80 aralığı etiketleri */
   for (const [j, w] of [[5,'üst'],[1,'alt']]) LBL.add({key:'cone' + j, tag: j === 5 ? 'K↑' : 'K↓', ax:P(CN), ay:Y(CN,j), r:1, t:fmtP(c0 + q[CN][j] * a0), sub: pw >= 600 ? `%80 ${w}` : '', ps:`%80 aralığın ${w} sınırı`, grp:'Koni',
     d:`Geçmiş getirilere göre ${CN} mum sonrası için fiyatların %80'inin kaldığı aralığın ${w} sınırı. Geçmiş, geleceğin garantisi değildir.`, col:'#a5f3fc', pri:900, slots:[0,2,3], line:false});
+  drawIv(c, P);
 }
 function coneLine(){
   if (!S.cn || !cone) return '';
@@ -1489,7 +1490,70 @@ function coneLine(){
   if (cone.cov){ const [c5, c8, c9] = cone.cov.map(v => Math.round(v * 100)), wide = c8 < 70, narrow = c8 > 90;
     iz = ` · son ${cone.covN} mumda isabet: %50→<b>%${c5}</b>, %80→<b style="color:${wide ? '#f5b301' : narrow ? '#a5f3fc' : 'inherit'}">%${c8}</b>, %95→<b>%${c9}</b>`
       + (wide ? ' (piyasa geçmişe göre daha oynak, bantlar dar kalıyor)' : narrow ? ' (piyasa geçmişe göre sakin, bantlar geniş)' : ''); }
-  return ` · <span class="tag" style="background:#7aa2ff22;color:#a5f3fc">Koni</span>${CN} mum ufuk · ${cone.cnt} örnek (${lab})${iz}`;
+  return ` · <span class="tag" style="background:#7aa2ff22;color:#a5f3fc">Koni</span>${CN} mum ufuk · ${cone.cnt} örnek (${lab})${iz}${ivLine()}`;
+}
+/* ---------- Opsiyon beklentisi: Bybit opsiyonlarının ima ettiği oynaklık (IV) ----------
+   Bybit'in herkese açık opsiyon kayıtları (v5 tickers, category=option, baseCoin=X) dakikada bir okunur. Her vade için dayanak fiyata
+   en yakın kullanım fiyatındaki alım ve satım opsiyonlarının markIv ortalaması (başa baş IV) alınır. Koni ufkunun (CN mum) bittiği an
+   iki vadenin arasındaysa toplam varyansla ara değer bulunur, dışındaysa en yakın vadenin IV'si kullanılır.
+   Konide ±1σ çizgisi: fiyat × e^(±IV·√t), t yıl cinsinden; piyasa fiyatlarına göre yaklaşık %68'lik aralık. Yalnızca beklentidir, yön söylemez.
+   Taban varlığın Bybit'te opsiyonu yoksa (ör. BTC, ETH, SOL dışında çoğu) hiçbir şey çizilmez. Yüzde hareket TL paritelerinde de aynı uygulanır (kur oynaklığı dahil değil). */
+const IV_MON = {JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11}, YR = 365 * 864e5;
+const IV_NONE = {};   // opsiyonu olmayan taban varlıklar: zaman (30 dk tekrar sorulmaz)
+let iv = null;
+function ivReset(){ if (iv) clearInterval(iv.timer); iv = null; }
+/* opsiyon kayıtlarından vade başına başa baş IV: [{T, iv, n}] artan vade */
+function ivParse(list, now){
+  const ex = new Map();
+  for (const r of list || []){ const m = /^[A-Z0-9]+-(\d{1,2})([A-Z]{3})(\d{2})-(\d+(?:\.\d+)?)-([CP])\b/.exec(r && r.symbol || ''); if (!m || IV_MON[m[2]] == null) continue;
+    const T = Date.UTC(2000 + +m[3], IV_MON[m[2]], +m[1], 8);   // Bybit opsiyonları 08:00 UTC'de sona erer
+    let v = +r.markIv; const u = +r.underlyingPrice, K = +m[4]; if (T <= now + 36e5 || !(v > 0) || !(u > 0) || !(K > 0)) continue;
+    if (v > 5) v /= 100;   // yüzde gelirse ondalığa çevir
+    if (!ex.has(T)) ex.set(T, []); ex.get(T).push({K, v, u}); }
+  const out = [];
+  for (const [T, a] of ex){ const u = a.reduce((x, o) => x + o.u, 0) / a.length, d = o => Math.abs(Math.log(o.K / u)), best = Math.min(...a.map(d)), atm = a.filter(o => d(o) <= best + 1e-9);
+    out.push({T, iv: atm.reduce((x, o) => x + o.v, 0) / atm.length, n: a.length}); }
+  return out.sort((x, y) => x.T - y.T);
+}
+/* ufuk (ms) için yıllık IV: vadeler arası toplam varyansla ara değer */
+function ivAt(exps, now, h){
+  if (!exps || !exps.length || !(h > 0)) return null; const t = now + h; let a = null, b = null;
+  for (const e of exps){ if (e.T <= t) a = e; else { b = e; break; } }
+  if (!a) return {iv: b.iv, Ts: [b.T]}; if (!b) return {iv: a.iv, Ts: [a.T]};
+  const w = e => e.iv * e.iv * (e.T - now), f = (t - a.T) / (b.T - a.T), wt = w(a) + (w(b) - w(a)) * f;
+  return {iv: Math.sqrt(Math.max(wt, 0) / h), Ts: [a.T, b.T]};
+}
+const ivOn = () => !!S.cn && S.view !== 'ratio';
+function ivStart(my){
+  ivReset(); if (!ivOn()) return; const b = splitSym(S.sym)[0].replace(/^1000+/, '');
+  if (!b || Date.now() - (IV_NONE[b] || 0) < 18e5) return;
+  const p = iv = {b, exps: null, t: 0, err: null, timer: 0};
+  const tick = async () => { if (my !== gen || p !== iv || document.hidden || !ivOn()) return;
+    try { const j = await getJson([`https://api.bybit.com/v5/market/tickers?category=option&baseCoin=${b}`], 8000);
+      if (p !== iv) return; const list = j && !j.retCode && j.result && j.result.list, exps = ivParse(list, Date.now());
+      if (!exps.length){ IV_NONE[b] = Date.now(); ivReset(); dirty(true); return; }
+      p.exps = exps; p.t = Date.now(); p.err = null; dirty(true);
+    } catch(e){ if (p === iv){ p.err = String(e.message || e); dirty(true); } } };
+  tick(); p.timer = setInterval(tick, 60000);
+}
+/* koni ufkundaki beklenti: {iv, Ts: kullanılan vadeler, m: 1σ yüzde hareket} */
+function ivNow(){
+  if (!iv || !iv.exps || !cone || !BS[S.tf]) return null; const now = Date.now(), h = CN * BS[S.tf] * 1000, r = ivAt(iv.exps, now, h);
+  return r && r.iv > 0 ? {...r, m: Math.exp(r.iv * Math.sqrt(h / YR)) - 1} : null;
+}
+function drawIv(c, P){
+  const r = ivNow(); if (!r) return; const {i0, c0} = cone, s1 = r.iv * Math.sqrt(BS[S.tf] * 1000 / YR), Y = (k, z) => yOf(c0 * Math.exp(z * s1 * Math.sqrt(k)));
+  c.strokeStyle = 'rgba(245,165,36,.9)'; c.lineWidth = 1.2; c.setLineDash([2,3]);
+  for (const z of [1, -1]){ c.beginPath(); c.moveTo(P(0), Y(0, z)); for (let k=1;k<=CN;k++) c.lineTo(P(k), Y(k, z)); c.stroke(); }
+  c.setLineDash([]);
+  for (const [z, w] of [[1,'üst'],[-1,'alt']]) LBL.add({key:'iv' + w, tag: z > 0 ? 'O↑' : 'O↓', ax:P(CN), ay:Y(CN, z), r:1, t:fmtP(c0 * Math.exp(z * s1 * Math.sqrt(CN))), sub: pw >= 600 ? `opsiyon ${w}` : '', ps:`opsiyonların beklediği ±1σ aralığın ${w} sınırı`, grp:'Koni',
+    d:`Bybit opsiyon fiyatlarının ima ettiği oynaklığa göre ${CN} mum sonrası için yaklaşık %68'lik aralığın ${w} sınırı. Yön söylemez; piyasanın beklediği hareket büyüklüğüdür.`, col:'#F5A524', pri:880, slots:[0,2,3], line:false});
+}
+const ivDate = T => new Date(T).toLocaleDateString('tr-TR', {day:'numeric', month:'short', timeZone:'UTC'});
+function ivLine(){
+  if (!iv) return ''; const tag = ' · <span class="tag" style="background:#F5A52422;color:#F5A524">Opsiyon</span>';
+  const r = ivNow(); if (!r) return iv.err ? tag + 'Bybit opsiyon verisi alınamadı (' + esc(iv.err) + ')' : (iv.exps ? '' : tag + 'okunuyor…');
+  return tag + `${iv.b} yıllık IV <b>%${Math.round(r.iv * 100)}</b> (Bybit, ${r.Ts.map(ivDate).join('–')} ${r.Ts.length > 1 ? 'vadeleri arası' : 'vadesi'}) → ${CN} mumda <b>±%${(r.m * 100).toFixed(2).replace('.', ',')}</b> (yaklaşık %68)`;
 }
 
 /* ---------- B paneli (alt alta görünüm): A'nın zaman eksenine eşlenmiş B mumları, kendi fiyat ölçeğiyle ---------- */
@@ -2546,7 +2610,7 @@ async function load(){
   prec = decimals(bars[bars.length-1].close); calc(); layout(); loadD(); fit();
   connect(my); if (S.view !== 'single') connectB(my);
   if (S.view !== 'ratio'){ hmStart(my); flStart(my); } else renderFeed();
-  pozStart(my); tlpStart(my); whStart(my); htfStart(my);
+  pozStart(my); tlpStart(my); whStart(my); ivStart(my); htfStart(my);
   layNote();
 }
 /* Oran mumu: açılış ve kapanış kesin; yüksek/düşük yaklaşık (A.yüksek/B.yüksek, A.düşük/B.düşük). Hacim ve alıcı verisi yok. */
@@ -2811,7 +2875,7 @@ function drawAIO(c){
 }
 
 /* testler için salt okunur kanca (yalnızca ?test=1 ile) */
-if (/[?&]test=1/.test(location.search)) window.__tfa = {bars: () => bars.length, aio: () => aio.map(o => ({...o})), inds: () => indOut.map(r => ({id: r.spec.id, err: r.err, marks: r.marks.length, stat: r.stat})), S: () => ({...S}), drawings: () => drawings.length, alerts: () => AL.list.map(a => ({...a})), depth: () => ({snaps: hm.snaps.length, live: lbLive(), ex: hm.lb && hm.lb.ex, book: p => hm.lb ? [hm.lb.b.get(p) ?? null, hm.lb.a.get(p) ?? null] : null}), tlp: () => tlp && {v: tlpVal(), err: tlp.err}, wh: () => wh && {coin: wh.coin, err: wh.err, cand: wh.cand.size, top: whTop().map(x => ({L: x.L, val: x.val, liq: x.liq}))}, poz: () => poz && {ready: poz.ready, err: poz.err, oi: poz.oi.length, ls: poz.ls.length, fund: poz.fund, live: poz.live.length}};
+if (/[?&]test=1/.test(location.search)) window.__tfa = {bars: () => bars.length, aio: () => aio.map(o => ({...o})), inds: () => indOut.map(r => ({id: r.spec.id, err: r.err, marks: r.marks.length, stat: r.stat})), S: () => ({...S}), drawings: () => drawings.length, alerts: () => AL.list.map(a => ({...a})), depth: () => ({snaps: hm.snaps.length, live: lbLive(), ex: hm.lb && hm.lb.ex, book: p => hm.lb ? [hm.lb.b.get(p) ?? null, hm.lb.a.get(p) ?? null] : null}), tlp: () => tlp && {v: tlpVal(), err: tlp.err}, iv: () => iv && {b: iv.b, err: iv.err, exps: iv.exps && iv.exps.length, now: ivNow()}, wh: () => wh && {coin: wh.coin, err: wh.err, cand: wh.cand.size, top: whTop().map(x => ({L: x.L, val: x.val, liq: x.liq}))}, poz: () => poz && {ready: poz.ready, err: poz.err, oi: poz.oi.length, ls: poz.ls.length, fund: poz.fund, live: poz.live.length}};
 /* ---------- Çizim araçları: noktalar {t: yerel zaman sn, p: fiyat}; sembol başına saklanır (ana sayfayla ortak) ---------- */
 const DC = {t:'#22d3ee', h:'#f5b301', r:'#67e8f9'};
 let drawings = [], dmode = null, pend = null, hover = null;
@@ -2982,7 +3046,7 @@ $('fitBtn').onclick = fit;
 $('xrBtn').onclick = () => { S.xr = !S.xr; save(); marks(); layout(); clampView(); if (bars.length) flStart(gen); renderFeed(); dirty(true); };
 $('oiBtn').onclick = () => { S.oi = !S.oi; save(); marks(); if (S.oi) pozStart(gen); else { pozReset(); layout(); clampView(); dirty(true); } };
 $('whBtn').onclick = () => { S.wh = !S.wh; save(); marks(); if (S.wh) whStart(gen); else whReset(); dirty(true); };
-$('cnBtn').onclick = () => { S.cn = !S.cn; save(); marks(); fit(); };
+$('cnBtn').onclick = () => { S.cn = !S.cn; save(); marks(); fit(); if (S.cn) ivStart(gen); else ivReset(); };
 $('cnH').onclick = e => { const h = +e.target.dataset.h; if (!h) return; S.cnH = h; save(); marks(); if (bars.length){ calc(); fit(); } };
 $('htBtn').onclick = () => { S.ht = !S.ht; save(); marks(); if (S.ht) htfStart(gen); else { htf = null; hst = []; calc(); dirty(true); } };
 $('rgBtn').onclick = () => { S.rg = !S.rg; save(); marks(); dirty(true); };
