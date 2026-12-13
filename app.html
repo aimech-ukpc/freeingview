@@ -3063,6 +3063,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && (!
 marks(); renderFeed(); load();
 setTimeout(() => { $('hint').hidden = true; }, 6000);
 /* ---------- Uygulama (PWA): service worker ve ana ekrana kurulum yönlendirmesi ---------- */
+try { sessionStorage.setItem('tfaIn', '1'); } catch(e){}   // ana sayfa bu oturumda uygulamaya geri yönlendirmesin
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).catch(() => {});
 {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
