@@ -75,8 +75,25 @@ input,textarea,select,#aiOutIn,.accBox p{-webkit-user-select:text;user-select:te
 .tools button{width:36px;height:36px;padding:0;display:grid;place-items:center;background:rgba(17,22,33,.92)}
 .tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 .tools hr{border:0;height:4px;margin:0}
+.tools button.cat{position:relative}
+.tools button.cat::after{content:'';position:absolute;right:3px;bottom:3px;border:3px solid transparent;border-right-color:currentColor;border-bottom-color:currentColor;opacity:.55}
+#toolFly{position:absolute;z-index:6;display:flex;flex-direction:column;gap:2px;min-width:170px;padding:6px;background:rgba(17,22,33,.98);border:1px solid #3a4358;border-radius:12px;box-shadow:0 14px 36px rgba(0,0,0,.5)}
+#toolFly[hidden]{display:none}
+#toolFly button{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border:0;border-radius:8px;background:transparent;text-align:left;font-size:13.5px;color:var(--ink)}
+#toolFly button:hover,#toolFly button.on{background:var(--accS)}
+#toolFly button.on{color:#fff}
+#toolFly svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #over.drawing{cursor:crosshair}
-#selBar{position:absolute;z-index:5;display:flex;gap:6px;transform:translate(-50%,-100%)}
+#selBar{position:absolute;z-index:5;display:flex;flex-direction:column;align-items:center;gap:6px;transform:translate(-50%,-100%)}
+#selBar .sbRow{display:flex;gap:6px}
+#selBar .sbSt{display:grid;grid-template-columns:repeat(6,34px);justify-items:center;align-items:center;gap:6px;padding:8px;background:rgba(17,22,33,.97);border:1px solid #3a4358;border-radius:12px}
+#selBar .sbSt[hidden]{display:none}
+#selBar .sw{width:24px;height:24px;padding:0;border-radius:50%;border:2px solid transparent}
+#selBar .sw.on{border-color:#fff}
+#selBar .sbSt .lw.d0{margin-left:0}
+#selBar .sbSt .lw{width:34px;height:28px;padding:0}
+#selBar .sbSt .lw.on{border-color:var(--acc);background:var(--accS)}
+#selBar .sbSt .lw svg{width:22px;height:14px;stroke:#e6e8f2;fill:none;stroke-linecap:round}
 #selBar button{height:34px;padding:0 14px;background:rgba(17,22,33,.95);border-color:#3a4358;font-weight:600}
 #selBar #selDel{color:#ff8a98;border-color:#5a2a33}
 #layMenu{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(100% + 6px);width:min(340px,calc(100vw - 24px));background:var(--panel);border:1px solid #2a3245;border-radius:12px;padding:10px;box-shadow:0 14px 36px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:6px;z-index:15}
@@ -488,14 +505,17 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   <button id="fitBtn" class="pbtn" aria-label="Grafiği sığdır" title="Sığdır"><svg viewBox="0 0 20 20"><path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5"/></svg></button>
   <div class="tools" id="tools">
       <button data-m="fab" id="toolFab" aria-label="Çizim araçları" aria-expanded="false" title="Çizim"><svg viewBox="0 0 20 20"><path d="M4 16l1-4 8-8 3 3-8 8-4 1zM11 6l3 3"/></svg></button>
-      <button data-m="t" title="Trend çizgisi"><svg viewBox="0 0 20 20"><path d="M4 16L16 4"/><circle cx="4" cy="16" r="1.8"/><circle cx="16" cy="4" r="1.8"/></svg></button>
-      <button data-m="h" title="Yatay seviye"><svg viewBox="0 0 20 20"><path d="M2 10h16"/><circle cx="10" cy="10" r="1.8"/></svg></button>
-      <button data-m="r" title="Bölge"><svg viewBox="0 0 20 20"><rect x="3.5" y="6" width="13" height="8" rx="1"/></svg></button>
+      <button data-m="cat:line" class="cat" aria-haspopup="true" title="Çizgiler"></button>
+      <button data-m="cat:zone" class="cat" aria-haspopup="true" title="Bölge ve kanal"></button>
+      <button data-m="fib" title="Fibonacci düzeltmesi"></button>
+      <button data-m="m" title="Ölçüm: fark, yüzde, mum sayısı"></button>
+      <button data-m="cat:note" class="cat" aria-haspopup="true" title="Not ve işaret"></button>
       <hr>
       <button data-m="del" title="Dokunduğunu sil"><svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg></button>
       <button data-m="clr" title="Bu grafikteki tüm çizimleri sil"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
     </div>
-  <div id="selBar" hidden><button id="selAl" hidden>Alarm</button><button id="selDel">Sil</button><button id="selOk">Tamam</button></div>
+  <div id="toolFly" hidden role="menu"></div>
+  <div id="selBar" hidden><div class="sbSt" id="selSt" hidden></div><div class="sbRow"><button id="selStB">Stil</button><button id="selTx" hidden>Metin</button><button id="selAl" hidden>Alarm</button><button id="selDel">Sil</button><button id="selOk">Tamam</button></div></div>
     <div id="ringCard" hidden><button class="rcX" id="rcX">Kapat</button><div class="stat" id="lgS"></div><div id="ringCardIn"></div></div>
   <button id="nowBtn" hidden>Şimdiye dön →</button>
   <div id="dataErr" hidden role="alert"></div>
@@ -1847,7 +1867,7 @@ function screenCtx(){
   if (cone && S.cn) L.push('Koni: ' + strip(coneLine()));
   if (htf && htf.ready && htf.bars.length > 1){ const P = htf.bars[htf.bars.length - 2]; L.push(`Önceki ${TFN[htf.tf]} mum: tepe ${P.high}, dip ${P.low}; şu anki ${TFN[htf.tf]} açılış ${htf.bars[htf.bars.length - 1].open}`); }
   if (fl && fl.events && fl.events.length) L.push('Son olaylar (en yeni önce): ' + fl.events.slice(0, 3).map(e => `${fmtFull(e.t)} fiyat ${pctS(e.chg)} — ` + e.parts.map(strip).join('; ')).join(' | '));
-  L.push('Çizimler: ' + (drawings.length ? drawings.map(g => g.k === 'h' ? 'yatay ' + fmtP(g.a.p) : g.k === 'r' ? `bölge ${fmtP(Math.min(g.a.p, g.b.p))}–${fmtP(Math.max(g.a.p, g.b.p))}` : 'trend').join(', ') : 'yok'));
+  L.push('Çizimler: ' + (drawings.length ? drawings.map(g => g.k === 'h' || g.k === 'hr' ? 'yatay ' + fmtP(g.a.p) : g.k === 'r' ? `bölge ${fmtP(Math.min(g.a.p, g.b.p))}–${fmtP(Math.max(g.a.p, g.b.p))}` : g.k === 'fib' ? `fibonacci ${fmtP(g.a.p)}→${fmtP(g.b.p)}` : g.k === 'txt' ? `not "${String(g.tx || '').slice(0, 40)}"` : (TOOL[g.k] || {n: g.k}).n.toLowerCase()).join(', ') : 'yok'));
   L.push('Göstergeler: ' + (inds.length ? inds.map((s, k) => { const r = indOut[k]; const vals = r && !r.err ? r.plots.map(p => `${p.name}=${p.arr[n-1] != null ? fmtN(p.arr[n-1]) : '?'}`).join(', ') : (r && r.err ? 'HATA ' + r.err : ''); return `${s.id} "${s.title}" ${vals}${r && r.marks.length ? ' · işaret sayısı ' + r.marks.length + ', son işaret ' + fmtFull(bars[r.marks[r.marks.length - 1]].time) : ''}${r && r.stat && r.stat.m ? ` · ${r.stat.N} mum sonra ${r.stat.m} örnekte %${Math.round(r.stat.up / r.stat.m * 100)} yukarı, ort ${pctS(r.stat.avg)}` : ''}`; }).join(' | ') : 'yok'));
   L.push('AI çizimleri (id "ad" [analiz]): ' + (aio.length ? aio.map(o => `${o.id} "${o.name}" [${o.src ? o.src.do : '-'}]${o.k === 'lv' ? ' ' + fmtP(o.p) : o.k === 'zn' ? ` ${fmtP(Math.min(o.p1, o.p2))}–${fmtP(Math.max(o.p1, o.p2))}` : ''}`).join(', ') : 'yok'));
   { const a = Math.max(0, n - 150), {H, L: Lo} = pivots(a, 4); L.push(`Son 150 mum: tepe ${fmtP(Math.max(...bars.slice(a).map(b => b.high)))}, dip ${fmtP(Math.min(...bars.slice(a).map(b => b.low)))} · son tepeler ${H.slice(-3).map(i => fmtP(bars[i].high)).join(', ') || '-'} · son dipler ${Lo.slice(-3).map(i => fmtP(bars[i].low)).join(', ') || '-'}`); }
@@ -2876,8 +2896,30 @@ function drawAIO(c){
 
 /* testler için salt okunur kanca (yalnızca ?test=1 ile) */
 if (/[?&]test=1/.test(location.search)) window.__tfa = {bars: () => bars.length, aio: () => aio.map(o => ({...o})), inds: () => indOut.map(r => ({id: r.spec.id, err: r.err, marks: r.marks.length, stat: r.stat})), S: () => ({...S}), drawings: () => drawings.length, alerts: () => AL.list.map(a => ({...a})), depth: () => ({snaps: hm.snaps.length, live: lbLive(), ex: hm.lb && hm.lb.ex, book: p => hm.lb ? [hm.lb.b.get(p) ?? null, hm.lb.a.get(p) ?? null] : null}), tlp: () => tlp && {v: tlpVal(), err: tlp.err}, iv: () => iv && {b: iv.b, err: iv.err, exps: iv.exps && iv.exps.length, now: ivNow()}, wh: () => wh && {coin: wh.coin, err: wh.err, cand: wh.cand.size, top: whTop().map(x => ({L: x.L, val: x.val, liq: x.liq}))}, poz: () => poz && {ready: poz.ready, err: poz.err, oi: poz.oi.length, ls: poz.ls.length, fund: poz.fund, live: poz.live.length}};
-/* ---------- Çizim araçları: noktalar {t: yerel zaman sn, p: fiyat}; sembol başına saklanır (ana sayfayla ortak) ---------- */
-const DC = {t:'#22d3ee', h:'#f5b301', r:'#67e8f9'};
+/* ---------- Çizim araçları: noktalar {t: yerel zaman sn, p: fiyat}; sembol başına saklanır (ana sayfayla ortak) ----------
+   Türler (k): t trend, ray ışın, ext uzatılmış çizgi, h yatay seviye, hr yatay ışın, v dikey çizgi, r bölge, ch paralel kanal (w: fiyat farkı),
+   fib Fibonacci düzeltmesi, m ölçüm, txt not (tx), au/ad yukarı/aşağı ok. Stil (isteğe bağlı): st {c: renk, w: 1|2|3, d: 0 düz|1 kesik|2 noktalı} */
+const TOOL = {
+  t: {n: 'Trend çizgisi', c: '#22d3ee', i: '<path d="M4 16L16 4"/><circle cx="4" cy="16" r="1.8"/><circle cx="16" cy="4" r="1.8"/>'},
+  ray: {n: 'Işın', c: '#22d3ee', i: '<path d="M4 16L18 2" /><circle cx="4" cy="16" r="1.8"/><circle cx="10" cy="10" r="1.8"/>'},
+  ext: {n: 'Uzatılmış çizgi', c: '#22d3ee', i: '<path d="M1 19L19 1"/><circle cx="7" cy="13" r="1.8"/><circle cx="13" cy="7" r="1.8"/>'},
+  h: {n: 'Yatay seviye', c: '#f5b301', one: 1, i: '<path d="M2 10h16"/><circle cx="10" cy="10" r="1.8"/>'},
+  hr: {n: 'Yatay ışın', c: '#f5b301', one: 1, i: '<path d="M6 10h12"/><circle cx="6" cy="10" r="1.8"/>'},
+  v: {n: 'Dikey çizgi', c: '#94a3b8', one: 1, i: '<path d="M10 2v16"/><circle cx="10" cy="10" r="1.8"/>'},
+  r: {n: 'Bölge', c: '#67e8f9', i: '<rect x="3.5" y="6" width="13" height="8" rx="1"/>'},
+  ch: {n: 'Paralel kanal', c: '#a78bfa', i: '<path d="M2 13L14 5M6 17l12-8"/>'},
+  fib: {n: 'Fibonacci', c: '#f5b301', i: '<path d="M3 4h14M3 8h14M3 11h14M3 16h14"/><path d="M5 16L15 4" stroke-dasharray="2 2"/>'},
+  m: {n: 'Ölçüm', c: '#e6e8f2', i: '<path d="M4 16V4M4 16h12"/><path d="M8 12l7-7M15 5v4M15 5h-4"/>'},
+  txt: {n: 'Not', c: '#e6e8f2', one: 1, i: '<path d="M4 5h12M10 5v11M7 16h6"/>'},
+  au: {n: 'Yukarı ok', c: '#19c37d', one: 1, i: '<path d="M10 4v12M5 9l5-5 5 5"/>'},
+  ad: {n: 'Aşağı ok', c: '#f0475a', one: 1, i: '<path d="M10 16V4M5 11l5 5 5-5"/>'},
+};
+const TCAT = {line: ['t', 'ray', 'ext', 'h', 'hr', 'v'], zone: ['r', 'ch'], note: ['txt', 'au', 'ad']};
+const DPAL = ['#22d3ee', '#f5b301', '#19c37d', '#f0475a', '#a78bfa', '#e6e8f2'];
+const DC = Object.fromEntries(Object.entries(TOOL).map(([k, v]) => [k, v.c]));
+const FIBL = [0, .236, .382, .5, .618, .786, 1];
+const colOf = g => (g.st && g.st.c) || DC[g.k] || '#fff', lwOf = g => (g.st && g.st.w) || (g.k === 'v' || g.k === 'fib' ? 1 : 1.5);
+const dashOf = g => [[], [6, 4], [1.5, 3]][(g.st && g.st.d) || 0];
 let drawings = [], dmode = null, pend = null, hover = null;
 const dKey = () => 'cizim_' + (S.view === 'ratio' ? S.sym + '_' + S.sym2 : S.sym);
 function loadD(){ aioLoad(); try { drawings = JSON.parse(localStorage.getItem(dKey()) || '[]'); } catch(e){ drawings = []; } pend = null; sel = null; gest = null; cur = null; if ($('selBar')) $('selBar').hidden = true; }
@@ -2885,17 +2927,46 @@ function saveD(){ try { localStorage.setItem(dKey(), JSON.stringify(drawings)); 
 function toPt(x, y){ const n = bars.length - 1; if (n < 0) return null; return {t: bars[n].time + (iOf(x) - n) * BS[S.tf], p: pOf(y)}; }
 function toXY(pt){ const n = bars.length - 1; return {x: xOf(n + (pt.t - bars[n].time) / BS[S.tf]), y: yOf(pt.p)}; }
 const pctTxt = p => { const c = bars[bars.length-1].close, d = (p / c - 1) * 100; return (d >= 0 ? '+' : '−') + '%' + Math.abs(d).toFixed(2).replace('.', ','); };
+/* çizginin a→b doğrultusunda ekran kenarına uzatılmış ucu */
+function extend(a, b, back){ const dx = b.x - a.x, dy = b.y - a.y; if (!dx && !dy) return back ? a : b; const L = 4 * (pw + ph); const n = Math.hypot(dx, dy);
+  return back ? {x: a.x - dx / n * L, y: a.y - dy / n * L} : {x: b.x + dx / n * L, y: b.y + dy / n * L}; }
+/* kanalın paralel çizgisi: a,b noktalarının fiyatı w kadar kaymış hâli */
+const chPts = g => [toXY(g.a), toXY(g.b), toXY({t: g.a.t, p: g.a.p + (g.w || 0)}), toXY({t: g.b.t, p: g.b.p + (g.w || 0)})];
+const dDur = s => { s = Math.abs(s); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.round(s % 3600 / 60); return d ? `${d}g${h ? ' ' + h + 's' : ''}` : h ? `${h}s${m ? ' ' + m + 'dk' : ''}` : `${m}dk`; };
+function pill(c, t, x, y, col, al){   // arka planlı küçük etiket; al: 'l' | 'r' | 'c'
+  c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle'; const w = c.measureText(t).width + 10, x0 = al === 'r' ? x - w : al === 'c' ? x - w / 2 : x;
+  c.fillStyle = 'rgba(11,14,20,.86)'; c.fillRect(x0, y - 9, w, 18); c.fillStyle = col; c.textAlign = 'left'; c.fillText(t, x0 + 5, y); }
 function shape(c, g){
-  const col = DC[g.k]; c.strokeStyle = col; c.lineWidth = g.sel ? 2.5 : 1.5; c.globalAlpha = g.ghost ? .7 : 1;
-  if (g.k === 'h'){ const y = Math.round(yOf(g.a.p)) + .5; c.beginPath(); c.moveTo(0, y); c.lineTo(pw, y); c.stroke();
-    /* güncel fiyata uzaklık etiketi */
-    const pr = S.cn ? touchProb(g.a.p) : null, t = pctTxt(g.a.p) + (pr == null ? '' : ` · ${CN} mumda %${Math.round(pr * 100)}`); c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'right'; const tw = c.measureText(t).width + 10;
-    c.fillStyle = 'rgba(11,14,20,.85)'; c.fillRect(pw - profW() - tw - 8, y - 9, tw, 18); c.fillStyle = col; c.fillText(t, pw - profW() - 13, y); c.textAlign = 'left';
-    c.globalAlpha = 1; return; }
-  const a = toXY(g.a), b = toXY(g.b);
-  if (g.k === 't'){ c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); for (const q of [a,b]){ c.fillStyle = col; c.beginPath(); c.arc(q.x, q.y, 3.5, 0, 7); c.fill(); } }
-  else { c.fillStyle = col; c.globalAlpha = .13; c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y); c.globalAlpha = g.ghost ? .6 : 1; c.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y); }
-  c.globalAlpha = 1;
+  const col = colOf(g), lw = lwOf(g) + (g.sel ? 1 : 0); c.save(); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw; c.setLineDash(dashOf(g)); c.globalAlpha = g.ghost ? .7 : 1;
+  const k = g.k, line = (p, q) => { c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); c.stroke(); }, dot = q => { c.setLineDash([]); c.beginPath(); c.arc(q.x, q.y, 3.5, 0, 7); c.fill(); };
+  if (k === 'h' || k === 'hr'){ const y = Math.round(yOf(g.a.p)) + .5, x0 = k === 'hr' ? toXY(g.a).x : 0; line({x: x0, y}, {x: pw, y}); if (k === 'hr') dot({x: x0, y});
+    const pr = S.cn ? touchProb(g.a.p) : null; c.setLineDash([]); pill(c, pctTxt(g.a.p) + (pr == null ? '' : ` · ${CN} mumda %${Math.round(pr * 100)}`), pw - profW() - 8, y, col, 'r'); }
+  else if (k === 'v'){ const x = Math.round(toXY(g.a).x) + .5; line({x, y: 0}, {x, y: ph}); c.setLineDash([]); pill(c, fmtFull(g.a.t), x + 4, ph - 14, col, 'l'); }
+  else if (k === 'txt'){ const q = toXY(g.a), t = String(g.tx || 'Not'); c.setLineDash([]); c.font = '600 13px Inter, system-ui'; c.textBaseline = 'middle';
+    const w = c.measureText(t).width + 16; c.fillStyle = 'rgba(11,14,20,.9)'; c.beginPath(); c.roundRect(q.x, q.y - 13, w, 26, 6); c.fill(); c.lineWidth = g.sel ? 2 : 1; c.stroke();
+    c.fillStyle = col; c.textAlign = 'left'; c.fillText(t, q.x + 8, q.y); }
+  else if (k === 'au' || k === 'ad'){ const q = toXY(g.a), s2 = 7 + lw * 1.5, up = k === 'au', y0 = q.y + (up ? 4 : -4); c.setLineDash([]); c.beginPath();
+    c.moveTo(q.x, y0); c.lineTo(q.x - s2, y0 + (up ? 1 : -1) * s2 * 1.3); c.lineTo(q.x + s2, y0 + (up ? 1 : -1) * s2 * 1.3); c.closePath(); c.fill(); if (g.sel){ c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); } }
+  else {
+    const a = toXY(g.a), b = toXY(g.b);
+    if (k === 't'){ line(a, b); dot(a); dot(b); }
+    else if (k === 'ray'){ line(a, extend(a, b)); dot(a); dot(b); }
+    else if (k === 'ext'){ line(extend(a, b, true), extend(a, b)); dot(a); dot(b); }
+    else if (k === 'r'){ c.globalAlpha = .13; c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y); c.globalAlpha = g.ghost ? .6 : 1; c.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y); }
+    else if (k === 'ch'){ const [p1, p2, p3, p4] = chPts(g); c.globalAlpha = .1; c.beginPath(); c.moveTo(p1.x, p1.y); c.lineTo(p2.x, p2.y); c.lineTo(p4.x, p4.y); c.lineTo(p3.x, p3.y); c.closePath(); c.fill();
+      c.globalAlpha = g.ghost ? .7 : 1; line(p1, p2); line(p3, p4); c.globalAlpha = .5; c.setLineDash([3, 4]); line({x: (p1.x + p3.x) / 2, y: (p1.y + p3.y) / 2}, {x: (p2.x + p4.x) / 2, y: (p2.y + p4.y) / 2}); }
+    else if (k === 'fib'){ const x0 = Math.min(a.x, b.x);
+      FIBL.forEach((l, j) => { const pr = g.b.p + (g.a.p - g.b.p) * l, y = Math.round(yOf(pr)) + .5;
+        if (j){ const y2 = yOf(g.b.p + (g.a.p - g.b.p) * FIBL[j - 1]); c.globalAlpha = .05 + (l === .5 || l === .618 ? .06 : 0); c.fillRect(x0, Math.min(y, y2), pw - x0, Math.abs(y - y2)); }
+        c.globalAlpha = l === 0 || l === 1 ? 1 : .75; line({x: x0, y}, {x: pw, y}); c.globalAlpha = 1; c.setLineDash([]);
+        pill(c, `${String(l).replace('.', ',')} · ${fmtP(pr)}`, x0 + 2, y - 10, col, 'l'); c.setLineDash(dashOf(g)); });
+      c.globalAlpha = .45; c.setLineDash([2, 3]); line(a, b); }
+    else if (k === 'm'){ const upm = g.b.p >= g.a.p, mc = upm ? '#19c37d' : '#f0475a'; c.fillStyle = mc; c.strokeStyle = mc; c.globalAlpha = .14; c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+      c.globalAlpha = 1; c.setLineDash([]); c.lineWidth = 1; const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; line({x: mx, y: a.y}, {x: mx, y: b.y}); line({x: a.x, y: my}, {x: b.x, y: my});
+      const d = g.b.p - g.a.p, pc = d / g.a.p * 100, nb = Math.round((g.b.t - g.a.t) / BS[S.tf]);
+      pill(c, `${pc >= 0 ? '+' : '−'}%${Math.abs(pc).toFixed(2).replace('.', ',')} · ${d >= 0 ? '+' : '−'}${fmtP(Math.abs(d))} · ${Math.abs(nb)} mum · ${dDur(g.b.t - g.a.t)}`, mx, (upm ? Math.min(a.y, b.y) - 14 : Math.max(a.y, b.y) + 14), mc, 'c'); }
+  }
+  c.restore();
 }
 /* Dokunmatikte çizim noktası parmağın OFF px yukarısında: parmak noktayı kapatmasın */
 const OFF = 64; let lastPtrType = 'mouse';
@@ -2914,15 +2985,24 @@ function cursorAt(p, touch){
 function drawDrawings(c){
   if (!bars.length) return;
   drawings.forEach((g, i) => shape(c, i === sel ? {...g, sel: true} : g));
-  if (gest && gest.kind === 'new' && gest.b){ shape(c, gest.k === 'h' ? {k:'h', a: gest.b, ghost: true} : {k: gest.k, a: gest.a, b: gest.b, ghost: true}); }
+  if (gest && gest.kind === 'new' && gest.b){ shape(c, TOOL[gest.k].one ? {k: gest.k, a: gest.b, st: lastSt(gest.k), tx: '…', ghost: true} : {k: gest.k, a: gest.a, b: gest.b, w: gest.k === 'ch' ? chW(gest.a, gest.b) : 0, st: lastSt(gest.k), ghost: true}); }
   /* seçili çizimin tutamakları */
-  if (sel != null && drawings[sel]){ for (const h of handles(drawings[sel])){ c.beginPath(); c.arc(h.x, h.y, 9, 0, 7); c.fillStyle = '#0b0f14'; c.fill(); c.lineWidth = 2; c.strokeStyle = DC[drawings[sel].k]; c.stroke(); c.beginPath(); c.arc(h.x, h.y, 3, 0, 7); c.fillStyle = '#fff'; c.fill(); } }
+  if (sel != null && drawings[sel]){ for (const h of handles(drawings[sel])){ c.beginPath(); c.arc(h.x, h.y, 9, 0, 7); c.fillStyle = '#0b0f14'; c.fill(); c.lineWidth = 2; c.strokeStyle = colOf(drawings[sel]); c.stroke(); c.beginPath(); c.arc(h.x, h.y, 3, 0, 7); c.fillStyle = '#fff'; c.fill(); } }
 }
-/* tutamak konumları: trend/bölge iki uç; yatay seviyede tek tutamak (çizgi ortasında) */
-function handles(g){ if (g.k === 'h') return [{w:'a', x: (pw - profW()) * .45, y: yOf(g.a.p)}]; const a = toXY(g.a), b = toXY(g.b); return [{w:'a', ...a}, {w:'b', ...b}]; }
+/* yeni kanalın varsayılan genişliği: son 14 mumun ortalama aralığının 2 katı, çizginin altında */
+function chW(){ const n = bars.length; let s = 0, k = 0; for (let i = Math.max(0, n - 14); i < n; i++){ s += bars[i].high - bars[i].low; k++; } return -(k ? s / k : 0) * 2; }
+/* tutamaklar: iki noktalılarda iki uç; tek noktalılarda nokta (yatay seviyede çizgi ortası); kanalda paralel çizginin ortası da */
+function handles(g){
+  if (g.k === 'h') return [{w:'a', x: (pw - profW()) * .45, y: yOf(g.a.p)}];
+  if (g.k === 'v') return [{w:'a', x: toXY(g.a).x, y: ph * .5}];
+  if (TOOL[g.k] && TOOL[g.k].one) return [{w:'a', ...toXY(g.a)}];
+  const a = toXY(g.a), b = toXY(g.b), out = [{w:'a', ...a}, {w:'b', ...b}];
+  if (g.k === 'ch'){ const [, , p3, p4] = chPts(g); out.push({w:'c', x: (p3.x + p4.x) / 2, y: (p3.y + p4.y) / 2}); }
+  return out;
+}
 /* imleç: halka + artı, kılavuz çizgiler, fiyat etiketi (üst katmanda çizilir) */
 function drawCursor(c){
-  if (!cur || !bars.length) return; const col = DC[(gest && gest.k) || dmode] || '#fff';
+  if (!cur || !bars.length) return; const col = (lastSt((gest && gest.k) || dmode) || {}).c || DC[(gest && gest.k) || dmode] || '#fff';
   c.save(); c.setLineDash([3,4]); c.strokeStyle = 'rgba(220,228,245,.45)'; c.lineWidth = 1; c.beginPath();
   c.moveTo(0, Math.round(cur.y) + .5); c.lineTo(pw, Math.round(cur.y) + .5); c.moveTo(Math.round(cur.x) + .5, 0); c.lineTo(Math.round(cur.x) + .5, ph); c.stroke(); c.setLineDash([]);
   if (cur.fy != null){ c.strokeStyle = 'rgba(220,228,245,.25)'; c.beginPath(); c.moveTo(cur.fx, cur.fy); c.lineTo(cur.x, cur.y + 12); c.stroke(); }
@@ -2935,13 +3015,16 @@ function drawCursor(c){
   c.fillStyle = '#2a3245'; c.fillRect(pw, cur.y - 10, AXW, 20); c.fillStyle = '#fff'; c.font = '600 11px Inter, system-ui'; c.fillText(fmtP(cur.pt.p), pw + 8, cur.y);
   c.restore();
 }
+/* araç başına son kullanılan stil (cihazda): yeni çizim onunla başlar */
+const ST = (() => { try { return JSON.parse(localStorage.getItem('tfaDrawSt') || '{}'); } catch(e){ return {}; } })();
+const lastSt = k => ST[k] ? {...ST[k]} : undefined;
 /* parmak/fare basıldı: çizim modundaysa yeni çizim başlar; seçili çizimin tutamağına ya da gövdesine basıldıysa düzenleme başlar */
 function drawDown(p, e){
   if (p.x > pw || p.y > ph || !bars.length) return false;
   const touch = e.pointerType !== 'mouse';
   if (dmode === 'del'){ const i = hitD(p.x, p.y); if (i >= 0){ drawings.splice(i, 1); sel = null; saveD(); updSelBar(); dirty(true); } return true; }
   if (dmode){ const c0 = cursorAt(p, touch); cur = {...c0, fx: touch ? p.x : null, fy: touch ? p.y : null};
-    gest = {kind:'new', k: dmode, pid: e.pointerId, touch, a: c0.pt, b: dmode === 'h' ? c0.pt : null, ax: c0.x, ay: c0.y}; dirty(true); return true; }
+    gest = {kind:'new', k: dmode, pid: e.pointerId, touch, a: c0.pt, b: TOOL[dmode].one ? c0.pt : null, ax: c0.x, ay: c0.y}; dirty(true); return true; }
   if (sel != null && drawings[sel]){
     const g = drawings[sel];
     for (const h of handles(g)) if (Math.hypot(p.x - h.x, p.y - h.y) < 24){ gest = {kind:'handle', w: h.w, pid: e.pointerId, touch, dx: h.x - p.x, dy: h.y - p.y}; $('selBar').hidden = true; return true; }
@@ -2952,52 +3035,98 @@ function drawDown(p, e){
 function drawMove(p){
   const g = gest;
   if (g.kind === 'new'){ const c0 = cursorAt(p, g.touch); cur = {...c0, fx: g.touch ? p.x : null, fy: g.touch ? p.y : null};
-    if (g.k === 'h') g.b = c0.pt; else if (Math.hypot(c0.x - g.ax, c0.y - g.ay) > 4) g.b = c0.pt; dirty(true); return; }
+    if (TOOL[g.k].one) g.b = c0.pt; else if (Math.hypot(c0.x - g.ax, c0.y - g.ay) > 4) g.b = c0.pt; dirty(true); return; }
   const d = drawings[sel]; if (!d) return;
-  if (g.kind === 'handle'){ const c0 = cursorAt({x: p.x + g.dx, y: p.y + g.dy}, false); cur = {...c0, fx: null, fy: null}; d[g.w] = c0.pt; dirty(true); return; }
+  if (g.kind === 'handle'){ const c0 = cursorAt({x: p.x + g.dx, y: p.y + g.dy}, false); cur = {...c0, fx: null, fy: null};
+    if (g.w === 'c'){ const tm = (d.a.t + d.b.t) / 2, base = d.a.p + (d.b.p - d.a.p) * (d.b.t === d.a.t ? .5 : (tm - d.a.t) / (d.b.t - d.a.t)); d.w = c0.pt.p - base; }
+    else if (d.k === 'h' || d.k === 'v') d.a = c0.pt; else d[g.w] = c0.pt; dirty(true); return; }
   if (g.kind === 'move'){ const s1 = toPt(p.x, p.y), dt = s1.t - g.s0.t, dp = s1.p - g.s0.p;
     d.a = {t: g.orig.a.t + dt, p: g.orig.a.p + dp}; if (g.orig.b) d.b = {t: g.orig.b.t + dt, p: g.orig.b.p + dp}; dirty(true); }
 }
 function drawUp(){
   const g = gest; gest = null; cur = null; ptr.clear();
   if (g.kind === 'new'){
-    if (g.k === 'h'){ drawings.push({k:'h', a: g.b}); sel = drawings.length - 1; }
-    else if (g.b){ const a = toXY(g.a), b = toXY(g.b); if (Math.hypot(a.x - b.x, a.y - b.y) > 10){ drawings.push({k: g.k, a: g.a, b: g.b}); sel = drawings.length - 1; } }
+    const st = lastSt(g.k), add = o => { if (st) o.st = st; drawings.push(o); sel = drawings.length - 1; };
+    if (TOOL[g.k].one){ if (g.k === 'txt'){ const tx = (prompt('Not', '') || '').trim().slice(0, 80); if (tx) add({k: 'txt', a: g.b, tx}); } else add({k: g.k, a: g.b}); }
+    else if (g.b){ const a = toXY(g.a), b = toXY(g.b); if (Math.hypot(a.x - b.x, a.y - b.y) > 10) add(g.k === 'ch' ? {k: 'ch', a: g.a, b: g.b, w: chW()} : {k: g.k, a: g.a, b: g.b}); }
     saveD(); setMode(null);
   } else saveD();
   updSelBar(); dirty(true);
 }
 /* dokun (kaydırmadan): çizimi seç / seçimi kaldır */
-function selectAt(x, y){ if (dmode || y > ph || x > pw) return; const i = hitD(x, y); sel = i >= 0 ? i : null; updSelBar(); dirty(true); }
-/* Sil/Tamam çubuğu: seçili çizimin üstünde */
+function selectAt(x, y){ if (dmode || y > ph || x > pw) return; const i = hitD(x, y); sel = i >= 0 ? i : null; $('selSt').hidden = true; updSelBar(); dirty(true); }
+/* seçim çubuğu: Stil (renk, kalınlık, çizgi türü), Metin (notta), Alarm (yatay seviyede), Sil, Tamam */
 function updSelBar(){
-  const bar = $('selBar'); if (sel == null || !drawings[sel] || !bars.length){ bar.hidden = true; return; } $('selAl').hidden = drawings[sel].k !== 'h';
-  const hs = handles(drawings[sel]), x = hs.reduce((a,h) => a + h.x, 0) / hs.length, y = Math.min(...hs.map(h => h.y)) - 18;
-  bar.style.left = Math.max(70, Math.min(pw - 70, x)) + 'px'; bar.style.top = Math.max(48, y) + 'px'; bar.hidden = false;
+  const bar = $('selBar'), g = drawings[sel]; if (sel == null || !g || !bars.length){ bar.hidden = true; return; }
+  $('selAl').hidden = g.k !== 'h' && g.k !== 'hr'; $('selTx').hidden = g.k !== 'txt';
+  if (!$('selSt').hidden) renderSt(g);
+  const hs = handles(g), x = hs.reduce((a,h) => a + h.x, 0) / hs.length, y = Math.min(...hs.map(h => h.y)) - 18;
+  bar.style.left = Math.max(140, Math.min(pw - 140, x)) + 'px'; bar.style.top = Math.max($('selSt').hidden ? 48 : 96, y) + 'px'; bar.hidden = false;
 }
-$('selDel').onclick = () => { if (sel != null){ drawings.splice(sel, 1); saveD(); } sel = null; updSelBar(); dirty(true); };
-$('selOk').onclick = () => { sel = null; updSelBar(); dirty(true); };
+const LWI = w => `<svg viewBox="0 0 22 14"><path d="M2 7h18" stroke-width="${w}"/></svg>`, LDI = d => `<svg viewBox="0 0 22 14"><path d="M2 7h18" stroke-width="2" stroke-dasharray="${['', '5 3', '1 3'][d]}"/></svg>`;
+function renderSt(g){
+  const c = colOf(g), w = lwOf(g), d = (g.st && g.st.d) || 0, one = g.k === 'txt' || g.k === 'au' || g.k === 'ad';
+  $('selSt').innerHTML = DPAL.map(p => `<button class="sw${p === c ? ' on' : ''}" data-c="${p}" style="background:${p}" aria-label="Renk ${p}"></button>`).join('')
+    + (one ? '' : [1, 2, 3].map(x => `<button class="lw${Math.round(w) === x ? ' on' : ''}" data-w="${x}" aria-label="Kalınlık ${x}">${LWI(x)}</button>`).join('')
+      + [0, 1, 2].map(x => `<button class="lw${d === x ? ' on' : ''}" data-d="${x}" aria-label="${['Düz', 'Kesik', 'Noktalı'][x]} çizgi">${LDI(x)}</button>`).join(''));
+}
+$('selSt').onclick = e => { const b = e.target.closest('button'), g = drawings[sel]; if (!b || !g) return; const st = {...(g.st || {})};
+  if (b.dataset.c) st.c = b.dataset.c; if (b.dataset.w) st.w = +b.dataset.w; if (b.dataset.d) st.d = +b.dataset.d;
+  g.st = st; ST[g.k] = st; try { localStorage.setItem('tfaDrawSt', JSON.stringify(ST)); } catch(_){} saveD(); renderSt(g); dirty(true); };
+$('selStB').onclick = () => { const o = $('selSt').hidden; $('selSt').hidden = !o; $('selStB').classList.toggle('on', o); updSelBar(); };
+$('selTx').onclick = () => { const g = drawings[sel]; if (!g) return; const tx = prompt('Not', g.tx || ''); if (tx == null) return; if (tx.trim()) g.tx = tx.trim().slice(0, 80); saveD(); dirty(true); };
+$('selDel').onclick = () => { if (sel != null){ drawings.splice(sel, 1); saveD(); } sel = null; $('selSt').hidden = true; updSelBar(); dirty(true); };
+$('selOk').onclick = () => { sel = null; $('selSt').hidden = true; updSelBar(); dirty(true); };
 /* yatay seviyelerin fiyat etiketleri, fiyat ekseninde */
 function drawHLabels(c){
   c.font = '600 11px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'left';
-  for (const g of drawings){ if (g.k !== 'h') continue; const y = yOf(g.a.p); if (y < 0 || y > ph) continue;
-    c.fillStyle = DC.h; c.fillRect(pw, y - 10, AXW, 20); c.fillStyle = '#0b0f14'; c.fillText(fmtP(g.a.p), pw + 8, y); }
+  for (const g of drawings){ if (g.k !== 'h' && g.k !== 'hr') continue; const y = yOf(g.a.p); if (y < 0 || y > ph) continue;
+    c.fillStyle = colOf(g); c.fillRect(pw, y - 10, AXW, 20); c.fillStyle = '#0b0f14'; c.fillText(fmtP(g.a.p), pw + 8, y); }
 }
 function segDist(x, y, a, b){ const dx = b.x - a.x, dy = b.y - a.y, l = dx*dx + dy*dy, t = l ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / l)) : 0; return Math.hypot(x - a.x - t * dx, y - a.y - t * dy); }
+const inBox = (x, y, a, b, m = 6) => x >= Math.min(a.x, b.x) - m && x <= Math.max(a.x, b.x) + m && y >= Math.min(a.y, b.y) - m && y <= Math.max(a.y, b.y) + m;
 function hitD(x, y){ let best = -1, bd = 14;
-  drawings.forEach((g, i) => { let d = 1e9;
-    if (g.k === 'h') d = Math.abs(y - yOf(g.a.p));
+  drawings.forEach((g, i) => { let d = 1e9; const k = g.k;
+    if (k === 'h') d = Math.abs(y - yOf(g.a.p));
+    else if (k === 'hr'){ const q = toXY(g.a); d = x >= q.x - 6 ? Math.abs(y - q.y) : 1e9; }
+    else if (k === 'v') d = Math.abs(x - toXY(g.a).x);
+    else if (k === 'txt'){ const q = toXY(g.a); d = x >= q.x - 4 && x <= q.x + 12 + String(g.tx || '').length * 8 && Math.abs(y - q.y) < 15 ? 0 : 1e9; }
+    else if (k === 'au' || k === 'ad'){ const q = toXY(g.a); d = Math.hypot(x - q.x, y - (q.y + (k === 'au' ? 12 : -12))) - 8; }
     else { const a = toXY(g.a), b = toXY(g.b);
-      if (g.k === 't') d = segDist(x, y, a, b);
-      else if (x >= Math.min(a.x, b.x) - 6 && x <= Math.max(a.x, b.x) + 6 && y >= Math.min(a.y, b.y) - 6 && y <= Math.max(a.y, b.y) + 6) d = 0; }
+      if (k === 't') d = segDist(x, y, a, b);
+      else if (k === 'ray') d = segDist(x, y, a, extend(a, b));
+      else if (k === 'ext') d = segDist(x, y, extend(a, b, true), extend(a, b));
+      else if (k === 'ch'){ const [p1, p2, p3, p4] = chPts(g); d = Math.min(segDist(x, y, p1, p2), segDist(x, y, p3, p4));
+        const tt = (x - p1.x) / ((p2.x - p1.x) || 1); if (tt >= 0 && tt <= 1){ const y1 = p1.y + (p2.y - p1.y) * tt, y2 = p3.y + (p4.y - p3.y) * tt; if (y >= Math.min(y1, y2) && y <= Math.max(y1, y2)) d = Math.min(d, 6); } }
+      else if (k === 'fib'){ const x0 = Math.min(a.x, b.x); if (x >= x0 - 6) for (const l of FIBL) d = Math.min(d, Math.abs(y - yOf(g.b.p + (g.a.p - g.b.p) * l))); }
+      else if (inBox(x, y, a, b)) d = k === 'm' ? 3 : 0; }
     if (d < bd){ bd = d; best = i; } });
   return best; }
-function setMode(m){ dmode = (m && dmode !== m) ? m : null; pend = null; hover = null; cur = null; if (dmode){ sel = null; updSelBar(); } over.classList.toggle('drawing', !!dmode);
-  document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.m === dmode)); dirty(true); }
-$('tools').onclick = e => { const m = e.target.closest('button')?.dataset.m; if (!m) return;
-  if (m === 'fab'){ const o = !$('tools').classList.contains('open'); $('tools').classList.toggle('open', o); $('toolFab').setAttribute('aria-expanded', o); if (!o) setMode(null); return; }
+/* araç çubuğu: kategori düğmesi son kullanılan aracın simgesini gösterir; dokununca yanında araç listesi açılır */
+const SVG = k => `<svg viewBox="0 0 20 20">${TOOL[k].i}</svg>`;
+let catLast = {line: 't', zone: 'r', note: 'txt'}; try { Object.assign(catLast, JSON.parse(localStorage.getItem('tfaToolCat') || '{}')); } catch(e){}
+function renderTools(){
+  for (const b of document.querySelectorAll('#tools [data-m]')){ const m = b.dataset.m;
+    if (m.startsWith('cat:')){ const k = catLast[m.slice(4)]; b.innerHTML = SVG(k); b.classList.toggle('on', TCAT[m.slice(4)].includes(dmode)); b.setAttribute('aria-label', TOOL[k].n + ' (diğer araçlar için dokun)'); }
+    else if (TOOL[m]){ b.innerHTML = SVG(m); b.setAttribute('aria-label', TOOL[m].n); b.classList.toggle('on', m === dmode); }
+    else b.classList.toggle('on', m === dmode); }
+}
+function openFly(cat, btn){
+  const f = $('toolFly'); if (!f.hidden && f.dataset.cat === cat){ f.hidden = true; return; }
+  f.dataset.cat = cat; f.innerHTML = TCAT[cat].map(k => `<button type="button" role="menuitem" data-k="${k}" class="${k === dmode ? 'on' : ''}">${SVG(k)}<span>${TOOL[k].n}</span></button>`).join('');
+  const r = btn.getBoundingClientRect(), pr = $('pane').getBoundingClientRect(); f.style.left = (r.right - pr.left + 6) + 'px'; f.style.top = Math.max(4, Math.min(r.top - pr.top, pr.height - TCAT[cat].length * 40 - 20)) + 'px'; f.hidden = false;
+}
+$('toolFly').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k, cat = $('toolFly').dataset.cat;
+  catLast[cat] = k; try { localStorage.setItem('tfaToolCat', JSON.stringify(catLast)); } catch(_){} $('toolFly').hidden = true; setMode(k); };
+function setMode(m){ dmode = (m && dmode !== m) ? m : null; pend = null; hover = null; cur = null; if (dmode){ sel = null; updSelBar(); } else $('toolFly').hidden = true; over.classList.toggle('drawing', !!dmode);
+  renderTools(); dirty(true); }
+$('tools').onclick = e => { const btn = e.target.closest('button'), m = btn?.dataset.m; if (!m) return;
+  if (m === 'fab'){ const o = !$('tools').classList.contains('open'); $('tools').classList.toggle('open', o); $('toolFab').setAttribute('aria-expanded', o); $('toolFly').hidden = true; if (!o) setMode(null); return; }
+  if (m.startsWith('cat:')){ openFly(m.slice(4), btn); return; }
+  $('toolFly').hidden = true;
   if (m === 'clr'){ if (drawings.length && confirm(S.sym + ' üzerindeki tüm çizimler silinsin mi?')){ drawings = []; saveD(); } setMode(null); return; }
   setMode(m); };
+renderTools();
 
 /* ---------- Arayüz ---------- */
 $('tf').value = S.tf;
@@ -3405,7 +3534,7 @@ $('alSheet').addEventListener('submit', e => { e.preventDefault();
   if (k === 'price'){ o.price = alNum($('alPx').value); const cur = alCur(); o.cond = AL.cond || (o.price && cur != null && o.price < cur ? 'below' : 'above'); }
   if (k === 'liq') o.price = alNum($('alLq').value);
   const err = alAdd(o); AL.err = err || ''; if (!err){ AL.cond = null; if ($('alPx')) $('alPx').value = ''; $('alNt').value = ''; } alUI(); });
-$('selAl').onclick = () => { const g = drawings[sel]; if (!g || g.k !== 'h') return; const err = alAdd({price: g.a.p}); alToast(err ? 'Alarm kurulamadı' : 'Alarm kuruldu', err || `${S.sym} ${fmtP(g.a.p)} · Alarmlar düğmesinden yönetebilirsin`); };
+$('selAl').onclick = () => { const g = drawings[sel]; if (!g || (g.k !== 'h' && g.k !== 'hr')) return; const err = alAdd({price: g.a.p}); alToast(err ? 'Alarm kurulamadı' : 'Alarm kuruldu', err || `${S.sym} ${fmtP(g.a.p)} · Alarmlar düğmesinden yönetebilirsin`); };
 $('alToast').onclick = () => { $('alToast').hidden = true; };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) alPull(); });
 if (sb) sb.auth.onAuthStateChange((ev, session) => { if (session && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) setTimeout(async () => { await alPull(); await alPushState();

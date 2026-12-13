@@ -382,14 +382,14 @@ test.describe('elle çizim', () => {
     const before = await st();
     const b = await app.locator('#over').boundingBox(), x = b.x + b.width * .5, y = b.y + b.height * .4;
     await app.click('#toolFab');
-    await app.click('#tools [data-m=h]');
-    await expect(app.locator('#tools [data-m=h]')).toHaveClass(/on/);   // çizim modu gerçekten açıldı
+    await app.click('#tools [data-m="cat:line"]'); await app.click('#toolFly [data-k=h]');
+    await expect(app.locator('#tools [data-m="cat:line"]')).toHaveClass(/on/);   // çizim modu gerçekten açıldı
     await app.mouse.click(x, y);
     await expect.poll(() => app.evaluate(() => window.__tfa.drawings())).toBe(1);
     await app.click('#tools [data-m=del]');
     await app.mouse.click(x, y);
     await expect.poll(() => app.evaluate(() => window.__tfa.drawings())).toBe(0);
-    await app.click('#tools [data-m=h]'); await app.mouse.click(x, y);
+    await app.click('#tools [data-m="cat:line"]'); await app.click('#toolFly [data-k=h]'); await app.mouse.click(x, y);
     await expect.poll(() => app.evaluate(() => window.__tfa.drawings())).toBe(1);
     app.once('dialog', d => d.accept());
     await app.click('#tools [data-m=clr]');
@@ -643,4 +643,49 @@ test('ana ekran kısayolu: tanıtım sayfası grafiğe yönlendirir; uygulamadan
   await expect.poll(() => app.evaluate(() => window.__tfa ? 1 : sessionStorage.getItem('tfaIn'))).toBeTruthy();
   await app.goto('/index.html');
   await expect(app).toHaveURL(/index\.html$/);
+});
+
+test.describe('çizim araçları', () => {
+  test.use({ settings: { mode: 'sade', hm: false, pr: false, dl: false, xr: false, oi: false, ht: false } });
+  test('kategoriler, 13 araç, stil (renk, kalınlık, çizgi türü), kanal genişliği, not', async ({ app }) => {
+    test.skip(test.info().project.name !== 'masaüstü', 'fare sürüklemesi masaüstünde');
+    const n = () => app.evaluate(() => window.__tfa.drawings());
+    const b = await app.locator('#over').boundingBox(), P = (fx, fy) => [b.x + b.width * fx, b.y + b.height * fy];
+    const drag = async (a, c) => { await app.mouse.move(...a); await app.mouse.down(); await app.mouse.move(...c, { steps: 6 }); await app.mouse.up(); };
+    const tool = async (cat, k) => { if (cat) { await app.click(`#tools [data-m="cat:${cat}"]`); await app.click(`#toolFly [data-k=${k}]`); } else await app.click(`#tools [data-m=${k}]`); };
+    await app.click('#toolFab');
+    const two = [['line', 't'], ['line', 'ray'], ['line', 'ext'], ['zone', 'r'], ['zone', 'ch'], [null, 'fib'], [null, 'm']];
+    let i = 0;
+    for (const [cat, k] of two) { await tool(cat, k); await drag(P(.15 + i * .02, .7 - i * .05), P(.45 + i * .02, .35 - i * .03)); i++; await expect.poll(n).toBe(i); await app.click('#selOk'); }
+    for (const [cat, k, x] of [['line', 'h', .5], ['line', 'hr', .3], ['line', 'v', .6], ['note', 'au', .55], ['note', 'ad', .62]]) { await tool(cat, k); await app.mouse.click(...P(x, .5 + i * .01)); i++; await expect.poll(n).toBe(i); await app.click('#selOk'); }
+    app.once('dialog', d => d.accept('Destek kırılırsa dikkat'));
+    await tool('note', 'txt'); await app.mouse.click(...P(.2, .2)); i++; await expect.poll(n).toBe(i);
+    if (process.env.SHOT) await app.screenshot({ path: '/tmp/claude-0/s/230311666647/scratchpad/shots/cz1.png' });
+    // stil: renk + kesik çizgi, cihazda hatırlanır
+    await app.click('#selStB'); await app.click('#selSt [data-c="#f0475a"]');
+    const saved = () => app.evaluate(() => JSON.parse(localStorage.getItem('cizim_BTCUSDT')));
+    await expect.poll(async () => (await saved()).at(-1).st?.c).toBe('#f0475a');
+    expect((await saved()).at(-1).tx).toBe('Destek kırılırsa dikkat');
+    await app.click('#selOk');
+    // kanalı seç, stil ver, genişlik tutamağı
+    const ch = (await saved()).findIndex(g => g.k === 'ch'); expect(ch).toBeGreaterThan(-1);
+    const w0 = (await saved())[ch].w; expect(w0).toBeLessThan(0);
+    expect((await saved()).map(g => g.k).sort()).toEqual(['ad', 'au', 'ch', 'ext', 'fib', 'h', 'hr', 'm', 'r', 'ray', 't', 'txt', 'v']);
+    // kategori düğmesi son kullanılan aracı gösterir
+    await expect(app.locator('#tools [data-m="cat:note"]')).toHaveAttribute('aria-label', /^Not/);
+    await expect(app.locator('#tools [data-m="cat:zone"]')).toHaveAttribute('aria-label', /^Paralel kanal/);
+  });
+  test('seçilen stil, aynı türden yeni çizimde de kullanılır; kalınlık ve çizgi türü', async ({ app }) => {
+    test.skip(test.info().project.name !== 'masaüstü', 'fare sürüklemesi masaüstünde');
+    const b = await app.locator('#over').boundingBox(), P = (fx, fy) => [b.x + b.width * fx, b.y + b.height * fy];
+    const saved = () => app.evaluate(() => JSON.parse(localStorage.getItem('cizim_BTCUSDT') || '[]'));
+    await app.click('#toolFab'); await app.click('#tools [data-m="cat:line"]'); await app.click('#toolFly [data-k=t]');
+    await app.mouse.move(...P(.2, .7)); await app.mouse.down(); await app.mouse.move(...P(.5, .3), { steps: 5 }); await app.mouse.up();
+    await app.click('#selStB'); await app.click('#selSt [data-w="3"]'); await app.click('#selSt [data-d="1"]'); await app.click('#selSt [data-c="#a78bfa"]');
+    await expect.poll(async () => JSON.stringify((await saved())[0].st)).toBe(JSON.stringify({ w: 3, d: 1, c: '#a78bfa' }));
+    await app.click('#selOk');
+    await app.click('#tools [data-m="cat:line"]'); await app.click('#toolFly [data-k=t]');
+    await app.mouse.move(...P(.3, .8)); await app.mouse.down(); await app.mouse.move(...P(.6, .4), { steps: 5 }); await app.mouse.up();
+    await expect.poll(async () => (await saved())[1]?.st?.c).toBe('#a78bfa');
+  });
 });
