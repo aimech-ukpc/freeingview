@@ -21,7 +21,7 @@ export const test = base.extend({
   settings: [{}, { option: true }],   // null: ilk kez gelen kullanıcı (kayıtlı ayar yok)
   query: ['', { option: true }],
   app: async ({ page, ai, settings, query }, use) => {
-    const errors = [], calls = [], btProxy = [];
+    const errors = [], calls = [], btProxy = [], ivReq = [];
     page.on('pageerror', e => errors.push(e.message));
     let k = 0;
     // Supabase istemcisi repodan (vendor/) geliyor; testler girişsiz çalışır, eskiden CDN'in kesildiği gibi bu dosya da kesilir
@@ -47,6 +47,12 @@ export const test = base.extend({
         if (q.type === 'clearinghouseState') return route.fulfill({ headers: H, json: { assetPositions: P[q.user] ? [{ type: 'oneWay', position: P[q.user] }] : [] } });
         return route.fulfill({ headers: H, json: [] }); }
       if (/klines/.test(u)) return route.fulfill({ headers: H, json: BARS.slice(-1000).map(b => [b[0], '' + b[1], '' + b[2], '' + b[3], '' + b[4], '' + b[5], b[0] + STEP * 1000 - 1, '0', 10, '' + b[6], '0', '0']) });
+      // Bybit opsiyonları: yalnız BTC'de; iki vade (2 ve 12 gün sonra), başa baş IV %50 ve %60, uzak kullanım fiyatı farklı IV (seçilmemeli)
+      if (/api\.bybit\.com\/v5\/market\/tickers\?category=option/.test(u)) { const q = new URL(u).searchParams; ivReq.push(q.get('baseCoin'));
+        if (q.get('baseCoin') !== 'BTC') return route.fulfill({ headers: H, json: { retCode: 0, result: { category: 'option', list: [] } } });
+        const M = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'], ds = d => { const x = new Date(Date.now() + d * 864e5); return x.getUTCDate() + M[x.getUTCMonth()] + String(x.getUTCFullYear()).slice(2); };
+        const K = Math.round(LAST_C / 1000) * 1000, row = (d, k, cp, iv) => ({ symbol: `BTC-${ds(d)}-${k}-${cp}-USDT`, markIv: '' + iv, underlyingPrice: '' + LAST_C });
+        return route.fulfill({ headers: H, json: { retCode: 0, result: { category: 'option', list: [row(2, K, 'C', .5), row(2, K, 'P', .5), row(2, K + 5000, 'C', .9), row(12, K, 'C', .6), row(12, K, 'P', .6)] } } }); }
       if (/api\.bybit\.com\/v5\/market\/kline/.test(u)) return route.fulfill({ headers: H, json: { retCode: 0, result: { list: BARS.slice(-1000).map(b => ['' + b[0], '' + b[1], '' + b[2], '' + b[3], '' + b[4], '' + b[5], '0']).reverse() } } });
       if (/openrouter/.test(u)) { calls.push(JSON.parse(route.request().postData() || '{}'));
         const x = ai.r[Math.min(k++, ai.r.length - 1)] || { reply: 'tamam', actions: [] };
@@ -66,7 +72,7 @@ export const test = base.extend({
     }, [LAST, settings]);
     await page.goto('/app.html?test=1' + query);
     await expect.poll(() => page.evaluate(() => window.__tfa && window.__tfa.bars())).toBeGreaterThan(500);
-    page.aiCalls = calls; page.btProxy = btProxy;
+    page.aiCalls = calls; page.btProxy = btProxy; page.ivReq = ivReq;
     await use(page);
     expect(errors, 'sayfa hatası').toEqual([]);
   },
