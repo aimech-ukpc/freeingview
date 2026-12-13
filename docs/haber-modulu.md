@@ -1,6 +1,10 @@
 # Haber ve paylaşım takibi (tasarım)
 
-Durum: **devrede, ücretsiz kaynaklar** (13 Aralık 2026). Toplayıcı Supabase fonksiyonu `news-run`, pg_cron `tfa-news` ile 3 dakikada bir çalışır (iş sunucusu gerekmez). Ortak kod `supabase/functions/_shared/news.ts` (testler `server/news.test.ts`); iş sunucusu dağıtılınca `NEWS=1` ile aynı işi yapabilir (ikisi birden açılmamalı). Tablolar `…20261213120000_haber.sql`, `…20261213140000_haber_toplayici.sql`. Görünüm: ayrı sayfa `haberler.html` (Katman menüsünde "Haberler beta"); ana grafikte henüz yok.
+Durum: **askıda** (13 Aralık 2026). Ürün sahibinin kararı: ücretsiz kaynaklardan gelen haberler çoğunlukla mumdaki hareketi açıklamıyor (genel gündem, yorum yazıları, aynı haberin tekrarı). Toplama durduruldu (`…20261213160000_haber_askida.sql`: zamanlayıcı `tfa-news` kaldırıldı, kaynaklar kapalı). Tablolar, toplanan veri, `news-run` fonksiyonu ve ortak kod yerinde. Sayfalar `arsiv/`'de; uygulamadaki bağlantı kaldırıldı.
+
+Geri dönülürse önce şu çözülmeli: haber, mumdaki **olağan dışı hareketle** eşleşmeli (ör. yalnızca hacim/fiyat sıçrayan mumlarda, ±10 dk içinde, doğrudan o pariteyi konu alan haber). Daha isabetli kaynak adayları: borsa duyuruları (listeleme, delist, bakım), resmî proje hesapları, makro takvim (FED, TÜFE saatleri).
+
+Eski durum:
 
 **Açık kaynaklar:** CoinDesk, Cointelegraph, Decrypt, The Block, Bitcoin Magazine, CryptoSlate, Koin Bülteni, CoinTürk (RSS), Google Haberler (TR: kripto, bitcoin · EN: crypto), Binance duyuruları. Bluesky hazır, hesap listesi bekleniyor. X kapalı (ücretli). Çalışmayan kaynak sayfanın altındaki "Kaynaklar" bölümünde "okunamadı" görünür.
 
