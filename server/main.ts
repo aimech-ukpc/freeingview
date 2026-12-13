@@ -2,13 +2,14 @@
 // Ortam: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (zorunlu) · OPENROUTER_KEY, AI_MODEL (brifing) · DRY_RUN=1 (push yok, yalnızca kayıt/log) · PORT (sağlık, 8080)
 //        RECORD=1 (alış/satış + likidasyon + büyük işlem kaydı, docs/veri-kaydi.md) · REC_TOP (1 dk akış parite sayısı, 50) · REC_BIG (büyük işlem parite sayısı, 20)
 //        NEWS=1 (haber/paylaşım takibi, docs/haber-modulu.md) · X_BEARER (X API jetonu; yoksa X kaynakları atlanır)
+//        FLOW1S=1 (saniyelik akış kaydı, akış süzgeci doğrulaması, docs/akis-suzgeci.md) · FLOW1S_SYMS (virgüllü, varsayılan 5 parite)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { makeVapid, sendPush, type Vapid } from '../supabase/functions/_shared/webpush.ts';
 import { BINANCE_ALL, BYBIT_LINEAR, parseBinance, parseBybit, parseBinanceOI, type Ev } from './events.ts';
 import { Engine, type Hit, type Rule } from './rules.ts';
 import { fetchMany, runScans, topSymbols, klines, type Scan } from './scan.ts';
 import { metrics, writeBrief } from './brief.ts';
-import { Recorder, parseKline, parseAggTrade, liqRow, restKline, klineUrls, aggUrl } from './recorder.ts';
+import { Recorder, parseKline, parseAggTrade, liqRow, restKline, klineUrls, aggUrl, SecFlow, parseTrade } from './recorder.ts';
 import { feedReq, parse, extractSyms, pollEvery, Seen, type Src } from './news.ts';
 
 const env = (k: string, d = '') => Deno.env.get(k) ?? d;
@@ -165,6 +166,16 @@ if (NEWS) {
   };
   refresh().then(tick); setInterval(refresh, 30 * 60e3); setInterval(() => tick().catch(e => news.err = String(e)), 30e3);
 }
+/* ---------- saniyelik akış (FLOW1S=1): seçili paritelerin her işlemi saniye kutusuna, dakikada bir satır ---------- */
+const SEC = env('FLOW1S') === '1' ? new SecFlow() : null, sec = { rows: 0, fails: 0, err: '', syms: [] as string[] };
+if (SEC) {
+  sec.syms = env('FLOW1S_SYMS', 'BTCUSDT,ETHUSDT,SOLUSDT,XRPUSDT,DOGEUSDT').split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+  stream('flow1s', aggUrl(sec.syms), m => { const t = parseTrade(m); if (t) SEC.add(t); })();
+  setInterval(() => SEC.tick(Date.now()), 1000);
+  setInterval(async () => { const rows = SEC.take(); if (!rows.length) return;
+    if (DRY) { log('[deneme] flow1s', rows.length); return; }
+    const { error } = await db.rpc('flow1s_write', { p: rows }); if (error) { sec.fails++; sec.err = error.message; SEC.out.unshift(...rows.slice(-2000)); } else sec.rows += rows.length; }, 10000);
+}
 every(5 * 60e3, pollOI, 30e3);
 every(5 * 60e3, scanRun, 20e3);
 every(60 * 60e3, briefRun, 2 * 60e3);
@@ -173,6 +184,6 @@ every(60 * 60e3, briefRun, 2 * 60e3);
 Deno.serve({ port: +env('PORT', '8080') }, req => {
   if (new URL(req.url).pathname !== '/health') return new Response('TFA iş sunucusu', { status: 200 });
   const fresh = Object.values(stat.ws as Record<string, number>).some(t => Date.now() - t < 60e3);
-  return Response.json({ ok: fresh, dry: DRY, up_min: Math.round((Date.now() - stat.started) / 60e3), ...stat, rec: REC ? { buffered: REC.size, ...REC.stat } : null, news: NEWS ? news : null }, { status: fresh ? 200 : 503 });
+  return Response.json({ ok: fresh, dry: DRY, up_min: Math.round((Date.now() - stat.started) / 60e3), ...stat, rec: REC ? { buffered: REC.size, ...REC.stat } : null, news: NEWS ? news : null, flow1s: SEC ? { ...sec, pending: SEC.out.length } : null }, { status: fresh ? 200 : 503 });
 });
 log('TFA iş sunucusu başladı', DRY ? '(deneme: push yok)' : '');

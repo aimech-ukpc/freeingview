@@ -56,3 +56,45 @@ export class Recorder {
 /* akış adresleri: Binance birleşik akışta bağlantı başına en fazla 200 akış */
 export const klineUrls = (syms: string[]) => { const out: string[] = []; for (let i = 0; i < syms.length; i += 180) out.push('wss://fstream.binance.com/market/stream?streams=' + syms.slice(i, i + 180).map(s => s.toLowerCase() + '@kline_1m').join('/')); return out; };
 export const aggUrl = (syms: string[]) => 'wss://fstream.binance.com/market/stream?streams=' + syms.map(s => s.toLowerCase() + '@aggTrade').join('/');
+
+/* ---------- Saniyelik akış (akış süzgeci doğrulaması, docs/akis-suzgeci.md) ----------
+   Seçili birkaç paritenin her aggTrade işlemi saniye kutusuna eklenir: alış $, satış $, işlem sayısı, son fiyat.
+   Dakika dolunca parite başına tek satır (60'lık diziler) olarak yazılır; boş saniyede fiyat bir öncekinden taşınır. */
+export type SecRow = { sym: string; t: number; b: number[]; s: number[]; n: number[]; c: number[] };
+export type Trade = { sym: string; t: number; px: number; usd: number; buy: boolean };
+export function parseTrade(raw: string): Trade | null {
+  let m: any; try { m = JSON.parse(raw); } catch { return null; }
+  const d = m?.data ?? m; if (d?.e !== 'aggTrade') return null; const px = +d.p, q = +d.q; if (!(px > 0 && q > 0)) return null;
+  return { sym: d.s, t: +d.T, px, usd: px * q, buy: !d.m };
+}
+export class SecFlow {
+  private cur = new Map<string, { m: number; b: Float64Array; s: Float64Array; n: Int32Array; c: Float64Array }>();
+  private lastPx = new Map<string, number>();
+  out: SecRow[] = [];
+  add(tr: Trade) {
+    const m = Math.floor(tr.t / 60000) * 60000; let k = this.cur.get(tr.sym);
+    if (k && m > k.m) { this.close(tr.sym); k = undefined; }
+    if (k && m < k.m) return;   // geç gelen eski dakika: atlanır
+    if (!k) { k = { m, b: new Float64Array(60), s: new Float64Array(60), n: new Int32Array(60), c: new Float64Array(60) }; this.cur.set(tr.sym, k); }
+    const i = Math.floor((tr.t - m) / 1000); if (tr.buy) k.b[i] += tr.usd; else k.s[i] += tr.usd; k.n[i]++; k.c[i] = tr.px;
+  }
+  /* saat ilerledikçe (işlem gelmese de) biten dakikaları kapatır */
+  tick(now: number) { for (const [sym, k] of this.cur) if (now >= k.m + 60000 + 2000) this.close(sym); }
+  private close(sym: string) {
+    const k = this.cur.get(sym); if (!k) return; this.cur.delete(sym);
+    let p = this.lastPx.get(sym) ?? 0; const c: number[] = [];
+    for (let i = 0; i < 60; i++) { if (k.c[i] > 0) p = k.c[i]; c.push(p); }
+    if (p > 0) this.lastPx.set(sym, p);
+    const r = (a: ArrayLike<number>) => Array.from(a, v => Math.round(v * 100) / 100);
+    this.out.push({ sym, t: k.m, b: r(k.b), s: r(k.s), n: Array.from(k.n), c });
+  }
+  take(max = 500) { return this.out.splice(0, max); }
+}
+/* satırlardan kesintisiz saniyelik dizi (doğrulama için): eksik dakika 0 akış, fiyat 0 (atlanır) */
+export function toSeries(rows: SecRow[]): { t0: number; net: Float64Array; px: Float64Array } {
+  if (!rows.length) return { t0: 0, net: new Float64Array(0), px: new Float64Array(0) };
+  const R = rows.slice().sort((a, b) => a.t - b.t), t0 = R[0].t / 1000, n = (R[R.length - 1].t - R[0].t) / 1000 + 60;
+  const net = new Float64Array(n), px = new Float64Array(n);
+  for (const r of R) { const o = r.t / 1000 - t0; for (let i = 0; i < 60; i++) { net[o + i] = r.b[i] - r.s[i]; px[o + i] = r.c[i]; } }
+  return { t0, net, px };
+}

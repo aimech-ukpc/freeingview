@@ -1,7 +1,7 @@
 # TFA — Teknik devir notu (handoff)
 
 > Bu projeyi başka bir oturumun ya da geliştiricinin kaldığı yerden sürdürmesi için. **Son güncelleme: 9 Aralık 2026.**
-> Önce oku: ürün için `docs/tfa-urun-ozeti.md`, lansman durumu için `docs/lansman.md`, Pro sunucusu için `docs/sunucu-mimarisi.md`, alış/satış ve likidasyon kaydı için `docs/veri-kaydi.md`, haber/paylaşım takibi için `docs/haber-modulu.md`.
+> Önce oku: ürün için `docs/tfa-urun-ozeti.md`, lansman durumu için `docs/lansman.md`, Pro sunucusu için `docs/sunucu-mimarisi.md`, alış/satış ve likidasyon kaydı için `docs/veri-kaydi.md`, haber/paylaşım takibi için `docs/haber-modulu.md` (askıda), Fourier akış süzgeci için `docs/akis-suzgeci.md`.
 
 ## 1. Hızlı bakış
 
@@ -71,6 +71,7 @@
 | `…20261213120000_haber.sql` | **Haber takibi:** `news_sources` (istemci yalnızca id/ad okur), `news_items` (başlık + bağlantı, pariteler, o anki fiyat; herkes okur, yalnızca sunucu yazar), `news_for(sym, from, to)`; pg_cron `tfa-news-clean` (365 gün). 3 RSS kaynağı açık, Binance duyuruları kapalı. Toplama iş sunucusu `NEWS=1` ile başlar |
 | `…20261213140000_haber_toplayici.sql` | **Haber toplayıcı devrede:** kaynak sağlığı sütunları (`last_at/ok/err/n`), 8 RSS + 3 Google Haberler kaynağı, Binance duyuruları açık, `news_lock`, `news_latest(sym, lang, limit)`, pg_cron `tfa-news` (3 dk) → fonksiyon `news-run` (ortak kod `_shared/news.ts`). Sayfa: `haberler.html` |
 | `…20261213160000_haber_askida.sql` | **Haber modülü askıda** (ürün sahibi, 13 Ara): `tfa-news` zamanlayıcısı kaldırıldı, kaynaklar kapalı; veri ve kod duruyor, sayfalar `arsiv/`'de, uygulamadaki bağlantı kaldırıldı. Bkz. `docs/haber-modulu.md` |
+| `…20261214120000_akis_saniye.sql` | **Saniyelik akış kaydı** (akış süzgeci doğrulaması): `flow_1s` (parite + dakika başına 60'lık diziler: alış $, satış $, işlem sayısı, fiyat; yalnızca service_role), `flow1s_write(jsonb)`, 14 gün saklama (`tfa-flow1s-clean`). Boş; iş sunucusu `FLOW1S=1` ile yazar |
 | `…20261207200000_olcum.sql` | `events` (anonim ölçüm), `track_event` (ad listesi, `open` günde bir, dakikada 3000 genel sınır), `admin_metrics`, 180 gün temizlik |
 | `supabase/functions/ai/index.ts` | AI aracı: kullanıcı doğrulama → hız sınırları (kullanıcı 6/dk, genel 60/dk; hak düşmeden önce) → kota → model zinciri (her hatada sıradaki; JSON modu reddedilirse düz) → 45 sn zaman aşımı, hata olursa hak iadesi. `fix:true` takip turu: son normal soru 120 sn içinde ve ondan sonra ≤1 takip varsa ücretsiz |
 | `supabase/functions/alerts-run/index.ts` | Dakikalık fiyat alarmı: borsalardan tek istekle tüm fiyatlar, `last_px` kesişimi, bekleme, Web Push, push yoksa e-posta (Resend, isteğe bağlı). `GET ?vapid=1`, `POST {test:true}` |
