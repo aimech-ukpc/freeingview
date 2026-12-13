@@ -612,7 +612,7 @@ test.describe('Balinalar, TL paritesi', () => {
 });
 
 test.describe('modelin bağlamı', () => {
-  test.use({ ai: { r: [{ reply: 'Ben yalnızca grafik ve piyasa ölçümleri konusunda yardımcı olabilirim.', actions: [] }, { reply: 'Alıcılar zayıf.', actions: [] }, { reply: 'tamam', actions: [] }] } });
+  test.use({ serviceWorkers: 'block', ai: { r: [{ reply: 'Ben yalnızca grafik ve piyasa ölçümleri konusunda yardımcı olabilirim.', actions: [] }, { reply: 'Alıcılar zayıf.', actions: [] }, { reply: 'tamam', actions: [] }] } });
   test('kapsam dışı tur bağlama girmez; Temizle bağlamı sıfırlar', async ({ app }) => {
     await ask(app, 'bana şiir yaz');
     await ask(app, 'şu an ne oluyor?');
@@ -622,4 +622,25 @@ test.describe('modelin bağlamı', () => {
     await ask(app, 'RSI ne diyor?');
     expect(app.aiCalls[2].messages.length).toBe(2);   // Temizle'den sonra önceki tur gönderilmedi
   });
+  test('konu içi bağlam yenilemeden sonra da kalır', async ({ app }) => {
+    await ask(app, 'bana şiir yaz');
+    await ask(app, 'şu an ne oluyor?');
+    await app.reload();
+    await expect.poll(() => app.evaluate(() => window.__tfa && window.__tfa.bars())).toBeGreaterThan(500);
+    await ask(app, 'RSI ne diyor?');
+    await expect.poll(() => app.aiCalls.length).toBe(3);
+    const m = app.aiCalls[2].messages;
+    expect(m.length).toBe(4);   // sistem + önceki konu içi tur + yeni soru
+    expect(m[1].content).toBe('şu an ne oluyor?');
+  });
+});
+
+test('ana ekran kısayolu: tanıtım sayfası grafiğe yönlendirir; uygulamadan ana sayfaya dönünce yönlendirmez', async ({ app }) => {
+  await app.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
+  await app.evaluate(() => sessionStorage.removeItem('tfaIn'));
+  await app.goto('/index.html');
+  await expect(app).toHaveURL(/app\.html\?src=pwa/);
+  await expect.poll(() => app.evaluate(() => window.__tfa ? 1 : sessionStorage.getItem('tfaIn'))).toBeTruthy();
+  await app.goto('/index.html');
+  await expect(app).toHaveURL(/index\.html$/);
 });

@@ -17,7 +17,12 @@
 <meta name="twitter:card" content="summary_large_image">
 
 <meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TFA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="manifest" href="manifest.json">
+<script>/* ana ekrandan açılınca doğrudan grafik açılır (iOS kısayolu eklendiği sayfayı açar); uygulamanın içinden ana sayfaya gelinince açılmaz */
+try { if ((navigator.standalone || matchMedia('(display-mode: standalone)').matches) && !sessionStorage.getItem('tfaIn')) location.replace('app.html?src=pwa'); } catch(e){}</script>
 <link rel="icon" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,7 +39,7 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit}
 .wrap{max-width:1180px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left));padding-right:max(5vw,16px,env(safe-area-inset-right))}
-header{position:sticky;top:0;z-index:5;background:rgba(11,14,20,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top);background:rgba(11,14,20,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 header .wrap{display:flex;align-items:center;gap:12px;height:60px}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 20px 'Space Grotesk',Inter,sans-serif;letter-spacing:-.02em}
 .mk{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;font:700 13px 'Space Grotesk',Inter,sans-serif;color:transparent;font-size:0;background:#121A24 url(icons/tfa.svg) center/cover no-repeat}

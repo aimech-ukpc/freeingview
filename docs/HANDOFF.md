@@ -51,7 +51,7 @@
 |---|---|
 | `expr.js` | Gösterge ifade dili `TFAExpr.create(ctx)` → `parseExpr`, `evalSeries`, `evalNode`, `marks`. **Uygulama ve sunucu aynı dosyayı kullanır** (tarama = grafikteki hesap) |
 | `config.js` | Supabase URL + publishable key (herkese açık değerler) |
-| `sw.js` | Service worker. HTML/JS önce ağdan (`cache:'no-cache'`; GitHub Pages'in 10 dk önbelleği beklenmez), diğerleri önce önbellekten; borsa API'lerine dokunmaz. `push` + `notificationclick`. **`CACHE` sürümünü her yayında artır** (şu an `tfa-v42`). Kayıt `updateViaCache:'none'` |
+| `sw.js` | Service worker. HTML/JS önce ağdan (`cache:'no-cache'`; GitHub Pages'in 10 dk önbelleği beklenmez), diğerleri önce önbellekten; borsa API'lerine dokunmaz. `push` + `notificationclick`. **`CACHE` sürümünü her yayında artır** (şu an `tfa-v45`). Kayıt `updateViaCache:'none'` |
 | `manifest.json`, `icons/` | PWA, `start_url = app.html` |
 
 ### Supabase

@@ -22,7 +22,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TFA">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <meta http-equiv="Cache-Control" content="no-cache">
@@ -1919,13 +1919,14 @@ GÖSTERGE spec
 "destek dirençleri ve trendi çiz" → [{"do":"levels","n":4},{"do":"trendline"}]
 "RSI 30'u yukarı kestiğinde işaretle, sonra ne olmuş" → indicator spec: plots rsi(14) osc, levels [30,70], marks {"when":[{"a":"rsi(14)","op":"cross_up","b":30}],"pos":"below","fwd":10}
 "teknik analiz yap" → levels + trendline + vprofile; reply'de EKRAN ÖZETİ'ndeki ölçümleri kısaca özetle`;
-const AI = {key: '', model: 'openrouter/free', hist: [], busy: false, last: 0};
-/* Modelin hatırladığı bağlam yalnızca AI.hist (bu sekmenin belleği, son 3 tur). OpenRouter sohbet saklamaz.
-   Temizle'de, 30 dk sessizlikten sonra ve kapsam dışı turlarda sıfırlanır/eklenmez. */
+const AI = {key: '', model: 'openrouter/free', hist: [], busy: false};
+/* Modelin hatırladığı bağlam: AI.hist (son 3 tur, bu cihazda 'aiHist'te saklanır; OpenRouter sohbet saklamaz).
+   Yalnızca TFA konusundaki turlar girer; kapsam dışı cevaplar eklenmez. Temizle sıfırlar. */
+try { const h = JSON.parse(localStorage.getItem('aiHist') || '[]'); if (Array.isArray(h)) AI.hist = h.slice(-6); } catch(e){}
+const histSave = () => { try { localStorage.setItem('aiHist', JSON.stringify(AI.hist.slice(-6))); } catch(e){} };
 const OFFTOPIC = /yalnızca grafik ve piyasa ölçümleri konusunda/;
 try { AI.key = localStorage.getItem('tfaAIkey') || ''; AI.model = localStorage.getItem('tfaAImodel') || AI.model; } catch(e){}
 async function askAI(q, fix){
-  if (Date.now() - AI.last > 30 * 60000) AI.hist = []; AI.last = Date.now();
   const msgs = [{role: 'system', content: AI_SYS}, ...AI.hist.slice(-6), {role: 'user', content: fix ? q : `EKRAN ÖZETİ\n${screenCtx()}\n\nKULLANICI: ${q}`}];
   let txt = '', model = AI.model;
   if (sb){
@@ -1945,7 +1946,7 @@ async function askAI(q, fix){
   txt = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || ''; model = j.model || model;
   }
   const out = parseReply(txt);
-  if (!OFFTOPIC.test(out.reply || '')) AI.hist.push({role: 'user', content: q}, {role: 'assistant', content: JSON.stringify(out)}); if (AI.hist.length > 12) AI.hist.splice(0, AI.hist.length - 12);
+  if (!fix && !OFFTOPIC.test(out.reply || '')){ AI.hist.push({role: 'user', content: q}, {role: 'assistant', content: JSON.stringify(out)}); AI.hist = AI.hist.slice(-6); histSave(); }
   out.model = model; return out;
 }
 function parseReply(txt){
@@ -2098,7 +2099,7 @@ $('aiOut').onclick = e => { const t = e.target, id = t.id;
   if (id === 'aiLogin'){ chHide(); openLogin(); }
   else if (id === 'aiUndo'){ undoAI(); const x = CH.list[0]; if (x){ delete x.u; x.n = (x.n ? x.n + ' · ' : '') + 'Geri alındı.'; chSave(); } chRender(); }
   else if (id === 'aiX') chHide();
-  else if (id === 'aiClr'){ if (confirm('Sohbet silinsin mi? Grafikteki çizimler kalır.')){ CH.list = []; CH.cur = null; AI.hist = []; chSave(); chRender(); } }   // modelin bağlamı da sıfırlanır
+  else if (id === 'aiClr'){ if (confirm('Sohbet silinsin mi? Grafikteki çizimler kalır.')){ CH.list = []; CH.cur = null; AI.hist = []; histSave(); chSave(); chRender(); } }   // modelin bağlamı da sıfırlanır
   else if (t.classList.contains('aiRe')){ CH.cur = null; aiSend(t.dataset.q || ''); }
   else if (t.classList.contains('aiNxB')) aiSend(t.textContent); };
 $('aiSet').onclick = () => { $('aiCfg').hidden = !$('aiCfg').hidden; $('aiKey').value = AI.key; $('aiModel').value = AI.model; };
@@ -3126,6 +3127,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && (!
 marks(); renderFeed(); load();
 setTimeout(() => { $('hint').hidden = true; }, 6000);
 /* ---------- Uygulama (PWA): service worker ve ana ekrana kurulum yönlendirmesi ---------- */
+try { sessionStorage.setItem('tfaIn', '1'); } catch(e){}   // ana sayfa bu oturumda uygulamaya geri yönlendirmesin
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).catch(() => {});
 {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
