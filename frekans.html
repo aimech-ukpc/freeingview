@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TFA · Frekans</title>
+<title>Gogili · Frekans</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b0f14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" href="icons/favicon-64.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Frekans: Binance Vadeli işlem akışı saniyelik kutulara bölünür (alış $, satış $, işlem sayısı), Fourier dönüşümüyle periyotlara ayrılır.
    Yorum yok: yalnızca ölçülen değerler. Hesap tarayıcıda, saniyede bir. */
 :root{--bg:#0b0f14;--lift:#101720;--rule:#1d2733;--ink:#e6e8f2;--soft:#b9c2d0;--mute:#7d8a9b;--cyan:#22d3ee;--amber:#f5a524;--up:#19c37d;--dn:#f0475a;
-  --disp:'Space Grotesk',Inter,system-ui,sans-serif;--body:Inter,system-ui,-apple-system,sans-serif;--g:16px}
+  --disp:Outfit,Inter,system-ui,sans-serif;--body:Inter,system-ui,-apple-system,sans-serif;--g:16px}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);-webkit-text-size-adjust:100%}
 a{color:inherit}
@@ -202,7 +202,7 @@ function drawSpec(S){
   const yAt = (k, per) => { const X = lx(per, x0, x1), arr = sm[k]; let b = arr[0]; for (const q of arr) if (Math.abs(q.x - X) < Math.abs(b.x - X)) b = q; return y(b.v); };
   c.globalAlpha = 1;
   for (const p of S.pk){ const X = lx(p.per, x0, x1), Y = yAt(p.src, p.per); c.fillStyle = '#f5a524'; c.beginPath(); c.arc(X, Y, 4.5, 0, 7); c.fill();
-    c.fillStyle = '#e6e8f2'; c.textAlign = 'center'; c.font = '600 11px "Space Grotesk",Inter'; c.fillText(perTxt(p.per), X, Math.max(y0 + 6, Y - 12)); c.font = '500 11px Inter,system-ui'; }
+    c.fillStyle = '#e6e8f2'; c.textAlign = 'center'; c.font = '600 11px Outfit,Inter'; c.fillText(perTxt(p.per), X, Math.max(y0 + 6, Y - 12)); c.font = '500 11px Inter,system-ui'; }
 }
 function listPeaks(S){
   const L = $('peaks'); if (!S){ L.innerHTML = ''; return; }
