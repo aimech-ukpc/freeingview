@@ -1,5 +1,5 @@
-// TFA AI aracısı (Supabase Edge Function, adı: ai)
-// - Kullanıcının giriş jetonunu doğrular, AI hakkını düşer, isteği OpenRouter'a TFA'nın anahtarıyla iletir.
+// Gogili AI aracısı (Supabase Edge Function, adı: ai)
+// - Kullanıcının giriş jetonunu doğrular, AI hakkını düşer, isteği OpenRouter'a Gogili'nin anahtarıyla iletir.
 // - OpenRouter anahtarı yalnızca burada (Supabase Secrets) durur; tarayıcıya hiç gitmez.
 // Secrets: OPENROUTER_KEY (zorunlu) · AI_MODEL (varsayılan anthropic/claude-haiku-5.5,deepseek/deepseek-v4.1-flash-1017,google/gemini-3.8-flash,openrouter/free; virgülle birden fazla model = sırayla yedek)
 //          FREE_AI_LIMIT (5) · PRO_AI_DAILY (200) · AI_USER_PER_MIN (6) · AI_GLOBAL_PER_MIN (60) · ALLOWED_ORIGINS
@@ -12,7 +12,7 @@ const PRO_DAY = Number(Deno.env.get('PRO_AI_DAILY') ?? '200');
 const MODELS = (Deno.env.get('AI_MODEL') ?? 'anthropic/claude-haiku-5.5,deepseek/deepseek-v4.1-flash-1017,google/gemini-3.8-flash,openrouter/free').split(',').map(s => s.trim()).filter(Boolean);
 const USER_MIN = Number(Deno.env.get('AI_USER_PER_MIN') ?? '6');
 const GLOBAL_MIN = Number(Deno.env.get('AI_GLOBAL_PER_MIN') ?? '60');
-const ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') ?? 'https://aimech-ukpc.github.io').split(',').map(s => s.trim());
+const ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') ?? 'https://gogili.app,https://aimech-ukpc.github.io').split(',').map(s => s.trim());
 
 const cors = (origin: string | null) => ({
   'Access-Control-Allow-Origin': origin && (ORIGINS.includes(origin) || ORIGINS.includes('*')) ? origin : ORIGINS[0],
@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
       for (const jsonMode of [true, false]) {
         const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + Deno.env.get('OPENROUTER_KEY'), 'Content-Type': 'application/json', 'X-Title': 'TFA' },
+          headers: { 'Authorization': 'Bearer ' + Deno.env.get('OPENROUTER_KEY'), 'Content-Type': 'application/json', 'X-Title': 'Gogili' },
           body: JSON.stringify({ model, messages: msgs.map(m => ({ role: m.role, content: String(m.content) })), temperature: 0.2, max_tokens: 1500,
             ...(jsonMode ? { response_format: { type: 'json_object' } } : {}) }),
           signal: AbortSignal.timeout(45000),

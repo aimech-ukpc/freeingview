@@ -521,7 +521,7 @@ test.describe('BtcTurk', () => {
     expect(await noOverflow(app)).toBe(true);
   });
 
-  test('BtcTurk REST istekleri TFA aktarıcısından geçer (tarayıcıya CORS izni yok)', async ({ app }) => {
+  test('BtcTurk REST istekleri Gogili aktarıcısından geçer (tarayıcıya CORS izni yok)', async ({ app }) => {
     await expect.poll(() => app.btProxy.some(q => /p=klines/.test(q) && /symbol=BTCTRY/.test(q))).toBe(true);
     await expect.poll(() => app.btProxy.some(q => /p=ticker/.test(q) && /pairSymbol=USDTTRY/.test(q))).toBe(true);
   });
