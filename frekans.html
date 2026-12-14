@@ -42,7 +42,7 @@ section:last-of-type{border-bottom:0}
 h2{margin:0;font:600 17px/1.3 var(--disp)}
 .sub{margin:2px 0 12px;color:var(--mute);font-size:13px;max-width:62ch}
 canvas{display:block;width:100%;touch-action:pan-y}
-#cSpec{height:220px}#cMap{height:260px}#cTex{height:150px}#cLag{height:170px}
+#cSpec{height:260px}#cMap{height:270px}#cTex{height:190px}#cLag{height:200px}
 .key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 0 0;font-size:12.5px;color:var(--soft)}
 .key span::before{content:'';display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--c)}
 .peaks{margin:12px 0 4px;padding:0;list-style:none;font-variant-numeric:tabular-nums}
@@ -59,6 +59,25 @@ canvas{display:block;width:100%;touch-action:pan-y}
 .wait{position:relative}
 .wait::after{content:attr(data-wait);position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:13px;text-align:center;padding:0 20px;pointer-events:none}
 .wait[data-wait=""]::after{display:none}
+/* bilimsel tablolar */
+.tw{overflow-x:auto;margin:10px calc(-1 * var(--g)) 4px;padding:0 var(--g)}
+table.sci{border-collapse:collapse;width:100%;min-width:max-content;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.sci caption{text-align:left;color:var(--mute);font-size:12px;padding:0 0 6px}
+table.sci th{font-weight:500;color:var(--mute);text-align:right;padding:5px 10px 5px 0;border-bottom:1px solid var(--rule);white-space:nowrap}
+table.sci td{text-align:right;padding:6px 10px 6px 0;border-bottom:1px solid rgba(29,39,51,.6);white-space:nowrap;color:var(--soft)}
+table.sci th:first-child,table.sci td:first-child{text-align:left}
+table.sci td b{color:var(--ink);font-weight:600}
+table.sci tr.sig td{color:var(--ink)}
+table.sci .no{color:var(--mute)}
+table.sci td.note{white-space:normal;text-align:left;max-width:60ch;padding-top:8px}
+.params{margin:6px 0 0;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.key i{display:inline-block;width:18px;height:0;border-top:2px solid var(--c);margin-right:6px;vertical-align:middle}
+.key i.d{border-top-style:dashed}.key i.o{border-top-style:dotted}.key i.b{height:8px;border:0;background:var(--c);opacity:.35}
+details.meth{margin:22px 0 0;border-top:1px solid var(--rule);padding-top:14px}
+details.meth summary{cursor:pointer;font:600 15px var(--disp)}
+details.meth dl{margin:10px 0 0;font-size:13px;color:var(--soft)}
+details.meth dt{color:var(--ink);font-weight:600;margin-top:10px}
+details.meth dd{margin:2px 0 0;max-width:70ch}
 footer{padding:18px 0 calc(28px + env(safe-area-inset-bottom));color:var(--mute);font-size:12.5px}
 footer p{margin:0 0 8px;max-width:64ch}
 </style>
@@ -79,30 +98,54 @@ footer p{margin:0 0 8px;max-width:64ch}
   </div>
 </header>
 <main class="wrap">
+  <section aria-labelledby="h0s">
+    <h2 id="h0s">Örneklem</h2>
+    <p class="sub">Analize giren verinin özeti. Fano faktörü (işlem sayısının varyansı / ortalaması) Poisson sürecinde 1'dir; 1'in üstü işlemlerin kümelendiğini gösterir.</p>
+    <div class="tw"><table class="sci" id="tSamp"></table></div>
+  </section>
   <section aria-labelledby="h1s">
-    <h2 id="h1s">Spektrum</h2>
-    <p class="sub">Son dakikalardaki akışın hangi periyotta ne kadar güç taşıdığı; sağa doğru periyot kısalır. Altta, akışta düzenli aralıkla tekrar eden ritimler (işaretli).</p>
+    <h2 id="h1s">Güç spektrumu</h2>
+    <p class="sub">Welch yöntemiyle güç spektral yoğunluğu (log1p dönüşümlü, ortalaması çıkarılmış seri; Hann penceresi, %50 örtüşme). Dikey eksen dB, tüm frekansların ortalama gücüne göre. Kesikli çizgi: aynı ilk gecikme özilintisine sahip kırmızı gürültü (AR(1)) beklentisi; noktalı çizgi: onun %95 anlamlılık sınırı. Gölge: işlem sayısı tahmininin %95 güven aralığı.</p>
     <div class="wait" id="wSpec"><canvas id="cSpec"></canvas></div>
-    <div class="key"><span style="--c:var(--up)">Alış $</span><span style="--c:var(--dn)">Satış $</span><span style="--c:var(--cyan)">İşlem sayısı</span></div>
-    <ul class="peaks" id="peaks"></ul>
+    <div class="key"><span><i style="--c:var(--cyan)"></i>İşlem sayısı</span><span><i style="--c:var(--up)"></i>Alış $</span><span><i style="--c:var(--dn)"></i>Satış $</span><span><i class="d" style="--c:#8b98a9"></i>AR(1) beklentisi</span><span><i class="o" style="--c:#f5a524"></i>%95 sınırı</span><span><i class="b" style="--c:var(--cyan)"></i>%95 güven aralığı</span></div>
+    <p class="params" id="pSpec"></p>
+    <div class="tw"><table class="sci" id="tPeaks"></table></div>
   </section>
   <section aria-labelledby="h2s">
-    <h2 id="h2s">Frekans haritası</h2>
-    <p class="sub">İşlem sayısının spektrumu, 2 saniyede bir. Yatayda zaman (sağ en yeni), dikeyde periyot. Parlak yatay şerit, o periyodun bir süre boyunca tekrar ettiğini gösterir.</p>
+    <h2 id="h2s">Spektrogram</h2>
+    <p class="sub">Kısa süreli Fourier dönüşümü: işlem sayısının 128 sn'lik kayan pencerede gücü, 2 sn'de bir sütun. Her sütun kendi en güçlü frekansına göre dB ölçeğinde (0 dB en güçlü, −20 dB ve altı koyu).</p>
     <div class="wait" id="wMap"><canvas id="cMap"></canvas></div>
+    <p class="params" id="pMap"></p>
   </section>
   <section aria-labelledby="h3s">
-    <h2 id="h3s">Akış dokusu</h2>
-    <p class="sub">Spektrumun eğimi. Yüksek değer: güç uzun periyotlarda, işlemler kümeler halinde geliyor. Sıfıra yakın: güç her periyoda eşit dağılmış, işlemler dağınık.</p>
-    <div class="big"><b id="texNow">—</b><span id="texAvg"></span></div>
+    <h2 id="h3s">Spektral eğim (akış dokusu)</h2>
+    <p class="sub">Güç ile frekans arasındaki kuvvet yasası üssü β (P ∝ f<sup>−β</sup>), log–log en küçük kareler uyumu, 2–64 sn arası. β = 0 beyaz gürültü (bağımsız işlemler), β = 1 pembe (1/f) gürültü, β = 2 kahverengi gürültü (rastgele yürüyüş). Gölge: ±1 standart hata.</p>
     <div class="wait" id="wTex"><canvas id="cTex"></canvas></div>
+    <div class="tw"><table class="sci" id="tTex"></table></div>
   </section>
   <section aria-labelledby="h4s">
     <h2 id="h4s">Öncü-takipçi</h2>
-    <p class="sub">İki paritenin saniyelik işlem sayısı değişimleri arasındaki ilişki, kaydırarak. Çubuk sağdaysa karşılaştırılan parite geriden geliyor.</p>
-    <div class="big"><b id="lagNow">—</b><span id="lagTxt"></span></div>
+    <p class="sub">Zaman alanı: iki paritenin saniyelik log işlem sayısı farklarının çapraz ilinti fonksiyonu, ±20 sn. Yatay çizgiler bağımsızlık varsayımında %95 sınırı (±1,96/√N). Pozitif gecikme: karşılaştırılan parite geriden geliyor.</p>
     <div class="wait" id="wLag"><canvas id="cLag"></canvas></div>
+    <div class="tw"><table class="sci" id="tLag"></table></div>
+    <p class="params" id="pLag"></p>
+    <p class="sub" style="margin-top:16px">Frekans alanı: aynı iki serinin bant bant karesel koheransı (0–1, doğrusal ilişkinin frekanstaki gücü) ve çapraz spektrum fazından gecikme. Koherans eşiği, segment sayısına göre %95 anlamlılık düzeyi.</p>
+    <div class="tw"><table class="sci" id="tCoh"></table></div>
   </section>
+  <details class="meth">
+    <summary>Yöntem</summary>
+    <dl>
+      <dt>Veri</dt><dd>Binance Vadeli aggTrade akışı. Her işlem kendi saniyesine yazılır: agresif alış $ (alıcı piyasa emriyle aldı), agresif satış $, işlem sayısı. Örnekleme 1 Hz, Nyquist frekansı 0,5 Hz (2 sn periyot). Parite başına son 1200 sn bellekte.</dd>
+      <dt>Ön işlem</dt><dd>x → log(1 + x): büyük tekil işlemlerin baskınlığını azaltır, ölçekten bağımsızlaştırır. Ardından ortalama çıkarılır.</dd>
+      <dt>Güç spektrumu</dt><dd>Welch: L uzunluğunda (toplanan süreye göre 64–512 sn) Hann pencereli, %50 örtüşen K segmentin periodogram ortalaması; toplam güç 1'e normalleştirilir. Frekans çözünürlüğü Δf = 1/L. Serbestlik derecesi yaklaşık ν = 2K; güven aralığı ve anlamlılık χ²<sub>ν</sub> dağılımından (Wilson–Hilferty yaklaşımı).</dd>
+      <dt>Gürültü modeli</dt><dd>AR(1) kırmızı gürültü: S(f) ∝ (1 − ρ²) / (1 − 2ρ cos 2πf + ρ²), ρ serinin 1 sn gecikmeli özilintisi. Bir frekanstaki güç bu eğrinin χ²<sub>ν,0,95</sub>/ν katını aşıyorsa %95 düzeyinde anlamlı sayılır.</dd>
+      <dt>Ritim tespiti</dt><dd>Özilinti fonksiyonu r(τ), τ = 3–180 sn. Aday: yerel tepe ve r(τ) > 4/√N. En yüksek tepenin %80'ine ulaşan adaylardan en kısa gecikmeli olan temel periyottur; katı (2τ) da 0,75·4/√N üzerinde olmalı. p-değeri: z = r·√N, iki yönlü normal, test edilen gecikme sayısıyla Bonferroni düzeltmesi. Katları (harmonikler) ayrı ritim sayılmaz.</dd>
+      <dt>Spektrogram</dt><dd>128 sn Hann pencere, 2 sn adım, Δf = 7,8 mHz; her sütun kendi en büyük değerine göre dB.</dd>
+      <dt>Spektral eğim</dt><dd>log₁₀ P ile log₁₀ f arasında doğrusal regresyon (128 sn pencere, 2–64 sn periyotlar); β = −eğim, standart hata ve R² regresyondan.</dd>
+      <dt>Öncü-takipçi</dt><dd>Son 300 sn, Δ log(1 + işlem sayısı) serileri standartlaştırılır, ±20 sn gecikmede çapraz ilinti. r için %95 güven aralığı Fisher z dönüşümüyle. Koherans ve faz: 64 sn Hann segmentli çapraz spektrum; gecikme = −φ / 2πf, koheransla ağırlıklı bant ortalaması. Kısa periyotlarda faz ±π'de katlandığından gecikme yalnızca periyodun yarısından küçükse güvenilir.</dd>
+      <dt>Sınırlar</dt><dd>Seriler durağan varsayılır; piyasa rejimi değiştiğinde tahminler kayar. Kısa toplama süresinde ν küçük, güven aralıkları geniştir. Ölçümler nedensellik göstermez.</dd>
+    </dl>
+  </details>
 </main>
 <footer class="wrap">
   <p>Veri Binance Vadeli canlı işlem akışından gelir, yalnızca bu sayfa açıkken toplanır ve tarayıcında hesaplanır. Sayfayı kapatınca sıfırlanır.</p>
@@ -114,14 +157,13 @@ const $ = id => document.getElementById(id);
 /* ---------- veri: parite başına son 1200 sn, saniyelik kutular ---------- */
 const KEEP = 1200;
 const mk = () => ({buy: new Float64Array(KEEP), sell: new Float64Array(KEEP), cnt: new Float64Array(KEEP), sec: new Float64Array(KEEP).fill(-1), first: 0, n: 0});
-const st = {A: 'BTCUSDT', B: 'ETHUSDT', d: {}, ws: null, last: 0, t0: 0, map: [], tex: [], gen: 0};
+const st = {A: 'BTCUSDT', B: 'ETHUSDT', d: {}, ws: null, last: 0, t0: 0, map: [], mapT: [], tex: [], texSe: [], gen: 0};
 const norm = v => { v = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return v ? (v.endsWith('USDT') ? v : v + 'USDT') : ''; };
 function add(sym, t, usd, buy){   // t: ms
   const d = st.d[sym]; if (!d) return; const s = Math.floor(t / 1000), i = s % KEEP;
   if (d.sec[i] !== s){ d.sec[i] = s; d.buy[i] = 0; d.sell[i] = 0; d.cnt[i] = 0; }
   if (buy) d.buy[i] += usd; else d.sell[i] += usd; d.cnt[i]++; if (!d.first || s < d.first) d.first = s;
 }
-/* son n saniye (bitiş: end dahil), eksik saniye 0 */
 function series(sym, key, n, end){ const d = st.d[sym], out = new Float64Array(n); if (!d) return out;
   for (let j = 0; j < n; j++){ const s = end - n + 1 + j, i = ((s % KEEP) + KEEP) % KEEP; out[j] = d.sec[i] === s ? d[key][i] : 0; } return out; }
 const have = (sym, end) => { const d = st.d[sym]; return d && d.first ? Math.max(0, Math.min(KEEP, end - d.first + 1)) : 0; };
@@ -129,7 +171,7 @@ const have = (sym, end) => { const d = st.d[sym]; return d && d.first ? Math.max
 /* ---------- bağlantı ---------- */
 function connect(){
   const my = ++st.gen; if (st.ws){ st.ws.onclose = null; st.ws.close(); }
-  st.d = {}; st.d[st.A] = mk(); if (st.B && st.B !== st.A) st.d[st.B] = mk(); st.map = []; st.tex = []; st.t0 = Date.now();
+  st.d = {}; st.d[st.A] = mk(); if (st.B && st.B !== st.A) st.d[st.B] = mk(); st.map = []; st.mapT = []; st.tex = []; st.texSe = []; st.t0 = Date.now();
   const streams = Object.keys(st.d).map(s => s.toLowerCase() + '@aggTrade').join('/');
   const ws = st.ws = new WebSocket('wss://fstream.binance.com/market/stream?streams=' + streams);
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_){ return; } const d = m.data || m; if (d.e !== 'aggTrade') return;
@@ -144,6 +186,14 @@ try { const p = JSON.parse(localStorage.getItem('tfaFreq') || '{}'); if (p.A) st
 const q = new URLSearchParams(location.search); if (q.get('a')) st.A = norm(q.get('a')); if (q.has('b')) st.B = norm(q.get('b'));
 $('pA').value = st.A.replace(/USDT$/, ''); $('pB').value = (st.B || '').replace(/USDT$/, '');
 
+/* ---------- istatistik yardımcıları ---------- */
+const Phi = z => { const t = 1 / (1 + .3275911 * Math.abs(z) / Math.SQRT2), e = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-z * z / 2); return z >= 0 ? .5 * (1 + e) : .5 * (1 - e); };
+const ZQ = {'.025': -1.959964, '.05': -1.644854, '.95': 1.644854, '.975': 1.959964};
+const chi2q = (nu, p) => { const z = ZQ[p], a = 2 / (9 * nu); return nu * Math.pow(1 - a + z * Math.sqrt(a), 3); };   // Wilson–Hilferty
+const fmt = (v, d = 2) => isFinite(v) ? v.toFixed(d).replace('.', ',').replace('-', '−') : '—';
+const pTxt = p => !isFinite(p) ? '—' : p < .001 ? '< 0,001' : fmt(p, 3);
+const db = v => 10 * Math.log10(v);
+
 /* ---------- Fourier ---------- */
 function fft(re, im){ const n = re.length;
   for (let i = 1, j = 0; i < n; i++){ let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j){ [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
@@ -153,105 +203,187 @@ function fft(re, im){ const n = re.length;
         re[i + k] = ur + vr; im[i + k] = ui + vi; re[i + k + len / 2] = ur - vr; im[i + k + len / 2] = ui - vi; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } } }
 const hann = L => Float64Array.from({length: L}, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / (L - 1)));
 const prep = x => { const y = Float64Array.from(x, v => Math.log1p(v)); let m = 0; for (const v of y) m += v; m /= y.length; for (let i = 0; i < y.length; i++) y[i] -= m; return y; };
-/* Welch: L uzunluğunda, yarı örtüşen pencerelerin ortalama gücü; P[k], k = 0..L/2, periyot = L/k sn */
-function welch(x, L){ const w = hann(L), P = new Float64Array(L / 2 + 1); let segs = 0;
-  for (let s0 = x.length - L; s0 >= 0 && segs < 6; s0 -= L / 2, segs++){ const seg = prep(x.subarray(s0, s0 + L)), re = new Float64Array(L), im = new Float64Array(L);
+/* Welch: L uzunluğunda, yarı örtüşen en fazla 6 segment; P[k] (toplam 1), K segment sayısı */
+function welchK(x, L){ const w = hann(L), P = new Float64Array(L / 2 + 1); let K = 0;
+  for (let s0 = x.length - L; s0 >= 0 && K < 6; s0 -= L / 2, K++){ const seg = prep(x.subarray(s0, s0 + L)), re = new Float64Array(L), im = new Float64Array(L);
     for (let i = 0; i < L; i++) re[i] = seg[i] * w[i]; fft(re, im); for (let k = 0; k <= L / 2; k++) P[k] += re[k] * re[k] + im[k] * im[k]; }
-  let tot = 0; for (let k = 1; k <= L / 2; k++) tot += P[k]; for (let k = 0; k <= L / 2; k++) P[k] = tot ? P[k] / tot : 0; return P; }
-const med = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[b.length >> 1] : 0; };
-/* Tekrar eden ritim: özilinti (seri kendisiyle kaydırılarak karşılaştırılır). Düzenli aralıklı patlamalar 20, 40, 60 … sn'de tepe verir;
-   gürültü düzeyini (4/√N) aşan ve en yüksek tepenin %80'ine ulaşan tepelerden en kısa gecikmeli olan periyottur.
-   Katı (2×) da pozitif olmalı: tek seferlik rastlantıyı eler. Güç = r / gürültü düzeyi. */
+  let tot = 0; for (let k = 1; k <= L / 2; k++) tot += P[k]; for (let k = 0; k <= L / 2; k++) P[k] = tot ? P[k] / tot : 0; return {P, K}; }
+const welch = (x, L) => welchK(x, L).P;
+/* AR(1) kırmızı gürültü beklentisi, aynı normalleştirme (k = 1..L/2 toplamı 1) */
+function ar1(rho, L){ const S = new Float64Array(L / 2 + 1); let t = 0; for (let k = 1; k <= L / 2; k++){ S[k] = (1 - rho * rho) / (1 - 2 * rho * Math.cos(2 * Math.PI * k / L) + rho * rho); t += S[k]; } for (let k = 1; k <= L / 2; k++) S[k] /= t; return S; }
 function acf(x, maxLag){ const y = prep(x), n = y.length; let v = 0; for (const a of y) v += a * a; const r = new Float64Array(maxLag + 1);
   if (!v) return r; for (let L = 1; L <= maxLag; L++){ let s2 = 0; for (let i = L; i < n; i++) s2 += y[i] * y[i - L]; r[L] = s2 / v; } return r; }
+/* ritim: özilinti tepesi (Yöntem bölümünde) */
 function period(x){
   const n = x.length, maxLag = Math.min(180, Math.floor(n / 3)), r = acf(x, maxLag), z = 4 / Math.sqrt(n), cand = [];
   for (let L = 3; L < maxLag; L++) if (r[L] > r[L - 1] && r[L] >= r[L + 1] && r[L] > z) cand.push(L);
   if (!cand.length) return null; const mx = Math.max(...cand.map(L => r[L]));
   for (const L of cand){ if (r[L] < mx * .8) continue; const L2 = 2 * L;
     if (L2 <= maxLag && Math.max(r[L2 - 1] || 0, r[L2], r[L2 + 1] || 0) < z * .75) continue;
-    /* tepe içi ince ayar (parabol) */ const a = r[L - 1], b = r[L], c = r[L + 1], d = a - 2 * b + c, off = d ? .5 * (a - c) / d : 0;
-    return {per: L + Math.max(-.5, Math.min(.5, off)), r: b, z, k: 0}; }
+    const a = r[L - 1], b = r[L], c = r[L + 1], d = a - 2 * b + c, off = d ? .5 * (a - c) / d : 0;
+    const zz = b * Math.sqrt(n), p = Math.min(1, 2 * (1 - Phi(zz)) * (maxLag - 2));
+    return {per: L + Math.max(-.5, Math.min(.5, off)), r: b, z, n, zz, p, k: 0}; }
   return null; }
 const perTxt = s => s >= 60 ? (s / 60).toFixed(s % 60 < 3 || s % 60 > 57 ? 0 : 1).replace('.', ',') + ' dk' : (s >= 10 ? Math.round(s) : s.toFixed(1).replace('.', ',')) + ' sn';
 const near = (p, t) => Math.abs(p - t) / t < .06;
 const ago = s => s < 60 ? s + " sn'dir" : Math.floor(s / 60) + " dk'dır";
+const hms = t => new Intl.DateTimeFormat('tr-TR', {hour: '2-digit', minute: '2-digit', second: '2-digit'}).format(new Date(t * 1000));
 
 /* ---------- çizim yardımcıları ---------- */
 function ctx(cv){ const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== W * dpr || cv.height !== H * dpr){ cv.width = W * dpr; cv.height = H * dpr; }
-  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.font = '500 11px Inter,system-ui'; c.textBaseline = 'middle'; return {c, W, H}; }
-const PMIN = 2, PMAX = 256, TICKS = [2, 5, 10, 20, 30, 60, 120, 240];
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.font = '500 10.5px Inter,system-ui'; c.textBaseline = 'middle'; return {c, W, H}; }
+const AX = '#5f6c7d', GRID = '#1a232e';
+const PMIN = 2, PMAX = 256;
 const lx = (per, x0, x1) => x0 + (Math.log(PMAX) - Math.log(per)) / (Math.log(PMAX) - Math.log(PMIN)) * (x1 - x0);   // uzun periyot solda
 const tickTxt = p => p >= 60 ? p / 60 + ' dk' : p + ' sn';
-const HEAT = (() => { const st2 = [[11, 15, 20], [14, 58, 70], [34, 211, 238], [245, 165, 36], [255, 248, 230]]; return v => { v = Math.max(0, Math.min(1, v)) * (st2.length - 1); const i = Math.min(st2.length - 2, Math.floor(v)), f = v - i, a = st2[i], b = st2[i + 1]; return `rgb(${a.map((x, j) => Math.round(x + (b[j] - x) * f)).join(',')})`; }; })();
+const mHz = per => fmt(1000 / per, per > 100 ? 1 : 0);
+const HEAT = (() => { const s2 = [[11, 15, 20], [14, 58, 70], [34, 211, 238], [245, 165, 36], [255, 248, 230]]; return v => { v = Math.max(0, Math.min(1, v)) * (s2.length - 1); const i = Math.min(s2.length - 2, Math.floor(v)), f = v - i, a = s2[i], b = s2[i + 1]; return `rgb(${a.map((x, j) => Math.round(x + (b[j] - x) * f)).join(',')})`; }; })();
+
+/* ---------- 0. örneklem ---------- */
+function sampleTable(end, n){
+  const T = $('tSamp'); if (!n){ T.innerHTML = '<tr><td class="no">Veri bekleniyor.</td></tr>'; return; }
+  const c = series(st.A, 'cnt', n, end), b = series(st.A, 'buy', n, end), s2 = series(st.A, 'sell', n, end);
+  let sum = 0, sq = 0, zero = 0, vb = 0, vs = 0; for (let i = 0; i < n; i++){ sum += c[i]; sq += c[i] * c[i]; if (!c[i]) zero++; vb += b[i]; vs += s2[i]; }
+  const m = sum / n, v = n > 1 ? (sq - n * m * m) / (n - 1) : 0, fano = m ? v / m : NaN, usd = x => x >= 1e6 ? fmt(x / 1e6, 2) + ' M$' : fmt(x / 1e3, 1) + ' b$';
+  const row = (k, val, note = '') => `<tr><td>${k}</td><td><b>${val}</b></td><td class="no">${note}</td></tr>`;
+  T.innerHTML = `<tr><th>Ölçü</th><th>Değer</th><th>Not</th></tr>`
+    + row('Parite', st.A, 'Binance Vadeli') + row('Gözlem süresi (N)', `${n} sn`, `${Math.floor(n / 60)} dk ${n % 60} sn`) + row('Örnekleme', '1 Hz', 'Nyquist 0,5 Hz')
+    + row('Toplam işlem', Math.round(sum).toLocaleString('tr-TR')) + row('İşlem/sn (ort. ± ss)', `${fmt(m, 2)} ± ${fmt(Math.sqrt(Math.max(0, v)), 2)}`)
+    + row('Boş saniye', `%${fmt(zero / n * 100, 1)}`) + row('Fano faktörü', fmt(fano, 2), isFinite(fano) ? (fano > 1.2 ? 'kümelenmiş (> 1)' : fano < .8 ? 'düzenli (< 1)' : 'Poisson’a yakın') : '')
+    + row('Hacim (alış / satış)', `${usd(vb)} / ${usd(vs)}`, vb + vs ? `alış payı %${fmt(vb / (vb + vs) * 100, 1)}` : '');
+}
 
 /* ---------- 1. spektrum ---------- */
 function drawSpec(S){
-  const {c, W, H} = ctx($('cSpec')), x0 = 6, x1 = W - 6, y0 = 8, y1 = H - 22;
-  c.strokeStyle = '#1d2733'; c.fillStyle = '#5f6c7d'; c.textAlign = 'center';
-  for (const t of (W < 520 ? [2, 5, 10, 30, 60, 240] : TICKS)){ const x = lx(t, x0, x1); c.beginPath(); c.moveTo(Math.round(x) + .5, y0); c.lineTo(Math.round(x) + .5, y1); c.stroke(); c.fillText(tickTxt(t), Math.min(x1 - 14, Math.max(x0 + 14, x)), H - 9); }
+  const {c, W, H} = ctx($('cSpec')), x0 = 38, x1 = W - 8, y0 = 18, y1 = H - 34;
+  c.strokeStyle = GRID; c.fillStyle = AX; c.textAlign = 'center';
+  const ticks = W < 520 ? [2, 5, 10, 30, 60, 240] : [2, 5, 10, 20, 30, 60, 120, 240];
+  for (const t of ticks){ const x = lx(t, x0, x1); c.beginPath(); c.moveTo(Math.round(x) + .5, y0); c.lineTo(Math.round(x) + .5, y1); c.stroke();
+    const X = Math.min(x1 - 14, Math.max(x0 + 14, x)); c.fillText(tickTxt(t), X, H - 22); c.fillText(mHz(t), X, H - 9); }
+  c.textAlign = 'left'; c.fillText('periyot', x0, 7); c.textAlign = 'right'; c.fillText('mHz', x1, 7);
   if (!S) return; const {L, P} = S;
-  /* gösterim: periyot ekseninde eşit aralıklı 56 kutuda ortalama güç (kısa periyotlarda çok sayıda nokta tek kutuda toplanır) */
-  const NB = 56, sm = {}; for (const k of ['buy', 'sell', 'cnt']){ const a = new Float64Array(NB), n = new Float64Array(NB);
-    for (let i = 2; i <= L / 2; i++){ const per = L / i; if (per > PMAX) continue; const j = Math.min(NB - 1, Math.floor((Math.log(PMAX) - Math.log(per)) / (Math.log(PMAX) - Math.log(PMIN)) * NB)); a[j] += P[k][i]; n[j]++; }
-    sm[k] = []; for (let j = 0; j < NB; j++) if (n[j]) sm[k].push({x: x0 + (j + .5) / NB * (x1 - x0), v: a[j] / n[j]}); }
-  let lo = Infinity, hi = -Infinity; for (const k in sm) for (const q of sm[k]){ const v = Math.log10(q.v + 1e-9); if (v < lo) lo = v; if (v > hi) hi = v; }
-  const y = v => y1 - (Math.log10(v + 1e-9) - lo) / ((hi - lo) || 1) * (y1 - y0);
-  for (const [k, col] of [['buy', '#19c37d'], ['sell', '#f0475a'], ['cnt', '#22d3ee']]){ c.strokeStyle = col; c.lineWidth = k === 'cnt' ? 2 : 1.4; c.globalAlpha = k === 'cnt' ? 1 : .8; c.lineJoin = 'round'; c.beginPath();
+  /* logaritmik kutular: periyot ekseninde 56 eşit aralık, kutu ortalaması */
+  const NB = 56, bin = arr => { const a = new Float64Array(NB), n = new Float64Array(NB);
+    for (let i = 2; i <= L / 2; i++){ const per = L / i; if (per > PMAX) continue; const j = Math.min(NB - 1, Math.floor((Math.log(PMAX) - Math.log(per)) / (Math.log(PMAX) - Math.log(PMIN)) * NB)); a[j] += arr[i]; n[j]++; }
+    const out = []; for (let j = 0; j < NB; j++) if (n[j]) out.push({x: x0 + (j + .5) / NB * (x1 - x0), v: a[j] / n[j], n: n[j]}); return out; };
+  const mean = 1 / (L / 2), sm = {buy: bin(P.buy), sell: bin(P.sell), cnt: bin(P.cnt)}, nul = bin(S.null);
+  const lo95 = S.nu / chi2q(S.nu, '.975'), hi95 = S.nu / chi2q(S.nu, '.025'), sig = chi2q(S.nu, '.95') / S.nu;
+  let lo = Infinity, hi = -Infinity; for (const k in sm) for (const q of sm[k]){ const v = db(q.v / mean); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  for (const q of nul){ hi = Math.max(hi, db(q.v * sig / mean)); } lo = Math.floor(Math.min(lo, db(lo95 * Math.min(...sm.cnt.map(q => q.v)) / mean)) / 5) * 5; hi = Math.ceil(hi / 5) * 5;
+  const y = v => y1 - (db(v / mean) - lo) / ((hi - lo) || 1) * (y1 - y0);
+  c.textAlign = 'right'; for (let d = lo; d <= hi; d += hi - lo > 30 ? 10 : 5){ const Y = y(mean * Math.pow(10, d / 10)); c.strokeStyle = GRID; c.beginPath(); c.moveTo(x0, Math.round(Y) + .5); c.lineTo(x1, Math.round(Y) + .5); c.stroke(); c.fillStyle = AX; c.fillText(d + ' dB', x0 - 4, Y); }
+  /* işlem sayısının %95 güven aralığı (kutu ortalaması için ν·n) */
+  c.fillStyle = 'rgba(34,211,238,.13)'; c.beginPath();
+  sm.cnt.forEach((q, j) => { const nu = S.nu * q.n, Y = y(q.v * nu / chi2q(nu, '.025')); j ? c.lineTo(q.x, Y) : c.moveTo(q.x, Y); });
+  for (let j = sm.cnt.length - 1; j >= 0; j--){ const q = sm.cnt[j], nu = S.nu * q.n; c.lineTo(q.x, y(q.v * nu / chi2q(nu, '.975'))); } c.closePath(); c.fill();
+  /* AR(1) beklentisi ve %95 sınırı */
+  c.setLineDash([5, 4]); c.strokeStyle = '#8b98a9'; c.lineWidth = 1.2; c.beginPath(); nul.forEach((q, j) => j ? c.lineTo(q.x, y(q.v)) : c.moveTo(q.x, y(q.v))); c.stroke();
+  c.setLineDash([1.5, 3]); c.strokeStyle = '#f5a524'; c.beginPath(); nul.forEach((q, j) => j ? c.lineTo(q.x, y(q.v * sig)) : c.moveTo(q.x, y(q.v * sig))); c.stroke(); c.setLineDash([]);
+  for (const [k, col] of [['buy', '#19c37d'], ['sell', '#f0475a'], ['cnt', '#22d3ee']]){ c.strokeStyle = col; c.lineWidth = k === 'cnt' ? 2 : 1.3; c.globalAlpha = k === 'cnt' ? 1 : .75; c.lineJoin = 'round'; c.beginPath();
     sm[k].forEach((q, j) => j ? c.lineTo(q.x, y(q.v)) : c.moveTo(q.x, y(q.v))); c.stroke(); }
-  const yAt = (k, per) => { const X = lx(per, x0, x1), arr = sm[k]; let b = arr[0]; for (const q of arr) if (Math.abs(q.x - X) < Math.abs(b.x - X)) b = q; return y(b.v); };
   c.globalAlpha = 1;
+  const yAt = (k, per) => { const X = lx(per, x0, x1); let b = sm[k][0]; for (const q of sm[k]) if (Math.abs(q.x - X) < Math.abs(b.x - X)) b = q; return y(b.v); };
   for (const p of S.pk){ const X = lx(p.per, x0, x1), Y = yAt(p.src, p.per); c.fillStyle = '#f5a524'; c.beginPath(); c.arc(X, Y, 4.5, 0, 7); c.fill();
-    c.fillStyle = '#e6e8f2'; c.textAlign = 'center'; c.font = '600 11px Outfit,Inter'; c.fillText(perTxt(p.per), X, Math.max(y0 + 6, Y - 12)); c.font = '500 11px Inter,system-ui'; }
+    c.fillStyle = '#e6e8f2'; c.textAlign = 'center'; c.font = '600 11px Outfit,Inter'; c.fillText(perTxt(p.per), X, Math.max(y0 + 4, Y - 12)); c.font = '500 10.5px Inter,system-ui'; }
 }
 function listPeaks(S){
-  const L = $('peaks'); if (!S){ L.innerHTML = ''; return; }
-  if (!S.pk.length){ L.innerHTML = '<li class="none">Şu an belirgin bir tekrar yok.</li>'; return; }
-  const nm = {buy: ['Alış', 'up'], sell: ['Satış', 'dn'], cnt: ['İşlem', '']};
-  L.innerHTML = S.pk.map(p => `<li><b>${perTxt(p.per)}</b><span class="s ${nm[p.src][1]}" style="color:${p.src === 'buy' ? 'var(--up)' : p.src === 'sell' ? 'var(--dn)' : 'var(--cyan)'}">${nm[p.src][0]}</span><span class="r">${p.side ? (p.side === 'buy' ? 'ağırlıkla alışta, ' : 'ağırlıkla satışta, ') : ''}gürültünün ${p.str.toFixed(1).replace('.', ',')} katı</span><span class="t">${near(p.per, 60) || near(p.per, 30) ? 'dakika başıyla çakışıyor' : p.age > 1 ? ago(p.age) + ' sürüyor' : 'yeni'}</span></li>`).join('');
+  const T = $('tPeaks'), nm = {buy: 'Alış $', sell: 'Satış $', cnt: 'İşlem sayısı'};
+  if (!S){ T.innerHTML = ''; return; }
+  const head = '<caption>Tespit edilen ritimler (özilinti, %95 düzeyi, Bonferroni düzeltmeli)</caption><tr><th>Periyot</th><th>f (mHz)</th><th>Seri</th><th>r(τ)</th><th>z</th><th>p</th><th>Güç / AR(1)</th><th>Taraf</th><th>Süre</th></tr>';
+  if (!S.pk.length){ T.innerHTML = head + `<tr><td colspan="9" class="no note">Anlamlı tekrar yok (r(τ) &gt; 4/√N = ${fmt(4 / Math.sqrt(S.n), 3)} eşiği aşılmadı).</td></tr>`; return; }
+  T.innerHTML = head + S.pk.map(p => `<tr class="sig"><td><b>${perTxt(p.per)}</b></td><td>${fmt(1000 / p.per, 1)}</td><td>${nm[p.src]}</td><td>${fmt(p.r, 3)}</td><td>${fmt(p.zz, 1)}</td><td>${pTxt(p.p)}</td><td>${isFinite(p.ex) ? (p.ex >= 0 ? '+' : '') + fmt(p.ex, 1) + ' dB' + (p.exSig ? '' : ' <span class="no">(AR(1) içinde)</span>') : '—'}</td><td>${p.side === 'buy' ? 'alış' : p.side === 'sell' ? 'satış' : 'dengeli'}</td><td>${near(p.per, 60) || near(p.per, 30) ? 'dakika başı' : p.age > 1 ? ago(p.age) : 'yeni'}</td></tr>`).join('');
 }
 
-/* ---------- 2. frekans haritası ---------- */
+/* ---------- 2. spektrogram ---------- */
 const MAPN = 300, ML = 128;
-function mapCol(end){ const x = series(st.A, 'cnt', ML, end); const P = welch(x, ML); return P; }
 function drawMap(){
-  const {c, W, H} = ctx($('cMap')), axW = 40, x1 = W - axW, y0 = 4, y1 = H - 20, cols = st.map, cw = x1 / MAPN;
+  const {c, W, H} = ctx($('cMap')), axW = 78, cbW = 8, x0 = 0, x1 = W - axW - cbW - 8, y0 = 6, y1 = H - 22, cols = st.map, cw = (x1 - x0) / MAPN;
   const yOfP = p => y0 + (Math.log(ML) - Math.log(p)) / (Math.log(ML) - Math.log(PMIN)) * (y1 - y0);
   for (let j = 0; j < cols.length; j++){ const P = cols[j], X = x1 - (cols.length - j) * cw;
     let mx = 0; for (let k = 2; k <= ML / 2; k++) mx = Math.max(mx, P[k]);
-    for (let k = 2; k <= ML / 2; k++){ const ya = yOfP(ML / (k - .5)), yb = yOfP(ML / (k + .5 > ML / 2 ? ML / 2 : k + .5)); c.fillStyle = HEAT(Math.pow(P[k] / (mx || 1), .6)); c.fillRect(X, Math.min(ya, yb), cw + .6, Math.abs(yb - ya) + .6); } }
-  c.fillStyle = '#5f6c7d'; c.textAlign = 'left'; c.strokeStyle = 'rgba(11,15,20,.5)';
-  for (const t of [2, 5, 10, 20, 30, 60, 120]){ const Y = yOfP(t); c.fillText(tickTxt(t), x1 + 6, Y); }
-  c.textAlign = 'right'; c.fillText('şimdi', x1, H - 8); c.textAlign = 'left'; c.fillText(Math.round(MAPN * 2 / 60) + ' dk önce', 0, H - 8);
+    for (let k = 2; k <= ML / 2; k++){ const ya = yOfP(ML / (k - .5)), yb = yOfP(ML / Math.min(ML / 2, k + .5)); const d = mx ? db(P[k] / mx) : -40;
+      c.fillStyle = HEAT(1 + Math.max(-20, d) / 20); c.fillRect(X, Math.min(ya, yb), cw + .6, Math.abs(yb - ya) + .6); } }
+  c.fillStyle = AX; c.textAlign = 'left';
+  for (const t of [2, 5, 10, 20, 30, 60, 120]){ const Y = yOfP(t); c.fillText(`${tickTxt(t)} · ${mHz(t)}`, x1 + 6, Y); }
+  /* renk ölçeği */
+  const cx = W - cbW; for (let i = 0; i <= 40; i++){ c.fillStyle = HEAT(1 - i / 40); c.fillRect(cx, y0 + i / 40 * (y1 - y0), cbW, (y1 - y0) / 40 + 1); }
+  c.fillStyle = AX; c.textAlign = 'right'; c.fillText('0 dB', W, y1 + 12); c.textAlign = 'left';
+  /* zaman */
+  c.textAlign = 'center'; const T = st.mapT; if (T.length){ const xs = [];
+    for (const f of [0, .5, 1]){ const j = Math.round((T.length - 1) * f), X = Math.min(x1 - 26, Math.max(26, x1 - (T.length - j) * cw + cw / 2)); if (xs.every(v => Math.abs(v - X) > 60)){ xs.push(X); c.fillText(hms(T[j]), X, H - 8); } } }
 }
 
-/* ---------- 3. akış dokusu: log güç ~ log frekans doğrusunun eğimi (β) ---------- */
-function slope(P, L){ let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0; for (let k = 2; k <= L / 2; k++){ if (!(P[k] > 0)) continue; const X = Math.log10(k / L), Y = Math.log10(P[k]); n++; sx += X; sy += Y; sxx += X * X; sxy += X * Y; }
-  return n > 4 ? -(n * sxy - sx * sy) / (n * sxx - sx * sx) : null; }
+/* ---------- 3. spektral eğim ---------- */
+function slope(P, L){ let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0; const X = [], Y = [];
+  for (let k = 2; k <= L / 2; k++){ if (!(P[k] > 0)) continue; const x = Math.log10(k / L), yv = Math.log10(P[k]); X.push(x); Y.push(yv); n++; sx += x; sy += yv; sxx += x * x; sxy += x * yv; syy += yv * yv; }
+  if (n <= 4) return null; const b1 = (n * sxy - sx * sy) / (n * sxx - sx * sx), b0 = (sy - b1 * sx) / n;
+  let sse = 0; for (let i = 0; i < n; i++) sse += (Y[i] - b0 - b1 * X[i]) ** 2; const sst = syy - sy * sy / n, sxxc = sxx - sx * sx / n;
+  return {beta: -b1, se: Math.sqrt(sse / (n - 2) / sxxc), r2: sst ? 1 - sse / sst : NaN, n}; }
 function drawTex(){
-  const {c, W, H} = ctx($('cTex')), T = st.tex, x1 = W - 34, y0 = 8, y1 = H - 18; if (!T.length) return;
-  let lo = Math.min(0, ...T), hi = Math.max(1, ...T); const y = v => y1 - (v - lo) / ((hi - lo) || 1) * (y1 - y0), cw = x1 / MAPN;
-  c.strokeStyle = '#1d2733'; c.fillStyle = '#5f6c7d'; c.textAlign = 'left';
-  for (const v of [0, .5, 1, 1.5, 2]) if (v >= lo && v <= hi){ c.beginPath(); c.moveTo(0, Math.round(y(v)) + .5); c.lineTo(x1, Math.round(y(v)) + .5); c.stroke(); c.fillText(String(v).replace('.', ','), x1 + 6, y(v)); }
+  const {c, W, H} = ctx($('cTex')), T = st.tex, E = st.texSe, x0 = 30, x1 = W - 8, y0 = 16, y1 = H - 22; if (!T.length) return;
+  let lo = Math.min(-.25, ...T.map((v, i) => v - E[i])), hi = Math.max(2.25, ...T.map((v, i) => v + E[i])); const y = v => y1 - (v - lo) / ((hi - lo) || 1) * (y1 - y0), cw = (x1 - x0) / MAPN;
+  c.textAlign = 'right'; for (const [v, nm] of [[0, 'beyaz'], [1, 'pembe'], [2, 'kahverengi']]){ const Y = Math.round(y(v)) + .5; c.strokeStyle = GRID; c.setLineDash(v === 1 ? [4, 4] : []); c.beginPath(); c.moveTo(x0, Y); c.lineTo(x1, Y); c.stroke(); c.setLineDash([]); c.fillStyle = AX; c.fillText(String(v), x0 - 6, Y); c.textAlign = 'left'; c.fillText(nm, x0 + 4, Y - 7); c.textAlign = 'right'; }
+  c.fillStyle = 'rgba(245,165,36,.16)'; c.beginPath(); T.forEach((v, j) => { const X = x1 - (T.length - j) * cw; j ? c.lineTo(X, y(v + E[j])) : c.moveTo(X, y(v + E[j])); });
+  for (let j = T.length - 1; j >= 0; j--) c.lineTo(x1 - (T.length - j) * cw, y(T[j] - E[j])); c.closePath(); c.fill();
   c.strokeStyle = '#f5a524'; c.lineWidth = 1.8; c.beginPath(); T.forEach((v, j) => { const X = x1 - (T.length - j) * cw; j ? c.lineTo(X, y(v)) : c.moveTo(X, y(v)); }); c.stroke();
-  c.textAlign = 'right'; c.fillText('şimdi', x1, H - 6); c.textAlign = 'left'; c.fillText('10 dk önce', 0, H - 6);
+  c.fillStyle = AX; c.textAlign = 'center'; const M = st.mapT; if (M.length){ const xs = []; for (const f of [0, .5, 1]){ const j = Math.round((M.length - 1) * f), X = Math.min(x1 - 26, Math.max(x0 + 26, x1 - (M.length - j) * cw)); if (xs.every(v => Math.abs(v - X) > 60)){ xs.push(X); c.fillText(hms(M[j]), X, H - 8); } } }
+  c.textAlign = 'right'; c.fillText('β', x0 - 6, y0 - 2);
+}
+function texTable(){
+  const T = $('tTex'), A = st.tex; if (!A.length){ T.innerHTML = ''; return; } const n = A.length, cur = st.texFit;
+  const m = A.reduce((a, b) => a + b, 0) / n, sd = Math.sqrt(A.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, n - 1));
+  T.innerHTML = `<tr><th>Ölçü</th><th>β</th><th>SH</th><th>R²</th><th>Not</th></tr>`
+    + `<tr class="sig"><td>Şu an</td><td><b>${fmt(cur.beta)}</b></td><td>${fmt(cur.se)}</td><td>${fmt(cur.r2)}</td><td class="no">${cur.n} frekans noktası</td></tr>`
+    + `<tr><td>Dönem ortalaması</td><td>${fmt(m)}</td><td>${fmt(sd / Math.sqrt(n))}</td><td>—</td><td class="no">${n} tahmin (${Math.round(n * 2 / 60)} dk), ss ${fmt(sd)}</td></tr>`
+    + `<tr><td>Aralık</td><td>${fmt(Math.min(...A))} – ${fmt(Math.max(...A))}</td><td></td><td></td><td class="no">en düşük – en yüksek</td></tr>`;
 }
 
-/* ---------- 4. öncü-takipçi: farkı alınmış log işlem sayısının çapraz ilintisi ---------- */
+/* ---------- 4. öncü-takipçi ---------- */
 const LAGM = 20, LW = 300;
+const dlog = x => { const y = new Float64Array(x.length - 1); for (let i = 1; i < x.length; i++) y[i - 1] = Math.log1p(x[i]) - Math.log1p(x[i - 1]); let m = 0; for (const v of y) m += v; m /= y.length; let s = 0; for (let i = 0; i < y.length; i++){ y[i] -= m; s += y[i] * y[i]; } s = Math.sqrt(s) || 1; for (let i = 0; i < y.length; i++) y[i] /= s; return y; };
 function xcorr(end){
-  if (!st.B || !st.d[st.B]) return null; const a0 = series(st.A, 'cnt', LW + 1, end), b0 = series(st.B, 'cnt', LW + 1, end);
-  const d = x => { const y = new Float64Array(x.length - 1); for (let i = 1; i < x.length; i++) y[i - 1] = Math.log1p(x[i]) - Math.log1p(x[i - 1]); let m = 0; for (const v of y) m += v; m /= y.length; let s = 0; for (let i = 0; i < y.length; i++){ y[i] -= m; s += y[i] * y[i]; } s = Math.sqrt(s) || 1; for (let i = 0; i < y.length; i++) y[i] /= s; return y; };
-  const a = d(a0), b = d(b0), out = [];
+  if (!st.B || !st.d[st.B]) return null; const a = dlog(series(st.A, 'cnt', LW + 1, end)), b = dlog(series(st.B, 'cnt', LW + 1, end)), out = [];
   for (let L = -LAGM; L <= LAGM; L++){ let s = 0; for (let i = 0; i < a.length; i++){ const j = i + L; if (j >= 0 && j < b.length) s += a[i] * b[j]; } out.push({L, r: s}); }   // L > 0: B, A'dan L sn sonra
+  out.n = a.length; return out;
+}
+/* çapraz spektrum: 64 sn Hann segmentleri, %50 örtüşme. Bant bant koherans (koheransla ağırlıklı) ve gecikme = −φ/2πf */
+const CBANDS = [['hi', 'Kısa', 2, 10], ['mid', 'Algoritma', 10, 30], ['lo', 'Uzun', 30, 64]];
+function cohere(end){
+  const L = 64, n = LW, x = series(st.A, 'cnt', n, end), y = series(st.B, 'cnt', n, end), w = hann(L), N2 = L / 2 + 1;
+  const Sxx = new Float64Array(N2), Syy = new Float64Array(N2), Cr = new Float64Array(N2), Ci = new Float64Array(N2); let K = 0;
+  for (let s0 = 0; s0 + L <= n; s0 += L / 2, K++){ const px = prep(x.subarray(s0, s0 + L)), py = prep(y.subarray(s0, s0 + L)), xr = new Float64Array(L), xi = new Float64Array(L), yr = new Float64Array(L), yi = new Float64Array(L);
+    for (let i = 0; i < L; i++){ xr[i] = px[i] * w[i]; yr[i] = py[i] * w[i]; } fft(xr, xi); fft(yr, yi);
+    for (let k = 0; k < N2; k++){ Sxx[k] += xr[k] ** 2 + xi[k] ** 2; Syy[k] += yr[k] ** 2 + yi[k] ** 2; Cr[k] += xr[k] * yr[k] + xi[k] * yi[k]; Ci[k] += xr[k] * yi[k] - xi[k] * yr[k]; } }
+  const crit = 1 - Math.pow(.05, 1 / Math.max(1, K - 1)), out = {K, crit, rows: []};
+  for (const [id, name, pmin, pmax] of CBANDS){ let gs = 0, gn = 0, lw = 0, ls = 0, kmin = Infinity, kmax = 0;
+    for (let k = 1; k < N2; k++){ const per = L / k; if (per < pmin || per > pmax || (per === pmax && id !== 'lo')) continue; if (!(Sxx[k] > 0 && Syy[k] > 0)) continue;
+      const g = (Cr[k] ** 2 + Ci[k] ** 2) / (Sxx[k] * Syy[k]), ph = Math.atan2(Ci[k], Cr[k]), f = k / L; gs += g; gn++; kmin = Math.min(kmin, per); kmax = Math.max(kmax, per);
+      if (g > crit){ ls += g * (-ph / (2 * Math.PI * f)); lw += g; } }
+    out.rows.push({id, name, range: gn ? `${perTxt(kmin)} – ${perTxt(kmax)}` : '—', g: gn ? gs / gn : NaN, lag: lw ? ls / lw : NaN, sig: gn && gs / gn > crit}); out[id] = out.rows[out.rows.length - 1]; }
   return out;
 }
 function drawLag(X){
-  const {c, W, H} = ctx($('cLag')), y0 = 10, y1 = H - 22, mid = (y0 + y1) / 2, n = 2 * LAGM + 1, bw = W / n;
-  c.strokeStyle = '#1d2733'; c.beginPath(); c.moveTo(0, Math.round(mid) + .5); c.lineTo(W, Math.round(mid) + .5); c.stroke();
-  c.fillStyle = '#5f6c7d'; c.textAlign = 'center'; for (const L of [-20, -10, 0, 10, 20]) c.fillText((L > 0 ? '+' : '') + L + ' sn', Math.min(W - 18, Math.max(18, (L + LAGM + .5) * bw)), H - 8);
-  if (!X) return; const mx = Math.max(.05, ...X.map(v => Math.abs(v.r))), best = X.reduce((a, b) => Math.abs(b.r) > Math.abs(a.r) ? b : a);
-  for (const v of X){ const h = v.r / mx * (mid - y0); c.fillStyle = v === best ? '#f5a524' : v.r >= 0 ? '#22d3ee' : '#3a4a5c'; c.fillRect(Math.round((v.L + LAGM) * bw + bw * .15), v.r >= 0 ? mid - h : mid, Math.max(1, Math.round(bw * .7)), Math.abs(h)); }
+  const {c, W, H} = ctx($('cLag')), x0 = 34, x1 = W - 4, y0 = 10, y1 = H - 22, n = 2 * LAGM + 1, bw = (x1 - x0) / n;
+  c.fillStyle = AX; c.textAlign = 'center'; for (const L of [-20, -10, 0, 10, 20]) c.fillText((L > 0 ? '+' : L < 0 ? '−' : '') + Math.abs(L) + ' sn', Math.min(x1 - 18, Math.max(x0 + 18, x0 + (L + LAGM + .5) * bw)), H - 8);
+  if (!X) return; const ci = 1.96 / Math.sqrt(X.n), mx = Math.max(ci * 1.6, ...X.map(v => Math.abs(v.r))) * 1.08, mid = (y0 + y1) / 2, yv = r => mid - r / mx * (mid - y0);
+  c.textAlign = 'right'; for (const r of [-.5, -.25, 0, .25, .5, .75, 1, -.75, -1]) if (Math.abs(r) <= mx){ const Y = Math.round(yv(r)) + .5; c.strokeStyle = GRID; c.beginPath(); c.moveTo(x0, Y); c.lineTo(x1, Y); c.stroke(); c.fillStyle = AX; c.fillText(fmt(r, 2), x0 - 4, Y); }
+  c.setLineDash([3, 3]); c.strokeStyle = '#f5a524'; for (const r of [ci, -ci]){ const Y = Math.round(yv(r)) + .5; c.beginPath(); c.moveTo(x0, Y); c.lineTo(x1, Y); c.stroke(); } c.setLineDash([]);
+  const best = X.reduce((a, b) => Math.abs(b.r) > Math.abs(a.r) ? b : a);
+  for (const v of X){ const Y = yv(v.r); c.fillStyle = v === best ? '#f5a524' : Math.abs(v.r) > ci ? '#22d3ee' : '#3a4a5c'; c.fillRect(Math.round(x0 + (v.L + LAGM) * bw + bw * .15), Math.min(Y, mid), Math.max(1, Math.round(bw * .7)), Math.abs(Y - mid)); }
+}
+function lagTable(X, C){
+  const T = $('tLag'), U = $('tCoh'); if (!X){ T.innerHTML = ''; U.innerHTML = ''; $('pLag').textContent = ''; return; }
+  const best = X.reduce((a, b) => Math.abs(b.r) > Math.abs(a.r) ? b : a), n = X.n, z = Math.atanh(Math.max(-.999, Math.min(.999, best.r))), se = 1 / Math.sqrt(n - 3);
+  const lo = Math.tanh(z - 1.96 * se), hi = Math.tanh(z + 1.96 * se), p = Math.min(1, 2 * (1 - Phi(Math.abs(best.r) * Math.sqrt(n))) * X.length), r0 = X.find(v => v.L === 0);
+  const bn = st.B.replace(/USDT$/, ''), an = st.A.replace(/USDT$/, '');
+  T.innerHTML = `<tr><th>Ölçü</th><th>Gecikme</th><th>r</th><th>%95 GA</th><th>p</th><th>N</th></tr>`
+    + `<tr class="sig"><td>En güçlü</td><td><b>${best.L > 0 ? '+' : best.L < 0 ? '−' : ''}${Math.abs(best.L)} sn</b></td><td>${fmt(best.r, 3)}</td><td>${fmt(lo, 2)} … ${fmt(hi, 2)}</td><td>${pTxt(p)}</td><td>${n}</td></tr>`
+    + `<tr><td>Eş zamanlı</td><td>0 sn</td><td>${fmt(r0.r, 3)}</td><td></td><td></td><td></td></tr>`
+    ;
+  $('pLag').textContent = `${best.L > 0 ? `${bn}, ${an}'yi ${best.L} sn geriden izliyor` : best.L < 0 ? `${an}, ${bn}'yi ${-best.L} sn geriden izliyor` : 'En güçlü ilişki aynı saniyede'}. GA: Fisher z ile %95 güven aralığı; p, ${X.length} gecikme için Bonferroni düzeltmeli.`;
+  if (!C){ U.innerHTML = ''; return; }
+  U.innerHTML = `<caption>${C.K} segment · koherans eşiği (%95) ${fmt(C.crit, 2)}</caption><tr><th>Bant</th><th>Periyot</th><th>γ²</th><th>Anlamlı</th><th>Faz gecikmesi</th></tr>`
+    + C.rows.map(r => `<tr class="${r.sig ? 'sig' : ''}"><td>${r.name}</td><td>${r.range}</td><td><b>${fmt(r.g, 2)}</b></td><td>${r.sig ? 'evet' : 'hayır'}</td><td>${isFinite(r.lag) ? (r.lag >= 0 ? '+' : '') + fmt(r.lag, 1) + ' sn' : '—'}</td></tr>`).join('');
 }
 
 /* ---------- döngü: saniyede bir ---------- */
@@ -261,32 +393,34 @@ function loop(){
   const live = Date.now() - st.last < 5000; $('live').classList.toggle('on', live);
   const rate = (() => { const x = series(A, 'cnt', 10, end); let s = 0; for (const v of x) s += v; return s / 10; })();
   $('liveT').textContent = live ? `${A.replace(/USDT$/, '')} · ${rate.toFixed(1).replace('.', ',')} işlem/sn · ${Math.floor(nA / 60)}:${String(nA % 60).padStart(2, '0')}` : (st.last ? 'akış durdu, yeniden bağlanıyor' : 'bağlanıyor');
+  sampleTable(end, nA);
   /* 1. spektrum: toplanan süreye göre pencere (64–512 sn) */
   let S = null; const L = nA >= 1024 ? 512 : nA >= 512 ? 256 : nA >= 256 ? 128 : nA >= 128 ? 64 : 0;
   $('wSpec').dataset.wait = L ? '' : `Veri toplanıyor: ${nA}/128 sn`;
-  if (L){ const N = Math.min(nA, L * 3), P = {}, X = {}; for (const k of ['buy', 'sell', 'cnt']){ X[k] = series(A, k, Math.min(nA, 1024), end); P[k] = welch(series(A, k, N, end), L); }
+  if (L){ const N = Math.min(nA, L * 3), P = {}, X = {}; let K = 0; for (const k of ['buy', 'sell', 'cnt']){ X[k] = series(A, k, Math.min(nA, 1024), end); const w = welchK(series(A, k, N, end), L); P[k] = w.P; K = w.K; }
+    const rho = acf(series(A, 'cnt', N, end), 1)[1], nul = ar1(rho, L), nu = 2 * K, sig = chi2q(nu, '.95') / nu;
     const all = []; for (const k of ['cnt', 'buy', 'sell']){ const q = period(X[k]); if (q) all.push({...q, src: k, k: Math.round(L / q.per), str: q.r / q.z}); }
     const harm = (a, b) => [1, 2, 3, 4, 5, 6].some(h => Math.abs(a * h - b) / b < .06 || Math.abs(a / h - b) / b < .06);
     const pk = []; for (const p of all.sort((a, b) => b.str - a.str)) if (!pk.some(q => harm(q.per, p.per))) pk.push(p);
-    /* tarafı: aynı periyotta alış ve satış özilintisi karşılaştırılır */
-    for (const p of pk){ const lag = Math.round(p.per), rb = acf(X.buy, lag + 1)[lag], rs = acf(X.sell, lag + 1)[lag]; p.side = rb > rs * 1.5 && rb > p.z ? 'buy' : rs > rb * 1.5 && rs > p.z ? 'sell' : ''; }
+    for (const p of pk){ const lag = Math.round(p.per), rb = acf(X.buy, lag + 1)[lag], rs = acf(X.sell, lag + 1)[lag]; p.side = rb > rs * 1.5 && rb > p.z ? 'buy' : rs > rb * 1.5 && rs > p.z ? 'sell' : '';
+      const k0 = L / p.per; let ex = -Infinity; for (const k of [Math.floor(k0), Math.ceil(k0)]) if (k >= 1 && k <= L / 2 && nul[k]) ex = Math.max(ex, P[p.src][k] / nul[k]); p.ex = isFinite(ex) ? db(ex) : NaN; p.exSig = ex > sig; }
     for (const p of pk){ const o = (st.prev || []).find(q => Math.abs(q.per - p.per) / p.per < .08); p.age = o ? o.age + 1 : 1; }
-    st.prev = pk; S = {L, P, pk}; }
+    st.prev = pk; S = {L, P, pk, K, nu, rho, null: nul, n: Math.min(nA, 1024)};
+    $('pSpec').textContent = `L = ${L} sn · K = ${K} segment · ν ≈ ${nu} · Δf = ${fmt(1000 / L, 2)} mHz · ρ₁ = ${fmt(rho, 3)} · %95 sınırı AR(1) × ${fmt(sig, 2)} (${fmt(db(sig), 1)} dB) · ritim eşiği 4/√N = ${fmt(4 / Math.sqrt(S.n), 3)}`; }
+  else $('pSpec').textContent = '';
   drawSpec(S); listPeaks(S); st.spec = S;
-  /* 2–3. harita ve doku: 2 sn'de bir sütun */
-  if (tick % 2 === 0 && nA >= ML){ const P = mapCol(end); st.map.push(P); if (st.map.length > MAPN) st.map.shift(); const b = slope(P, ML); if (b != null){ st.tex.push(b); if (st.tex.length > MAPN) st.tex.shift(); } }
+  /* 2–3. spektrogram ve eğim: 2 sn'de bir sütun */
+  if (tick % 2 === 0 && nA >= ML){ const P = welch(series(A, 'cnt', ML, end), ML); st.map.push(P); st.mapT.push(end); if (st.map.length > MAPN){ st.map.shift(); st.mapT.shift(); }
+    const f = slope(P, ML); if (f){ st.tex.push(f.beta); st.texSe.push(f.se); st.texFit = f; if (st.tex.length > MAPN){ st.tex.shift(); st.texSe.shift(); } } }
   $('wMap').dataset.wait = nA >= ML ? '' : `Veri toplanıyor: ${nA}/${ML} sn`; $('wTex').dataset.wait = nA >= ML ? '' : `Veri toplanıyor: ${nA}/${ML} sn`;
-  drawMap(); drawTex();
-  if (st.tex.length){ const v = st.tex[st.tex.length - 1], avg = st.tex.reduce((a, b) => a + b, 0) / st.tex.length; $('texNow').textContent = v.toFixed(2).replace('.', ','); const mins = Math.floor(st.tex.length * 2 / 60); $('texAvg').textContent = `şu an · ${mins ? 'son ' + mins + ' dk' : 'şimdiye kadar'} ortalama ${avg.toFixed(2).replace('.', ',')}`; }
+  $('pMap').textContent = nA >= ML ? `Pencere 128 sn (Hann) · adım 2 sn · Δf = 7,81 mHz · ${st.map.length} sütun` : '';
+  drawMap(); drawTex(); texTable();
   /* 4. öncü-takipçi */
   const nB = st.B ? have(st.B, end) : 0, ok = st.B && st.B !== A && Math.min(nA, nB) >= 120;
   $('wLag').dataset.wait = !st.B || st.B === A ? 'Karşılaştırmak için ikinci bir parite yaz.' : ok ? '' : `Veri toplanıyor: ${Math.min(nA, nB)}/120 sn`;
-  const X = ok && tick % 2 === 0 ? xcorr(end) : st.lagX; if (ok) st.lagX = X;
-  drawLag(ok ? X : null);
-  if (ok && X){ const best = X.reduce((a, b) => Math.abs(b.r) > Math.abs(a.r) ? b : a), bn = st.B.replace(/USDT$/, ''), an = A.replace(/USDT$/, '');
-    $('lagNow').textContent = (best.L > 0 ? '+' : best.L < 0 ? '−' : '') + Math.abs(best.L) + ' sn';
-    $('lagTxt').textContent = `r = ${best.r.toFixed(2).replace('.', ',')} · ${best.L > 0 ? `${bn}, ${an}'yi geriden izliyor` : best.L < 0 ? `${an}, ${bn}'yi geriden izliyor` : 'aynı saniyede'}`; st.lag = best; }
-  else { $('lagNow').textContent = '—'; $('lagTxt').textContent = ''; }
+  if (ok && (tick % 2 === 0 || !st.lagX)){ st.lagX = xcorr(end); st.coh = Math.min(nA, nB) >= LW ? cohere(end) : null; }
+  const X = ok ? st.lagX : null; drawLag(X); lagTable(X, ok ? st.coh : null);
+  if (ok && X){ st.lag = X.reduce((a, b) => Math.abs(b.r) > Math.abs(a.r) ? b : a); }
 }
 connect(); setInterval(loop, 1000); addEventListener('resize', loop); loop();
 if (/[?&]test=1/.test(location.search)) window.__fr = {st, loop, add};

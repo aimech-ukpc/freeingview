@@ -21,13 +21,20 @@ test('frekans: 20 sn tepesi alış tarafında, B +3 sn geriden; harita ve doku d
   expect(['buy', 'cnt']).toContain(pk[0].src);
   expect(pk.length).toBe(1);   // katları ayrı tepe sayılmaz
   if (pk[0].src === 'cnt') expect(pk[0].side).toBe('buy');
-  await expect(page.locator('#peaks li').first()).toContainText('ağırlıkla alışta');
-  await expect(page.locator('#peaks li').first()).toContainText('20 sn');
+  await expect(page.locator('#tPeaks tr.sig').first()).toContainText('alış');
+  await expect(page.locator('#tPeaks tr.sig').first()).toContainText('20 sn');
+  await expect(page.locator('#tPeaks tr.sig').first()).toContainText('İşlem sayısı');
   expect(await page.evaluate(() => window.__fr.st.lag.L)).toBe(3);
-  await expect(page.locator('#lagNow')).toHaveText('+3 sn');
-  await expect(page.locator('#lagTxt')).toContainText("ETH, BTC'yi geriden izliyor");
+  await expect(page.locator('#tLag tr.sig')).toContainText('+3 sn');
+  await expect(page.locator('#pLag')).toContainText("ETH, BTC'yi 3 sn geriden izliyor");
+  // Fourier: algoritma bandında anlamlı koherans, faz gecikmesi ~+3 sn
+  const coh = await page.evaluate(() => ({ g: window.__fr.st.coh.mid.g, sig: window.__fr.st.coh.mid.sig, lag: window.__fr.st.coh.mid.lag }));
+  expect(coh.sig).toBe(true); expect(Math.abs(coh.lag - 3)).toBeLessThan(1);
+  await expect(page.locator('#tCoh')).toContainText('Algoritma');
   expect(await page.evaluate(() => window.__fr.st.map.length)).toBeGreaterThan(3);
-  await expect(page.locator('#texNow')).not.toHaveText('—');
+  await expect(page.locator('#tTex tr.sig')).toContainText('Şu an');
+  await expect(page.locator('#tSamp')).toContainText('Fano faktörü');
+  await expect(page.locator('#pSpec')).toContainText('K = ');
   await expect(page.locator('#wSpec')).toHaveAttribute('data-wait', '');
   if (process.env.SHOT) await page.screenshot({ path: `/tmp/claude-0/s/230311666647/scratchpad/shots/fr_${test.info().project.name}.png`, fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
