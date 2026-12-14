@@ -1,10 +1,17 @@
-# Fly.io şablonu (henüz dağıtılmadı). app adını hesap açılınca belirle.
-# Gizli ayarlar: fly secrets set SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... OPENROUTER_KEY=... DRY_RUN=1
-app = "tfa-worker"
+# TFA iş sunucusu, Fly.io. Dağıtım: .github/workflows/fly.yml (main'e server/ değişikliği gelince ya da elle).
+# Gizli ayarları (SUPABASE_SERVICE_ROLE_KEY, OPENROUTER_KEY) iş akışı yazar; burada yalnızca gizli olmayanlar.
+app = "tfa-worker-neorka"
 primary_region = "fra"          # Frankfurt: Binance ABD IP'lerini engelliyor
 
 [build]
   dockerfile = "Dockerfile"
+
+[env]
+  SUPABASE_URL = "https://txzokjwyouzwyomntxse.supabase.co"
+  DRY_RUN = "1"      # ilk aşama: Pro bildirimleri gönderilmez (canlıda doğrulanınca 0)
+  RECORD = "1"       # 1 dk alış/satış, likidasyon, büyük işlem kaydı (docs/veri-kaydi.md)
+  FLOW1S = "1"       # saniyelik akış kaydı, akış süzgeci doğrulaması (docs/akis-suzgeci.md)
+  NEWS = "0"         # haber modülü askıda
 
 [http_service]
   internal_port = 8080

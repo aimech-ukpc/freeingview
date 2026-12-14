@@ -1,5 +1,5 @@
 // TFA iş sunucusu: 7/24 akış alarmları, tarayıcı, günlük brifing. Ayrıntı: docs/sunucu-mimarisi.md
-// Ortam: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (zorunlu) · OPENROUTER_KEY, AI_MODEL (brifing) · DRY_RUN=1 (push yok, yalnızca kayıt/log) · PORT (sağlık, 8080)
+// Ortam: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (zorunlu) · OPENROUTER_KEY, AI_MODEL (brifing) · DRY_RUN=1 (bildirim gönderilmez; kayıtlar yine yazılır) · PORT (sağlık, 8080)
 //        RECORD=1 (alış/satış + likidasyon + büyük işlem kaydı, docs/veri-kaydi.md) · REC_TOP (1 dk akış parite sayısı, 50) · REC_BIG (büyük işlem parite sayısı, 20)
 //        NEWS=1 (haber/paylaşım takibi, docs/haber-modulu.md) · X_BEARER (X API jetonu; yoksa X kaynakları atlanır)
 //        FLOW1S=1 (saniyelik akış kaydı, akış süzgeci doğrulaması, docs/akis-suzgeci.md) · FLOW1S_SYMS (virgüllü, varsayılan 5 parite)
@@ -158,7 +158,6 @@ if (NEWS) {
           return { ...i, syms, px: Object.keys(px).length ? px : null };
         });
         if (!items.length) continue;
-        if (DRY) { log('[deneme] haber', s.id, items.length); continue; }
         const { error } = await db.from('news_items').upsert(items, { onConflict: 'src,ext_id', ignoreDuplicates: true });
         if (error) news.err = 'yazma: ' + error.message; else news.saved += items.length;
       } catch (e) { news.err = `${s.id}: ${e}`; }
@@ -173,7 +172,6 @@ if (SEC) {
   stream('flow1s', aggUrl(sec.syms), m => { const t = parseTrade(m); if (t) SEC.add(t); })();
   setInterval(() => SEC.tick(Date.now()), 1000);
   setInterval(async () => { const rows = SEC.take(); if (!rows.length) return;
-    if (DRY) { log('[deneme] flow1s', rows.length); return; }
     const { error } = await db.rpc('flow1s_write', { p: rows }); if (error) { sec.fails++; sec.err = error.message; SEC.out.unshift(...rows.slice(-2000)); } else sec.rows += rows.length; }, 10000);
 }
 every(5 * 60e3, pollOI, 30e3);
