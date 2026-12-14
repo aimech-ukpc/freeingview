@@ -1,4 +1,4 @@
--- TFA veritabanı şeması. Supabase → SQL Editor → New query → bu dosyanın tamamını yapıştır → Run.
+-- Gogili veritabanı şeması. Supabase → SQL Editor → New query → bu dosyanın tamamını yapıştır → Run.
 -- Tekrar çalıştırmak güvenlidir (if not exists / or replace).
 
 -- 1) Kullanıcı profili: plan ve AI kullanım sayaçları. Kullanıcı kendi satırını OKUYABİLİR ama DEĞİŞTİREMEZ

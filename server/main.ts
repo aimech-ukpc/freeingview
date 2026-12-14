@@ -1,4 +1,4 @@
-// TFA iş sunucusu: 7/24 akış alarmları, tarayıcı, günlük brifing. Ayrıntı: docs/sunucu-mimarisi.md
+// Gogili iş sunucusu: 7/24 akış alarmları, tarayıcı, günlük brifing. Ayrıntı: docs/sunucu-mimarisi.md
 // Ortam: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (zorunlu) · OPENROUTER_KEY, AI_MODEL (brifing) · DRY_RUN=1 (bildirim gönderilmez; kayıtlar yine yazılır) · PORT (sağlık, 8080)
 //        RECORD=1 (alış/satış + likidasyon + büyük işlem kaydı, docs/veri-kaydi.md) · REC_TOP (1 dk akış parite sayısı, 50) · REC_BIG (büyük işlem parite sayısı, 20)
 //        NEWS=1 (haber/paylaşım takibi, docs/haber-modulu.md) · X_BEARER (X API jetonu; yoksa X kaynakları atlanır)
@@ -42,13 +42,13 @@ async function push(uid: string, msg: { title: string; body: string; url: string
   for (const s of subs ?? []) { const st = await sendPush(s, msg, await vapid()); if (st >= 200 && st < 300) n++; else if (st === 404 || st === 410) await db.from('push_subs').delete().eq('endpoint', s.endpoint); }
   stat.pushed += n; return n;
 }
-const appUrl = (sym: string, ex: string) => `https://aimech-ukpc.github.io/freeingview/app.html?sym=${sym}&ex=${ex}`;
+const appUrl = (sym: string, ex: string) => `https://gogili.app/app.html?sym=${sym}&ex=${ex}`;
 
 async function onHits(hits: Hit[]) {
   for (const h of hits) { stat.hits++;
     const { data: lid, error } = await db.rpc('flow_fire', { p_id: h.rule.id, p_detail: h.detail });   // bekleme süresi veritabanında
     if (error || lid == null) continue; stat.fired++;
-    const n = await push(h.rule.user_id, { title: h.title, body: h.body + ' · TFA ölçer, tavsiye vermez', url: appUrl(h.rule.sym, h.rule.ex), tag: 'flow-' + h.rule.id });
+    const n = await push(h.rule.user_id, { title: h.title, body: h.body + ' · Gogili ölçer, tavsiye vermez', url: appUrl(h.rule.sym, h.rule.ex), tag: 'flow-' + h.rule.id });
     await db.rpc('flow_sent', { p_log: lid, p_sent: n }); }
 }
 const handle = (evs: Ev[]) => { for (const e of evs) { stat.events++; if (REC && e.t === 'liq') REC.addLiq(liqRow(e)); if ('px' in e && e.px > 0) lastPx.set(e.ex + ':' + e.sym, e.px); const h = eng.on(e); if (h.length) onHits(h).catch(e2 => stat.err = String(e2)); } };
@@ -107,7 +107,7 @@ async function briefRun() {
       for (const s of b.syms.slice(0, 10)) { if (!cache.has(s)) { const [h1, h4] = await Promise.all([klines(s, '1h', 200), klines(s, '4h', 200)]); cache.set(s, metrics(s, h1, h4)); } ms.push(cache.get(s)!); }
       const { text, model } = await writeBrief(ms, key, MODELS);
       await db.from('briefs').insert({ user_id: b.user_id, body: text, data: ms, model }); stat.briefs++;
-      await push(b.user_id, { title: 'TFA sabah brifingi', body: text.slice(0, 180), url: 'https://aimech-ukpc.github.io/freeingview/app.html#brifing', tag: 'brief' });
+      await push(b.user_id, { title: 'Gogili sabah brifingi', body: text.slice(0, 180), url: 'https://gogili.app/app.html#brifing', tag: 'brief' });
     } catch (e) { stat.err = 'brifing: ' + e; }
   }
 }
@@ -180,8 +180,8 @@ every(60 * 60e3, briefRun, 2 * 60e3);
 
 /* ---------- sağlık: /health (barındırma bunu yoklar) ---------- */
 Deno.serve({ port: +env('PORT', '8080') }, req => {
-  if (new URL(req.url).pathname !== '/health') return new Response('TFA iş sunucusu', { status: 200 });
+  if (new URL(req.url).pathname !== '/health') return new Response('Gogili iş sunucusu', { status: 200 });
   const fresh = Object.values(stat.ws as Record<string, number>).some(t => Date.now() - t < 60e3);
   return Response.json({ ok: fresh, dry: DRY, up_min: Math.round((Date.now() - stat.started) / 60e3), ...stat, rec: REC ? { buffered: REC.size, ...REC.stat } : null, news: NEWS ? news : null, flow1s: SEC ? { ...sec, pending: SEC.out.length } : null }, { status: fresh ? 200 : 503 });
 });
-log('TFA iş sunucusu başladı', DRY ? '(deneme: push yok)' : '');
+log('Gogili iş sunucusu başladı', DRY ? '(deneme: push yok)' : '');

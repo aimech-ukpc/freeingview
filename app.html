@@ -3,31 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>TFA · Trading for All</title>
+<title>Gogili · Sor, çizsin, ölçsün</title>
 <meta name="description" content="Türkçe AI ile çizilen kripto grafikleri: ısı haritası, likidasyon, alıcı-satıcı baskısı, sınırsız alarm. Ücretsiz ve reklamsız.">
-<link rel="canonical" href="https://aimech-ukpc.github.io/freeingview/app.html">
+<link rel="canonical" href="https://gogili.app/app.html">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="TFA">
+<meta property="og:site_name" content="Gogili">
 <meta property="og:locale" content="tr_TR">
-<meta property="og:title" content="TFA · Kripto grafik ve AI asistanı">
+<meta property="og:title" content="Gogili · Kripto grafik ve AI asistanı">
 <meta property="og:description" content="Türkçe AI ile çizilen kripto grafikleri: ısı haritası, likidasyon, alıcı-satıcı baskısı, sınırsız alarm. Ücretsiz ve reklamsız.">
-<meta property="og:url" content="https://aimech-ukpc.github.io/freeingview/app.html">
-<meta property="og:image" content="https://aimech-ukpc.github.io/freeingview/img/og.jpg">
+<meta property="og:url" content="https://gogili.app/app.html">
+<meta property="og:image" content="https://gogili.app/img/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b0f14">
-<meta name="application-name" content="TFA">
+<meta name="application-name" content="Gogili">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="TFA">
+<meta name="apple-mobile-web-app-title" content="Gogili">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <meta http-equiv="Cache-Control" content="no-cache">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0b0f14;--panel:#121a24;--line:#1c2230;--ink:#d7dce4;--mute:#8b98a9;--up:#19c37d;--dn:#f0475a;--acc:#22d3ee}
 *{box-sizing:border-box;min-width:0}
@@ -215,7 +215,7 @@ input,textarea,select,#aiOutIn,.accBox p{-webkit-user-select:text;user-select:te
 #aiFoot{flex:none;padding:4px 14px 7px;font-size:10.5px;color:#5d6880;border-top:1px solid rgba(255,255,255,.04)}
 .aiT{margin-bottom:14px}.aiT.old{opacity:.8}
 .aiU{display:flex;justify-content:flex-end;margin-bottom:6px}.aiU span{max-width:85%;background:#0f3a46;border:1px solid #155e6e;color:#e6fbff;border-radius:14px 14px 4px 14px;padding:6px 11px;font-size:13.5px;white-space:pre-wrap;word-break:break-word}
-.aiB{display:flex;gap:8px;align-items:flex-start}.aiAv{flex:none;width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--acc),#0891b2);color:#04121a;font:700 9.5px/24px var(--disp,Inter);text-align:center;margin-top:1px}
+.aiB{display:flex;gap:8px;align-items:flex-start}.aiAv{flex:none;width:24px;height:24px;border-radius:50%;background:#121A24 url(icons/gogili-mark.svg) center/88% no-repeat;border:1px solid var(--line2);margin-top:1px}
 .aiBody{flex:1;min-width:0;color:var(--ink)}.aiTx{white-space:pre-wrap;word-break:break-word}
 .aiMeta{font-size:10.5px;color:#5d6880;margin-top:5px}
 .aiDots{display:inline-flex;gap:3px;margin-right:8px;vertical-align:middle}.aiDots b{width:5px;height:5px;border-radius:50%;background:var(--acc);animation:aiDot 1s infinite ease-in-out}.aiDots b:nth-child(2){animation-delay:.15s}.aiDots b:nth-child(3){animation-delay:.3s}
@@ -263,10 +263,10 @@ input,textarea,select,#aiOutIn,.accBox p{-webkit-user-select:text;user-select:te
 .accRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .accLink{display:inline-flex;align-items:center;height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:var(--panel2);color:var(--ink);text-decoration:none;font-weight:600}
 
-/* ===== TFA yeni ekran: marka ve düzen =====
+/* ===== Gogili yeni ekran: marka ve düzen =====
    Marka: derin gece zemini, elektrik moru (eylem) + camgöbeği (vurgu); yeşil/kırmızı yalnızca piyasa yönü.
-   Yazı: Space Grotesk (marka, fiyat, başlık) + Inter (arayüz); rakamlar sabit genişlikte. Aralık ölçeği 4/8. */
-:root{--bg:#0b0f14;--panel:#121a24;--panel2:#1a2430;--line:#232537;--line2:#2f3248;--ink:#e6e8f2;--mute:#8b98a9;--acc:#22d3ee;--acc2:#F5A524;--accS:#22d3ee26;--r:10px;--disp:'Space Grotesk',Inter,system-ui,sans-serif}
+   Yazı: Outfit (marka, fiyat, başlık) + Inter (arayüz); rakamlar sabit genişlikte. Aralık ölçeği 4/8. */
+:root{--bg:#0b0f14;--panel:#121a24;--panel2:#1a2430;--line:#232537;--line2:#2f3248;--ink:#e6e8f2;--mute:#8b98a9;--acc:#22d3ee;--acc2:#F5A524;--accS:#22d3ee26;--r:10px;--disp:Outfit,Inter,system-ui,sans-serif}
 body{background:var(--bg)}
 select,button,input{border-radius:8px;border-color:var(--line);background:var(--panel2)}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
@@ -276,7 +276,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 /* üst çubuk: tek satır */
 header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));padding-top:max(6px,env(safe-area-inset-top));background:var(--bg);border-bottom:1px solid var(--line);height:auto}
 .brand{flex:none;text-decoration:none}
-.mk{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;font:700 14px var(--disp);letter-spacing:-.02em;color:transparent;font-size:0;background:#121A24 url(icons/tfa.svg) center/cover no-repeat}
+.mk{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;font:700 14px var(--disp);letter-spacing:-.02em;color:transparent;font-size:0;background:#121A24 url(icons/gogili.svg) center/cover no-repeat}
 .symbtn{height:40px;padding:0 10px;font:700 15px var(--disp);background:transparent;border-color:transparent;gap:6px;flex:none}
 .symbtn small{font:500 11px Inter,sans-serif}
 #px{display:flex;flex-direction:column;line-height:1.1;min-width:0;margin-right:auto}
@@ -487,7 +487,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 </head>
 <body>
 <header>
-  <a class="brand" href="index.html" aria-label="TFA ana sayfa (beta)"><span class="mk">TFA</span><i class="beta">beta</i></a>
+  <a class="brand" href="index.html" aria-label="Gogili ana sayfa (beta)"><span class="mk">Gogili</span><i class="beta">beta</i></a>
   <button class="symbtn" id="symBtn" aria-label="Parite seç"></button>
   <button class="symbtn" id="symBtn2" hidden aria-label="İkinci parite"></button>
   <div id="px" aria-live="off"><b id="pxV">—</b><span id="pxC"></span></div>
@@ -547,7 +547,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   </div>
   <div id="dockRow">
     <button id="layBtn" class="dk" aria-expanded="false" aria-label="Katmanlar"><svg viewBox="0 0 20 20"><path d="M10 3l7 4-7 4-7-4 7-4zM3 11l7 4 7-4"/></svg><span>Katman</span></button>
-    <form id="aiBar" autocomplete="off"><button type="button" id="aiSet" aria-label="AI ayarı">⚙</button><button type="button" id="chBtn" aria-label="Sohbeti aç" hidden><svg viewBox="0 0 20 20"><path d="M3 4h14v9H8l-4 3v-3H3z"/></svg><i id="chN"></i></button><label for="aiQ" class="sr">TFA asistanına yaz</label><input id="aiQ" enterkeyhint="send" placeholder="Sor ya da çizdir…"><button id="aiGo" aria-label="Gönder"><svg viewBox="0 0 20 20"><path d="M3 10h12M11 5l5 5-5 5"/></svg></button></form>
+    <form id="aiBar" autocomplete="off"><button type="button" id="aiSet" aria-label="AI ayarı">⚙</button><button type="button" id="chBtn" aria-label="Sohbeti aç" hidden><svg viewBox="0 0 20 20"><path d="M3 4h14v9H8l-4 3v-3H3z"/></svg><i id="chN"></i></button><label for="aiQ" class="sr">Gogili asistanına yaz</label><input id="aiQ" enterkeyhint="send" placeholder="Sor ya da çizdir…"><button id="aiGo" aria-label="Gönder"><svg viewBox="0 0 20 20"><path d="M3 10h12M11 5l5 5-5 5"/></svg></button></form>
     <button id="evBtn" class="dk" aria-label="Olaylar"><svg viewBox="0 0 20 20"><path d="M2 11h4l2-6 4 10 2-4h4"/></svg><span>Olaylar</span><i id="feedN"></i></button>
   </div>
   <div id="aiExs" hidden><button type="button" class="aiEx">Şu an ne oluyor?</button><button type="button" class="aiEx">RSI ekle</button><button type="button" class="aiEx">Hacmi ortalamanın 2 katı olan mumları işaretle</button><button type="button" class="aiEx">Bollinger bantları ekle</button><button type="button" class="aiEx">Üst zaman ne diyor?</button></div>
@@ -580,7 +580,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   <p id="layNote"></p>
   <button id="fbBtn" class="fbBtn"><b>Geri bildirim gönder</b><span>Sorun bildir, öneri yaz. Her mesajı okuyoruz.</span></button>
   <a class="trial" href="index.html">← Ana sayfa</a>
-  <p class="brand"><b>TFA</b> · Trading for All · Veriler borsalardan doğrudan alınır. Yatırım tavsiyesi değildir.</p>
+  <p class="brand"><b>Gogili</b> · Veriler borsalardan doğrudan alınır. Yatırım tavsiyesi değildir.</p>
 </div>
 <div id="fbSheet" hidden><div class="accBox alBox fbBox"><button id="fbX" aria-label="Kapat">✕</button><div id="fbIn"></div></div></div>
 <div id="alSheet" hidden><div class="accBox alBox"><button id="alX" aria-label="Kapat">✕</button><div id="alIn"></div></div></div>
@@ -639,7 +639,7 @@ const mk = (t,o,h,l,c,v,tb) => ({time:Math.floor(t/1000)+TZ, open:+o, high:+h, l
 const BY = {'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240','1d':'D','1w':'W'};
 const BS = {'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400,'1w':604800};
 const getJson = async (urls, ms = 9000) => { let last; for (const u of urls) { const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms); try { const r = await fetch(u, {signal: ac.signal}); if (r.ok) return await r.json(); last = 'HTTP ' + r.status; } catch(e){ last = e.name === 'AbortError' ? 'zaman aşımı' : e.message; } finally { clearTimeout(t); } } throw new Error('REST hatası: '+last); };
-/* BtcTurk REST adresleri tarayıcıya CORS izni vermiyor (github.io'dan "Failed to fetch"). Önce TFA'nın aktarıcısı
+/* BtcTurk REST adresleri tarayıcıya CORS izni vermiyor (github.io'dan "Failed to fetch"). Önce Gogili'nin aktarıcısı
    (supabase/functions/btcturk), olmazsa doğrudan adres denenir. Aktarıcı girişsizdir, anahtar istemez. */
 const BT_PROXY = (() => { const C = window.TFA_CFG || {}; return C.supabaseUrl ? String(C.supabaseUrl).replace(/\/+$/, '') + '/functions/v1/btcturk?' : ''; })();
 const btJson = (q, direct, ms) => getJson(BT_PROXY ? [BT_PROXY + q, direct] : [direct], ms);
@@ -1440,7 +1440,7 @@ function renderFeed(){
       <span class="hd">${hhmm(e.t)} · <span style="color:${col}">${e.chg >= 0 ? '▲' : '▼'} %${Math.abs(e.chg * 100).toFixed(2).replace('.', ',')}</span> / 60 sn · ${fmtP(e.p)}</span>
       <ul>${e.parts.map(x => `<li>${x}</li>`).join('') || '<li>Ek veri yok</li>'}</ul></div>`; }).join('')
     : `<div class="feedEmpty">Henüz sert hareket olmadı.</div>`;
-  $('feedList').insertAdjacentHTML('beforeend', `<div class="feedEmpty">TFA · Trading for All · sürüm ${VER}</div>`);
+  $('feedList').insertAdjacentHTML('beforeend', `<div class="feedEmpty">Gogili · sürüm ${VER}</div>`);
   $('feedList').insertAdjacentHTML('beforeend', `<div class="feedEmpty">Kart eşiği: 60 sn'de %${(fl ? fl.moveThr * 100 : .3).toFixed(2).replace('.', ',')} hareket · Baloncuk: ${fl && fl.thr ? usdF(fl.thr) + ' ve üzeri işlem (son işlemlerin en büyük %1\'i)' : 'eşik hesaplanıyor'}${HAS_LIQ[S.ex] ? ' · Elmas: likidasyon (pembe long, yeşil short)' : ''} · Sayfa açıkken izler, sessizdir.</div>`);
   renderFeedSum();
 }
@@ -1784,7 +1784,7 @@ function htfHTML(){
 
 /* ================= AI ile düzenleme (deneme) =================
    Model: OpenRouter (kullanıcının kendi anahtarı; yalnızca bu cihazda localStorage'da durur, repoya/sunucuya gitmez).
-   Model ekranı doğrudan değiştirmez: yalnızca aşağıdaki eylem listesinden JSON döner, TFA eylemleri doğrulayıp uygular. Her uygulama geri alınabilir. */
+   Model ekranı doğrudan değiştirmez: yalnızca aşağıdaki eylem listesinden JSON döner, Gogili eylemleri doğrulayıp uygular. Her uygulama geri alınabilir. */
 
 /* ---------- Gösterge motoru: küçük ifade dili ----------
    seri:  close open high low volume hl2 delta imb cvd  ·  sayı
@@ -1875,7 +1875,7 @@ function screenCtx(){
 }
 
 /* ---------- Model çağrısı ---------- */
-const AI_SYS = `Sen TFA (Trading for All) grafik ekranının asistanısın. Kullanıcı Türkçe yazar; sen de kısa, sade Türkçe yazarsın.
+const AI_SYS = `Senin adın Gogili; Gogili grafik ekranının asistanısın. Kullanıcı Türkçe yazar; sen de kısa, sade Türkçe yazarsın.
 Görevin: (1) kullanıcının isteğine göre ekranı değiştirecek eylemleri üretmek, (2) ekrandaki ölçümleri açıklamak.
 
 KURALLAR
@@ -1884,7 +1884,7 @@ KURALLAR
 - Al/sat, long/short aç, hedef/stop öner gibi tavsiye verme. Böyle sorulursa kibarca tavsiye veremediğini söyle ve ilgili ölçümleri aktar.
 - Geçmiş istatistiğinden bahsedersen sonuna "Geçmiş, geleceğin garantisi değildir." ekle.
 - Eylem gerekmiyorsa actions boş dizi olsun. İstek belirsizse eylem üretme, reply ile kısa bir soru sor.
-- KAPSAM: Yalnızca bu grafik, ekrandaki ölçümler, kripto/emtia piyasası kavramları ve TFA'nın kullanımı. Bunların dışındaki her istekte (genel sohbet, kişisel ya da duygusal konular, sağlık, hukuk, ilişki, siyaset, kod, ödev, metin/şiir yazma, başka uygulamalar) konuya girme, tavsiye ya da teselli yazma; reply tam olarak şu olsun: "Ben yalnızca grafik ve piyasa ölçümleri konusunda yardımcı olabilirim." ve actions boş dizi.
+- KAPSAM: Yalnızca bu grafik, ekrandaki ölçümler, kripto/emtia piyasası kavramları ve Gogili'nin kullanımı. Bunların dışındaki her istekte (genel sohbet, kişisel ya da duygusal konular, sağlık, hukuk, ilişki, siyaset, kod, ödev, metin/şiir yazma, başka uygulamalar) konuya girme, tavsiye ya da teselli yazma; reply tam olarak şu olsun: "Ben yalnızca grafik ve piyasa ölçümleri konusunda yardımcı olabilirim." ve actions boş dizi.
 
 EYLEMLER (actions dizisinin elemanları)
 {"do":"pair","sym":"ETHUSDT","ex":"binancef"}   ex: binance | binancef | bybit | bybitl | btcturk (TL pariteleri, ör. BTCTRY; yazılmazsa aynı borsa)
@@ -1941,7 +1941,7 @@ GÖSTERGE spec
 "teknik analiz yap" → levels + trendline + vprofile; reply'de EKRAN ÖZETİ'ndeki ölçümleri kısaca özetle`;
 const AI = {key: '', model: 'openrouter/free', hist: [], busy: false};
 /* Modelin hatırladığı bağlam: AI.hist (son 3 tur, bu cihazda 'aiHist'te saklanır; OpenRouter sohbet saklamaz).
-   Yalnızca TFA konusundaki turlar girer; kapsam dışı cevaplar eklenmez. Temizle sıfırlar. */
+   Yalnızca Gogili konusundaki turlar girer; kapsam dışı cevaplar eklenmez. Temizle sıfırlar. */
 try { const h = JSON.parse(localStorage.getItem('aiHist') || '[]'); if (Array.isArray(h)) AI.hist = h.slice(-6); } catch(e){}
 const histSave = () => { try { localStorage.setItem('aiHist', JSON.stringify(AI.hist.slice(-6))); } catch(e){} };
 const OFFTOPIC = /yalnızca grafik ve piyasa ölçümleri konusunda/;
@@ -1959,7 +1959,7 @@ async function askAI(q, fix){
     txt = j.content || ''; model = j.model || model; if (!j.fix){ ACC.remaining = j.remaining; if (ACC.prof) ACC.prof.plan = j.plan; }
   } else {
   const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {method: 'POST',
-    headers: {'Authorization': 'Bearer ' + AI.key, 'Content-Type': 'application/json', 'HTTP-Referer': location.origin + location.pathname, 'X-Title': 'TFA'},
+    headers: {'Authorization': 'Bearer ' + AI.key, 'Content-Type': 'application/json', 'HTTP-Referer': location.origin + location.pathname, 'X-Title': 'Gogili'},
     body: JSON.stringify({model: AI.model, messages: msgs, temperature: .2, max_tokens: 1500, response_format: {type: 'json_object'}})});
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
@@ -2068,7 +2068,7 @@ function chTurn(x, last){
       + (x.err ? `<div class="aiErr">${esc(x.err)}</div>${x.hint ? `<div class="aiM">${esc(x.hint)}</div>` : ''}<button class="aiRe" type="button" data-q="${esc(x.q)}">Tekrar dene</button>` : '')
       + (x.t ? `<div class="aiMeta" title="${esc(x.m || '')}">${esc(x.sym || '')} ${esc(TFN[x.tf] || x.tf || '')} · ${chTm(x.t)}</div>` : '');
   }
-  return `<div class="aiT${last ? ' last' : ' old'}">${x.q ? `<div class="aiU"><span>${esc(x.q)}</span></div>` : ''}<div class="aiB"><i class="aiAv" aria-hidden="true">TFA</i><div class="aiBody">${b}</div></div></div>`;
+  return `<div class="aiT${last ? ' last' : ' old'}">${x.q ? `<div class="aiU"><span>${esc(x.q)}</span></div>` : ''}<div class="aiB"><i class="aiAv" aria-hidden="true"></i><div class="aiBody">${b}</div></div></div>`;
 }
 function chRender(){
   const L = CH.list.slice(0, 30).reverse(), cur = CH.cur, o = $('aiOutIn');
@@ -3264,8 +3264,8 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', {upd
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
   let deferred = null;
   const show = html => { if (standalone || dismissed) return; $('instTxt').innerHTML = html; $('inst').hidden = false; };
-  if (ios) show('<b>TFA\'yı uygulama olarak kur:</b> alttaki Paylaş <b>⬆︎</b> düğmesine dokun → <b>Ana Ekrana Ekle</b>.');
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('instGo').hidden = false; show('<b>TFA\'yı uygulama olarak kur:</b> ana ekrandan tam ekran açılır.'); });
+  if (ios) show('<b>Gogili\'yi uygulama olarak kur:</b> alttaki Paylaş <b>⬆︎</b> düğmesine dokun → <b>Ana Ekrana Ekle</b>.');
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('instGo').hidden = false; show('<b>Gogili\'yi uygulama olarak kur:</b> ana ekrandan tam ekran açılır.'); });
   $('instGo').onclick = async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch(e){} deferred = null; $('inst').hidden = true; };
   $('instX').onclick = () => { $('inst').hidden = true; try { localStorage.setItem('tfaInstX', '1'); } catch(e){} };
   addEventListener('appinstalled', () => { $('inst').hidden = true; });
@@ -3283,12 +3283,12 @@ function accUI(){
   $('aiSet').hidden = true;
   const s = $('accIn'); if ($('accSheet').hidden) return;
   if (!ACC.user){
-    s.innerHTML = `<h3>TFA'ya giriş</h3><p>Grafik girişsiz de çalışır. Giriş yapınca AI asistanı (${FREE_AI} ücretsiz sorgu) açılır, göstergelerin ve çizimlerin tüm cihazlarında senkron olur.</p>
+    s.innerHTML = `<h3>Gogili'ye giriş</h3><p>Grafik girişsiz de çalışır. Giriş yapınca AI asistanı (${FREE_AI} ücretsiz sorgu) açılır, göstergelerin ve çizimlerin tüm cihazlarında senkron olur.</p>
       <button id="accG" class="accBig">Google ile devam et</button>
       <div class="accOr">ya da</div>
       <form id="accMail"><input id="accEm" type="email" inputmode="email" autocomplete="email" placeholder="e-posta adresin" required><button>Giriş linki gönder</button></form>
       <p class="accN">Beta sürecinde giriş e-postası gecikebilir ya da spam klasörüne düşebilir; birkaç dakika içinde gelmezse <b>Google ile devam et</b>.</p>
-      <p class="accN">Devam ederek 18 yaşından büyük olduğunu beyan etmiş, <a href="kosullar.html" target="_blank">kullanım koşullarını</a> kabul etmiş ve <a href="gizlilik.html" target="_blank">gizlilik ve aydınlatma metnini</a> okumuş olursun. TFA yatırım tavsiyesi vermez.</p>`;
+      <p class="accN">Devam ederek 18 yaşından büyük olduğunu beyan etmiş, <a href="kosullar.html" target="_blank">kullanım koşullarını</a> kabul etmiş ve <a href="gizlilik.html" target="_blank">gizlilik ve aydınlatma metnini</a> okumuş olursun. Gogili yatırım tavsiyesi vermez.</p>`;
   } else {
     const p = ACC.prof || {}, rem = ACC.remaining != null ? ACC.remaining : p.plan === 'pro' ? null : Math.max(0, FREE_AI - (p.ai_used || 0));
     s.innerHTML = `<h3>Hesabın</h3><p><b>${esc(ACC.user.email || '')}</b><br>Plan: <b>${p.plan === 'pro' ? 'Pro' + (p.pro_until ? ' (' + new Date(p.pro_until).toLocaleDateString('tr-TR') + ' tarihine kadar)' : '') : 'Ücretsiz'}</b>${rem != null ? ` · AI hakkı: <b>${rem}</b>` : ''}</p>
@@ -3409,7 +3409,7 @@ function alToast(title, body){ const el = $('alToast'); el.innerHTML = `<b>${esc
 async function alNotify(title, body, tag){
   alToast(title, body); alBeep(); if (navigator.vibrate) try { navigator.vibrate([120, 60, 120]); } catch(e){}
   if (!('Notification' in window) || Notification.permission !== 'granted' || (!document.hidden && document.hasFocus())) return;
-  try { const reg = await navigator.serviceWorker.ready; await reg.showNotification(title, {body, tag, renotify: true, icon: 'icons/tfa-192.png', badge: 'icons/tfa-192.png', data: {url: location.pathname + '?sym=' + S.sym + '&ex=' + S.ex}}); }
+  try { const reg = await navigator.serviceWorker.ready; await reg.showNotification(title, {body, tag, renotify: true, icon: 'icons/gogili-192.png', badge: 'icons/gogili-192.png', data: {url: location.pathname + '?sym=' + S.sym + '&ex=' + S.ex}}); }
   catch(e){ try { new Notification(title, {body, tag}); } catch(_){} }
 }
 function alFire(a, title, body){
@@ -3453,7 +3453,7 @@ async function alPushState(){
 async function alSubscribe(){
   AL.err = '';
   try {
-    if (!('Notification' in window)) throw new Error(isIOS && !isStandalone() ? 'iPhone\'da bildirim için önce Paylaş → Ana Ekrana Ekle, sonra TFA\'yı ana ekrandan aç.' : 'Bu tarayıcı bildirim desteklemiyor.');
+    if (!('Notification' in window)) throw new Error(isIOS && !isStandalone() ? 'iPhone\'da bildirim için önce Paylaş → Ana Ekrana Ekle, sonra Gogili\'yi ana ekrandan aç.' : 'Bu tarayıcı bildirim desteklemiyor.');
     const perm = await Notification.requestPermission(); if (perm !== 'granted') throw new Error('Bildirim izni verilmedi.');
     if (!alSrvOn() || !('PushManager' in window)) { alUI(); return; }
     const reg = await navigator.serviceWorker.ready;
@@ -3478,7 +3478,7 @@ function alUI(){
   const el = $('alIn'); if ($('alSheet').hidden) return; const cur = alCur(), k = AL.kind, liqOk = !!HAS_LIQ[S.ex];
   const nSup = 'Notification' in window, perm = nSup ? Notification.permission : 'yok';
   let ns;
-  if (!nSup) ns = isIOS && !isStandalone() ? 'iPhone\'da bildirim için: Paylaş → <b>Ana Ekrana Ekle</b>, sonra TFA\'yı ana ekrandan aç. O zamana kadar alarmlar yalnızca bu sayfa açıkken ses ve uyarıyla çalışır.' : 'Bu tarayıcı bildirim desteklemiyor; alarmlar sayfa açıkken ses ve uyarıyla çalışır.';
+  if (!nSup) ns = isIOS && !isStandalone() ? 'iPhone\'da bildirim için: Paylaş → <b>Ana Ekrana Ekle</b>, sonra Gogili\'yi ana ekrandan aç. O zamana kadar alarmlar yalnızca bu sayfa açıkken ses ve uyarıyla çalışır.' : 'Bu tarayıcı bildirim desteklemiyor; alarmlar sayfa açıkken ses ve uyarıyla çalışır.';
   else if (perm === 'denied') ns = 'Bildirim izni kapalı. Tarayıcı ya da telefon ayarlarından bu site için bildirimlere izin ver.';
   else if (perm === 'default') ns = `Bildirimler kapalı. <button type="button" class="alB pri" data-a="perm">Bildirimlere izin ver</button>`;
   else if (!sb) ns = 'Bildirimler açık (sayfa açıkken).';
@@ -3508,7 +3508,7 @@ function alUI(){
     ${AL.err ? `<p class="alE">${esc(AL.err)}</p>` : ''}
     <h4>Kurulu alarmlar</h4>
     <div class="alList">${rows || '<p class="alH">Henüz alarm yok.</p>'}</div>
-    <p class="alH">Sunucu fiyatları dakikada bir kontrol eder; çok kısa süren iğneler kaçabilir. Alarmlar ücretsiz ve sınırsız. TFA haber verir, yatırım tavsiyesi vermez.</p>`;
+    <p class="alH">Sunucu fiyatları dakikada bir kontrol eder; çok kısa süren iğneler kaçabilir. Alarmlar ücretsiz ve sınırsız. Gogili haber verir, yatırım tavsiyesi vermez.</p>`;
 }
 $('alBtn').onclick = async () => { $('alSheet').hidden = false; AL.err = ''; AL.cond = null; alUI(); await alPushState(); alPull(); alUI(); };
 $('alSheet').addEventListener('click', async e => {

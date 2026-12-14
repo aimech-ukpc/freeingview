@@ -1,6 +1,6 @@
-# TFA iş sunucusu, Fly.io. Dağıtım: .github/workflows/fly.yml (main'e server/ değişikliği gelince ya da elle).
+# Gogili iş sunucusu, Fly.io. Dağıtım: .github/workflows/fly.yml (main'e server/ değişikliği gelince ya da elle).
 # Gizli ayarları (SUPABASE_SERVICE_ROLE_KEY, OPENROUTER_KEY) iş akışı yazar; burada yalnızca gizli olmayanlar.
-app = "tfa-worker-neorka"
+app = "gogili-worker"
 primary_region = "fra"          # Frankfurt: Binance ABD IP'lerini engelliyor
 
 [build]

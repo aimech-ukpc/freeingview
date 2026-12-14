@@ -1,4 +1,4 @@
-// TFA haber toplayıcı (Supabase Edge Function, adı: news-run). Tasarım: docs/haber-modulu.md
+// Gogili haber toplayıcı (Supabase Edge Function, adı: news-run). Tasarım: docs/haber-modulu.md
 // POST {cron:true}: pg_cron 3 dakikada bir çağırır. Sırası gelen kaynakları okur (RSS 5 dk, Bluesky 2 dk, Binance 3 dk, X 15 dk),
 // paylaşımları pariteyle eşleştirir, news_items'a yazar, kaynak durumunu (son okuma, hata, adet) news_sources'a işler.
 // 120 sn'den sık çalışmaz (kilit); dışarıdan çağrılması zararsızdır. Secrets (isteğe bağlı): X_BEARER

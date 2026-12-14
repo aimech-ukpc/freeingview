@@ -7,7 +7,7 @@ export type Item = { src: string; ext_id: string; url: string; author: string; t
 
 /* Kaynak türüne göre istek. X resmî API'si ücretli: jeton yoksa X kaynakları atlanır (null). handle: X'te sayısal kullanıcı kimliği. */
 export function feedReq(s: Src, xBearer = ''): { url: string; headers: Record<string, string> } | null {
-  const ua = { 'user-agent': 'TFA-news/1.0' };
+  const ua = { 'user-agent': 'Gogili-news/1.0' };
   switch (s.kind) {
     case 'rss': return { url: s.handle, headers: ua };
     case 'bsky': return { url: `https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=${encodeURIComponent(s.handle)}&limit=30&filter=posts_no_replies`, headers: ua };

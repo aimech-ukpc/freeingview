@@ -1,4 +1,4 @@
--- TFA şema v3: ölçek hazırlığı (schema.sql ve schema_v2.sql'den sonra çalıştırılır; tekrar çalıştırılabilir)
+-- Gogili şema v3: ölçek hazırlığı (schema.sql ve schema_v2.sql'den sonra çalıştırılır; tekrar çalıştırılabilir)
 -- 1) ai_log indeksleri  2) yönetici sorguları tek geçişte  3) AI hız sınırı (kullanıcı başına dakikalık)
 
 -- 1) İndeksler: kullanıcı başına son kayıtlar ve tarih aralığı sorguları

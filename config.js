@@ -1,4 +1,4 @@
-/* TFA ayarları — buradaki değerler herkese açıktır (gizli değildir).
+/* Gogili ayarları — buradaki değerler herkese açıktır (gizli değildir).
    Supabase → Project Settings → API (ya da API Keys) bölümünden:
    - url: Project URL (https://xxxx.supabase.co)
    - key: "Publishable key" (sb_publishable_...) ya da eski adıyla "anon public" anahtarı
