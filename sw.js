@@ -1,9 +1,9 @@
-/* TFA service worker
+/* Gogili service worker
    - Sayfalar (HTML): önce ağ, ağ yoksa önbellek → güncellemeler hemen gelir, çevrimdışı da açılır.
    - Uygulama dosyaları (simgeler, manifest): önce önbellek.
    - Borsa API'leri ve diğer sitelere hiç dokunulmaz (canlı veri asla önbellekten gelmez). */
-const CACHE = 'tfa-v48';
-const SHELL = ['./app.html', './index.html', './config.js', './expr.js', './manifest.json', './icons/tfa.svg', './icons/tfa-192.png', './icons/tfa-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'];
+const CACHE = 'tfa-v49';
+const SHELL = ['./app.html', './index.html', './config.js', './expr.js', './manifest.json', './icons/gogili.svg', './icons/gogili-192.png', './icons/gogili-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));   // tarayıcı önbelleğini atla
@@ -28,11 +28,11 @@ self.addEventListener('fetch', e => {
 
 /* Alarm bildirimi (Web Push). Sunucu {title, body, url, tag} gönderir. */
 self.addEventListener('push', e => {
-  let d = {}; try { d = e.data ? e.data.json() : {}; } catch(_){ d = {title: 'TFA', body: e.data ? e.data.text() : ''}; }
-  e.waitUntil(self.registration.showNotification(d.title || 'TFA alarmı', {
-    body: d.body || '', tag: d.tag || 'tfa', renotify: true, icon: 'icons/tfa-192.png', badge: 'icons/tfa-192.png', data: {url: d.url || './app.html'} }));
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch(_){ d = {title: 'Gogili', body: e.data ? e.data.text() : ''}; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Gogili alarmı', {
+    body: d.body || '', tag: d.tag || 'tfa', renotify: true, icon: 'icons/gogili-192.png', badge: 'icons/gogili-192.png', data: {url: d.url || './app.html'} }));
 });
-/* Bildirime dokununca: açık TFA penceresi varsa ona geç ve ilgili pariteyi aç, yoksa yeni pencere */
+/* Bildirime dokununca: açık Gogili penceresi varsa ona geç ve ilgili pariteyi aç, yoksa yeni pencere */
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || './app.html', self.location.href).href;
