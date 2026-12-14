@@ -1,4 +1,4 @@
--- TFA şema v2: yönetim paneli, aylık Pro (bitiş tarihli), Pro ilgisi, hesap silme.
+-- Gogili şema v2: yönetim paneli, aylık Pro (bitiş tarihli), Pro ilgisi, hesap silme.
 -- Supabase → SQL Editor → New query → tamamını yapıştır → Run. Tekrar çalıştırmak güvenlidir.
 -- ÖNCE schema.sql çalışmış olmalı (zaten çalıştı).
 

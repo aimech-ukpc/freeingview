@@ -1,4 +1,4 @@
-// TFA AI ölçümü: app.html'deki talimatla gerçek modele örnek istekleri sorar, eylemleri denetler.
+// Gogili AI ölçümü: app.html'deki talimatla gerçek modele örnek istekleri sorar, eylemleri denetler.
 // Kullanım: OPENROUTER_KEY=... node tools/ai-eval.mjs [model,model2] [set1,set2]
 //   setler: temel (tools/ai-cases.json) · zor (tools/ai-cases-zor.json); varsayılan ikisi birden
 // Durum alanları:
@@ -48,7 +48,7 @@ const marksOf = acts => acts.filter(a => a?.do === 'indicator' && a.spec?.marks?
 
 async function call(model, c) {
   const r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST',
-    headers: { Authorization: 'Bearer ' + process.env.OPENROUTER_KEY, 'Content-Type': 'application/json', 'X-Title': 'TFA eval' },
+    headers: { Authorization: 'Bearer ' + process.env.OPENROUTER_KEY, 'Content-Type': 'application/json', 'X-Title': 'Gogili eval' },
     body: JSON.stringify({ model, temperature: 0.2, max_tokens: 1500, response_format: { type: 'json_object' },
       messages: [{ role: 'system', content: SYS }, { role: 'user', content: `EKRAN ÖZETİ\n${CTX[c.ctx || 'bos']}\n\nKULLANICI: ${c.q}` }] }) });
   const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || 'HTTP ' + r.status);

@@ -1,4 +1,4 @@
-# TFA iş sunucusu. Bağlam: repo kökü (expr.js ve supabase/functions/_shared gerekiyor)
+# Gogili iş sunucusu. Bağlam: repo kökü (expr.js ve supabase/functions/_shared gerekiyor)
 #   docker build -f server/Dockerfile -t tfa-worker .
 FROM denoland/deno:2.9.6
 WORKDIR /app

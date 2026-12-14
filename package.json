@@ -1,7 +1,7 @@
 {
   "name": "tfa",
   "private": true,
-  "description": "TFA — testler için geliştirme bağımlılıkları (uygulama derleme adımı olmadan statik yayınlanır)",
+  "description": "Gogili — testler için geliştirme bağımlılıkları (uygulama derleme adımı olmadan statik yayınlanır)",
   "scripts": {
     "test": "playwright test"
   },

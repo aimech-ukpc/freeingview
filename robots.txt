@@ -3,4 +3,4 @@ Allow: /
 Disallow: /arsiv/
 Disallow: /yonetim.html
 Disallow: /hesap.html
-Sitemap: https://aimech-ukpc.github.io/freeingview/sitemap.xml
+Sitemap: https://gogili.app/sitemap.xml

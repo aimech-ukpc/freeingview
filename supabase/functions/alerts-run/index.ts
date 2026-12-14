@@ -1,4 +1,4 @@
-// TFA alarm çalıştırıcısı (Supabase Edge Function, adı: alerts-run)
+// Gogili alarm çalıştırıcısı (Supabase Edge Function, adı: alerts-run)
 // - POST {cron:true}: pg_cron her dakika çağırır. Etkin fiyat alarmlarını borsaların toplu fiyat listesiyle karşılaştırır,
 //   kesişen alarmlar için Web Push (yoksa e-posta) gönderir. 45 sn'den sık çalışmaz (kilit), bu yüzden dışarıdan çağrılması zararsızdır.
 // - GET ?vapid=1: tarayıcının abone olması için VAPID açık anahtarı (ilk çağrıda üretilir, app_kv'de saklanır).
@@ -7,8 +7,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { makeVapid, sendPush, type Vapid } from '../_shared/webpush.ts';
 
-const APP_URL = Deno.env.get('APP_URL') ?? 'https://aimech-ukpc.github.io/freeingview/app.html';
-const SUBJECT = Deno.env.get('VAPID_SUBJECT') ?? 'https://aimech-ukpc.github.io/freeingview/';
+const APP_URL = Deno.env.get('APP_URL') ?? 'https://gogili.app/app.html';
+const SUBJECT = Deno.env.get('VAPID_SUBJECT') ?? 'https://gogili.app/';
 const RESEND_KEY = Deno.env.get('RESEND_KEY') ?? '', ALERT_FROM = Deno.env.get('ALERT_FROM') ?? '';
 const EXN: Record<string, string> = { binance: 'Binance Spot', binancef: 'Binance Futures', bybit: 'Bybit Spot', bybitl: 'Bybit Perp' };
 
@@ -62,8 +62,8 @@ async function deliver(uid: string, msgs: Msg[]) {
     const to = u?.user?.email;
     if (to) {
       const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + RESEND_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: ALERT_FROM, to, subject: msgs.length > 1 ? `TFA: ${msgs.length} alarm` : 'TFA: ' + msgs[0].title,
-          text: msgs.map(m => `${m.title}\n${m.body}\n${m.url}`).join('\n\n') + '\n\nTFA ölçer ve haber verir; yatırım tavsiyesi değildir.' }) }).catch(() => null);
+        body: JSON.stringify({ from: ALERT_FROM, to, subject: msgs.length > 1 ? `Gogili: ${msgs.length} alarm` : 'Gogili: ' + msgs[0].title,
+          text: msgs.map(m => `${m.title}\n${m.body}\n${m.url}`).join('\n\n') + '\n\nGogili ölçer ve haber verir; yatırım tavsiyesi değildir.' }) }).catch(() => null);
       mail = !!r?.ok;
     }
   }
@@ -111,7 +111,7 @@ Deno.serve(async (req) => {
       const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
       const { data: { user } } = await admin.auth.getUser(token);
       if (!user) return out(401, { error: 'login', message: 'Giriş yapman gerekiyor.' });
-      const r = await deliver(user.id, [{ title: 'TFA bildirimi çalışıyor', body: 'Alarm kurduğunda bildirimler böyle gelecek.', url: APP_URL, tag: 'tfa-test' }]);
+      const r = await deliver(user.id, [{ title: 'Gogili bildirimi çalışıyor', body: 'Alarm kurduğunda bildirimler böyle gelecek.', url: APP_URL, tag: 'tfa-test' }]);
       return out(200, r);
     }
     return out(200, await run());

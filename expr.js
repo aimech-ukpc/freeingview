@@ -1,4 +1,4 @@
-/* TFA gösterge ifade dili — uygulama (app.html) ve iş sunucusu (server/scan.ts) aynı dosyayı kullanır.
+/* Gogili gösterge ifade dili — uygulama (app.html) ve iş sunucusu (server/scan.ts) aynı dosyayı kullanır.
    Dil: seriler close open high low volume hl2 delta imb cvd · fonksiyonlar ema sma wma rsi atr stdev highest lowest change roc prev
         bbup bblo bbmid macd macds macdh vwap obv stoch stochd cci mfi add sub mul div abs. Tek sayı verilirse kaynak close.
    Kullanım: const X = TFAExpr.create(() => ({bars, hasD, dlt, imb, cvd})); X.evalSeries('rsi(14)', new Map());

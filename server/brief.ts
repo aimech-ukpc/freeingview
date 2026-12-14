@@ -26,7 +26,7 @@ export function metricLine(m: Metric): string {
     m.funding != null ? `fonlama ${f(m.funding * 100)}` : '', m.oi24 != null ? `açık pozisyon 24s ${f(m.oi24)}` : ''].filter(Boolean).join(' · ');
 }
 
-export const BRIEF_SYS = `Sen TFA'nın sabah brifingini yazarsın. Türkçe, sade, en fazla 5 kısa cümle.
+export const BRIEF_SYS = `Sen Gogili'nin sabah brifingini yazarsın. Türkçe, sade, en fazla 5 kısa cümle.
 Yalnızca verilen ölçümleri kullan, rakam uydurma. Al/sat, hedef, stop, "fırsat" gibi tavsiye ya da tahmin YOK.
 Her parite için en dikkat çekici 1 ölçümü söyle; pariteler arasında ortak bir durum varsa (ör. hepsi 4 saatlikte düşüşte) onu başa yaz.
 Düz metin döndür, JSON değil.`;
@@ -36,10 +36,10 @@ export async function writeBrief(ms: Metric[], key: string, models: string[]): P
   let last = '';
   for (const model of models) {
     const r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(45000),
-      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'X-Title': 'TFA brifing' },
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'X-Title': 'Gogili brifing' },
       body: JSON.stringify({ model, temperature: 0.2, max_tokens: 500, messages: [{ role: 'system', content: BRIEF_SYS }, { role: 'user', content: user }] }) }).catch(e => ({ ok: false, status: 0, json: async () => ({ error: { message: String(e) } }) }) as any);
     const j = await r.json().catch(() => ({})); const t = j?.choices?.[0]?.message?.content;
-    if (r.ok && t) return { text: String(t).trim().slice(0, 3500) + '\n\nTFA ölçer, yatırım tavsiyesi vermez.', model: j.model ?? model };
+    if (r.ok && t) return { text: String(t).trim().slice(0, 3500) + '\n\nGogili ölçer, yatırım tavsiyesi vermez.', model: j.model ?? model };
     last = `${model}: ${j?.error?.message ?? r.status}`;
   }
   throw new Error(last);

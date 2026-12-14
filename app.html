@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gogili · Sor, çizsin, ölçsün</title>
 <meta name="description" content="Türkçe AI ile çizilen kripto grafikleri: ısı haritası, likidasyon, alıcı-satıcı baskısı, sınırsız alarm. Ücretsiz ve reklamsız.">
-<link rel="canonical" href="https://aimech-ukpc.github.io/freeingview/app.html">
+<link rel="canonical" href="https://gogili.app/app.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Gogili">
 <meta property="og:locale" content="tr_TR">
 <meta property="og:title" content="Gogili · Kripto grafik ve AI asistanı">
 <meta property="og:description" content="Türkçe AI ile çizilen kripto grafikleri: ısı haritası, likidasyon, alıcı-satıcı baskısı, sınırsız alarm. Ücretsiz ve reklamsız.">
-<meta property="og:url" content="https://aimech-ukpc.github.io/freeingview/app.html">
-<meta property="og:image" content="https://aimech-ukpc.github.io/freeingview/img/og.jpg">
+<meta property="og:url" content="https://gogili.app/app.html">
+<meta property="og:image" content="https://gogili.app/img/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 
@@ -639,7 +639,7 @@ const mk = (t,o,h,l,c,v,tb) => ({time:Math.floor(t/1000)+TZ, open:+o, high:+h, l
 const BY = {'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240','1d':'D','1w':'W'};
 const BS = {'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400,'1w':604800};
 const getJson = async (urls, ms = 9000) => { let last; for (const u of urls) { const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms); try { const r = await fetch(u, {signal: ac.signal}); if (r.ok) return await r.json(); last = 'HTTP ' + r.status; } catch(e){ last = e.name === 'AbortError' ? 'zaman aşımı' : e.message; } finally { clearTimeout(t); } } throw new Error('REST hatası: '+last); };
-/* BtcTurk REST adresleri tarayıcıya CORS izni vermiyor (github.io'dan "Failed to fetch"). Önce TFA'nın aktarıcısı
+/* BtcTurk REST adresleri tarayıcıya CORS izni vermiyor (github.io'dan "Failed to fetch"). Önce Gogili'nin aktarıcısı
    (supabase/functions/btcturk), olmazsa doğrudan adres denenir. Aktarıcı girişsizdir, anahtar istemez. */
 const BT_PROXY = (() => { const C = window.TFA_CFG || {}; return C.supabaseUrl ? String(C.supabaseUrl).replace(/\/+$/, '') + '/functions/v1/btcturk?' : ''; })();
 const btJson = (q, direct, ms) => getJson(BT_PROXY ? [BT_PROXY + q, direct] : [direct], ms);
@@ -1784,7 +1784,7 @@ function htfHTML(){
 
 /* ================= AI ile düzenleme (deneme) =================
    Model: OpenRouter (kullanıcının kendi anahtarı; yalnızca bu cihazda localStorage'da durur, repoya/sunucuya gitmez).
-   Model ekranı doğrudan değiştirmez: yalnızca aşağıdaki eylem listesinden JSON döner, TFA eylemleri doğrulayıp uygular. Her uygulama geri alınabilir. */
+   Model ekranı doğrudan değiştirmez: yalnızca aşağıdaki eylem listesinden JSON döner, Gogili eylemleri doğrulayıp uygular. Her uygulama geri alınabilir. */
 
 /* ---------- Gösterge motoru: küçük ifade dili ----------
    seri:  close open high low volume hl2 delta imb cvd  ·  sayı
@@ -1941,7 +1941,7 @@ GÖSTERGE spec
 "teknik analiz yap" → levels + trendline + vprofile; reply'de EKRAN ÖZETİ'ndeki ölçümleri kısaca özetle`;
 const AI = {key: '', model: 'openrouter/free', hist: [], busy: false};
 /* Modelin hatırladığı bağlam: AI.hist (son 3 tur, bu cihazda 'aiHist'te saklanır; OpenRouter sohbet saklamaz).
-   Yalnızca TFA konusundaki turlar girer; kapsam dışı cevaplar eklenmez. Temizle sıfırlar. */
+   Yalnızca Gogili konusundaki turlar girer; kapsam dışı cevaplar eklenmez. Temizle sıfırlar. */
 try { const h = JSON.parse(localStorage.getItem('aiHist') || '[]'); if (Array.isArray(h)) AI.hist = h.slice(-6); } catch(e){}
 const histSave = () => { try { localStorage.setItem('aiHist', JSON.stringify(AI.hist.slice(-6))); } catch(e){} };
 const OFFTOPIC = /yalnızca grafik ve piyasa ölçümleri konusunda/;
