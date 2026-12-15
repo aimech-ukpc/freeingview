@@ -33,3 +33,33 @@ Deno.test('brifing ölçümleri: 24s değişim, eğilim, en yakın dönüş nokt
   assertEquals(m.buy3, 50);
   assert(metricLine(m).includes('fonlama +%0,01'));
 });
+
+/* ---- Binance REST bölge engeli (451) → yedek kaynaklar ---- */
+import { pickTop, parseBybitKlines, parseBybitOI, klines, openInterest, binanceRestOk, src } from './scan.ts';
+
+Deno.test('pickTop: yalnızca USDT pariteleri, hacme göre', () => {
+  assertEquals(pickTop([{ s: 'ETHUSDT', q: 5 }, { s: 'BTCUSDT', q: 9 }, { s: 'BTCUSDC', q: 99 }, { s: 'XYZUSDT_260327', q: 50 }, { s: 'SOLUSDT', q: 1 }], 2), ['BTCUSDT', 'ETHUSDT']);
+});
+
+Deno.test('Bybit mum ve OI biçimi Binance sırasına çevrilir', () => {
+  const b = parseBybitKlines([['1700000060000', '2', '3', '1', '2.5', '10', '25'], ['1700000000000', '1', '2', '0.5', '2', '8', '16']]);
+  assertEquals(b.map(x => x.time), [1700000000, 1700000060]); assertEquals(b[1], { time: 1700000060, open: 2, high: 3, low: 1, close: 2.5, volume: 10, tb: null });
+  assertEquals(parseBybitOI([{ openInterest: '200', timestamp: '1700000300000' }, { openInterest: '100', timestamp: '1700000000000' }]), [{ sumOpenInterest: '100', timestamp: 1700000000000 }, { sumOpenInterest: '200', timestamp: 1700000300000 }]);
+});
+
+Deno.test('451 gelince Binance bir saat denenmez, mum ve OI Bybit\'ten gelir', async () => {
+  const real = globalThis.fetch, calls: string[] = [];
+  globalThis.fetch = (async (u: string) => { calls.push(String(u));
+    if (String(u).includes('binance')) return new Response('restricted', { status: 451 });
+    if (String(u).includes('/kline')) return Response.json({ retCode: 0, result: { list: [['1700000060000', '2', '3', '1', '2.5', '10', '25'], ['1700000000000', '1', '2', '0.5', '2', '8', '16']] } });
+    return Response.json({ retCode: 0, result: { list: [{ openInterest: '200', timestamp: '1700000300000' }, { openInterest: '100', timestamp: '1700000000000' }] } });
+  }) as typeof fetch;
+  try {
+    const b = await klines('BTCUSDT', '4h', 200);
+    assertEquals(b.length, 2); assertEquals(src.binance_rest, 'engelli'); assert(!binanceRestOk());
+    assert(calls[1].includes('api.bybit.com/v5/market/kline?category=linear&symbol=BTCUSDT&interval=240&limit=200'));
+    await klines('ETHUSDT', '1h');   // engel hatırlanır: Binance'e ikinci istek gitmez
+    assertEquals(calls.filter(u => u.includes('binance')).length, 1);
+    assertEquals((await openInterest('BTCUSDT')).map(x => x.sumOpenInterest), ['100', '200']);
+  } finally { globalThis.fetch = real; src.blocked_at = 0; src.binance_rest = 'deneniyor'; }
+});
