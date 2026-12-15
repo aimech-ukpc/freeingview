@@ -12,8 +12,9 @@ test('kart 1080×1350 içinde kalır, üç parite ve not görünür', async ({ p
   await expect(page.locator('.row')).toHaveCount(3);
   await expect(page.locator('footer')).toContainText(DISCLAIMER);
   await expect(page.locator('.sample')).toHaveText('ÖRNEK VERİ');
-  const box = await page.locator('footer').boundingBox();
-  expect(box.y + box.height).toBeLessThanOrEqual(1350);
+  const rows = await page.locator('.rows').boundingBox(), foot = await page.locator('footer').boundingBox();
+  expect(rows.y + rows.height, 'paritelar alt bilgiyle çakışmaz').toBeLessThanOrEqual(foot.y);
+  expect(foot.y + foot.height).toBeLessThanOrEqual(1350);
   expect(await page.evaluate(() => document.body.scrollHeight)).toBeLessThanOrEqual(1350);
 });
 

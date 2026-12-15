@@ -70,7 +70,7 @@ export function cardHtml(data, wordmarkSvg, { sample = false, fonts = true } = {
     const levels = [m.near_up ? `Üst dönüş ${price(m.near_up)}` : '', m.near_dn ? `Alt dönüş ${price(m.near_dn)}` : ''].filter(Boolean).join(' · ');
     return `<div class="row">
   <div class="top"><div class="sym">${esc(base(m.sym))}<span>/USDT</span></div><div class="px">${price(m.px)}</div><div class="ch" style="color:${col};background:${col}1f">${pct(m.ch24)}</div></div>
-  <div class="mid">${spark(m.closes, 936, 110, 'g' + i)}</div>
+  <div class="mid">${spark(m.closes, 936, 96, 'g' + i)}</div>
   <div class="bot"><span>4s eğilim <b>${esc(m.trend4h)}</b></span>${m.buy3 != null ? `<span class="buy">Alıcı payı <b>%${m.buy3}</b><i style="--w:${m.buy3}%"></i></span>` : ''}${levels ? `<span class="lv">${levels}</span>` : ''}</div>
 </div>`;
   }).join('');
@@ -82,10 +82,10 @@ body{width:1080px;height:1350px;background:#0B0F14;color:#E6EDF3;font-family:Int
 header{display:flex;justify-content:space-between;align-items:center}
 header svg{height:72px;width:auto}
 .date{color:#8B98A9;font-size:26px}
-h1{font-family:Outfit,Inter,sans-serif;font-weight:700;font-size:76px;margin-top:44px;letter-spacing:-1px}
-.sub{color:#8B98A9;font-size:28px;margin-top:8px}
-.rows{display:flex;flex-direction:column;gap:24px;margin-top:40px;flex:1}
-.row{background:#121A24;border-radius:28px;padding:26px 36px;display:flex;flex-direction:column;gap:10px}
+h1{font-family:Outfit,Inter,sans-serif;font-weight:700;font-size:68px;line-height:1.1;margin-top:32px;letter-spacing:-1px}
+.sub{color:#8B98A9;font-size:26px;line-height:1.3;margin-top:6px}
+.rows{display:flex;flex-direction:column;gap:20px;margin-top:32px}
+.row{background:#121A24;border-radius:28px;padding:22px 36px;display:flex;flex-direction:column;gap:8px;line-height:1.2}
 .top{display:flex;align-items:baseline;gap:24px}
 .sym{font-family:Outfit,Inter,sans-serif;font-weight:700;font-size:46px}.sym span{font-size:24px;color:#8B98A9;font-weight:500;margin-left:4px}
 .px{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:46px;margin-left:auto}
@@ -96,7 +96,7 @@ h1{font-family:Outfit,Inter,sans-serif;font-weight:700;font-size:76px;margin-top
 .buy{display:inline-flex;align-items:center;gap:10px}
 .buy i{display:inline-block;width:120px;height:10px;border-radius:5px;background:linear-gradient(90deg,#22D3EE var(--w),#F0475A55 var(--w))}
 .lv{font-family:'JetBrains Mono',monospace;font-size:22px}
-footer{display:flex;justify-content:space-between;align-items:center;margin-top:32px;font-size:26px}
+footer{display:flex;justify-content:space-between;align-items:center;margin-top:auto;font-size:24px;line-height:1.2}
 footer .url{color:#22D3EE;font-family:Outfit,Inter,sans-serif;font-weight:700;font-size:34px}
 footer .note{color:#8B98A9}
 .sample{position:absolute;top:24px;left:50%;transform:translateX(-50%);background:#F5B301;color:#0B0F14;font-weight:700;font-size:22px;padding:6px 18px;border-radius:999px}
