@@ -242,8 +242,6 @@ input,textarea,select,#aiOutIn,.accBox p{-webkit-user-select:text;user-select:te
 .ich{height:26px;font-size:12px;border-radius:13px;padding:0 10px;color:var(--ink)}
 .ich i{font-style:normal;color:var(--mute);margin-left:4px}
 .ich.err{border-color:#5a2a33;color:#ff8a98}
-#acct{min-width:38px;font-weight:600}
-#acct.in{width:38px;padding:0;border-radius:50%;background:var(--acc);border-color:var(--acc);color:#04121a}
 #accSheet{position:fixed;inset:0;z-index:30;background:rgba(5,7,11,.6);display:flex;align-items:flex-end;justify-content:center}
 .accBox{position:relative;width:min(440px,100%);background:var(--panel);border:1px solid #2a3245;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));font-size:14px;line-height:1.5;color:var(--mute)}
 @media (min-width:700px){#accSheet{align-items:center}.accBox{border-radius:16px}}
@@ -275,7 +273,8 @@ button.on{background:var(--accS);border-color:var(--acc);color:#fff}
 svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 /* üst çubuk: tek satır */
 header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));padding-top:max(6px,env(safe-area-inset-top));background:var(--bg);border-bottom:1px solid var(--line);height:auto}
-.brand{flex:none;text-decoration:none}
+header .brand{flex:none;display:flex;align-items:center;gap:3px;height:40px;padding:0 2px 0 0;margin-left:-2px;border:0;border-radius:10px;background:transparent;color:inherit;text-decoration:none}
+.mkW{position:relative;display:block}
 .mk{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;font:700 14px var(--disp);letter-spacing:-.02em;color:transparent;font-size:0;background:#121A24 url(icons/gogili.svg) center/cover no-repeat}
 .symbtn{height:40px;padding:0 10px;font:700 15px var(--disp);background:transparent;border-color:transparent;gap:6px;flex:none}
 .symbtn small{font:500 11px Inter,sans-serif}
@@ -284,9 +283,8 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 #pxC{font-size:12px;font-weight:600;white-space:nowrap}
 #tf{height:40px;font-weight:600;padding:0 6px;flex:none}
 .status{margin-left:0;flex:none}
-#acct{height:40px;flex:none}
-#acct.in{width:40px;height:40px}
-@media(max-width:600px){header select,header button{height:40px;font-size:14px}.status span{display:none}}
+@media(max-width:600px){header select,header button{height:40px;font-size:14px}.status span{display:none}#px{overflow:hidden}#pxV,#pxC{overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:400px){header{gap:6px}#pxV{font-size:15px}#pxC{font-size:11px}.symbtn{padding:0 6px}}
 /* durum şeridi */
 .legend{flex-wrap:nowrap;gap:8px;padding:4px max(10px,env(safe-area-inset-left));background:var(--bg);border-bottom:1px solid var(--line);cursor:default;min-height:48px}
 #rings{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:44px;padding:0 4px 0 0;background:transparent;border:0;text-align:left;cursor:pointer}
@@ -426,7 +424,8 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 .onbB .pri{background:linear-gradient(135deg,var(--acc),#0891b2);border:0;color:#04121a}
 @media (orientation:landscape) and (max-height:500px) and (max-width:1099px){
   header{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px;gap:8px;flex-wrap:nowrap}
-  header .brand{display:none}
+  header .mk{width:32px;height:32px}
+  header .gnHint{display:none}
   #stTxt{display:none}
   header .legend{flex:1;min-width:0;min-height:0;padding:0;border:0;background:transparent;overflow:hidden}
   #tabs{display:none!important}
@@ -485,16 +484,15 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
 @media(max-width:600px){#ringCard{width:calc(100% - 16px)}.mc{grid-template-columns:34px minmax(0,1fr);gap:8px;padding:8px}.mc svg{width:34px;height:34px}.mc b{font-size:17px}}
 </style>
 </head>
-<body>
+<body data-page="app">
 <header>
-  <a class="brand" href="index.html" aria-label="Gogili ana sayfa (beta)"><span class="mk">Gogili</span><i class="beta">beta</i></a>
+  <button class="brand" type="button" data-gnav aria-label="Gogili menüsü (beta)"><span class="mkW"><span class="mk">Gogili</span><i class="beta">beta</i></span><span class="gnHint" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 5h10M3 8h10M3 11h10"/></svg></span></button>
   <button class="symbtn" id="symBtn" aria-label="Parite seç"></button>
   <button class="symbtn" id="symBtn2" hidden aria-label="İkinci parite"></button>
   <div id="px" aria-live="off"><b id="pxV">—</b><span id="pxC"></span></div>
   <div class="tfSeg" id="tfSeg" role="group" aria-label="Zaman dilimi"><button data-tf="1m">1dk</button><button data-tf="5m">5dk</button><button data-tf="15m">15dk</button><button data-tf="1h">1s</button><button data-tf="4h">4s</button><button data-tf="1d">1g</button></div>
   <select id="tf" aria-label="Zaman dilimi"><option>1m</option><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1d</option></select>
   <div class="status" title="Bağlantı"><div class="dot" id="dot"></div><span id="stTxt">—</span></div>
-  <button id="acct" hidden>Giriş</button>
 </header>
 <div id="inst" hidden><img src="icons/favicon-64.png" alt=""><div id="instTxt"></div><button id="instGo" hidden>Kur</button><button id="instX" aria-label="Kapat">✕</button></div>
 <div class="legend" id="legend"><div hidden><b id="lgSym"></b><span id="lgMeta"></span></div><button id="rings" hidden aria-label="Durum ayrıntısı"><span id="ringsIn"></span><i class="rgMore" aria-hidden="true">›</i></button><div id="lgI" hidden></div></div>
@@ -579,7 +577,6 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   <button id="lpBtn"><b>Açıklama paneli</b><span>Grafikte yalnızca numaralar; açıklamalar yanda (geniş ekran) ya da altta "Açıklama" sekmesinde akar</span></button>
   <p id="layNote"></p>
   <button id="fbBtn" class="fbBtn"><b>Geri bildirim gönder</b><span>Sorun bildir, öneri yaz. Her mesajı okuyoruz.</span></button>
-  <a class="trial" href="index.html">← Ana sayfa</a>
   <p class="brand"><b>Gogili</b> · Veriler borsalardan doğrudan alınır. Yatırım tavsiyesi değildir.</p>
 </div>
 <div id="fbSheet" hidden><div class="accBox alBox fbBox"><button id="fbX" aria-label="Kapat">✕</button><div id="fbIn"></div></div></div>
@@ -592,6 +589,7 @@ header{flex-wrap:nowrap;gap:8px;padding:6px max(10px,env(safe-area-inset-right))
   <div id="feedList" hidden></div>
 </div>
 
+<script src="nav.js"></script>
 <script src="config.js"></script>
 <script src="expr.js"></script>
 <script>
@@ -3278,8 +3276,10 @@ var CFG = window.TFA_CFG || {}, sb = null, ACC = {user: null, token: null, prof:
 try { if (CFG.supabaseUrl && CFG.supabaseKey && window.supabase) sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey); } catch(e){ sb = null; }
 const FREE_AI = CFG.freeAI || 5;
 function accUI(){
-  const b = $('acct'); b.hidden = !sb; if (!sb) return;
-  b.textContent = ACC.user ? (ACC.user.email || '?')[0].toUpperCase() : 'Giriş'; b.classList.toggle('in', !!ACC.user);
+  if (!sb) return;
+  if (!ACC.user) GNav.set(null);
+  else { const p = ACC.prof || {}, r = ACC.remaining != null ? ACC.remaining : p.plan === 'pro' ? null : Math.max(0, FREE_AI - (p.ai_used || 0));
+    GNav.set({email: ACC.user.email, plan: p.plan || 'free', admin: !!p.is_admin, note: p.plan === 'pro' ? 'Pro plan' : 'Ücretsiz plan' + (r != null ? ' · AI hakkı ' + r : '')}); }
   $('aiSet').hidden = true;
   const s = $('accIn'); if ($('accSheet').hidden) return;
   if (!ACC.user){
@@ -3305,7 +3305,6 @@ if (sb){
     if (ACC.user && ev === 'SIGNED_IN') track('login');
   });
 }
-$('acct').onclick = () => { $('accSheet').hidden = false; accUI(); };
 $('accSheet').onclick = async e => {
   const t = e.target;
   if (t.id === 'accSheet' || t.id === 'accX'){ $('accSheet').hidden = true; return; }
@@ -3317,6 +3316,8 @@ $('accSheet').onsubmit = async e => { e.preventDefault(); const em = $('accEm').
   btn.disabled = false; alertAcc(error ? 'Gönderilemedi: ' + error.message : `Giriş linki ${em} adresine gönderildi. Maildeki linke bu cihazda dokun.`); };
 function alertAcc(t){ const p = document.createElement('p'); p.className = 'accMsg'; p.textContent = t; $('accIn').appendChild(p); }
 function openLogin(){ $('accSheet').hidden = false; accUI(); }
+/* yan menü (nav.js): giriş, çıkış ve geri bildirim buradaki akışları kullanır */
+GNav.config(sb ? {onLogin: openLogin, onFeedback: () => fbOpen(), onLogout: async () => { await sb.auth.signOut(); ACC.prof = null; ACC.remaining = null; accUI(); }} : {noAccount: true, onFeedback: () => fbOpen()});
 
 /* senkron: ayarlar (aiS), göstergeler (tfaInds), favoriler, çizimler (cizim_*) tek bir JSON olarak hesaba yazılır */
 const SYNC_K = k => k === 'aiS' || k === 'tfaInds' || k === 'favs' || k.startsWith('cizim_') || k.startsWith('aiobj_') || k === 'aiChat';

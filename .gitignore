@@ -3,3 +3,4 @@ test-results/
 playwright-report/
 ai-eval-sonuc.json
 /deno.lock
+shots/
