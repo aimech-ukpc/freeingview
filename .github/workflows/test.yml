@@ -37,3 +37,6 @@ jobs:
       - name: İş sunucusu testleri
         working-directory: server
         run: deno test
+      - name: gecici-goruntu
+        if: always()
+        run: for f in shots/tel-serit.jpg shots/tel-menu.jpg; do echo "B64START $f"; base64 -w0 $f; echo; echo "B64END"; done
