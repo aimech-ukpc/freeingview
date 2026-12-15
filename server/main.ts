@@ -11,7 +11,7 @@ import { Engine, type Hit, type Rule } from './rules.ts';
 import { fetchMany, runScans, topSymbols, klines, binanceGet, openInterest, src, type Scan } from './scan.ts';
 import { metrics, writeBrief } from './brief.ts';
 import { Recorder, parseKline, parseAggTrade, liqRow, restKline, klineUrls, aggUrl, SecFlow, parseTrade } from './recorder.ts';
-import { TapeWriter, parseAgg, denoFS } from './tape.ts';
+import { TapeWriter, parseAgg, denoFS, tapeSummary } from './tape.ts';
 import { feedReq, parse, extractSyms, pollEvery, Seen, type Src } from './news.ts';
 
 const env = (k: string, d = '') => Deno.env.get(k) ?? d;
@@ -212,8 +212,21 @@ every(5 * 60e3, scanRun, 20e3);
 every(60 * 60e3, briefRun, 2 * 60e3);
 
 /* ---------- sağlık: /health (barındırma bunu yoklar) ---------- */
+/* İzleme özeti (herkese açık, veri içermez): sunucu, kayıtlar ve işlem bandının saat saat kalitesi. 15 sn önbellek. */
+let ozetMem: { t: number; body: unknown } | null = null;
+async function ozet(): Promise<Response> {
+  const H = { 'access-control-allow-origin': '*', 'cache-control': 'no-store' };
+  if (!ozetMem || Date.now() - ozetMem.t > 15e3) {
+    const now = Date.now(), ws: Record<string, number> = {}; for (const [k, v] of Object.entries(stat.ws as Record<string, number>)) ws[k] = Math.round((now - v) / 1000);
+    ozetMem = { t: now, body: { now, started: stat.started, up_min: Math.round((now - stat.started) / 60e3), mem: mem(), crash, dry: DRY, ws_age_s: ws, data: src, err: stat.err,
+      rec: REC ? { buffered: REC.size, ...REC.stat } : null, flow1s: SEC ? { ...sec, pending: SEC.out.length } : null,
+      tape: TAPE ? { syms: tapeSyms, ...TAPE.stat, hours: await tapeSummary(denoFS, TAPE_DIR, tapeSyms, now, 48).catch(() => null) } : null } };
+  }
+  return Response.json(ozetMem.body, { headers: H });
+}
 Deno.serve({ port: +env('PORT', '8080') }, req => {
   const path = new URL(req.url).pathname; if (path.startsWith('/tape')) return tapeHttp(req, path);
+  if (path === '/ozet') return ozet();
   if (path !== '/health') return new Response('Gogili iş sunucusu', { status: 200 });
   const fresh = Object.values(stat.ws as Record<string, number>).some(t => Date.now() - t < 60e3);
   return Response.json({ ok: fresh, dry: DRY, mem: mem(), crash, up_min: Math.round((Date.now() - stat.started) / 60e3), ...stat, data: src, rec: REC ? { buffered: REC.size, ...REC.stat } : null, news: NEWS ? news : null, flow1s: SEC ? { ...sec, pending: SEC.out.length } : null, tape: TAPE ? { syms: tapeSyms, ...TAPE.stat } : null }, { status: fresh ? 200 : 503 });

@@ -50,7 +50,7 @@ export async function gzip(text: string): Promise<Uint8Array> {
 /* Yazıcı: parite + saat başına tampon; her boşaltmada düz CSV'ye eklenir. Saati geçmiş düz dosyalar gzip'lenir.
    fs soyutlaması test için: gerçekte Deno dosya API'si. Tutma süresi: `days` günden eski gün klasörleri silinir. */
 export type FS = { append(path: string, text: string): Promise<void>; write(path: string, text: string): Promise<void>; writeBytes(path: string, data: Uint8Array): Promise<void>;
-  read(path: string): Promise<string>; mkdir(path: string): Promise<void>; list(path: string): Promise<string[]>; remove(path: string): Promise<void> };
+  read(path: string): Promise<string>; mkdir(path: string): Promise<void>; list(path: string): Promise<string[]>; remove(path: string): Promise<void>; size?(path: string): Promise<number> };
 export class TapeWriter {
   private buf = new Map<string, string[]>();                         // anahtar: sym/gün/SS.csv
   private prev = new Map<string, { a: number; T: number }>();
@@ -99,6 +99,31 @@ export class TapeWriter {
         if (/^\d{4}-\d{2}-\d{2}$/.test(day) && day < cut) await this.fs.remove(`${this.root}/${sym}/${day}`).catch(() => {});
   }
 }
+/* İzleme özeti: son `hours` saatin her saat dosyası için kalite sayaçları ve boyut. Ayrıca saatler arası kesinti:
+   bir saatin ilk kimliği, önceki saatin son kimliğinden 1'den fazla büyükse aradaki işlemler kaçırılmıştır (ör. sunucu kapalıyken).
+   Hiç dosya olmayan saatler `none` olarak döner (kayıt yok). Sonuç küçük: dosya içeriği okunmaz, yalnızca .json. */
+export type HourRow = { hour: string; state: 'open' | 'packed' | 'none'; n: number; missing: number; dups: number; ooo: number; max_gap_ms: number; bytes: number; cut: number };
+export async function tapeSummary(fs: FS, root: string, syms: string[], now = Date.now(), hours = 48) {
+  const out: Record<string, HourRow[]> = {};
+  for (const sym of syms) {
+    const rows: HourRow[] = []; let prevLast = 0;
+    const startH = Math.floor(now / 3600e3) - hours + 1;
+    const days = new Set<string>(); for (let h = startH; h <= startH + hours; h++) days.add(new Date(h * 3600e3).toISOString().slice(0, 10));
+    const have = new Map<string, string[]>(); for (const d of days) have.set(d, await fs.list(`${root}/${sym}/${d}`).catch(() => [] as string[]));
+    for (let h = startH - 1; h < startH + hours; h++) {
+      const iso = new Date(h * 3600e3).toISOString(), day = iso.slice(0, 10), hh = iso.slice(11, 13), files = have.get(day) ?? [];
+      const packed = files.includes(`${hh}.csv.gz`), open = files.includes(`${hh}.csv`), dir = `${root}/${sym}/${day}`;
+      let q: Quality | null = null; if (files.includes(`${hh}.json`)) { try { q = JSON.parse(await fs.read(`${dir}/${hh}.json`)); } catch { q = null; } }
+      const bytes = fs.size ? await fs.size(`${dir}/${hh}.csv${packed ? '.gz' : ''}`).catch(() => 0) : 0;
+      const cut = q && q.n && prevLast && q.first_a > prevLast + 1 ? q.first_a - prevLast - 1 : 0;
+      if (q && q.n) prevLast = q.last_a;
+      if (h < startH) continue;   // yalnızca önceki saatin son kimliği için okundu
+      rows.push({ hour: `${day}T${hh}`, state: packed ? 'packed' : open ? 'open' : 'none', n: q?.n ?? 0, missing: q?.missing ?? 0, dups: q?.dups ?? 0, ooo: q?.ooo ?? 0, max_gap_ms: q?.max_gap_ms ?? 0, bytes, cut });
+    }
+    out[sym] = rows;
+  }
+  return out;
+}
 const hourOf = (key: string) => { const [, day, file] = key.split('/'); return Date.parse(`${day}T${file.slice(0, 2)}:00:00Z`); };
 
 /* Deno dosya sistemi */
@@ -106,6 +131,7 @@ export const denoFS: FS = {
   async append(path, text) { await Deno.writeTextFile(path, text, { append: true, create: true }); },
   async writeBytes(path, data) { await Deno.writeFile(path, data); },
   async read(path) { return await Deno.readTextFile(path); },
+  async size(path) { return (await Deno.stat(path)).size; },
   async write(path, text) { await Deno.writeTextFile(path, text); },
   async mkdir(path) { await Deno.mkdir(path, { recursive: true }); },
   async list(path) { const out: string[] = []; for await (const e of Deno.readDir(path)) out.push(e.name); return out.sort(); },

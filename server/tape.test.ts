@@ -68,3 +68,14 @@ Deno.test('özet: işlem hızı, alış payı, aralık dağılımı, eksik kimli
   const s = summary(r) as any;
   assertEquals([s.n, s.span_s, s.buy_share, s.missing_ids, s.bad_lines, s.dt_ms.p50], [3, 1, 0.75, 2, 1, 500]);
 });
+
+import { tapeSummary } from './tape.ts';
+Deno.test('izleme özeti: saat saat durum, saatler arası kesinti, kayıt olmayan saatler', async () => {
+  const M = memFS(), now = Date.parse('2026-12-15T12:30:00Z'), q = (n: number, a0: number, a1: number, missing = 0) => JSON.stringify({ n, first_a: a0, last_a: a1, missing, dups: 0, ooo: 0, gaps: missing ? 1 : 0, max_gap_ms: 900, first_T: 0, last_T: 0 });
+  await M.fs.write('/r/BTCUSDT/2026-12-15/09.json', q(100, 1, 100)); await M.fs.writeBytes('/r/BTCUSDT/2026-12-15/09.csv.gz', new Uint8Array(10));
+  await M.fs.write('/r/BTCUSDT/2026-12-15/10.json', q(50, 101, 150, 2)); await M.fs.writeBytes('/r/BTCUSDT/2026-12-15/10.csv.gz', new Uint8Array(10));
+  await M.fs.write('/r/BTCUSDT/2026-12-15/12.json', q(30, 400, 429)); await M.fs.write('/r/BTCUSDT/2026-12-15/12.csv', 'x');   // 11 yok: sunucu kapalı
+  const s = await tapeSummary(M.fs, '/r', ['BTCUSDT'], now, 3);
+  assertEquals(s.BTCUSDT.map(r => [r.hour, r.state, r.n, r.missing, r.cut]), [
+    ['2026-12-15T10', 'packed', 50, 2, 0], ['2026-12-15T11', 'none', 0, 0, 0], ['2026-12-15T12', 'open', 30, 0, 249]]);
+});
