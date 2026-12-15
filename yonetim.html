@@ -14,7 +14,6 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 header{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:rgba(9,9,15,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.mk{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;font:700 13px var(--disp);color:transparent;font-size:0;background:#121A24 url(icons/gogili.svg) center/cover no-repeat;text-decoration:none}
 header h1{margin:0;font:700 18px var(--disp)}
 header nav{margin-left:auto;display:flex;gap:8px}
 main{max-width:1200px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left)) 60px}
@@ -68,10 +67,11 @@ tr:last-child td{border-bottom:0}
 .errs summary b{color:#ff8a98;min-width:34px;text-align:right}.errs .em{overflow-wrap:anywhere}.errs pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;color:var(--mute);margin:6px 0 0;max-height:220px;overflow:auto}
 </style>
 </head>
-<body>
-<header><a class="mk" href="index.html" aria-label="Gogili ana sayfa">Gogili</a><h1>Yönetim</h1><nav><button class="btn" id="re">Yenile</button><a class="btn" href="app.html">Grafik</a></nav></header>
+<body data-page="yonetim">
+<header><button class="gnTrig" type="button" data-gnav aria-label="Gogili menüsü"><span class="gnMk"></span><span class="gnHint" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 5h10M3 8h10M3 11h10"/></svg></span></button><h1>Yönetim</h1><nav><button class="btn" id="re">Yenile</button></nav></header>
 <main id="m"><p class="msg">Yükleniyor…</p></main>
 
+<script src="nav.js"></script>
 <script src="config.js"></script>
 <script src="vendor/supabase-js-2.45.4.js"></script>
 <script>
@@ -82,14 +82,16 @@ const fd = d => d ? new Intl.DateTimeFormat('tr-TR', {day: 'numeric', month: 'sh
 const fdt = d => d ? new Intl.DateTimeFormat('tr-TR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}).format(new Date(d)) : '—';
 const nf = v => new Intl.NumberFormat('tr-TR').format(v || 0);
 let sb = null; try { sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey); } catch(e){}
+if (sb) GNav.config({onLogout: async () => { await sb.auth.signOut(); location.href = 'app.html'; }});
 let USERS = [], DAILY = [], ERRS = null, MET = null, FBK = null, REFS = null, filt = 'all', q = '';
 const proOn = u => u.plan === 'pro' && (!u.pro_until || new Date(u.pro_until) > new Date());
 
 async function load(){
   if (!sb){ M.innerHTML = '<p class="msg err">Supabase bağlantısı yok.</p>'; return; }
   const { data: { session } } = await sb.auth.getSession();
-  if (!session){ M.innerHTML = '<p class="msg">Önce giriş yap. <a class="btn pri" href="app.html#giris">Giriş</a></p>'; return; }
+  if (!session){ GNav.set(null); M.innerHTML = '<p class="msg">Önce giriş yap. <a class="btn pri" href="app.html#giris">Giriş</a></p>'; return; }
   const [a, b, c, m, f, rf] = await Promise.all([sb.rpc('admin_users'), sb.rpc('admin_daily'), sb.rpc('admin_errors', {days: 7}), sb.rpc('admin_metrics', {days: 28}), sb.rpc('admin_feedback', {days: 60}), sb.rpc('admin_refs', {days: 60})]);
+  GNav.set({email: session.user.email, admin: !a.error});
   if (a.error){ M.innerHTML = `<p class="msg err">${/yetki/.test(a.error.message) ? 'Bu sayfa yalnızca yöneticiler içindir.' : 'Hata: ' + esc(a.error.message)}</p>`; return; }
   USERS = a.data || []; DAILY = b.data || []; ERRS = c.error ? null : (c.data || []); MET = m.error ? null : m.data; FBK = f.error ? null : (Array.isArray(f.data) ? f.data : []); REFS = rf.error ? null : (Array.isArray(rf.data) ? rf.data : []); render();
 }

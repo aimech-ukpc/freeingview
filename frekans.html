@@ -24,8 +24,6 @@ button,input{font:inherit;color:inherit}
 .wrap{max-width:820px;margin:0 auto;padding:0 max(var(--g),env(safe-area-inset-right)) 0 max(var(--g),env(safe-area-inset-left))}
 header{padding-top:max(14px,env(safe-area-inset-top));position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
 .top{display:flex;align-items:center;gap:12px;height:44px}
-.back{display:grid;place-items:center;width:36px;height:36px;margin-left:-8px;border-radius:50%;text-decoration:none;color:var(--soft)}
-.back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 h1{margin:0;font:700 22px/1 var(--disp)}
 h1 sup{font:600 10px var(--body);color:var(--amber);margin-left:4px}
 .live{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -82,11 +80,11 @@ footer{padding:18px 0 calc(28px + env(safe-area-inset-bottom));color:var(--mute)
 footer p{margin:0 0 8px;max-width:64ch}
 </style>
 </head>
-<body>
+<body data-page="frekans">
 <header>
   <div class="wrap">
     <div class="top">
-      <a class="back" href="app.html" aria-label="Grafiğe dön"><svg viewBox="0 0 20 20"><path d="M12.5 4.5L7 10l5.5 5.5"/></svg></a>
+      <button class="gnTrig" type="button" data-gnav aria-label="Gogili menüsü"><span class="gnMk"></span><span class="gnHint" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 5h10M3 8h10M3 11h10"/></svg></span></button>
       <h1>Frekans<sup>deneme</sup></h1>
       <div class="live" id="live"><i></i><span id="liveT">bağlanıyor</span></div>
     </div>
@@ -151,6 +149,7 @@ footer p{margin:0 0 8px;max-width:64ch}
   <p>Veri Binance Vadeli canlı işlem akışından gelir, yalnızca bu sayfa açıkken toplanır ve tarayıcında hesaplanır. Sayfayı kapatınca sıfırlanır.</p>
   <p>Ölçümdür; yorum ya da yatırım tavsiyesi değildir.</p>
 </footer>
+<script src="nav.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
