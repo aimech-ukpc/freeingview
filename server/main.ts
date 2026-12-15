@@ -7,7 +7,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { makeVapid, sendPush, type Vapid } from '../supabase/functions/_shared/webpush.ts';
 import { BINANCE_ALL, BYBIT_LINEAR, parseBinance, parseBybit, parseBinanceOI, type Ev } from './events.ts';
 import { Engine, type Hit, type Rule } from './rules.ts';
-import { fetchMany, runScans, topSymbols, klines, type Scan } from './scan.ts';
+import { fetchMany, runScans, topSymbols, klines, binanceGet, openInterest, src, type Scan } from './scan.ts';
 import { metrics, writeBrief } from './brief.ts';
 import { Recorder, parseKline, parseAggTrade, liqRow, restKline, klineUrls, aggUrl, SecFlow, parseTrade } from './recorder.ts';
 import { feedReq, parse, extractSyms, pollEvery, Seen, type Src } from './news.ts';
@@ -78,8 +78,7 @@ bybitWs = stream('bybit', BYBIT_LINEAR, s => handle(parseBybit(s)), ws => { bybi
 /* ---------- Binance OI: 5 dk'da bir, yalnızca OI kuralı olan pariteler ---------- */
 async function pollOI() {
   for (const sym of eng.symsFor('binancef', ['oi', 'oi_regime'])) {
-    try { const r = await fetch(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${sym}&period=5m&limit=2`, { signal: AbortSignal.timeout(8000) });
-      if (r.ok) handle(parseBinanceOI(sym, await r.json(), lastPx.get('binancef:' + sym) ?? 0).filter(e => e.t === 'oi' && e.px > 0)); } catch { /* sonraki turda */ }
+    try { handle(parseBinanceOI(sym, await openInterest(sym), lastPx.get('binancef:' + sym) ?? 0).filter(e => e.t === 'oi' && e.px > 0)); } catch { /* sonraki turda */ }
   }
 }
 
@@ -129,8 +128,9 @@ if (env('RECORD') === '1') {
     klineUrls(top).forEach((u, i) => { const get = stream('rec-kline-' + i, u, m => { const r = parseKline(m); if (r) REC!.addFlow(r); }); setTimeout(() => { const w = get(); if (w) socks.push(w); }, 1000); });
     const getB = stream('rec-big', aggUrl(top.slice(0, nBig)), m => { const r = parseAggTrade(m); if (r) REC!.addBig(r); }); setTimeout(() => { const w = getB(); if (w) socks.push(w); }, 1000);
     /* boşluk doldurma: son 60 dk kapanmış mumlar (yeniden başlatmada kaçanlar; tekrar yazılırsa tek satır kalır) */
-    for (const sym of top){ try { const r = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${sym}&interval=1m&limit=61`, { signal: AbortSignal.timeout(8000) });
-      if (r.ok) (await r.json()).slice(0, -1).forEach((k: any[]) => REC!.addFlow(restKline(sym, k))); } catch { /* sonraki günlük yenilemede */ } }
+    /* Binance REST engelliyse atlanır: alıcı hacmi yalnızca Binance mumunda var, akış canlıdan dolmaya devam eder */
+    for (const sym of top){ try { const r = await binanceGet(`/fapi/v1/klines?symbol=${sym}&interval=1m&limit=61`, 8000); if (!r) break;
+      if (r.ok) (await r.json()).slice(0, -1).forEach((k: any[]) => REC!.addFlow(restKline(sym, k))); else await r.body?.cancel(); } catch { /* sonraki günlük yenilemede */ } }
     log('kayıt başladı', top.length, 'parite');
   };
   startRec().catch(e => { stat.err = 'kayıt: ' + e; });
@@ -182,6 +182,6 @@ every(60 * 60e3, briefRun, 2 * 60e3);
 Deno.serve({ port: +env('PORT', '8080') }, req => {
   if (new URL(req.url).pathname !== '/health') return new Response('Gogili iş sunucusu', { status: 200 });
   const fresh = Object.values(stat.ws as Record<string, number>).some(t => Date.now() - t < 60e3);
-  return Response.json({ ok: fresh, dry: DRY, up_min: Math.round((Date.now() - stat.started) / 60e3), ...stat, rec: REC ? { buffered: REC.size, ...REC.stat } : null, news: NEWS ? news : null, flow1s: SEC ? { ...sec, pending: SEC.out.length } : null }, { status: fresh ? 200 : 503 });
+  return Response.json({ ok: fresh, dry: DRY, up_min: Math.round((Date.now() - stat.started) / 60e3), ...stat, data: src, rec: REC ? { buffered: REC.size, ...REC.stat } : null, news: NEWS ? news : null, flow1s: SEC ? { ...sec, pending: SEC.out.length } : null }, { status: fresh ? 200 : 503 });
 });
 log('Gogili iş sunucusu başladı', DRY ? '(deneme: push yok)' : '');

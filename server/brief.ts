@@ -16,7 +16,7 @@ export function metrics(sym: string, h1: Bar[], h4: Bar[], extra: { funding?: nu
   const piv: number[] = [];
   for (let i = 4; i < n - 4; i++) { const w = h1.slice(i - 4, i + 5); if (w.every(b => b.high <= h1[i].high)) piv.push(h1[i].high); if (w.every(b => b.low >= h1[i].low)) piv.push(h1[i].low); }
   const up = piv.filter(p => p > px).sort((a, b) => a - b)[0] ?? null, dn = piv.filter(p => p < px).sort((a, b) => b - a)[0] ?? null;
-  return { sym, px, ch24: (px / d0 - 1) * 100, trend4h, buy3: vol ? Math.round(tb / vol * 100) : null, hi: Math.max(...h1.slice(-24).map(b => b.high)), lo: Math.min(...h1.slice(-24).map(b => b.low)), near_up: up, near_dn: dn, ...extra };
+  return { sym, px, ch24: (px / d0 - 1) * 100, trend4h, buy3: vol && last3.every(b => b.tb != null) ? Math.round(tb / vol * 100) : null, hi: Math.max(...h1.slice(-24).map(b => b.high)), lo: Math.min(...h1.slice(-24).map(b => b.low)), near_up: up, near_dn: dn, ...extra };
 }
 
 const f = (v: number) => (v >= 0 ? '+' : '−') + '%' + Math.abs(v).toFixed(2).replace('.', ',');
