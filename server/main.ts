@@ -3,6 +3,7 @@
 //        RECORD=1 (alış/satış + likidasyon + büyük işlem kaydı, docs/veri-kaydi.md) · REC_TOP (1 dk akış parite sayısı, 50) · REC_BIG (büyük işlem parite sayısı, 20)
 //        NEWS=1 (haber/paylaşım takibi, docs/haber-modulu.md) · X_BEARER (X API jetonu; yoksa X kaynakları atlanır)
 //        FLOW1S=1 (saniyelik akış kaydı, akış süzgeci doğrulaması, docs/akis-suzgeci.md) · FLOW1S_SYMS (virgüllü, varsayılan 5 parite)
+//        SOCIAL_SYMS (/kart sosyal kartı pariteleri, virgüllü, en çok 5; varsayılan BTCUSDT,ETHUSDT,SOLUSDT)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { makeVapid, sendPush, type Vapid } from '../supabase/functions/_shared/webpush.ts';
 import { BINANCE_ALL, BYBIT_LINEAR, parseBinance, parseBybit, parseBinanceOI, type Ev } from './events.ts';
@@ -184,9 +185,26 @@ every(5 * 60e3, pollOI, 30e3);
 every(5 * 60e3, scanRun, 20e3);
 every(60 * 60e3, briefRun, 2 * 60e3);
 
+/* ---------- sosyal kart verisi: /kart (herkese açık piyasa ölçümü, 10 dk önbellek). Okuyan: tools/sosyal.mjs ---------- */
+const KART_SYMS = env('SOCIAL_SYMS', 'BTCUSDT,ETHUSDT,SOLUSDT').split(',').map(s => s.trim().toUpperCase()).filter(Boolean).slice(0, 5);
+let kart: { at: number; p: Promise<string> } | null = null;
+function kartData(): Promise<string> {
+  if (kart && Date.now() - kart.at < 10 * 60e3) return kart.p;
+  const p = (async () => {
+    const items = [];
+    for (const s of KART_SYMS) { const [h1, h4] = await Promise.all([klines(s, '1h', 200), klines(s, '4h', 200)]); items.push({ ...metrics(s, h1, h4), closes: h1.slice(-48).map(b => b.close) }); }
+    return JSON.stringify({ at: new Date().toISOString(), items });
+  })();
+  kart = { at: Date.now(), p }; p.catch(() => { kart = null; });   // hata önbelleğe kalmasın
+  return p;
+}
+
 /* ---------- sağlık: /health (barındırma bunu yoklar) ---------- */
 Deno.serve({ port: +env('PORT', '8080') }, req => {
-  if (new URL(req.url).pathname !== '/health') return new Response('Gogili iş sunucusu', { status: 200 });
+  const path = new URL(req.url).pathname;
+  if (path === '/kart') return kartData().then(b => new Response(b, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=300', 'access-control-allow-origin': '*' } }),
+    e => Response.json({ error: String(e).slice(0, 200) }, { status: 502 }));
+  if (path !== '/health') return new Response('Gogili iş sunucusu', { status: 200 });
   const fresh = Object.values(stat.ws as Record<string, number>).some(t => Date.now() - t < 60e3);
   return Response.json({ ok: fresh, dry: DRY, mem: mem(), crash, up_min: Math.round((Date.now() - stat.started) / 60e3), ...stat, data: src, rec: REC ? { buffered: REC.size, ...REC.stat } : null, news: NEWS ? news : null, flow1s: SEC ? { ...sec, pending: SEC.out.length } : null }, { status: fresh ? 200 : 503 });
 });
