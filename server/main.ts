@@ -16,6 +16,12 @@ const env = (k: string, d = '') => Deno.env.get(k) ?? d;
 const DRY = env('DRY_RUN') === '1', SUBJECT = 'mailto:bildirim@tfa.app', MODELS = env('AI_MODEL', 'anthropic/claude-haiku-5.5,deepseek/deepseek-v4.1-flash-1017').split(',').map(s => s.trim()).filter(Boolean);
 const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
 const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
+/* yakalanmamış hata sunucuyu düşürmesin: kayda geçir, say, devam et */
+const crash = { n: 0, last: '' };
+addEventListener('unhandledrejection', e => { e.preventDefault(); crash.n++; crash.last = 'söz: ' + String((e as PromiseRejectionEvent).reason).slice(0, 300); log('yakalanmamış', crash.last); });
+addEventListener('error', e => { e.preventDefault(); crash.n++; crash.last = 'hata: ' + String((e as ErrorEvent).message).slice(0, 300); log('yakalanmamış', crash.last); });
+const mem = () => { const m = Deno.memoryUsage(); return { rss_mb: Math.round(m.rss / 1048576), heap_mb: Math.round(m.heapUsed / 1048576) }; };
+setInterval(() => log('bellek', JSON.stringify(mem())), 60e3);
 const stat: Record<string, any> = { started: Date.now(), events: 0, hits: 0, fired: 0, pushed: 0, scans: 0, briefs: 0, ws: {} as Record<string, number>, rules: 0, err: '' };
 
 /* ---------- kurallar (30 sn'de bir veritabanından) ---------- */
@@ -182,6 +188,6 @@ every(60 * 60e3, briefRun, 2 * 60e3);
 Deno.serve({ port: +env('PORT', '8080') }, req => {
   if (new URL(req.url).pathname !== '/health') return new Response('Gogili iş sunucusu', { status: 200 });
   const fresh = Object.values(stat.ws as Record<string, number>).some(t => Date.now() - t < 60e3);
-  return Response.json({ ok: fresh, dry: DRY, up_min: Math.round((Date.now() - stat.started) / 60e3), ...stat, data: src, rec: REC ? { buffered: REC.size, ...REC.stat } : null, news: NEWS ? news : null, flow1s: SEC ? { ...sec, pending: SEC.out.length } : null }, { status: fresh ? 200 : 503 });
+  return Response.json({ ok: fresh, dry: DRY, mem: mem(), crash, up_min: Math.round((Date.now() - stat.started) / 60e3), ...stat, data: src, rec: REC ? { buffered: REC.size, ...REC.stat } : null, news: NEWS ? news : null, flow1s: SEC ? { ...sec, pending: SEC.out.length } : null }, { status: fresh ? 200 : 503 });
 });
 log('Gogili iş sunucusu başladı', DRY ? '(deneme: push yok)' : '');
