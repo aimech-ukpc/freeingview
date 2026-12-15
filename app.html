@@ -3320,7 +3320,7 @@ $('accSheet').onsubmit = async e => { e.preventDefault(); const em = $('accEm').
 function alertAcc(t){ const p = document.createElement('p'); p.className = 'accMsg'; p.textContent = t; $('accIn').appendChild(p); }
 function openLogin(){ $('accSheet').hidden = false; accUI(); }
 /* yan menü (nav.js): giriş, çıkış ve geri bildirim buradaki akışları kullanır */
-GNav.config(sb ? {onLogin: openLogin, onFeedback: () => fbOpen(), onLogout: async () => { await sb.auth.signOut(); ACC.prof = null; ACC.remaining = null; accUI(); }} : {noAccount: true, onFeedback: () => fbOpen()});
+GNav.config(sb ? {onLogin: openLogin, onFeedback: () => fbOpen(), onLogout: async () => { await sb.auth.signOut(); ACC.user = null; ACC.token = null; ACC.prof = null; ACC.remaining = null; accUI(); }} : {noAccount: true, onFeedback: () => fbOpen()});
 
 /* senkron: ayarlar (aiS), göstergeler (tfaInds), favoriler, çizimler (cizim_*) tek bir JSON olarak hesaba yazılır */
 const SYNC_K = k => k === 'aiS' || k === 'tfaInds' || k === 'favs' || k.startsWith('cizim_') || k.startsWith('aiobj_') || k === 'aiChat';
