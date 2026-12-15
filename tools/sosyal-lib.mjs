@@ -47,7 +47,7 @@ export function metricLine(m) {
 /* X: bağlantısız (bağlantılı gönderi API'de daha pahalı ve erişimi düşük), not sonda. Telegram: bağlantı + not. */
 export function texts(body) {
   const x = `${body}\n\n${DISCLAIMER}`;
-  const tg = `${body}\n\nCanlı grafik: gogili.app\n${DISCLAIMER}`;
+  const tg = `${body}\n\nCanlı grafik: gogili.app/?ref=telegram\n${DISCLAIMER}`;
   return { x: x.length <= 280 ? x : body.slice(0, 280 - DISCLAIMER.length - 3) + '…\n\n' + DISCLAIMER, tg };
 }
 
