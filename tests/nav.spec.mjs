@@ -43,13 +43,14 @@ test('fiyat zaman dilimi menüsünün altına girmez', async ({ app }) => {
     await app.setViewportSize({ width: w, height: 780 });
     await app.evaluate(() => window.__px(104523.45));
     await expect(app.locator('#pxV')).not.toHaveText('—');
+    await shot(app, 'ust-' + w);
     const r = await app.evaluate(() => { const b = id => document.getElementById(id).getBoundingClientRect(), v = document.getElementById('pxV');
       const tf = getComputedStyle(document.getElementById('tf')).display !== 'none' ? b('tf') : b('tfSeg');
-      return { pxR: b('px').right, tfL: tf.left, cut: v.scrollWidth > v.clientWidth + 1 }; });
+      return { pxR: b('px').right, tfL: tf.left, cut: v.scrollWidth > v.clientWidth + 1, sw: v.scrollWidth, cw: v.clientWidth, sym: b('symBtn').width, br: document.querySelector('header .brand').getBoundingClientRect().width }; });
+    console.log('olcu', w, JSON.stringify(r));
     if (test.info().project.name === 'telefon') { expect(r.pxR, `${w}px`).toBeLessThanOrEqual(r.tfL); expect(r.cut, `${w}px fiyat kesildi`).toBe(false); }
     expect(await noOverflow(app)).toBe(true);
   }
-  await app.setViewportSize({ width: 390, height: 780 }); await shot(app, 'ust-cubuk');
 });
 
 test('girişli: menüde e-posta, AI hakkı, Hesabım, Yönetim ve çıkış', async ({ page }) => {
@@ -65,6 +66,7 @@ test('girişli: menüde e-posta, AI hakkı, Hesabım, Yönetim ve çıkış', as
   await page.waitForTimeout(300); await shot(page, 'menu-girisli');
   await nav.locator('[data-a=logout]').click();
   await expect(nav).toBeHidden();
+  await expect.poll(() => page.evaluate(() => document.querySelector('#gnav .gnU').textContent)).toContain('Giriş yap');
   await page.click('header .brand');
   await expect(nav.locator('[data-a=login]')).toHaveText('Giriş yap');
   await nav.locator('[data-a=login]').click();
