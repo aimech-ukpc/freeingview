@@ -47,7 +47,6 @@ test('fiyat zaman dilimi menüsünün altına girmez', async ({ app }) => {
     const r = await app.evaluate(() => { const b = id => document.getElementById(id).getBoundingClientRect(), v = document.getElementById('pxV');
       const tf = getComputedStyle(document.getElementById('tf')).display !== 'none' ? b('tf') : b('tfSeg');
       return { pxR: b('px').right, tfL: tf.left, cut: v.scrollWidth > v.clientWidth + 1, sw: v.scrollWidth, cw: v.clientWidth, sym: b('symBtn').width, br: document.querySelector('header .brand').getBoundingClientRect().width }; });
-    console.log('olcu', w, JSON.stringify(r));
     if (test.info().project.name === 'telefon') { expect(r.pxR, `${w}px`).toBeLessThanOrEqual(r.tfL); expect(r.cut, `${w}px fiyat kesildi`).toBe(false); }
     expect(await noOverflow(app)).toBe(true);
   }
