@@ -54,3 +54,55 @@ test('frekans: yalnızca rastgele akışta sahte ritim çıkmaz', async ({ page 
   expect(n).toBeLessThanOrEqual(1);   // 20 rastgele denemede en fazla 1 yanlış alarm
   await expect(page.locator('#wLag')).toHaveAttribute('data-wait', 'Karşılaştırmak için ikinci bir parite yaz.');
 });
+
+// Sunucu kaydı (flow1s_recent): açılışta son 20 dk yüklenir, analiz canlı akışı beklemeden dolar
+const kayit = (sym, from, to, lead = 0) => { const out = []; let r = sym.length * 97;
+  const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
+  for (let m = from; m <= to; m += 60){ const b = [], s = [], n = [];
+    for (let i = 0; i < 60; i++){ const t = m + i, k = m === from && i < lead ? 0 : 3 + Math.floor(rnd() * 6) + (t % 20 === 0 ? 25 : 0); n.push(k); b.push(k * (t % 20 === 0 ? 3000 : 900)); s.push(k * 800); }
+    out.push({t: new Date(m * 1000).toISOString(), b, s, n}); } return out; };
+async function kayitli(page, rows){
+  const calls = []; await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => {
+    if (/\/rest\/v1\/rpc\/flow1s_recent$/.test(r.request().url())){ const q = JSON.parse(r.request().postData() || '{}'); calls.push(q); return r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(rows(q.p_sym))}); }
+    return r.abort(); });
+  await page.addInitScript(() => { window.WebSocket = class { close() {} }; localStorage.removeItem('tfaFreq'); });
+  return calls;
+}
+test('frekans: sunucu kaydıyla açılır açılmaz dolu (canlı akış beklenmez)', async ({ page }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const now = Math.floor(Date.now() / 1000), m0 = Math.floor(now / 60) * 60;
+  const calls = await kayitli(page, sym => kayit(sym, m0 - 20 * 60, m0));   // son satır içinde bulunulan dakika: boşluk yok
+  await page.goto('/frekans.html?test=1&a=BTC&b=ETH');
+  await expect(page.locator('#wSpec')).toHaveAttribute('data-wait', '');
+  expect(calls.map(c => c.p_sym).sort()).toEqual(['BTCUSDT', 'ETHUSDT']);
+  expect(calls[0].p_min).toBe(20);
+  const r = await page.evaluate(() => ({n: window.__fr.st.d.BTCUSDT.hist, cols: window.__fr.st.map.length, pk: window.__fr.st.spec.pk.map(p => Math.round(p.per)), L: window.__fr.st.spec.L}));
+  expect(r.n).toBe(true); expect(r.L).toBe(512);
+  expect(r.cols).toBeGreaterThan(250);   // spektrogram geçmişten geriye doğru doldu
+  expect(r.pk).toContain(20);
+  await expect(page.locator('#wLag')).toHaveAttribute('data-wait', '');
+  await expect(page.locator('#liveT')).toContainText('kayıttan');
+  await expect(page.locator('#tSamp')).toContainText('1200 sn');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
+});
+test('frekans: kayıt ile canlı arasındaki boşlukta analiz kaydın sonunda bekler; eski kayıt kullanılmaz', async ({ page }) => {
+  const now = Math.floor(Date.now() / 1000), m0 = Math.floor(now / 60) * 60;
+  await kayitli(page, sym => sym === 'BTCUSDT' ? kayit(sym, m0 - 21 * 60, m0 - 60) : kayit(sym, m0 - 40 * 60, m0 - 25 * 60));
+  await page.goto('/frekans.html?test=1&a=BTC&b=ETH');
+  await expect(page.locator('#wSpec')).toHaveAttribute('data-wait', '');
+  const r = await page.evaluate(() => { const F = window.__fr, A = F.st.d.BTCUSDT, B = F.st.d.ETHUSDT;
+    for (let s = F.st.cut; s <= Math.floor(Date.now() / 1000); s++) F.add('BTCUSDT', s * 1000, 1e6, true);
+    F.add('BTCUSDT', (F.st.cut - 2) * 1000, 5e9, true); F.loop();
+    return {pend: A.pend, hEnd: A.hEnd, last: F.st.mapT[F.st.mapT.length - 1], pre: A.buy[(F.st.cut - 2) % 1200] < 5e9, bHist: !!B.hist}; });
+  expect(r.pend).toBe(true); expect(r.last).toBeLessThanOrEqual(r.hEnd); expect(r.pre).toBe(true);
+  expect(r.bHist).toBe(false);   // 25 dk önce biten kayıt yüklenmez
+  await expect(page.locator('#wLag')).toHaveAttribute('data-wait', /Veri toplanıyor/);
+});
+test('frekans: yeniden başlatma boşluğu olan satırda kayıt boşluktan sonra başlar', async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+  await page.addInitScript(() => { window.WebSocket = class { close() {} }; });
+  await page.goto('/frekans.html?test=1&a=BTC&b=');
+  const first = await page.evaluate(({rows}) => { const B = window.__fr.block(rows); return B[0].s; }, {rows: kayit('BTCUSDT', 1797066000, 1797066000 + 5 * 60, 21)});
+  expect(first).toBe(1797066000 + 21);
+});

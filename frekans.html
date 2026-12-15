@@ -133,7 +133,7 @@ footer p{margin:0 0 8px;max-width:64ch}
   <details class="meth">
     <summary>Yöntem</summary>
     <dl>
-      <dt>Veri</dt><dd>Binance Vadeli aggTrade akışı. Her işlem kendi saniyesine yazılır: agresif alış $ (alıcı piyasa emriyle aldı), agresif satış $, işlem sayısı. Örnekleme 1 Hz, Nyquist frekansı 0,5 Hz (2 sn periyot). Parite başına son 1200 sn bellekte.</dd>
+      <dt>Veri</dt><dd>Binance Vadeli aggTrade akışı. Her işlem kendi saniyesine yazılır: agresif alış $ (alıcı piyasa emriyle aldı), agresif satış $, işlem sayısı. Örnekleme 1 Hz, Nyquist frekansı 0,5 Hz (2 sn periyot). Parite başına son 1200 sn bellekte. Kayıtlı paritelerde açılışta sunucunun aynı biçimdeki saniyelik kaydı (son 20 dk, kesintisiz son parça) yüklenir; kayıt ile canlı akış arasındaki ~1 dk boşluk dolana kadar analiz kaydın son saniyesinde durur.</dd>
       <dt>Ön işlem</dt><dd>x → log(1 + x): büyük tekil işlemlerin baskınlığını azaltır, ölçekten bağımsızlaştırır. Ardından ortalama çıkarılır.</dd>
       <dt>Güç spektrumu</dt><dd>Welch: L uzunluğunda (toplanan süreye göre 64–512 sn) Hann pencereli, %50 örtüşen K segmentin periodogram ortalaması; toplam güç 1'e normalleştirilir. Frekans çözünürlüğü Δf = 1/L. Serbestlik derecesi yaklaşık ν = 2K; güven aralığı ve anlamlılık χ²<sub>ν</sub> dağılımından (Wilson–Hilferty yaklaşımı).</dd>
       <dt>Gürültü modeli</dt><dd>AR(1) kırmızı gürültü: S(f) ∝ (1 − ρ²) / (1 − 2ρ cos 2πf + ρ²), ρ serinin 1 sn gecikmeli özilintisi. Bir frekanstaki güç bu eğrinin χ²<sub>ν,0,95</sub>/ν katını aşıyorsa %95 düzeyinde anlamlı sayılır.</dd>
@@ -146,9 +146,10 @@ footer p{margin:0 0 8px;max-width:64ch}
   </details>
 </main>
 <footer class="wrap">
-  <p>Veri Binance Vadeli canlı işlem akışından gelir, yalnızca bu sayfa açıkken toplanır ve tarayıcında hesaplanır. Sayfayı kapatınca sıfırlanır.</p>
+  <p>Veri Binance Vadeli işlem akışından gelir. BTC, ETH, SOL, XRP ve DOGE için sunucumuzun son 20 dakikalık kaydı açılışta yüklenir, ardından canlı akış eklenir; diğer paritelerde veri bu sayfa açıkken toplanır. Hesap tarayıcında yapılır.</p>
   <p>Ölçümdür; yorum ya da yatırım tavsiyesi değildir.</p>
 </footer>
+<script src="config.js"></script>
 <script src="nav.js"></script>
 <script>
 {
@@ -160,6 +161,7 @@ const st = {A: 'BTCUSDT', B: 'ETHUSDT', d: {}, ws: null, last: 0, t0: 0, map: []
 const norm = v => { v = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return v ? (v.endsWith('USDT') ? v : v + 'USDT') : ''; };
 function add(sym, t, usd, buy){   // t: ms
   const d = st.d[sym]; if (!d) return; const s = Math.floor(t / 1000), i = s % KEEP;
+  if (d.hist && s < st.cut) return;   // bu saniye sunucu kaydından gelir
   if (d.sec[i] !== s){ d.sec[i] = s; d.buy[i] = 0; d.sell[i] = 0; d.cnt[i] = 0; }
   if (buy) d.buy[i] += usd; else d.sell[i] += usd; d.cnt[i]++; if (!d.first || s < d.first) d.first = s;
 }
@@ -170,13 +172,54 @@ const have = (sym, end) => { const d = st.d[sym]; return d && d.first ? Math.max
 /* ---------- bağlantı ---------- */
 function connect(){
   const my = ++st.gen; if (st.ws){ st.ws.onclose = null; st.ws.close(); }
-  st.d = {}; st.d[st.A] = mk(); if (st.B && st.B !== st.A) st.d[st.B] = mk(); st.map = []; st.mapT = []; st.tex = []; st.texSe = []; st.t0 = Date.now();
+  st.d = {}; st.d[st.A] = mk(); if (st.B && st.B !== st.A) st.d[st.B] = mk(); st.map = []; st.mapT = []; st.tex = []; st.texSe = []; st.mapLast = 0; st.t0 = Date.now();
+  st.cut = Math.floor(st.t0 / 1000) + 1;   // bu saniyeden önce: sunucu kaydı, sonrası: canlı akış
+  for (const sym of Object.keys(st.d)) hist(sym, my, 0);
   const streams = Object.keys(st.d).map(s => s.toLowerCase() + '@aggTrade').join('/');
   const ws = st.ws = new WebSocket('wss://fstream.binance.com/market/stream?streams=' + streams);
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_){ return; } const d = m.data || m; if (d.e !== 'aggTrade') return;
     st.last = Date.now(); add(d.s, d.T, +d.p * +d.q, !d.m); };
   ws.onclose = () => { if (my === st.gen) setTimeout(() => my === st.gen && connect(), 3000); };
 }
+/* ---------- geçmiş: iş sunucusunun saniyelik kaydı (flow_1s, flow1s_recent) ----------
+   Sayfa açılınca son 20 dk yüklenir; canlı akış st.cut saniyesinden devam eder. Sunucu dakikayı kapanınca yazdığından
+   kayıt ile canlı akış arasında ~1 dk boşluk kalır: boşluk dolana kadar analiz kaydın son saniyesinde bekler, 15 sn'de bir
+   yeniden sorulur. 3 dk'da dolmazsa kayıt bırakılır, yalnızca canlı akış kullanılır. Kesintisiz son parça alınır:
+   eksik dakika ya da yeniden başlatma sonrası satır başındaki ≥10 sn boşluk, kaydın başlangıcı sayılır. */
+const CFG = window.TFA_CFG || {}, HGAP = 10;
+async function rows(sym){
+  if (!CFG.supabaseUrl || !CFG.supabaseKey) return [];
+  const r = await fetch(CFG.supabaseUrl + '/rest/v1/rpc/flow1s_recent', {method: 'POST', headers: {apikey: CFG.supabaseKey, Authorization: 'Bearer ' + CFG.supabaseKey, 'Content-Type': 'application/json'}, body: JSON.stringify({p_sym: sym, p_min: 20})});
+  if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(); return Array.isArray(j) ? j : [];
+}
+/* satırlar → kesintisiz saniyeler [{s, b, sl, n}], st.cut'tan öncesi */
+function block(R){
+  const M = R.map(r => ({m: Math.floor(Date.parse(r.t) / 1000), b: r.b, s: r.s, n: r.n})).filter(r => isFinite(r.m) && r.n && r.n.length === 60).sort((a, b) => a.m - b.m);
+  if (!M.length) return null; let j = M.length - 1;
+  while (j > 0 && M[j - 1].m === M[j].m - 60) j--;
+  let k0 = j; for (let x = M.length - 1; x >= j; x--){ let z = 0; while (z < 60 && !M[x].n[z]) z++; if (z >= HGAP){ k0 = x; M[x].from = z; break; } }
+  const out = []; for (let x = k0; x < M.length; x++) for (let i = M[x].from || 0; i < 60; i++){ const s = M[x].m + i; if (s < st.cut) out.push({s, b: +M[x].b[i] || 0, sl: +M[x].s[i] || 0, n: +M[x].n[i] || 0}); }
+  return out.length ? out : null;
+}
+async function hist(sym, my, tries){
+  let B = null; try { B = block(await rows(sym)); } catch(_){}
+  if (my !== st.gen) return; const d = st.d[sym]; if (!d) return;
+  const last = B ? B[B.length - 1].s : 0;
+  if (B && last >= st.cut - KEEP && (tries || Date.now() / 1000 - last < 180)){
+    for (const q of B.slice(-KEEP)){ const i = q.s % KEEP; if (d.sec[i] > q.s) continue; d.sec[i] = q.s; d.buy[i] = q.b; d.sell[i] = q.sl; d.cnt[i] = q.n; if (!d.first || q.s < d.first) d.first = q.s; }
+    d.hist = true; d.hEnd = Math.max(d.hEnd || 0, last);
+  }
+  if (!d.hist) return;
+  if (d.hEnd >= st.cut - 1){ d.pend = false; loop(); return; }
+  d.pend = true; if (!tries) loop();
+  if (tries >= 12){ drop(d); loop(); return; }   // 3 dk: boşluk dolmadı, yalnızca canlı akış
+  setTimeout(() => hist(sym, my, tries + 1), 15000);
+}
+function drop(d){ for (let i = 0; i < KEEP; i++) if (d.sec[i] >= 0 && d.sec[i] < st.cut) d.sec[i] = -1; d.hist = false; d.pend = false; d.first = 0;
+  for (let i = 0; i < KEEP; i++) if (d.sec[i] >= 0 && (!d.first || d.sec[i] < d.first)) d.first = d.sec[i]; st.map = []; st.mapT = []; st.tex = []; st.texSe = []; st.mapLast = 0; }
+/* kayıt ile canlı akış arasındaki boşluk dolana kadar analizin bittiği saniye */
+const endAt = (now, syms) => { let e = now; for (const k of syms) { const d = st.d[k]; if (d && d.pend) e = Math.min(e, d.hEnd); } return e; };
+
 $('pf').addEventListener('submit', e => { e.preventDefault(); apply(); });
 for (const id of ['pA', 'pB']) $(id).addEventListener('change', () => apply());
 function apply(){ const a = norm($('pA').value) || 'BTCUSDT', b = norm($('pB').value); if (a === st.A && b === st.B) return;
@@ -388,10 +431,11 @@ function lagTable(X, C){
 /* ---------- döngü: saniyede bir ---------- */
 let tick = 0;
 function loop(){
-  const end = Math.floor(Date.now() / 1000) - 1, A = st.A, nA = have(A, end); tick++;
+  const now = Math.floor(Date.now() / 1000) - 1, end = endAt(now, [st.A]), A = st.A, nA = have(A, end); tick++;
+  const dA = st.d[A] || {}, rec = dA.hist ? (dA.pend ? ' · kayıt yüklendi, canlıya bağlanıyor' : ' · kayıt + canlı') : '';
   const live = Date.now() - st.last < 5000; $('live').classList.toggle('on', live);
   const rate = (() => { const x = series(A, 'cnt', 10, end); let s = 0; for (const v of x) s += v; return s / 10; })();
-  $('liveT').textContent = live ? `${A.replace(/USDT$/, '')} · ${rate.toFixed(1).replace('.', ',')} işlem/sn · ${Math.floor(nA / 60)}:${String(nA % 60).padStart(2, '0')}` : (st.last ? 'akış durdu, yeniden bağlanıyor' : 'bağlanıyor');
+  $('liveT').textContent = live ? `${A.replace(/USDT$/, '')} · ${rate.toFixed(1).replace('.', ',')} işlem/sn · ${Math.floor(nA / 60)}:${String(nA % 60).padStart(2, '0')}${rec}` : dA.hist ? `${A.replace(/USDT$/, '')} · kayıttan ${Math.floor(nA / 60)}:${String(nA % 60).padStart(2, '0')} · ${st.last ? 'akış durdu, yeniden bağlanıyor' : 'canlıya bağlanıyor'}` : (st.last ? 'akış durdu, yeniden bağlanıyor' : 'bağlanıyor');
   sampleTable(end, nA);
   /* 1. spektrum: toplanan süreye göre pencere (64–512 sn) */
   let S = null; const L = nA >= 1024 ? 512 : nA >= 512 ? 256 : nA >= 256 ? 128 : nA >= 128 ? 64 : 0;
@@ -409,20 +453,22 @@ function loop(){
   else $('pSpec').textContent = '';
   drawSpec(S); listPeaks(S); st.spec = S;
   /* 2–3. spektrogram ve eğim: 2 sn'de bir sütun */
-  if (tick % 2 === 0 && nA >= ML){ const P = welch(series(A, 'cnt', ML, end), ML); st.map.push(P); st.mapT.push(end); if (st.map.length > MAPN){ st.map.shift(); st.mapT.shift(); }
-    const f = slope(P, ML); if (f){ st.tex.push(f.beta); st.texSe.push(f.se); st.texFit = f; if (st.tex.length > MAPN){ st.tex.shift(); st.texSe.shift(); } } }
+  /* 2 sn'de bir sütun; kayıt yüklenince ya da boşluk dolunca eksik sütunlar geriye doğru doldurulur */
+  if (nA >= ML){ const f0 = end - nA + ML; for (let t = Math.max(st.mapLast ? st.mapLast + 2 : -Infinity, end - 2 * (MAPN - 1), f0); t <= end; t += 2){
+    const P = welch(series(A, 'cnt', ML, t), ML); st.map.push(P); st.mapT.push(t); st.mapLast = t; if (st.map.length > MAPN){ st.map.shift(); st.mapT.shift(); }
+    const f = slope(P, ML); if (f){ st.tex.push(f.beta); st.texSe.push(f.se); st.texFit = f; if (st.tex.length > MAPN){ st.tex.shift(); st.texSe.shift(); } } } }
   $('wMap').dataset.wait = nA >= ML ? '' : `Veri toplanıyor: ${nA}/${ML} sn`; $('wTex').dataset.wait = nA >= ML ? '' : `Veri toplanıyor: ${nA}/${ML} sn`;
   $('pMap').textContent = nA >= ML ? `Pencere 128 sn (Hann) · adım 2 sn · Δf = 7,81 mHz · ${st.map.length} sütun` : '';
   drawMap(); drawTex(); texTable();
   /* 4. öncü-takipçi */
-  const nB = st.B ? have(st.B, end) : 0, ok = st.B && st.B !== A && Math.min(nA, nB) >= 120;
-  $('wLag').dataset.wait = !st.B || st.B === A ? 'Karşılaştırmak için ikinci bir parite yaz.' : ok ? '' : `Veri toplanıyor: ${Math.min(nA, nB)}/120 sn`;
-  if (ok && (tick % 2 === 0 || !st.lagX)){ st.lagX = xcorr(end); st.coh = Math.min(nA, nB) >= LW ? cohere(end) : null; }
+  const lEnd = endAt(now, [A, st.B]), lA = have(A, lEnd), nB = st.B ? have(st.B, lEnd) : 0, ok = st.B && st.B !== A && Math.min(lA, nB) >= 120;
+  $('wLag').dataset.wait = !st.B || st.B === A ? 'Karşılaştırmak için ikinci bir parite yaz.' : ok ? '' : `Veri toplanıyor: ${Math.min(lA, nB)}/120 sn`;
+  if (ok && (tick % 2 === 0 || !st.lagX)){ st.lagX = xcorr(lEnd); st.coh = Math.min(lA, nB) >= LW ? cohere(lEnd) : null; }
   const X = ok ? st.lagX : null; drawLag(X); lagTable(X, ok ? st.coh : null);
   if (ok && X){ st.lag = X.reduce((a, b) => Math.abs(b.r) > Math.abs(a.r) ? b : a); }
 }
 connect(); setInterval(loop, 1000); addEventListener('resize', loop); loop();
-if (/[?&]test=1/.test(location.search)) window.__fr = {st, loop, add};
+if (/[?&]test=1/.test(location.search)) window.__fr = {st, loop, add, block};
 }
 </script>
 </body>

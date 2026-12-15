@@ -1,6 +1,6 @@
 # Akış süzgeci (Fourier) — tasarım ve doğrulama planı
 
-Durum: **teknik hazırlık** (14 Aralık 2026). Kayıt tablosu `supabase/migrations/20261214120000_akis_saniye.sql`, kaydedici `server/recorder.ts` (`SecFlow`), Fourier hesabı `server/spectral.ts`, doğrulama aracı `server/akis-dogrula.ts`, testler `server/spectral.test.ts`. Kayıt, iş sunucusu dağıtılınca `FLOW1S=1` ile başlar. Bugün hiçbir şey kaydedilmiyor, uygulamada görünmüyor. Deneme ekranı `frekans.html` ayrı ve bağlantısız.
+Durum: **teknik hazırlık** (14 Aralık 2026). Kayıt tablosu `supabase/migrations/20261214120000_akis_saniye.sql`, kaydedici `server/recorder.ts` (`SecFlow`), Fourier hesabı `server/spectral.ts`, doğrulama aracı `server/akis-dogrula.ts`, testler `server/spectral.test.ts`. Kayıt, iş sunucusu dağıtılınca `FLOW1S=1` ile başlar. Bugün hiçbir şey kaydedilmiyor, uygulamada görünmüyor. Deneme ekranı `frekans.html` (yan menüde) açılışta kayıtlı paritelerin son 20 dakikasını `flow1s_recent` ile okur, sonra canlı akışla sürer (15 Ara 2026).
 
 ## Fikir
 
