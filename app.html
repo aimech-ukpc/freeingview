@@ -299,6 +299,19 @@ header .brand{flex:none;display:flex;align-items:center;gap:3px;height:40px;padd
 .rgMore{font-size:20px;color:var(--mute);margin-left:0;align-self:center}
 #lgI{flex:none;flex-basis:auto;flex-wrap:nowrap;max-width:40%;overflow-x:auto;scrollbar-width:none}
 .ich{height:30px;border-radius:15px}
+/* kayan durum şeridi: tek ince satır, kendiliğinden yavaşça kayar, parmakla da kaydırılır */
+.legend{min-height:40px;padding-top:2px;padding-bottom:2px}
+#rings{height:36px}
+#legend #ringsIn svg{width:30px;height:30px;flex:none}
+.rgSv{flex:none;display:flex}
+.tk{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.tk::-webkit-scrollbar{display:none}
+.tk.run{mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 22px),transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 22px),transparent)}
+.tkT{display:flex;align-items:center;gap:28px;width:max-content}
+.tkA,.tkB{flex:none;display:flex;align-items:center}
+#ringsIn .rgTx{overflow:visible;mask-image:none;-webkit-mask-image:none;flex:none}
+#ringsIn .rgNow,#ringsIn .rgNowB{display:block;flex:none;white-space:nowrap;overflow:visible;-webkit-line-clamp:unset;font-size:12.5px;line-height:1.3;color:#c9d2e3;font-weight:500;margin:0}
+#ringsIn .rgNowB b{color:#fff;font-weight:700}
 /* grafik alanı */
 #ohlc{position:absolute;left:8px;top:6px;right:84px;z-index:3;pointer-events:none;font-size:11px;white-space:nowrap;overflow:hidden;color:var(--mute);text-shadow:0 1px 2px #000}
 #ohlc span{margin-right:8px}#ohlc span span{margin-right:6px}#ohlc em{font-style:normal}
@@ -498,7 +511,7 @@ header .brand{flex:none;display:flex;align-items:center;gap:3px;height:40px;padd
   <div class="status" title="Bağlantı"><div class="dot" id="dot"></div><span id="stTxt">—</span></div>
 </header>
 <div id="inst" hidden><img src="icons/favicon-64.png" alt=""><div id="instTxt"></div><button id="instGo" hidden>Kur</button><button id="instX" aria-label="Kapat">✕</button></div>
-<div class="legend" id="legend"><div hidden><b id="lgSym"></b><span id="lgMeta"></span></div><button id="rings" hidden aria-label="Durum ayrıntısı"><span id="ringsIn"></span><i class="rgMore" aria-hidden="true">›</i></button><div id="lgI" hidden></div></div>
+<div class="legend" id="legend"><div hidden><b id="lgSym"></b><span id="lgMeta"></span></div><div id="rings" hidden role="button" tabindex="0" aria-label="Durum ayrıntısı"><span id="ringsIn"></span><i class="rgMore" aria-hidden="true">›</i></div><div id="lgI" hidden></div></div>
 <div id="pane">
   <canvas id="base"></canvas><canvas id="over"></canvas><div id="lbPanel" hidden></div>
   <div id="ohlc"><span id="lgO"></span><span id="lgB"></span><span id="lgE"><i style="color:#f5b301">EMA20</i><i style="color:#22d3ee">EMA50</i><i class="h4">Üst zaman EMA</i></span></div>
@@ -2247,6 +2260,42 @@ function nowLine(html = true){
   const t = parts.join(' · '); return html ? t.charAt(0).toUpperCase() + t.slice(1) : t;
 }
 
+/* Kayan şerit: içerik sığmıyorsa iki kopya yan yana durur ve şerit kesintisiz döner.
+   Dokununca/kaydırınca durur, bırakınca 2,5 sn sonra kaldığı yerden devam eder. Hareketi azalt açıksa yalnızca elle kaydırılır. */
+const TK = {pos: 0, until: 0, last: 0, raf: 0, set: -1}, TK_RM = matchMedia('(prefers-reduced-motion: reduce)');
+function tkSet(sv, tx){
+  const box = $('ringsIn');
+  if (!box.querySelector('.tk')){ box.innerHTML = '<span class="rgSv"></span><div class="tk"><div class="tkT"><div class="tkA"></div><div class="tkB" aria-hidden="true"></div></div></div>'; RG.sv = RG.tx = ''; tkWire(box.querySelector('.tk')); }
+  if (RG.sv !== sv){ RG.sv = sv; box.querySelector('.rgSv').innerHTML = sv; }
+  if (RG.tx !== tx){ RG.tx = tx; box.querySelector('.tkA').innerHTML = tx; box.querySelector('.tkB').innerHTML = tx.replace(/class="rgNow"/g, 'class="rgNowB"'); tkFit(); }
+}
+function tkFit(){
+  const el = document.querySelector('#ringsIn .tk'); if (!el) return;
+  const over = el.querySelector('.tkA').offsetWidth > el.clientWidth + 1, run = over && !TK_RM.matches;
+  el.classList.toggle('run', run); el.querySelector('.tkB').hidden = !run;
+  if (!over){ el.scrollLeft = 0; TK.pos = 0; }
+  if (run && !TK.raf){ TK.last = 0; TK.raf = requestAnimationFrame(tkLoop); }
+}
+function tkLoop(t){
+  const el = document.querySelector('#ringsIn .tk.run'); if (!el){ TK.raf = 0; return; }
+  TK.raf = requestAnimationFrame(tkLoop);
+  const dt = TK.last ? Math.min(64, t - TK.last) : 0; TK.last = t;
+  if (document.hidden || !el.offsetParent || t < TK.until){ TK.pos = el.scrollLeft; return; }
+  if (Math.abs(el.scrollLeft - TK.set) > 2 && TK.set >= 0) TK.pos = el.scrollLeft;   // elle kaydırılmış: oradan devam
+  const w = el.querySelector('.tkA').offsetWidth + 28;
+  TK.pos += dt * .03; if (TK.pos >= w) TK.pos -= w;
+  el.scrollLeft = TK.pos; TK.set = el.scrollLeft;
+}
+function tkWire(el){
+  const hold = () => { TK.until = Infinity; }, let_ = () => { TK.until = performance.now() + 2500; };
+  el.addEventListener('pointerdown', hold, {passive: true}); el.addEventListener('touchstart', hold, {passive: true});
+  ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'mouseleave'].forEach(k => el.addEventListener(k, () => { if (TK.until === Infinity) let_(); }, {passive: true}));
+  el.addEventListener('wheel', let_, {passive: true});
+  el.addEventListener('scroll', () => { if (TK.until !== Infinity && Math.abs(el.scrollLeft - TK.set) > 2) let_(); }, {passive: true});
+}
+addEventListener('resize', () => tkFit());
+TK_RM.addEventListener?.('change', () => tkFit());
+
 function rings(){
   const el = $('rings'); el.hidden = !S.rg || !bars.length || S.view === 'ratio'; if (el.hidden){ $('ringCard').hidden = true; return; }
   const d = ringData(), R = [['a',30],['p',22],['h',14]];
@@ -2254,8 +2303,8 @@ function rings(){
   const I = htfInfo(), hr = I && !I.err ? `<circle cx="36" cy="36" r="35" fill="none" stroke="${I.col}" stroke-width="2"/>` : '';
   const hx = I && !I.err ? `<span class="rgH" style="color:${I.col}">${I.ht} ${TST[I.Hs][1]} · ${I.lt} ${TST[I.Ls][1]} <small>${I.nm}</small></span>` : '';
   const html = `<svg viewBox="0 0 72 72" width="64" height="64">${hr}${svg}</svg><div class="rgTx">${hx}${R.map(([k]) => `<span style="color:${d[k].col === '#3a4358' ? '#6b768c' : d[k].col}">${d[k].short}</span>`).join('')}${tlpVal() != null ? `<span style="color:#22d3ee">TL primi ${pctS(tlpVal())}</span>` : ''}${S.gh && ghost ? `<span style="color:#dfe7f7">Hayalet · ${ghost.n} benzer an, ${ghost.H} mum sonra: <b class="up">${ghost.up}↑</b> <b class="dn">${ghost.n - ghost.up}↓</b></span>` : ''}</div>`;
-  const nl = SADE() ? nowLine() : '', html1 = SADE() ? `<svg viewBox="0 0 72 72" width="40" height="40">${hr}${svg}</svg><div class="rgNow">${nl || 'Piyasa okunuyor…'}</div>` : html;
-  if (RG.h !== html1){ RG.h = html1; $('ringsIn').innerHTML = html1; }
+  const nl = SADE() ? nowLine() : '', sv = `<svg viewBox="0 0 72 72" width="30" height="30">${hr}${svg}</svg>`, tx = SADE() ? `<div class="rgNow">${nl || 'Piyasa okunuyor…'}</div>` : html.slice(html.indexOf('<div class="rgTx">'));
+  tkSet(sv, tx);
   if (!$('ringCard').hidden){
     const g = ghost, I2 = htfInfo(), top = I2 ? `<div class="rc"><i style="background:${I2.err ? '#3a4358' : I2.col};border-radius:2px"></i><div><b>Üst zaman</b> <small>dış çerçeve · ${I2.err ? '' : I2.ht + ' / ' + I2.lt}</small><br>${htfHTML()}</div></div>` : '', rows = top + [['a','Alıcı gücü','dış halka'],['p','Pozisyon','orta halka'],['h','Hız','iç halka']].map(([k, t, w]) => `<div class="rc"><i style="background:${d[k].col}"></i><div><b>${t}</b> <small>${w}</small><br>${d[k].long}</div></div>`).join('');
     const gh = S.gh && g ? `<div class="rcH"><b>Benzer anlar</b> <small>dokun: o ana git</small></div>` + g.picks.map((p, m) => `<button class="gm" data-j="${p.j}"><b>${m + 1}</b><span>${fmtFull(bars[p.j].time)}</span><em class="${p.ret >= 0 ? 'up' : 'dn'}">${g.H} mum sonra ${pctS(p.ret)}</em></button>`).join('') + `<p class="rcN">${ghostLine().replace(/<span class="tag"[^>]*>[^<]*<\/span>/, '')}</p>` : '';
@@ -3147,7 +3196,7 @@ function setViewMode(m){
   if ((m !== 'sade' && m !== 'uzman') || m === S.mode) return;
   if (m === 'sade'){ S.uz = Object.fromEntries(LAYK.map(k => [k, !!S[k]])); for (const k of LAYK) S[k] = false; }
   else Object.assign(S, S.uz || {hm: true, pr: true, dl: true, xr: true, oi: true, cn: false, gh: true, ht: true, lp: false, wh: false});
-  S.mode = m; RG.h = ''; save(); marks(); load(); track('mode', {m});
+  S.mode = m; RG.sv = RG.tx = ''; save(); marks(); load(); track('mode', {m});
 }
 $('modeSeg').onclick = e => { const b = e.target.closest('[data-m]'); if (b) setViewMode(b.dataset.m); };
 $('viewSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (!b || S.view === b.dataset.v) return; $('view').value = b.dataset.v; $('view').onchange(); layOpen(false); };
@@ -3183,6 +3232,7 @@ $('rgBtn').onclick = () => { S.rg = !S.rg; save(); marks(); dirty(true); };
 $('lpBtn').onclick = () => { S.lp = !S.lp; if (S.lp && !WIDE()) S.tab = 'lb'; if (S.lp && WIDE()) S.sdTab = 'lb'; save(); marks(); layout(); clampView(); dirty(true); };
 $('ghBtn').onclick = () => { S.gh = !S.gh; save(); marks(); if (bars.length){ calc(); fit(); } };
 const openCard = o => { $('ringCard').hidden = !o; RG.c = null; if (o) rings(); };
+$('rings').onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('rings').click(); } };
 $('rings').onclick = e => { e.stopPropagation(); if (WIDE()){ $('sdState').scrollIntoView({block: 'nearest'}); return; } openCard($('ringCard').hidden); };
 $('nowBtn').onclick = () => fit();
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k, ct = curTab();
