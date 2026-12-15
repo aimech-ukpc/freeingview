@@ -1,7 +1,7 @@
 // Yan menü: üst çubuktaki logo soldan açılan menüyü açar; kullanıcı ve sayfalar oradadır. Ekran görüntüleri shots/ klasörüne yazılır.
 import { test, expect, noOverflow } from './fixture.mjs';
 
-const shot = (page, name) => page.screenshot({ path: `shots/${test.info().project.name === 'telefon' ? 'tel' : 'masa'}-${name}.png` });
+const shot = (page, name) => page.screenshot({ path: `shots/${test.info().project.name === 'telefon' ? 'tel' : 'masa'}-${name}.jpg`, quality: 70 });
 const mockSb = () => {
   const ok = d => Promise.resolve({ data: d, error: null });
   const prof = { plan: 'free', ai_used: 2, is_admin: true };

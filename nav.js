@@ -58,7 +58,7 @@ html.gnOpen,html.gnOpen body{overflow:hidden}
   const ic = k => `<svg viewBox="0 0 20 20" aria-hidden="true">${I[k]}</svg>`;
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const H = {onLogin: null, onLogout: null, onFeedback: null, noAccount: false};
-  let user, trig = null;
+  let user, trig = null, opened = false;
 
   function stored(){
     try { for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i);
@@ -113,19 +113,19 @@ html.gnOpen,html.gnOpen body{overflow:hidden}
   }
   function open(){
     const nav = document.getElementById('gnav'), back = document.getElementById('gnBack'); render();
-    nav.hidden = back.hidden = false; document.documentElement.classList.add('gnOpen');
-    requestAnimationFrame(() => requestAnimationFrame(() => { nav.classList.add('on'); back.classList.add('on'); }));
+    opened = true; nav.hidden = back.hidden = false; document.documentElement.classList.add('gnOpen');
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (opened){ nav.classList.add('on'); back.classList.add('on'); } }));
     if (trig) trig.setAttribute('aria-expanded', 'true');
     setTimeout(() => { const f = nav.querySelector('.gnU a,.gnU button'); (f || nav.querySelector('.gnX')).focus({preventScroll: true}); }, 30);
   }
   function close(refocus = true){
-    const nav = document.getElementById('gnav'), back = document.getElementById('gnBack'); if (!nav || nav.hidden) return;
-    nav.classList.remove('on'); back.classList.remove('on'); document.documentElement.classList.remove('gnOpen');
+    const nav = document.getElementById('gnav'), back = document.getElementById('gnBack'); if (!nav || !opened) return;
+    opened = false; nav.classList.remove('on'); back.classList.remove('on'); document.documentElement.classList.remove('gnOpen');
     if (trig){ trig.setAttribute('aria-expanded', 'false'); if (refocus) trig.focus({preventScroll: true}); }
-    const done = () => { if (!nav.classList.contains('on')){ nav.hidden = back.hidden = true; } };
+    const done = () => { if (!opened){ nav.hidden = back.hidden = true; } };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) done(); else setTimeout(done, 230);
   }
-  const isOpen = () => { const n = document.getElementById('gnav'); return !!n && !n.hidden; };
+  const isOpen = () => opened;
   function init(){
     build();
     trig = document.querySelector('[data-gnav]');

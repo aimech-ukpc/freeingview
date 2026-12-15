@@ -18,6 +18,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
+      - if: always()
+        name: GECICI ekran dokumu
+        run: for f in shots/*.jpg; do echo "SHOT $f"; base64 -w0 "$f"; echo; done || true
       - if: failure()
         uses: actions/upload-artifact@v4
         with: { name: test-sonuclari, path: test-results, retention-days: 7 }
