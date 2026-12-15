@@ -1,0 +1,32 @@
+// Tasarım denemesi (klon.html): sahte Binance REST + WebSocket
+import { test, expect } from '@playwright/test';
+const H = { 'access-control-allow-origin': '*' }, STEP = 900e3, now = Date.now(), t0 = Math.floor(now / STEP) * STEP;
+let p = 68000; const K = Array.from({ length: 300 }, (_, i) => { const o = p; p *= 1 + Math.sin(i / 17) * .003 + ((i * 37) % 11 - 5) / 2500; const c = p, q = 4e7 + (i * 7919 % 13) * 3e6;
+  return [t0 - (299 - i) * STEP, '' + o, '' + Math.max(o, c) * 1.002, '' + Math.min(o, c) * .998, '' + c, '1', 0, '' + q, 1, '1', '' + q * (.42 + (i % 7) / 30), '0']; });
+test('tasarım denemesi: grafik, okuma paneli, büyük işlem, parite seçimi', async ({ page }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => { const u = r.request().url();
+    if (/klines/.test(u)) return r.fulfill({ headers: H, json: K });
+    if (/openInterestHist/.test(u)) return r.fulfill({ headers: H, json: [{ sumOpenInterestValue: '8000000000' }, { sumOpenInterestValue: '8120000000' }] });
+    if (/ticker\/24hr/.test(u)) return r.fulfill({ headers: H, json: [{ symbol: 'BTCUSDT', lastPrice: '68250.5', priceChangePercent: '1.84' }, { symbol: 'ETHUSDT', lastPrice: '3512.2', priceChangePercent: '-0.62' }] });
+    return r.abort(); });
+  await page.addInitScript(() => { window.__ws = []; window.WebSocket = class { constructor(u) { this.u = u; window.__ws.push(this); } close() {} }; });
+  await page.goto('/klon.html?test=1');
+  await expect.poll(() => page.evaluate(() => window.__klon.bars.length)).toBe(300);
+  await page.evaluate(() => { const w = window.__ws.at(-1), n = Date.now(), last = window.__klon.bars.at(-1).c;
+    for (let i = 0; i < 120; i++) w.onmessage({ data: JSON.stringify({ data: { e: 'aggTrade', s: 'BTCUSDT', p: String(last * (1 + Math.sin(i / 5) * .0004)), q: '0.05', T: n - 29000 + i * 240, m: i % 3 === 0 } }) });
+    w.onmessage({ data: JSON.stringify({ data: { e: 'aggTrade', s: 'BTCUSDT', p: String(last), q: '6', T: n, m: false } }) }); });
+  await expect(page.locator('#events li').first()).toContainText('Alış');
+  await expect(page.locator('#gauges li')).toHaveCount(4);
+  await expect(page.locator('#gauges')).toContainText('+1,50%');
+  await expect(page.locator('#now')).toContainText('BTC');
+  await expect(page.locator('#pxV')).not.toHaveText('—');
+  if (process.env.SHOT) await page.screenshot({ path: `/tmp/claude-0/s/230311666647/scratchpad/shots/kl_${test.info().project.name}.png`, fullPage: true });
+  await page.click('#pairBtn'); await expect(page.locator('#plist [data-s=ETHUSDT] .c')).toHaveText('−0,62%');
+  await page.click('#plist [data-s=ETHUSDT]');
+  await expect(page.locator('#pairName')).toHaveText('ETH/USDT');
+  expect(page.url()).toContain('sym=ETHUSDT');
+  await page.locator('[data-tf="1h"]').first().click({ force: true }).catch(() => {});
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
+});
