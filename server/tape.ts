@@ -23,6 +23,13 @@ export function pathOf(sym: string, T: number) { const d = new Date(T); return {
    sıra dışı = önceki kimlikten küçük. Saat bazında sayılır, dosyanın yanına .json olarak yazılır. */
 export type Quality = { n: number; first_a: number; last_a: number; first_T: number; last_T: number; gaps: number; missing: number; dups: number; ooo: number; max_gap_ms: number };
 export const emptyQ = (): Quality => ({ n: 0, first_a: 0, last_a: 0, first_T: 0, last_T: 0, gaps: 0, missing: 0, dups: 0, ooo: 0, max_gap_ms: 0 });
+/* Yeniden başlamada: diskteki saat kaydı (önceki süreç) + bu sürecin sayaçları. Aradaki kimlik farkı kaçırılan sayılır. */
+export function mergeQ(base: Quality | null, cur: Quality): Quality {
+  if (!base || !base.n) return cur; if (!cur.n) return base;
+  const jump = cur.first_a > base.last_a + 1 ? cur.first_a - base.last_a - 1 : 0;
+  return { n: base.n + cur.n, first_a: base.first_a, last_a: cur.last_a, first_T: base.first_T, last_T: cur.last_T, gaps: base.gaps + cur.gaps + (jump ? 1 : 0),
+    missing: base.missing + cur.missing + jump, dups: base.dups + cur.dups, ooo: base.ooo + cur.ooo, max_gap_ms: Math.max(base.max_gap_ms, cur.max_gap_ms, jump ? cur.first_T - base.last_T : 0) };
+}
 export function track(q: Quality, prev: { a: number; T: number } | null, t: Tick): 'ok' | 'dup' | 'ooo' {
   if (prev) {
     if (t.a === prev.a) { q.dups++; return 'dup'; }
@@ -54,7 +61,8 @@ export type FS = { append(path: string, text: string): Promise<void>; write(path
 export class TapeWriter {
   private buf = new Map<string, string[]>();                         // anahtar: sym/gün/SS.csv
   private prev = new Map<string, { a: number; T: number }>();
-  private q = new Map<string, Quality>();                            // saat dosyası başına kalite
+  private q = new Map<string, Quality>();                            // saat dosyası başına kalite (bu süreç)
+  private base = new Map<string, Quality | null>();                  // aynı saatin diskteki kaydı (önceki süreç)
   stat = { ticks: 0, written: 0, files: 0, packed: 0, packed_bytes: 0, fails: 0, lastErr: '', dups: 0, ooo: 0, missing: 0 };
   constructor(private fs: FS, private root: string, private days = 30) {}
   add(t: Tick) {
@@ -73,12 +81,14 @@ export class TapeWriter {
         const isNew = !(await this.fs.list(dir)).includes(file);
         await this.fs.append(path, (isNew ? HEADER : '') + lines.join('')); if (isNew) this.stat.files++;
         this.stat.written += lines.length; this.buf.delete(key);
-        await this.fs.write(path.replace(/\.csv$/, '.json'), JSON.stringify(this.q.get(key)));
+        const jp = path.replace(/\.csv$/, '.json');
+        if (!this.base.has(key)) { let b: Quality | null = null; if (!isNew) { try { b = JSON.parse(await this.fs.read(jp)); } catch { b = null; } } this.base.set(key, b); }
+        await this.fs.write(jp, JSON.stringify(mergeQ(this.base.get(key) ?? null, this.q.get(key)!)));
       } catch (e) { this.stat.fails++; this.stat.lastErr = String(e).slice(0, 200); }   // tampon kalır, sonraki turda yeniden denenir
     }
     this.stat.missing = [...this.q.values()].reduce((s, x) => s + x.missing, 0);
     await this.pack(now);
-    for (const k of this.q.keys()) if (!this.buf.has(k) && hourOf(k) < now - 2 * 3600e3) this.q.delete(k);   // dosyada duruyor
+    for (const k of this.q.keys()) if (!this.buf.has(k) && hourOf(k) < now - 2 * 3600e3){ this.q.delete(k); this.base.delete(k); }   // dosyada duruyor
   }
   /* saati bitmiş düz dosyaları (2 dk pay) tek parça gzip'e çevir */
   async pack(now = Date.now()) {

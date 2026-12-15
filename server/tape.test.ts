@@ -79,3 +79,14 @@ Deno.test('izleme özeti: saat saat durum, saatler arası kesinti, kayıt olmaya
   assertEquals(s.BTCUSDT.map(r => [r.hour, r.state, r.n, r.missing, r.cut]), [
     ['2026-12-15T10', 'packed', 50, 2, 0], ['2026-12-15T11', 'none', 0, 0, 0], ['2026-12-15T12', 'open', 30, 0, 249]]);
 });
+
+Deno.test('yeniden başlama: saatin önceki kaydı korunur, aradaki işlemler kaçırılan sayılır', async () => {
+  const M = memFS(), w1 = new TapeWriter(M.fs, '/r');
+  for (const a of [1, 2, 3]) w1.add(parseAgg(msg('BTCUSDT', H0 - 5000 + a, a))!); await w1.flush(H0 - 4000);
+  const w2 = new TapeWriter(M.fs, '/r');   // yeni süreç, aynı saat
+  for (const a of [10, 11]) w2.add(parseAgg(msg('BTCUSDT', H0 - 1000 + a, a))!); await w2.flush(H0 - 900);
+  w2.add(parseAgg(msg('BTCUSDT', H0 - 500, 12))!); await w2.flush(H0 - 400);   // ikinci boşaltma: taban yeniden eklenmez
+  const q = JSON.parse(M.files.get('/r/BTCUSDT/2026-12-15/10.json') as string);
+  assertEquals([q.n, q.first_a, q.last_a, q.missing, q.gaps], [6, 1, 12, 6, 1]);
+  assertEquals(parseCsv(M.files.get('/r/BTCUSDT/2026-12-15/10.csv') as string).a, [1, 2, 3, 10, 11, 12]);   // başlık bir kez
+});
