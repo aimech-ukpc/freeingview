@@ -12,6 +12,11 @@ primary_region = "fra"          # Frankfurt: Binance ABD IP'lerini engelliyor
   RECORD = "1"       # 1 dk alış/satış, likidasyon, büyük işlem kaydı (docs/veri-kaydi.md)
   FLOW1S = "1"       # saniyelik akış kaydı, akış süzgeci doğrulaması (docs/akis-suzgeci.md)
   NEWS = "0"         # haber modülü askıda
+  TAPE = "1"         # tek tek işlem bandı (BTC, ETH) → /data/tape, 30 gün (docs/arastirma-lab.md)
+
+[mounts]
+  source = "tape"
+  destination = "/data"
 
 [http_service]
   internal_port = 8080

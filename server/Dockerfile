@@ -7,6 +7,6 @@ COPY supabase/functions/_shared ./supabase/functions/_shared
 COPY server ./server
 WORKDIR /app/server
 RUN deno cache main.ts
-USER deno
+# kök kullanıcı: Fly diski (/data) kök sahipli bağlanıyor; işlem bandı oraya yazar
 EXPOSE 8080
-CMD ["run", "--allow-net", "--allow-env", "--allow-read=..", "main.ts"]
+CMD ["run", "--allow-net", "--allow-env", "--allow-read=..,/data", "--allow-write=/data", "main.ts"]

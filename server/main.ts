@@ -3,6 +3,7 @@
 //        RECORD=1 (alış/satış + likidasyon + büyük işlem kaydı, docs/veri-kaydi.md) · REC_TOP (1 dk akış parite sayısı, 50) · REC_BIG (büyük işlem parite sayısı, 20)
 //        NEWS=1 (haber/paylaşım takibi, docs/haber-modulu.md) · X_BEARER (X API jetonu; yoksa X kaynakları atlanır)
 //        FLOW1S=1 (saniyelik akış kaydı, akış süzgeci doğrulaması, docs/akis-suzgeci.md) · FLOW1S_SYMS (virgüllü, varsayılan 5 parite)
+//        TAPE=1 (tek tek işlem bandı, docs/arastirma-lab.md) · TAPE_SYMS (BTCUSDT,ETHUSDT) · TAPE_DIR (/data/tape) · TAPE_DAYS (30)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { makeVapid, sendPush, type Vapid } from '../supabase/functions/_shared/webpush.ts';
 import { BINANCE_ALL, BYBIT_LINEAR, parseBinance, parseBybit, parseBinanceOI, type Ev } from './events.ts';
@@ -10,6 +11,7 @@ import { Engine, type Hit, type Rule } from './rules.ts';
 import { fetchMany, runScans, topSymbols, klines, binanceGet, openInterest, src, type Scan } from './scan.ts';
 import { metrics, writeBrief } from './brief.ts';
 import { Recorder, parseKline, parseAggTrade, liqRow, restKline, klineUrls, aggUrl, SecFlow, parseTrade } from './recorder.ts';
+import { TapeWriter, parseAgg, denoFS } from './tape.ts';
 import { feedReq, parse, extractSyms, pollEvery, Seen, type Src } from './news.ts';
 
 const env = (k: string, d = '') => Deno.env.get(k) ?? d;
@@ -180,14 +182,40 @@ if (SEC) {
   setInterval(async () => { const rows = SEC.take(); if (!rows.length) return;
     const { error } = await db.rpc('flow1s_write', { p: rows }); if (error) { sec.fails++; sec.err = error.message; SEC.out.unshift(...rows.slice(-2000)); } else sec.rows += rows.length; }, 10000);
 }
+/* ---------- işlem bandı (TAPE=1): seçili paritelerin her işlemi diske (Fly volume), saatlik gzip dosyaları ---------- */
+const TAPE_DIR = env('TAPE_DIR', '/data/tape'), TAPE = env('TAPE') === '1' ? new TapeWriter(denoFS, TAPE_DIR, +env('TAPE_DAYS', '30')) : null;
+const tapeSyms = env('TAPE_SYMS', 'BTCUSDT,ETHUSDT').split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+if (TAPE) {
+  stream('tape', aggUrl(tapeSyms), m => { const t = parseAgg(m); if (t) TAPE.add(t); })();
+  setInterval(() => TAPE.flush().catch(e => { TAPE.stat.lastErr = String(e); }), 30e3);
+  setTimeout(() => TAPE.prune().catch(() => {}), 60e3); setInterval(() => TAPE.prune().catch(() => {}), 6 * 3600e3);
+  addEventListener('unload', () => { TAPE.flush(); });
+}
+/* bant dosyaları: yalnızca sunucu anahtarıyla (Bearer SUPABASE_SERVICE_ROLE_KEY). /tape → liste, /tape/SYM/GÜN/SS.csv(.gz)|json → dosya (.csv: içinde bulunulan saat) */
+async function tapeHttp(req: Request, path: string): Promise<Response> {
+  const key = env('SUPABASE_SERVICE_ROLE_KEY'); if (!key || req.headers.get('authorization') !== 'Bearer ' + key) return new Response('yetkisiz', { status: 401 });
+  if (path === '/tape' || path === '/tape/') {
+    const out: Record<string, Record<string, { file: string; bytes: number }[]>> = {};
+    for (const sym of await denoFS.list(TAPE_DIR).catch(() => [] as string[])) { out[sym] = {};
+      for (const day of await denoFS.list(`${TAPE_DIR}/${sym}`).catch(() => [] as string[])) {
+        const files: { file: string; bytes: number }[] = []; for (const f of await denoFS.list(`${TAPE_DIR}/${sym}/${day}`).catch(() => [] as string[])) files.push({ file: f, bytes: (await Deno.stat(`${TAPE_DIR}/${sym}/${day}/${f}`)).size });
+        out[sym][day] = files; } }
+    return Response.json({ dir: TAPE_DIR, syms: tapeSyms, files: out });
+  }
+  const m = path.match(/^\/tape\/([A-Z0-9]{2,20})\/(\d{4}-\d{2}-\d{2})\/(\d{2})\.(csv|csv\.gz|json)$/); if (!m) return new Response('bulunamadı', { status: 404 });
+  try { const data = await Deno.readFile(`${TAPE_DIR}/${m[1]}/${m[2]}/${m[3]}.${m[4]}`);
+    return new Response(data, { headers: { 'content-type': m[4] === 'json' ? 'application/json' : m[4] === 'csv' ? 'text/csv; charset=utf-8' : 'application/gzip' } }); }
+  catch { return new Response('bulunamadı', { status: 404 }); }
+}
 every(5 * 60e3, pollOI, 30e3);
 every(5 * 60e3, scanRun, 20e3);
 every(60 * 60e3, briefRun, 2 * 60e3);
 
 /* ---------- sağlık: /health (barındırma bunu yoklar) ---------- */
 Deno.serve({ port: +env('PORT', '8080') }, req => {
-  if (new URL(req.url).pathname !== '/health') return new Response('Gogili iş sunucusu', { status: 200 });
+  const path = new URL(req.url).pathname; if (path.startsWith('/tape')) return tapeHttp(req, path);
+  if (path !== '/health') return new Response('Gogili iş sunucusu', { status: 200 });
   const fresh = Object.values(stat.ws as Record<string, number>).some(t => Date.now() - t < 60e3);
-  return Response.json({ ok: fresh, dry: DRY, mem: mem(), crash, up_min: Math.round((Date.now() - stat.started) / 60e3), ...stat, data: src, rec: REC ? { buffered: REC.size, ...REC.stat } : null, news: NEWS ? news : null, flow1s: SEC ? { ...sec, pending: SEC.out.length } : null }, { status: fresh ? 200 : 503 });
+  return Response.json({ ok: fresh, dry: DRY, mem: mem(), crash, up_min: Math.round((Date.now() - stat.started) / 60e3), ...stat, data: src, rec: REC ? { buffered: REC.size, ...REC.stat } : null, news: NEWS ? news : null, flow1s: SEC ? { ...sec, pending: SEC.out.length } : null, tape: TAPE ? { syms: tapeSyms, ...TAPE.stat } : null }, { status: fresh ? 200 : 503 });
 });
 log('Gogili iş sunucusu başladı', DRY ? '(deneme: push yok)' : '');

@@ -1,7 +1,7 @@
 # TFA — Teknik devir notu (handoff)
 
 > Bu projeyi başka bir oturumun ya da geliştiricinin kaldığı yerden sürdürmesi için. **Son güncelleme: 9 Aralık 2026.**
-> Önce oku: ürün için `docs/tfa-urun-ozeti.md`, lansman durumu için `docs/lansman.md`, Pro sunucusu için `docs/sunucu-mimarisi.md`, alış/satış ve likidasyon kaydı için `docs/veri-kaydi.md`, haber/paylaşım takibi için `docs/haber-modulu.md` (askıda), Fourier akış süzgeci için `docs/akis-suzgeci.md`.
+> Önce oku: ürün için `docs/tfa-urun-ozeti.md`, lansman durumu için `docs/lansman.md`, Pro sunucusu için `docs/sunucu-mimarisi.md`, alış/satış ve likidasyon kaydı için `docs/veri-kaydi.md`, haber/paylaşım takibi için `docs/haber-modulu.md` (askıda), Fourier akış süzgeci için `docs/akis-suzgeci.md`, araştırma laboratuvarı (iç araç, işlem bandı) için `docs/arastirma-lab.md`.
 
 ## 1. Hızlı bakış
 
