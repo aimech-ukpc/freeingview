@@ -1,0 +1,25 @@
+# İş sunucusu tanısı: yalnızca elle (Actions → Fly tanı → Run workflow). Hiçbir şeyi değiştirmez; durum, makineler ve son kayıtları yazar.
+name: Fly tanı
+on: workflow_dispatch
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      APP: gogili-worker
+    steps:
+      - uses: superfly/flyctl-actions/setup-flyctl@1.6
+        with:
+          version: 0.5.30
+      - name: Durum
+        run: flyctl status --app "$APP" || true
+      - name: Makineler
+        run: flyctl machine list --app "$APP" || true
+      - name: Makine olayları
+        run: |
+          for id in $(flyctl machine list --app "$APP" --json | jq -r '.[].id'); do echo "== $id"; flyctl machine status "$id" --app "$APP" --display-config=false 2>&1 | tail -40; done
+      - name: Son kayıtlar
+        run: timeout 25 flyctl logs --app "$APP" --no-tail 2>&1 | grep -v ' bellek ' | tail -150 || true
+      - name: Bellek kayıtları
+        run: timeout 25 flyctl logs --app "$APP" --no-tail 2>&1 | grep ' bellek ' | tail -15 || true
