@@ -978,7 +978,7 @@ function legend(i){
   $('lgO').innerHTML = k ? [['A',k.open],['Y',k.high],['D',k.low],['K',k.close]].map(([l,v])=>`<span>${l} <em class="${k.close>=k.open?'up':'dn'}">${fmtP(v)}</em></span>`).join('') + (S.view === 'ratio' ? '' : `<span>Hcm <em>${fmtV(k.volume)}</em></span>`) + (k.tb != null && k.volume ? `<span>Alıcı <em class="${k.tb*2>=k.volume?'up':'dn'}">%${Math.round(k.tb/k.volume*100)}</em></span><span>Δ <em class="${dlt[i]>=0?'up':'dn'}">${dlt[i]>=0?'+':'−'}${fmtV(Math.abs(dlt[i]))}</em></span>` : '') : '';
   { const html = (S.rg ? [coneLine().replace(/^ · /, '')] : [statHTML(), coneLine().replace(/^ · /, ''), pozHTML(), tlpHTML(), whHTML(), ghostLine()]).filter(Boolean).join('<br>'), el = $('lgS');   // her seferinde tek hamlede, sıfırdan
     if (el.innerHTML !== html) el.innerHTML = html; el.hidden = !html; }
-  $('lgH').hidden = !S.hm || S.view === 'ratio'; $('lgHt').textContent = `az → çok emir · ${Math.round(hm.snaps.length * 2 / 60)} dk birikti`;
+  $('lgH').hidden = !S.hm || S.view === 'ratio'; $('lgHt').textContent = `az → çok emir · ${Math.round(hm.snaps.length * 2 / 60)} dk birikti` + (hmStrip ? ' · sağdaki şeritte' : '');
 }
 
 /* ---------- Etkileşim: kaydırma, yakınlaştırma, iki parmak, uzun basma imleci, eksen sürükleme ---------- */
@@ -1061,13 +1061,13 @@ over.addEventListener('wheel', e => {
 over.addEventListener('dblclick', () => fit());
 /* Derinlik profili genişliği: ekranın ~%42'si, en fazla 240 px */
 const profW = () => S.pr ? Math.min(240, pw * .42) : 0;
-/* Sığdır: son mumlar profil alanının soluna gelsin */
+/* Sığdır: son mumlar profil alanının soluna gelsin; ısı haritası açıksa sağda onun şeridine de yer kalsın */
 /* Dikey yakınlaştırma: son fiyat ekrandaysa onu sabit tutarak ölçekle, değilse ortadan */
 function zoomPrice(min, max, f){
   const lc = bars.length ? bars[bars.length-1].close : (min + max) / 2, a = lc > min && lc < max ? lc : (min + max) / 2;
   ps.min = a - (a - min) * f; ps.max = a + (max - a) * f;
 }
-function fit(){ ps.auto = true; view.bw = W < 600 ? 6 : 8; view.end = bars.length - 1 + Math.max(6, (profW() + 12) / view.bw, (S.cn || S.gh) ? CN + 9 : 0); clampView(); dirty(true); }
+function fit(){ ps.auto = true; view.bw = W < 600 ? 6 : 8; view.end = bars.length - 1 + Math.max(6, (profW() + 12) / view.bw, (S.cn || S.gh) ? CN + 9 : 0, S.hm ? Math.min(160, pw * .4) / view.bw : 0); clampView(); dirty(true); }
 
 /* ---------- Likidite ısı haritası: emir defteri her 2 sn'de fiyat kovalarına toplanır (USD değeri); renk, son 20 görüntünün medyanına göre ----------
    Defter, borsanın canlı fark akışından (WebSocket) tutulan yerel kopyadan okunur; akış kurulamazsa ya da kopukluk görülürse REST anlık görüntüsüne düşülür. */
@@ -1177,13 +1177,25 @@ function hmStart(my){
 /* Kovaları ekrandaki yüksekliğe göre birleştir: her hücre en az 5 px olsun (yakınlaştırınca ince, uzaklaşınca kalın) */
 function mergeK(){ const pxPer = (pBot - pTop) / (ps.max - ps.min); return Math.max(1, Math.ceil(5 / (hm.bs * pxPer))); }
 function merge(side, B){ const m = new Map(); for (const [p,v] of side){ const k = Math.floor(p / B + 1e-9) * B; m.set(k, (m.get(k) || 0) + v); } return m; }
+/* Isı haritası mumlarla aynı zaman ekseninde çizilir. Ama defter yalnızca sayfa açıkken birikir: 15 dk'lık grafikte yarım saatlik kayıt
+   tek mumun genişliğinde (telefonda birkaç piksel) kalır ve görünmez. Bu yüzden kayıt ekranda 40 px'ten darsa son mumun sağındaki boş alana
+   (gelecek alanı) kendi zaman ölçeğiyle yayılır: sağ kenar = şimdi, en az 5 dk'lık pencere (kayıt kısaysa şerit sağdan dolar).
+   Sayfa arka planda kaldığı aralıklar boş görünür: bir görüntü en fazla 6 sn ileriye uzatılır. */
+let hmStrip = null;
 function drawHeat(c){
-  const sn = hm.snaps; if (!sn.length) return;
-  const n = bars.length - 1, bs = BS[S.tf], tL = bars[n].time, xT = t => xOf(n - .5 + (t - tL) / bs);
+  const sn = hm.snaps; hmStrip = null; if (!sn.length) return;
+  const n = bars.length - 1, bs = BS[S.tf], tL = bars[n].time, t1 = sn[sn.length-1].t + 2;
+  let xT = t => xOf(n - .5 + (t - tL) / bs);
+  const x0 = Math.max(0, xOf(n) + view.bw / 2);
+  if (xT(t1) - xT(sn[0].t) < 40 && pw - x0 >= 60){
+    const win = Math.max(t1 - sn[0].t, 300), w = pw - x0;
+    xT = t => pw - (t1 - t) / win * w;
+    hmStrip = {x0, w, min: Math.max(1, Math.round((t1 - sn[0].t) / 60))};
+  }
   const k = mergeK(), B = hm.bs * k, ref = hm.ref * k;
   let lastX = -1e9;
   for (let j=0;j<sn.length;j++){
-    const s = sn[j], x = xT(s.t), nx = j + 1 < sn.length ? xT(sn[j+1].t) : x + Math.max(3, 2 / bs * view.bw);
+    const s = sn[j], x = xT(s.t), nx = Math.min(j + 1 < sn.length ? xT(sn[j+1].t) : Infinity, xT(s.t + (j + 1 < sn.length ? 6 : 2)));
     if (nx < 0) continue; if (x > pw) break;
     if (j + 1 < sn.length && x < lastX + 3) continue;
     lastX = x; const w = Math.max(3, nx - x) + .5;
@@ -1192,6 +1204,13 @@ function drawHeat(c){
       const y1 = yOf(p + B), y2 = yOf(p); if (y2 < 0 || y1 > ph) continue;
       c.fillStyle = PAL[ci]; c.fillRect(x, y1, w, y2 - y1);
     }
+  }
+  if (hmStrip){   // şeridin ne olduğu: sol üstte küçük etiket
+    const t = `Isı · son ${hmStrip.min} dk`;
+    c.font = '600 10px Inter, system-ui'; c.textBaseline = 'middle'; c.textAlign = 'left';
+    const tw = c.measureText(t).width + 8;
+    c.fillStyle = 'rgba(11,15,20,.72)'; c.fillRect(x0 + 2, 4, tw, 15);
+    c.fillStyle = '#8b98a9'; c.fillText(t, x0 + 6, 11.5); LBL.obstacle(x0 + 2, 4, tw, 15);
   }
 }
 /* Anlık emir defterini grafik boyunca, mumların arkasına yatay bant olarak uzat.
@@ -2945,7 +2964,7 @@ function drawAIO(c){
 }
 
 /* testler için salt okunur kanca (yalnızca ?test=1 ile) */
-if (/[?&]test=1/.test(location.search)) window.__tfa = {bars: () => bars.length, aio: () => aio.map(o => ({...o})), inds: () => indOut.map(r => ({id: r.spec.id, err: r.err, marks: r.marks.length, stat: r.stat})), S: () => ({...S}), drawings: () => drawings.length, alerts: () => AL.list.map(a => ({...a})), depth: () => ({snaps: hm.snaps.length, live: lbLive(), ex: hm.lb && hm.lb.ex, book: p => hm.lb ? [hm.lb.b.get(p) ?? null, hm.lb.a.get(p) ?? null] : null}), tlp: () => tlp && {v: tlpVal(), err: tlp.err}, iv: () => iv && {b: iv.b, err: iv.err, exps: iv.exps && iv.exps.length, now: ivNow()}, wh: () => wh && {coin: wh.coin, err: wh.err, cand: wh.cand.size, top: whTop().map(x => ({L: x.L, val: x.val, liq: x.liq}))}, poz: () => poz && {ready: poz.ready, err: poz.err, oi: poz.oi.length, ls: poz.ls.length, fund: poz.fund, live: poz.live.length}};
+if (/[?&]test=1/.test(location.search)) window.__tfa = {bars: () => bars.length, aio: () => aio.map(o => ({...o})), inds: () => indOut.map(r => ({id: r.spec.id, err: r.err, marks: r.marks.length, stat: r.stat})), S: () => ({...S}), drawings: () => drawings.length, alerts: () => AL.list.map(a => ({...a})), depth: () => ({snaps: hm.snaps.length, strip: hmStrip && {x0: hmStrip.x0, w: hmStrip.w}, live: lbLive(), ex: hm.lb && hm.lb.ex, book: p => hm.lb ? [hm.lb.b.get(p) ?? null, hm.lb.a.get(p) ?? null] : null}), tlp: () => tlp && {v: tlpVal(), err: tlp.err}, iv: () => iv && {b: iv.b, err: iv.err, exps: iv.exps && iv.exps.length, now: ivNow()}, wh: () => wh && {coin: wh.coin, err: wh.err, cand: wh.cand.size, top: whTop().map(x => ({L: x.L, val: x.val, liq: x.liq}))}, poz: () => poz && {ready: poz.ready, err: poz.err, oi: poz.oi.length, ls: poz.ls.length, fund: poz.fund, live: poz.live.length}};
 /* ---------- Çizim araçları: noktalar {t: yerel zaman sn, p: fiyat}; sembol başına saklanır (ana sayfayla ortak) ----------
    Türler (k): t trend, ray ışın, ext uzatılmış çizgi, h yatay seviye, hr yatay ışın, v dikey çizgi, r bölge, ch paralel kanal (w: fiyat farkı),
    fib Fibonacci düzeltmesi, m ölçüm, txt not (tx), au/ad yukarı/aşağı ok. Stil (isteğe bağlı): st {c: renk, w: 1|2|3, d: 0 düz|1 kesik|2 noktalı} */
