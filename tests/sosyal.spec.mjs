@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { cardHtml, guard, fallbackText, texts, writeBody, DISCLAIMER } from '../tools/sosyal-lib.mjs';
-import { THEMES, PROMO, themeFor, promoDur, fallbackScript, acceptScript, writeScript, promoCaption, promoHtml, tts } from '../tools/sosyal-tanitim.mjs';
+import { THEMES, PROMO, PLAN, themeFor, promoDur, fallbackScript, acceptScript, writeScript, promoCaption, promoHtml, tts, adHtml, adTimeline, audioArgs } from '../tools/sosyal-tanitim.mjs';
 
 const data = JSON.parse(readFileSync(new URL('../tools/sosyal-ornek.json', import.meta.url), 'utf8'));
 const wordmark = readFileSync(new URL('../img/gogili-wordmark.svg', import.meta.url), 'utf8');
@@ -97,6 +97,40 @@ for (const th of THEMES) test(`tanıtım videosu (${th}): başta boş, güvenli 
   if (th === 'ai') { await expect(page.locator('#at')).toContainText('%'); expect(await op('#bd')).toBe(1); }
   if (th === 'sinirsiz') { await expect(page.locator('#n')).toHaveText('∞'); expect(await op('#pl span:last-child')).toBe(1); }
   if (th === 'nabiz') await expect(page.locator('.row').nth(2).locator('.ch')).toHaveText(/^[+−]%\d/);
+  await page.evaluate(d => window.frame(d), dur);
+  expect(await op('#end')).toBe(1);
+  await expect(page.locator('#end')).toContainText(DISCLAIMER);
+  await expect(page.locator('#end')).toContainText('gogili.app');
+});
+
+test('reklam kurgusu: zaman çizelgesi boşluksuz, sesli ve sessiz ses izi argümanları', () => {
+  for (const th of THEMES) {
+    const tl = adTimeline(th, 18);
+    expect(tl.length).toBe(PLAN[th].length);
+    for (let i = 1; i < tl.length; i++) expect(tl[i].t0).toBeCloseTo(tl[i - 1].t1, 5);
+    expect(tl.at(-1).t1).toBeLessThanOrEqual(18);
+  }
+  expect(audioArgs(15, 'ses.mp3', 'o.wav').join(' ')).toContain('sidechaincompress');
+  expect(audioArgs(15, null, 'o.wav').join(' ')).not.toContain('sidechaincompress');
+});
+
+const PX = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1170" height="2532"><rect width="1170" height="2532" fill="#223"/></svg>');
+for (const th of THEMES) test(`reklam kurgusu (${th}): kanca, kareler ve alt yazı, sonda marka ve not`, async ({ page }) => {
+  const dur = 17, shots = Object.fromEntries(PLAN[th].map(s => [s.id, PX]));
+  await page.setViewportSize({ width: PROMO.w, height: PROMO.h });
+  await page.setContent(adHtml(th, shots, data, wordmark, { fonts: false, dur }));
+  const op = s => page.locator(s).first().evaluate(e => +getComputedStyle(e).opacity);
+  await page.evaluate(() => window.frame(1.2));
+  expect(await op('#hook')).toBe(1);
+  const tl = adTimeline(th, dur);
+  for (const s of tl) {
+    await page.evaluate(t => window.frame(t), (s.t0 + s.t1) / 2);
+    expect(await op('#hook')).toBe(0);
+    expect(await op('#im-' + s.id)).toBe(1);
+    await expect(page.locator('#cap')).toHaveText(s.cap);
+    const cap = await page.locator('#cap').boundingBox();
+    expect(cap.y + cap.height, 'alt yazı TikTok alanının üstünde').toBeLessThanOrEqual(PROMO.h - PROMO.safeBottom);
+  }
   await page.evaluate(d => window.frame(d), dur);
   expect(await op('#end')).toBe(1);
   await expect(page.locator('#end')).toContainText(DISCLAIMER);

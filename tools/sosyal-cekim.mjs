@@ -79,6 +79,9 @@ async function openApp(browser, url, bars, settings, ai) {
       localStorage.setItem('tfaAIkey', 'sk-demo'); localStorage.setItem('tfaOnb', '1');
       localStorage.setItem('aiS', JSON.stringify({ ex: 'binancef', sym: 'BTCUSDT', tf: '1h', view: 'single', gh: false, oi: false, xr: false, cn: false, rg: false, ...settings })); }
   }, [settings]);
+  // kayıtta gereksiz: hareket ipucu ve "şimdiye dön" düğmesi
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style');
+    st.textContent = '#hint,#nowBtn{display:none!important}'; document.head.appendChild(st); }));
   await page.goto(url + '/app.html?test=1');
   await page.waitForFunction(() => window.__tfa && window.__tfa.bars() > 300, null, { timeout: 30000 });
   await page.waitForTimeout(800);

@@ -244,3 +244,145 @@ window.frame(0);
 </script>
 </body></html>`;
 }
+
+/* ---------- Reklam kurgusu: uygulamanın gerçek ekran kareleri (tools/sosyal-cekim.mjs) hızlı geçişlerle ----------
+   Kareler 1170×2532 (390×844, 3x); videoda 1080 genişliğe oturur (2337 yükseklik), odak noktasına yakınlaşıp kayar.
+   f: odak (kare içinde oran), z: yakınlık (1 = genişliğe otur), cap: alt yazı (TikTok alanının hemen üstünde). */
+export const HOOK = { ai: ['Grafiğe', 'Türkçe', 'sor.'], sinirsiz: ['Sınırsız', 'çizim.', '0 ₺'], nabiz: ['Mumun', 'arkasını', 'gör.'] };
+export const PLAN = {
+  ai: [
+    { id: 'grafik', w: 1.1, z: [1.0, 1.12], f: [[0.5, 0.3], [0.55, 0.3]], cap: 'Grafiği aç' },
+    { id: 'yaz35', w: 0.45, z: [1.7, 1.75], f: [[0.5, 0.86], [0.5, 0.86]], cap: 'Türkçe sor' },
+    { id: 'yaz70', w: 0.45, z: [1.75, 1.8], f: [[0.5, 0.86], [0.5, 0.86]], cap: 'Türkçe sor' },
+    { id: 'yaz100', w: 0.6, z: [1.8, 1.85], f: [[0.5, 0.86], [0.5, 0.86]], cap: 'Türkçe sor' },
+    { id: 'bekle', w: 0.8, z: [1.45, 1.5], f: [[0.5, 0.8], [0.5, 0.8]], cap: 'Gogili grafiği okur' },
+    { id: 'cevap', w: 2.2, z: [1.2, 1.32], f: [[0.6, 0.45], [0.6, 0.55]], cap: 'Türkçe cevaplar' },
+    { id: 'cizim', w: 2.4, z: [1.05, 1.3], f: [[0.4, 0.3], [0.35, 0.33]], cap: 'Ve grafiğe çizer', badge: 'İlk 5 soru ücretsiz' },
+  ],
+  sinirsiz: [
+    { id: 'grafik', w: 0.9, z: [1.0, 1.1], f: [[0.5, 0.3], [0.5, 0.3]], cap: 'Grafiği aç', n: 0 },
+    { id: 'ciz2', w: 0.8, z: [1.1, 1.15], f: [[0.5, 0.33], [0.5, 0.33]], cap: 'Çiz', n: 2 },
+    { id: 'ciz4', w: 0.8, z: [1.15, 1.2], f: [[0.45, 0.35], [0.45, 0.35]], cap: 'Çiz', n: 4 },
+    { id: 'ciz7', w: 2.0, z: [1.2, 1.35], f: [[0.45, 0.35], [0.4, 0.33]], cap: 'Ne kadar istersen çiz', n: 7, inf: true },
+    { id: 'alarm', w: 2.4, z: [1.15, 1.22], f: [[0.6, 0.62], [0.6, 0.66]], cap: 'Alarm da sınırsız', pills: ['Sınırsız çizim', 'Sınırsız alarm', 'Reklamsız', '0 ₺'] },
+  ],
+  nabiz: [
+    { id: 'katman', w: 2.2, z: [1.3, 1.5], f: [[0.4, 0.3], [0.45, 0.33]], cap: 'Bekleyen emir duvarları' },
+    { id: 'katman', w: 1.8, z: [1.5, 1.6], f: [[0.45, 0.74], [0.45, 0.76]], cap: 'Alıcı-satıcı baskısı' },
+    { id: 'katman2', w: 2.0, z: [1.2, 1.45], f: [[0.55, 0.5], [0.6, 0.55]], cap: 'Likidasyonlar' },
+    { id: 'katman2', w: 1.4, z: [1.0, 1.05], f: [[0.5, 0.5], [0.5, 0.5]], cap: 'Hepsi ham veriden, ücretsiz' },
+  ],
+};
+const HOOK_T = 1.5, END_T = 3.2;
+
+/* Zaman çizelgesi: kancadan sonra kareler ağırlıklarına göre, sonda kapanış kartı */
+export function adTimeline(theme, dur) {
+  const plan = PLAN[theme], tot = plan.reduce((a, s) => a + s.w, 0), span = Math.max(4, dur - HOOK_T - END_T);
+  let t = HOOK_T;
+  return plan.map(s => { const d = span * s.w / tot, o = { ...s, t0: t, t1: t + d }; t += d; return o; });
+}
+
+/* shots: { id: göreli adres } (sahne sayfasıyla aynı sunucudan) */
+export function adHtml(theme, shots, data, wordmarkSvg, { sample = false, fonts = true, dur = PROMO.minDur } = {}) {
+  const tl = adTimeline(theme, dur), endAt = dur - END_T, H = Math.round(1080 * 2532 / 1170);
+  const imgs = [...new Set(tl.map(s => s.id))].map(id => `<img id="im-${id}" src="${esc(shots[id])}" alt="">`).join('');
+  const pills = tl.find(s => s.pills)?.pills ?? [];
+  return `<!doctype html><html lang="tr"><head><meta charset="utf-8">
+${fonts ? '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;600&display=block">' : ''}
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:1920px;background:#0B0F14;color:#E6EDF3;font-family:Inter,system-ui,sans-serif;overflow:hidden;position:relative}
+#stage{position:absolute;inset:0;overflow:hidden}
+#stage img{position:absolute;left:0;top:0;width:1080px;height:${H}px;transform-origin:0 0;opacity:0;will-change:transform}
+#shade{position:absolute;left:0;right:0;bottom:0;height:900px;background:linear-gradient(transparent,#0B0F14ee 55%,#0B0F14)}
+#topshade{position:absolute;left:0;right:0;top:0;height:220px;background:linear-gradient(#0B0F14cc,transparent)}
+#flash{position:absolute;inset:0;background:#E6EDF3;opacity:0}
+#cap{position:absolute;left:60px;right:60px;top:1330px;text-align:center;font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:84px;line-height:1.05;letter-spacing:-1.5px;text-shadow:0 6px 30px #000a}
+#cap .g{background:linear-gradient(90deg,#22D3EE,#19C37D);-webkit-background-clip:text;background-clip:text;color:transparent}
+#badge{position:absolute;left:50%;top:1200px;transform:translateX(-50%);background:#F5B301;color:#0B0F14;font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:50px;padding:14px 40px;border-radius:999px;opacity:0;white-space:nowrap}
+#cnt{position:absolute;right:50px;top:240px;background:#0B0F14dd;border:3px solid #F5B301;border-radius:28px;padding:14px 30px;font-family:Outfit,Inter,sans-serif;font-weight:700;font-size:40px;color:#8B98A9;opacity:0}
+#cnt b{color:#F5B301;font-size:64px;margin-left:12px;font-family:Outfit,Inter,sans-serif}
+#pills{position:absolute;left:60px;right:60px;top:1150px;display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+#pills span{background:#121A24;border:3px solid #19C37D;border-radius:999px;padding:12px 28px;font-family:Outfit,Inter,sans-serif;font-weight:700;font-size:42px;opacity:0}
+#pills span:last-child{background:#19C37D;color:#0B0F14}
+#hook{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,#122033,#0B0F14 70%);display:flex;flex-direction:column;justify-content:center;padding:0 90px 300px}
+#hook div{font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:170px;line-height:1;letter-spacing:-4px;opacity:0}
+#hook div:last-child{background:linear-gradient(90deg,#22D3EE,#19C37D);-webkit-background-clip:text;background-clip:text;color:transparent}
+#hook svg{height:84px;width:auto;margin-bottom:60px;opacity:0}
+#end{position:absolute;inset:0;background:radial-gradient(circle at 50% 38%,#122033,#0B0F14 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding:0 80px 230px;text-align:center;opacity:0}
+#end svg{height:150px;width:auto}
+#end .tag{font-family:Outfit,Inter,sans-serif;font-weight:700;font-size:62px}
+#end .cta{background:linear-gradient(90deg,#22D3EE,#19C37D);color:#0B0F14;font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:60px;padding:22px 56px;border-radius:999px}
+#end .url{font-family:Outfit,Inter,sans-serif;font-weight:700;font-size:76px;color:#22D3EE}
+#end .note{color:#8B98A9;font-size:32px}
+.sample{position:absolute;top:60px;left:50%;transform:translateX(-50%);background:#F5B301;color:#0B0F14;font-weight:700;font-size:26px;padding:6px 20px;border-radius:999px;z-index:5}
+</style></head><body data-theme="${theme}">
+<div id="stage">${imgs}</div><div id="topshade"></div><div id="shade"></div>
+<div id="pills">${pills.map(p => `<span>${esc(p)}</span>`).join('')}</div>
+<div id="badge"></div><div id="cnt">Çizim<b id="cn">0</b></div><div id="cap"></div><div id="flash"></div>
+<div id="hook">${wordmarkSvg}${HOOK[theme].map(w => `<div>${esc(w)}</div>`).join('')}</div>
+<div id="end">${wordmarkSvg}<div class="tag">Sor. Çizsin. Ölçsün.</div><div class="cta">Ücretsiz başla</div><div class="url">gogili.app</div><div class="note">${DISCLAIMER}</div></div>
+${sample ? '<div class="sample">ÖRNEK VERİ</div>' : ''}
+<script>
+const TL = ${JSON.stringify(tl).replace(/</g, '\\u003c')}, H = ${H}, END = ${endAt}, HOOK_T = ${HOOK_T};
+const q$ = s => document.querySelector(s), cl = (x, a, b) => Math.min(b, Math.max(a, x));
+const ease = (t, a, b) => { const x = cl((t - a) / (b - a), 0, 1); return 1 - (1 - x) ** 3; };
+const io = (t, a, b) => { const x = cl((t - a) / (b - a), 0, 1); return x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2; };
+const lerp = (a, b, k) => a + (b - a) * k;
+function place(img, z, fx, fy, enter) {
+  const w = 1080 * z, h = H * z;
+  let tx = cl(540 - fx * w, 1080 - w, 0), ty = cl(800 - fy * h, 1920 - h, 0);
+  ty += (1 - enter) * 140;
+  img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + (z * (1 + (1 - enter) * .06)) + ')';
+}
+let lastCap = '';
+window.frame = t => {
+  const hook = q$('#hook');
+  hook.style.opacity = 1 - ease(t, HOOK_T - .25, HOOK_T);
+  q$('#hook svg').style.opacity = ease(t, 0, .3);
+  [...hook.querySelectorAll('div')].forEach((d, i) => { const e = ease(t, .15 + i * .3, .45 + i * .3);
+    d.style.opacity = e; d.style.transform = 'translateY(' + (1 - e) * 60 + 'px) scale(' + (0.9 + .1 * e) + ')'; });
+  document.querySelectorAll('#stage img').forEach(im => im.style.opacity = 0);
+  const i = TL.findIndex(s => t >= s.t0 && t < s.t1), s = TL[i] ?? (t >= TL.at(-1).t1 ? TL.at(-1) : null);
+  if (s) {
+    const im = q$('#im-' + s.id), k = io(t, s.t0, s.t1), enter = ease(t, s.t0, s.t0 + .22);
+    im.style.opacity = 1;
+    place(im, lerp(s.z[0], s.z[1], k), lerp(s.f[0][0], s.f[1][0], k), lerp(s.f[0][1], s.f[1][1], k), i > 0 && TL[i - 1].id === s.id ? 1 : enter);
+    q$('#flash').style.opacity = i > 0 && TL[i - 1].id !== s.id ? .35 * (1 - ease(t, s.t0, s.t0 + .12)) : 0;
+    const cap = q$('#cap'), ce = s.cap === (TL[i - 1] || {}).cap ? 1 : ease(t, s.t0 + .05, s.t0 + .3);
+    if (cap.dataset.v !== s.cap) { cap.dataset.v = s.cap; const w = s.cap.split(' '); cap.innerHTML = w.slice(0, -1).join(' ') + (w.length > 1 ? ' ' : '') + '<span class="g">' + w.at(-1) + '</span>'; }
+    cap.style.opacity = ce; cap.style.transform = 'translateY(' + (1 - ce) * 40 + 'px)';
+    const b = q$('#badge'); if (s.badge) { b.textContent = s.badge; const e = ease(t, lerp(s.t0, s.t1, .45), lerp(s.t0, s.t1, .45) + .3); b.style.opacity = e; b.style.transform = 'translateX(-50%) scale(' + (.7 + .3 * e) + ')'; } else b.style.opacity = 0;
+    const c = q$('#cnt'); if (s.n != null) { c.style.opacity = ease(t, s.t0, s.t0 + .2); q$('#cn').textContent = s.inf && t > lerp(s.t0, s.t1, .55) ? '∞' : s.n; } else c.style.opacity = 0;
+    [...document.querySelectorAll('#pills span')].forEach((p, j) => { if (!s.pills) { p.style.opacity = 0; return; } const e = ease(t, s.t0 + .3 + j * .25, s.t0 + .6 + j * .25); p.style.opacity = e; p.style.transform = 'translateY(' + (1 - e) * 30 + 'px)'; });
+  }
+  const e = ease(t, END, END + .45); const end = q$('#end'); end.style.opacity = e; end.style.transform = 'scale(' + (1.04 - .04 * e) + ')';
+};
+window.frame(0);
+</script>
+</body></html>`;
+}
+
+/* Telifsiz arka plan müziği: ffmpeg ifadeleriyle üretilir (120 BPM, Am–F–C–G; davul, bas, pad, arp). Dosya ya da lisans yok. */
+export function musicExpr() {
+  const B = 0.5, bar = 'mod(t,8)';
+  const pick = (a, b, c, d) => `if(lt(${bar},2),${a},if(lt(${bar},4),${b},if(lt(${bar},6),${c},${d})))`;
+  const kick = `0.9*sin(2*PI*(45*mod(t,${B})+2*(1-exp(-30*mod(t,${B})))))*exp(-9*mod(t,${B}))`;
+  const hat = `0.18*(random(0)*2-1)*exp(-70*mod(t+0.25,${B}))+0.22*(random(1)*2-1)*exp(-25*mod(t+1,2))*gte(t,1)`;
+  const bf = pick(55, 43.65, 65.41, 49), benv = '(1-exp(-200*mod(t,0.25)))*exp(-5*mod(t,0.25))';
+  const bass = `0.38*${benv}*(sin(2*PI*${bf}*t)+0.5*sin(4*PI*${bf}*t)+0.25*sin(6*PI*${bf}*t))`;
+  const ch = [pick(220, 174.61, 261.63, 196), pick(261.63, 220, 329.63, 246.94), pick(329.63, 261.63, 392, 293.66)];
+  const pad = `0.06*(0.6+0.4*sin(2*PI*t*2))*min(1,mod(t,2)*4)*(${ch.map(f => `sin(2*PI*${f}*t)+0.3*sin(2*PI*${f}*2.003*t)`).join('+')})`;
+  const arp = `0.05*exp(-10*mod(t,0.25))*sin(2*PI*if(lt(mod(t,0.5),0.25),${ch[0]}*2,${ch[2]}*2)*t)*gte(t,4)`;
+  return { kick, hat, tone: `${bass}+${pad}+${arp}` };
+}
+
+/* Ses izi için ffmpeg argümanları: müzik + (varsa) seslendirme; seslendirme konuşurken müzik kısılır */
+export function audioArgs(dur, voice, out, { voiceAt = PROMO.voiceAt, music = 0.45 } = {}) {
+  const m = musicExpr(), src = e => ['-f', 'lavfi', '-i', `aevalsrc='${e}':s=44100:d=${dur}`];
+  const mus = `[1]highpass=f=6000[h];[2]lowpass=f=2500[tn];[0][h][tn]amix=inputs=3:normalize=0,acompressor=threshold=0.3:ratio=3,volume=${music},afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, dur - 1.5)}:d=1.5,aformat=sample_rates=44100:channel_layouts=stereo`;
+  const fc = voice
+    ? `${mus}[m];[3]adelay=${Math.round(voiceAt * 1000)}:all=1,apad,atrim=0:${dur},aformat=sample_rates=44100:channel_layouts=stereo,asplit[v1][v2];[m][v1]sidechaincompress=threshold=0.03:ratio=6:attack=15:release=350[md];[md][v2]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[o]`
+    : `${mus}[o]`;
+  return ['-y', '-loglevel', 'error', ...src(m.kick), ...src(m.hat), ...src(m.tone), ...(voice ? ['-i', voice] : []), '-filter_complex', fc, '-map', '[o]', '-t', String(dur), out];
+}

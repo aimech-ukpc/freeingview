@@ -1,27 +1,23 @@
-// Geliştirme önizlemesi: üç temanın uygulama karelerini çeker, küçük bir pano (JPEG) yapıp CI kaydına base64 olarak yazar.
+// Geliştirme önizlemesi: üç temanın videosunu üretir (göndermez), her birinden kareler alıp tek pano (JPEG) yapar ve CI kaydına base64 yazar.
 // Çalıştırma: node tools/sosyal-onizle.mjs [tema...]   (yalnız .github/workflows/sosyal-onizle.yml, dallarda)
 import { readFile, mkdir } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
-import { capture } from './sosyal-cekim.mjs';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { THEMES } from './sosyal-tanitim.mjs';
 
-const root = new URL('..', import.meta.url).pathname, OUT = 'onizleme';
+const OUT = 'onizleme', ths = process.argv.slice(2).length ? process.argv.slice(2) : THEMES, cells = [];
 await mkdir(OUT, { recursive: true });
-let data;
-try { const r = await fetch('https://gogili-worker.fly.dev/kart', { signal: AbortSignal.timeout(20000) }); data = await r.json(); if (!data.items?.length) throw 0; }
-catch { data = JSON.parse(await readFile(new URL('sosyal-ornek.json', import.meta.url), 'utf8')); }
-const files = [];
-for (const th of (process.argv.slice(2).length ? process.argv.slice(2) : THEMES)) {
-  try { const s = await capture(th, data, root.replace(/\/$/, ''), OUT); files.push(...s.map(x => x.f)); console.log(th, s.map(x => x.id).join(' ')); }
-  catch (e) { console.log('::warning::' + th + ' çekilemedi: ' + String(e).slice(0, 400)); }
+for (const th of ths) {
+  const o = `${OUT}/${th}`;
+  spawnSync('node', ['tools/sosyal.mjs'], { stdio: 'inherit', env: { ...process.env, TEMA: th, OUT: o, SEND: '0' } });
+  const v = JSON.parse(await readFile(`${o}/veri.json`, 'utf8')), d = v.dur;
+  const ts = [0.9, 2.2, 3.6, 5, 6.5, 8, 9.5, 11, 12.5, d - 2.4, d - 0.5].filter(t => t < d);
+  for (const [i, t] of ts.entries()) { const f = `${o}/k${i}.jpg`;
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(t), '-i', `${o}/video.mp4`, '-frames:v', '1', '-vf', 'scale=150:-2', f]); cells.push({ f, r: ths.indexOf(th), c: i }); }
 }
-const extra = process.env.EXTRA ? process.env.EXTRA.split(',') : [];
-const all = [...files, ...extra];
-const n = all.length, cols = Math.min(6, n), rows = Math.ceil(n / cols);
-execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...all.flatMap(f => ['-i', f]),
-  '-filter_complex', all.map((_, i) => `[${i}]scale=230:-2[v${i}]`).join(';') + ';' + all.map((_, i) => `[v${i}]`).join('') +
-  `xstack=inputs=${n}:layout=${all.map((_, i) => `${(i % cols) * 230}_${Math.floor(i / cols) * 500}`).join('|')}:fill=gray`,
-  '-frames:v', '1', '-q:v', '6', `${OUT}/pano.jpg`]);
+const cols = Math.max(...cells.map(x => x.c)) + 1;
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...cells.flatMap(x => ['-i', x.f]), '-filter_complex',
+  cells.map((_, i) => `[${i}]`).join('') + `xstack=inputs=${cells.length}:layout=${cells.map(x => `${x.c * 150}_${x.r * 268}`).join('|')}:fill=gray`,
+  '-frames:v', '1', '-q:v', '5', `${OUT}/pano.jpg`]);
 const b = (await readFile(`${OUT}/pano.jpg`)).toString('base64');
-console.log(`PANO ${n} kare, ${cols}x${rows}`);
+console.log(`PANO ${cells.length} kare, ${cols} sütun`);
 console.log('PANO-BASLA'); for (let i = 0; i < b.length; i += 4000) console.log('P:' + b.slice(i, i + 4000)); console.log('PANO-BITTI');
