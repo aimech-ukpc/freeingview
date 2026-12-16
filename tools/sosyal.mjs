@@ -15,7 +15,8 @@ import { chromium } from '@playwright/test';
 import { cardHtml, texts, writeBody } from './sosyal-lib.mjs';
 import { themeFor, writeScript, promoCaption, promoHtml, promoDur, tts, adHtml, audioArgs, PROMO } from './sosyal-tanitim.mjs';
 import { capture, serve } from './sosyal-cekim.mjs';
-import { storyFor, resolveStory, writeStory, storyCaption, storyDur, storySplit, storyIntro } from './sosyal-hikaye.mjs';
+import { storyFor, resolveStory, writeStory, storyCaption, storyDur, storySplit, storyIntro, STORIES } from './sosyal-hikaye.mjs';
+import { hasDrawn, drawnIntro } from './sosyal-anlatim.mjs';
 import { basename } from 'node:path';
 
 const env = (k, d = '') => process.env[k] || d;
@@ -109,7 +110,11 @@ try { execFileSync('ffmpeg', audioArgs(dur, voice, audio, { music: story ? 0.32 
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...(voice ? ['-i', voice, '-af', `adelay=${PROMO.voiceAt * 1000}:all=1,apad`] : ['-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo']), '-t', String(dur), '-ac', '2', audio]); }
 try {
   const shots = await capture(theme, shotData, ROOT, OUT);
-  const intro = story ? storyIntro(story, storySplit(script, voiceSec, dur), { wordmarkSvg: wordmark }) : null;
+  const until = story ? storySplit(script, voiceSec, dur) : 0, drawn = story && hasDrawn(story) && env('ANLATIM', '1') !== '0';   // çizimli anlatım (varsa)
+  const intro = !story ? null : drawn
+    ? drawnIntro(story, script, voiceSec, until, story.d, { wordmarkSvg: wordmark, no: STORIES.findIndex(s => s.id === story.id) + 1, voiceAt: PROMO.voiceAt })
+    : storyIntro(story, until, { wordmarkSvg: wordmark });
+  if (story) console.log(`Giriş: ${drawn ? 'çizimli anlatım' : 'büyük yazılı anlar'}`);
   await writeFile(`${OUT}/sahne.html`, adHtml(theme, Object.fromEntries(shots.map(s => [s.id, basename(s.f)])), shotData, wordmark, { sample, dur, intro }));
   const srv = await serve(ROOT);
   try { await renderVideo(`${srv.url}/${OUT}/sahne.html`, mp4, dur, audio); } finally { await srv.close(); }

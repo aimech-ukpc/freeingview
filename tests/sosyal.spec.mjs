@@ -138,6 +138,7 @@ for (const th of THEMES) test(`reklam kurgusu (${th}): kanca, kareler ve alt yaz
 });
 
 /* ---------- Hikâye videoları (tools/sosyal-hikaye.mjs) ---------- */
+import { drawnIntro, wordTimes, captionChunks, sceneCues, DRAWN } from '../tools/sosyal-anlatim.mjs';
 import { STORIES, storyFor, resolveStory, acceptStory, writeStory, storyCaption, storySplit, storyIntro, storyDur } from '../tools/sosyal-hikaye.mjs';
 
 test('hikâye: kalıp metinler kurallara uyar, uydurma yıl ve tavsiye reddedilir', async () => {
@@ -186,4 +187,34 @@ for (const id of ['pizza', 'bugun']) test(`hikâye videosu (${id}): önce hikây
   await page.evaluate(d => window.frame(d), dur);
   expect(await op('#end')).toBe(1);
   await expect(page.locator('#end')).toContainText(DISCLAIMER);
+});
+
+test('çizimli anlatım (pizza): sahneler kelimeyle gelir, altyazı kelime kelime ilerler ve çerçevede kalır', async ({ page }) => {
+  const script = "Bir gün iki pizza için 430 milyon dolarlık bir hikâye hayal edebilir misin? 2010'da bir yazılımcı, Laszlo Hanyecz, iki pizza karşılığında 10 bin bitcoin ödedi. O gün bu miktar yaklaşık 41 dolardı. Bugün aynı 10 bin bitcoin yaklaşık 430 milyon dolar ediyor. Bitcoin Pizza Günü de işte bu yüzden her 22 Mayıs'ta anılıyor. Gogili'de grafikler, çizimler ve fiyat alarmları ücretsiz ve sınırsız. gogili nokta app";
+  const st = resolveStory(storyFor('2026-12-16T06:00:00Z', 'pizza'), data.items), voice = 30, dur = storyDur(voice), until = storySplit(script, voice, dur);
+  const words = wordTimes(script, voice), cues = sceneCues(DRAWN.pizza.scenes(st.d), words, until);
+  for (let i = 1; i < cues.length; i++) expect(cues[i], `sahne ${i} sırada`).toBeGreaterThan(cues[i - 1]);
+  expect(cues[1], 'pizza sahnesi kancadan sonra').toBeGreaterThan(words.find(w => /\?$/.test(w.w)).t);
+  expect(captionChunks(words).every(c => c.words.map(w => w.w).join(' ').length <= 30)).toBe(true);
+  const shots = Object.fromEntries(PLAN[st.shots].map(s => [s.id, PX]));
+  await page.setViewportSize({ width: PROMO.w, height: PROMO.h });
+  await page.setContent(adHtml(st.shots, shots, data, wordmark, { fonts: false, dur, intro: drawnIntro(st, script, voice, until, st.d, { wordmarkSvg: wordmark, no: 1 }) }));
+  const op = s => page.locator(s).first().evaluate(e => +getComputedStyle(e).opacity);
+  const box = async s => page.locator(s).boundingBox();
+  await page.evaluate(t => window.frame(t), cues[1] + 1.5);
+  expect(await op('#box1')).toBe(1);
+  expect(await page.locator('#bigb').textContent()).toContain('BTC');
+  await page.evaluate(t => window.frame(t), cues[3] + 2.2);
+  expect(await op('#chart')).toBeGreaterThan(.9);
+  expect(await op('#desk')).toBeLessThan(.1);
+  expect(await page.locator('#bigb').textContent()).toMatch(/milyon|milyar/);
+  for (const t of [1, cues[1] + .5, cues[2] + .5, until - 1]) {
+    await page.evaluate(t => window.frame(t), t);
+    const on = page.locator('#cc .ln').filter({ has: page.locator('span.on') });
+    expect(await on.count(), `t=${t} vurgulu kelime`).toBe(1);
+    const b = await box('#cc .ln >> nth=' + await page.locator('#cc .ln').evaluateAll(es => es.findIndex(e => getComputedStyle(e).opacity === '1')));
+    expect(b.x).toBeGreaterThanOrEqual(0); expect(b.x + b.width).toBeLessThanOrEqual(PROMO.w);
+    expect(b.y + b.height, 'güvenli alanın üstünde').toBeLessThanOrEqual(PROMO.h - PROMO.safeBottom);
+    const bg = await box('#bigb'); expect(bg.x + bg.width).toBeLessThanOrEqual(PROMO.w);
+  }
 });
