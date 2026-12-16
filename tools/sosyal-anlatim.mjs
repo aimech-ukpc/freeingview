@@ -446,6 +446,9 @@ function start(SC, AT, CH, U, END) {
     /* büyük yazı: o anki sahne */
     let k = 0; SC.forEach((s, i) => { if (t >= s.at) k = i; }); const s = SC[k], se = ease(t, s.at, s.at + .4); let big = s.big;
     if (s.count) { const q = ease(t, s.at + .1, s.at + 1.6), [a, b, f, m] = s.count; big = FMT[f](m === 'log' ? a * Math.pow(b / a, q) : a + (b - a) * q); }
+    /* sahne uzun sürerse çizim yavaşça yaklaşır, yeni sahnede yumuşakça geri döner: ekran donmuş görünmez */
+    const zf = (x, at) => 1 + .08 * ease(x, at + 2.5, at + 14), zp = k ? zf(s.at, SC[k - 1].at) : 1, zz = zp + (zf(t, s.at) - zp) * ease(t, s.at, s.at + .7);
+    for (const id of ['gs', 'gp']) { const G = $(id); G.style.transformBox = 'view-box'; G.style.transformOrigin = '540px 400px'; G.style.transform = 'scale(' + zz + ')'; }
     const bb = $('bigb'); bb.textContent = big; $('bigs').textContent = s.small || '';
     let fs = 104; bb.style.fontSize = fs + 'px'; while (bb.scrollWidth > 1000 && fs > 56) { fs -= 6; bb.style.fontSize = fs + 'px'; }
     const bg = $('big'); bg.style.opacity = se; bg.style.transform = 'translateY(' + (1 - se) * 26 + 'px)';
