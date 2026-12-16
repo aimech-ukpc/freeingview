@@ -1,0 +1,26 @@
+name: Marka paketini Telegram'a gönder
+# Yalnızca marka-telegram dalına push'ta çalışır; dosyaları özel sohbete (TG_OZEL_CHAT_ID) yollar. Kanala gitmez.
+on:
+  push:
+    branches: [marka-telegram]
+jobs:
+  gonder:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Gönder
+        env:
+          TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          CHAT: ${{ secrets.TG_OZEL_CHAT_ID }}
+        run: |
+          set -e
+          test -n "$TOKEN" && test -n "$CHAT" || { echo "::error::TG_BOT_TOKEN veya TG_OZEL_CHAT_ID yok"; exit 1; }
+          api="https://api.telegram.org/bot$TOKEN"
+          cd marka-paketi
+          curl -sf "$api/sendMessage" --form-string chat_id="$CHAT" --form-string text="Gogili marka paketi. İlk görsel Instagram profil fotoğrafı (1080×1080, yuvarlak kırpmaya uygun). Ardından dosyalar: orijinal kalitede logolar ve vektör SVG'ler." >/dev/null
+          curl -sf "$api/sendPhoto" --form-string chat_id="$CHAT" -F photo=@gogili-profil-instagram.png --form-string caption="Instagram profil fotoğrafı (kaydet → profil fotoğrafı yap)" >/dev/null
+          for f in gogili-profil-instagram.png gogili-profil-panel.png gogili-ikon-1024.png gogili-yazi-logo-koyu-zemin.png gogili-yazi-logo-acik-zemin.png og.jpg gogili-wordmark.svg gogili-wordmark-light.svg gogili.svg gogili-mark.svg; do
+            curl -sf "$api/sendDocument" --form-string chat_id="$CHAT" -F document=@"$f" --form-string caption="$f" >/dev/null
+            sleep 1
+          done
+          echo gönderildi
