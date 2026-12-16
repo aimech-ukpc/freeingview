@@ -279,15 +279,16 @@ export const PLAN = {
 const HOOK_T = 1.5, END_T = 3.2;
 
 /* Zaman çizelgesi: kancadan sonra kareler ağırlıklarına göre, sonda kapanış kartı */
-export function adTimeline(theme, dur) {
-  const plan = PLAN[theme], tot = plan.reduce((a, s) => a + s.w, 0), span = Math.max(4, dur - HOOK_T - END_T);
-  let t = HOOK_T;
+export function adTimeline(theme, dur, start = HOOK_T) {
+  const plan = PLAN[theme], tot = plan.reduce((a, s) => a + s.w, 0), span = Math.max(4, dur - start - END_T);
+  let t = start;
   return plan.map(s => { const d = span * s.w / tot, o = { ...s, t0: t, t1: t + d }; t += d; return o; });
 }
 
 /* shots: { id: göreli adres } (sahne sayfasıyla aynı sunucudan) */
-export function adHtml(theme, shots, data, wordmarkSvg, { sample = false, fonts = true, dur = PROMO.minDur } = {}) {
-  const tl = adTimeline(theme, dur), endAt = dur - END_T, H = Math.round(1080 * 2532 / 1170);
+/* intro: { html, css, js, until } verilirse kanca kartı yerine o gösterilir (hikâye girişi, tools/sosyal-hikaye.mjs), kareler until'de başlar */
+export function adHtml(theme, shots, data, wordmarkSvg, { sample = false, fonts = true, dur = PROMO.minDur, intro = null } = {}) {
+  const tl = adTimeline(theme, dur, intro ? intro.until : HOOK_T), endAt = dur - END_T, H = Math.round(1080 * 2532 / 1170);
   const imgs = [...new Set(tl.map(s => s.id))].map(id => `<img id="im-${id}" src="${esc(shots[id])}" alt="">`).join('');
   const pills = tl.find(s => s.pills)?.pills ?? [];
   return `<!doctype html><html lang="tr"><head><meta charset="utf-8">
@@ -319,15 +320,16 @@ body{width:1080px;height:1920px;background:#0B0F14;color:#E6EDF3;font-family:Int
 #end .url{font-family:Outfit,Inter,sans-serif;font-weight:700;font-size:76px;color:#22D3EE}
 #end .note{color:#8B98A9;font-size:32px}
 .sample{position:absolute;top:60px;left:50%;transform:translateX(-50%);background:#F5B301;color:#0B0F14;font-weight:700;font-size:26px;padding:6px 20px;border-radius:999px;z-index:5}
-</style></head><body data-theme="${theme}">
+${intro ? intro.css : ''}
+</style></head><body data-theme="${theme}"${intro ? ' data-intro="1"' : ''}>
 <div id="stage">${imgs}</div><div id="topshade"></div><div id="shade"></div>
 <div id="pills">${pills.map(p => `<span>${esc(p)}</span>`).join('')}</div>
 <div id="badge"></div><div id="cnt">Çizim<b id="cn">0</b></div><div id="cap"></div><div id="flash"></div>
-<div id="hook">${wordmarkSvg}${HOOK[theme].map(w => `<div>${esc(w)}</div>`).join('')}</div>
+${intro ? intro.html : `<div id="hook">${wordmarkSvg}${HOOK[theme].map(w => `<div>${esc(w)}</div>`).join('')}</div>`}
 <div id="end">${wordmarkSvg}<div class="tag">Sor. Çizsin. Ölçsün.</div><div class="cta">Ücretsiz başla</div><div class="url">gogili.app</div><div class="note">${DISCLAIMER}</div></div>
 ${sample ? '<div class="sample">ÖRNEK VERİ</div>' : ''}
 <script>
-const TL = ${JSON.stringify(tl).replace(/</g, '\\u003c')}, H = ${H}, END = ${endAt}, HOOK_T = ${HOOK_T};
+const TL = ${JSON.stringify(tl).replace(/</g, '\\u003c')}, H = ${H}, END = ${endAt}, HOOK_T = ${intro ? intro.until : HOOK_T};
 const q$ = s => document.querySelector(s), cl = (x, a, b) => Math.min(b, Math.max(a, x));
 const ease = (t, a, b) => { const x = cl((t - a) / (b - a), 0, 1); return 1 - (1 - x) ** 3; };
 const io = (t, a, b) => { const x = cl((t - a) / (b - a), 0, 1); return x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2; };
@@ -338,13 +340,14 @@ function place(img, z, fx, fy, enter) {
   ty += (1 - enter) * 140;
   img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + (z * (1 + (1 - enter) * .06)) + ')';
 }
-let lastCap = '';
+${intro ? intro.js : ''}
 window.frame = t => {
-  const hook = q$('#hook');
+  const hook = q$('#hook') || q$('#intro');
   hook.style.opacity = 1 - ease(t, HOOK_T - .25, HOOK_T);
-  q$('#hook svg').style.opacity = ease(t, 0, .3);
+  if (window.introFrame) window.introFrame(t);
+  else { q$('#hook svg').style.opacity = ease(t, 0, .3);
   [...hook.querySelectorAll('div')].forEach((d, i) => { const e = ease(t, .15 + i * .3, .45 + i * .3);
-    d.style.opacity = e; d.style.transform = 'translateY(' + (1 - e) * 60 + 'px) scale(' + (0.9 + .1 * e) + ')'; });
+    d.style.opacity = e; d.style.transform = 'translateY(' + (1 - e) * 60 + 'px) scale(' + (0.9 + .1 * e) + ')'; }); }
   document.querySelectorAll('#stage img').forEach(im => im.style.opacity = 0);
   const i = TL.findIndex(s => t >= s.t0 && t < s.t1), s = TL[i] ?? (t >= TL.at(-1).t1 ? TL.at(-1) : null);
   if (s) {

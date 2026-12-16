@@ -1,5 +1,7 @@
 name: Sosyal içerik
-# Her gün 09:00 (TR) sesli tanıtım videosu üretir (tools/sosyal.mjs; temalar sırayla: AI asistan, sınırsız çizim, piyasanın içi). Çıktı: Actions → bu çalışma → Artifacts → sosyal-cikti.
+# Her gün 09:00 (TR) sesli dikey video üretir (tools/sosyal.mjs): kripto tarihinden bir hikâye ya da günün piyasa olayı, sonra Gogili'ye bağ.
+# Zamanlı çalışmada video ve hazır açıklama YALNIZCA özel sohbete (TG_OZEL_CHAT_ID) gider; Instagram ve TikTok'a elle paylaşılır. Kanala gitmez.
+# Çıktı: Actions → bu çalışma → Artifacts → sosyal-cikti.
 # Telegram'a gönderim için iki secret: TG_BOT_TOKEN (BotFather'dan) ve TG_CHAT_ID (kanal ya da kendi sohbetin). Yoksa yalnızca üretir.
 # İsteğe bağlı TG_OZEL_CHAT_ID: günlük video ve X metni bu kişisel sohbete gelir.
 # Seslendirme OPENROUTER_KEY ile (ElevenLabs). Ses değiştirmek için repo değişkeni (Variables) TTS_VOICE, ör. brian, sarah.
@@ -14,11 +16,20 @@ on:
         type: boolean
         default: true
       sadece_ozel:
-        description: "Kanala gönderme, yalnızca özel sohbete (deneme)"
+        description: "Kanala gönderme, yalnızca özel sohbete"
         type: boolean
-        default: false
+        default: true
+      mod:
+        description: "İçerik"
+        type: choice
+        options: [hikaye, tanitim]
+        default: hikaye
+      hikaye:
+        description: "Hikâye (boşsa güne göre): pizza, genesis, hodl, mtgox, karapersembe, luna, ftx, etf, halving, yuzbin, bugun"
+        type: string
+        default: ''
       tema:
-        description: "Tema"
+        description: "Tema (yalnız tanitim)"
         type: choice
         options: [otomatik, ai, sinirsiz, nabiz]
         default: otomatik
@@ -49,9 +60,11 @@ jobs:
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           TG_OZEL_CHAT_ID: ${{ secrets.TG_OZEL_CHAT_ID }}
           TEMA: ${{ inputs.tema }}
+          MOD: ${{ inputs.mod }}
+          HIKAYE: ${{ inputs.hikaye }}
           TTS_VOICE: ${{ vars.TTS_VOICE }}
           TTS_MODEL: ${{ vars.TTS_MODEL }}
-          SADECE_OZEL: ${{ inputs.sadece_ozel && '1' || '0' }}
+          SADECE_OZEL: ${{ (github.event_name != 'workflow_dispatch' || inputs.sadece_ozel) && '1' || '0' }}
           SEND: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.gonder)) && '1' || '0' }}
       - uses: actions/upload-artifact@v4
         with: { name: sosyal-cikti, path: sosyal-cikti, retention-days: 14 }

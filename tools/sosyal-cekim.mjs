@@ -97,7 +97,7 @@ export async function capture(theme, data, rootDir, outDir) {
   try {
     if (theme === 'ai') {
       const ai = { reply: aiReply(item), actions: [{ do: 'levels', n: 4 }, { do: 'trendline' }, { do: 'fib' }] };
-      const { page } = await openApp(browser, srv.url, bars, { mode: 'sade', hm: false, pr: false, dl: false, ht: false }, ai);
+      const { page } = await openApp(browser, srv.url, bars, { sym: item.sym, mode: 'sade', hm: false, pr: false, dl: false, ht: false }, ai);
       await add(page, 'grafik');
       const q = `${base(item.sym)}'de şu an ne oluyor? Seviyeleri çiz.`;
       for (const f of [0.35, 0.7, 1]) { await page.fill('#aiQ', q.slice(0, Math.round(q.length * f))); await add(page, 'yaz' + Math.round(f * 100)); }
@@ -107,9 +107,9 @@ export async function capture(theme, data, rootDir, outDir) {
       await page.evaluate(() => { const o = document.querySelector('#aiOut'); if (o) o.hidden = true; }); await page.waitForTimeout(300);
       await add(page, 'cizim');
     } else if (theme === 'sinirsiz') {
-      const { page } = await openApp(browser, srv.url, bars, { mode: 'sade', hm: false, pr: false, dl: false, ht: false });
+      const { page } = await openApp(browser, srv.url, bars, { sym: item.sym, mode: 'sade', hm: false, pr: false, dl: false, ht: false });
       await add(page, 'grafik');
-      // Gerçek çizim araçlarıyla: dokun-sürükle yerine uygulamanın kendi çizim kaydı (cizim_BTCUSDT) adım adım doldurulur, sayfa yeniden çizer
+      // Gerçek çizim araçlarıyla: dokun-sürükle yerine uygulamanın kendi çizim kaydı (cizim_<sembol>) adım adım doldurulur, sayfa yeniden çizer
       const n = bars.length - 1, t = i => Math.floor(bars[Math.max(0, n - i)][0] / 1000), P = i => bars[Math.max(0, n - i)][4];
       const hi = Math.max(...bars.slice(-120).map(b => b[2])), lo = Math.min(...bars.slice(-120).map(b => b[3]));
       const D = [
@@ -121,13 +121,13 @@ export async function capture(theme, data, rootDir, outDir) {
         { k: 'h', a: { t: t(0), p: (hi + lo) / 2 } },
       ];
       for (let i = 1; i <= D.length; i++) {
-        await page.evaluate(d => { localStorage.setItem('cizim_BTCUSDT', JSON.stringify(d)); }, D.slice(0, i));
+        await page.evaluate(d => { localStorage.setItem(d[0], JSON.stringify(d[1])); }, ['cizim_' + item.sym, D.slice(0, i)]);
         await page.reload(); await page.waitForFunction(() => window.__tfa && window.__tfa.bars() > 300, null, { timeout: 30000 }); await page.waitForTimeout(500);
         if (i === 2 || i === 4 || i === D.length) await add(page, 'ciz' + i);
       }
       await page.click('#alBtn').catch(() => {}); await page.waitForTimeout(600); await add(page, 'alarm');
     } else {
-      const { page } = await openApp(browser, srv.url, bars, { mode: 'uzman', hm: true, pr: true, dl: true, ht: true });
+      const { page } = await openApp(browser, srv.url, bars, { sym: item.sym, mode: 'uzman', hm: true, pr: true, dl: true, ht: true });
       // emir defteri görüntüleri birikir; likidasyon ve işlemler akıştan
       const c = bars[bars.length - 1][4];
       for (let s = 0; s < 14; s++) {

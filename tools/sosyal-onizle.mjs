@@ -1,16 +1,18 @@
-// Geliştirme önizlemesi: üç temanın videosunu üretir (göndermez), her birinden kareler alıp tek pano (JPEG) yapar ve CI kaydına base64 yazar.
-// Çalıştırma: node tools/sosyal-onizle.mjs [tema...]   (yalnız .github/workflows/sosyal-onizle.yml, dallarda)
+// Geliştirme önizlemesi: birkaç hikâyenin (MOD=tanitim ise temaların) videosunu üretir (göndermez), her birinden kareler alıp tek pano (JPEG) yapar ve CI kaydına base64 yazar.
+// Çalıştırma: node tools/sosyal-onizle.mjs [hikâye ya da tema...]   (yalnız .github/workflows/sosyal-onizle.yml, dallarda)
 import { readFile, mkdir } from 'node:fs/promises';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { THEMES } from './sosyal-tanitim.mjs';
 
-const OUT = 'onizleme', ths = process.argv.slice(2).length ? process.argv.slice(2) : THEMES, cells = [];
+const TAN = process.env.MOD === 'tanitim';
+
+const OUT = 'onizleme', ths = process.argv.slice(2).length ? process.argv.slice(2) : TAN ? THEMES : ['pizza', 'karapersembe', 'bugun'], cells = [];
 await mkdir(OUT, { recursive: true });
 for (const th of ths) {
   const o = `${OUT}/${th}`;
-  spawnSync('node', ['tools/sosyal.mjs'], { stdio: 'inherit', env: { ...process.env, TEMA: th, OUT: o, SEND: '0' } });
+  spawnSync('node', ['tools/sosyal.mjs'], { stdio: 'inherit', env: { ...process.env, ...(TAN ? { TEMA: th } : { HIKAYE: th }), OUT: o, SEND: '0' } });
   const v = JSON.parse(await readFile(`${o}/veri.json`, 'utf8')), d = v.dur;
-  const ts = [0.9, 2.2, 3.6, 5, 6.5, 8, 9.5, 11, 12.5, d - 2.4, d - 0.5].filter(t => t < d);
+  const ts = [...Array(11)].map((_, i) => +(0.9 + i * (d - 1.4) / 10).toFixed(2));
   for (const [i, t] of ts.entries()) { const f = `${o}/k${i}.jpg`;
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(t), '-i', `${o}/video.mp4`, '-frames:v', '1', '-vf', 'scale=150:-2', f]); cells.push({ f, r: ths.indexOf(th), c: i }); }
 }

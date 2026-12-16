@@ -1,8 +1,10 @@
-// Gogili günlük sosyal içerik: sesli tanıtım videosu (temalar sırayla: AI asistan, sınırsız çizim, piyasanın içi) → Telegram.
+// Gogili günlük sosyal içerik: sesli dikey video → Telegram (Instagram Reels ve TikTok'a elle paylaşılmak üzere).
+// MOD=hikaye (varsayılan): önce kripto tarihinden bir hikâye ya da günün piyasa olayı, sonra Gogili'ye bağ (tools/sosyal-hikaye.mjs).
+// MOD=tanitim: düz ürün tanıtımı (temalar sırayla: AI asistan, sınırsız çizim, piyasanın içi).
 // Çalıştırma: node tools/sosyal.mjs   (zamanlı: .github/workflows/sosyal.yml, her gün 09:00 TR)
 // Akış: sunucudan piyasa ölçümü → seslendirme metni (AI, yoksa kalıp) → seslendirme (OpenRouter, ElevenLabs) → uygulamanın gerçek ekranından kareler
 //       (tools/sosyal-cekim.mjs) → hızlı geçişli 1080×1920 reklam kurgusu + üretilen telifsiz müzik (ffmpeg).
-// Ortam: KART_URL (varsayılan https://gogili-worker.fly.dev/kart) · OPENROUTER_KEY, AI_MODEL · TTS_MODEL, TTS_VOICE · TEMA (ai|sinirsiz|nabiz, boşsa güne göre) · OUT
+// Ortam: KART_URL (varsayılan https://gogili-worker.fly.dev/kart) · OPENROUTER_KEY, AI_MODEL · TTS_MODEL, TTS_VOICE · TEMA (ai|sinirsiz|nabiz, boşsa güne göre) · HIKAYE (hikâye kimliği ya da bugun) · OUT
 //        TG_BOT_TOKEN + TG_CHAT_ID: SEND=1 ise video kanala gider (video olmazsa piyasa kartı). TG_OZEL_CHAT_ID: video ve X metni özel sohbete.
 //        SADECE_OZEL=1: kanala gönderme, yalnızca özel sohbet (deneme).
 // Sunucuya ulaşılamazsa örnek veriyle "ÖRNEK VERİ" damgalı içerik üretir ve hiçbir yere göndermez.
@@ -13,6 +15,7 @@ import { chromium } from '@playwright/test';
 import { cardHtml, texts, writeBody } from './sosyal-lib.mjs';
 import { themeFor, writeScript, promoCaption, promoHtml, promoDur, tts, adHtml, audioArgs, PROMO } from './sosyal-tanitim.mjs';
 import { capture, serve } from './sosyal-cekim.mjs';
+import { storyFor, resolveStory, writeStory, storyCaption, storyDur, storySplit, storyIntro } from './sosyal-hikaye.mjs';
 import { basename } from 'node:path';
 
 const env = (k, d = '') => process.env[k] || d;
@@ -83,11 +86,15 @@ const { data, sample } = await getData();
 const wordmark = (await readFile(new URL('img/gogili-wordmark.svg', root), 'utf8')).replace(/<\?xml[^>]*>/, '');
 await mkdir(OUT, { recursive: true });
 
-// 1) Tema ve seslendirme metni
-const theme = themeFor(data.at, env('TEMA'));
-const { script, by, why: sWhy } = await writeScript(theme, data.items, data.at, KEY, MODELS);
+// 1) Konu ve seslendirme metni
+const MOD = env('MOD', 'hikaye') === 'tanitim' ? 'tanitim' : 'hikaye';
+const story = MOD === 'hikaye' ? resolveStory(storyFor(data.at, env('HIKAYE')), data.items) : null;
+const theme = story ? story.shots : themeFor(data.at, env('TEMA'));
+const { script, by, why: sWhy } = story ? await writeStory(story, KEY, MODELS) : await writeScript(theme, data.items, data.at, KEY, MODELS);
 why('Seslendirme metni', sWhy);
-console.log(`Tema: ${theme} · metin (${by}):\n${script}\n`);
+console.log(`${story ? `Hikâye: ${story.id}` : `Tema: ${theme}`} · metin (${by}):\n${script}\n`);
+// hikâyede kareler hikâyenin coiniyle çekilir
+const shotData = story?.item ? { ...data, items: [story.item, ...data.items.filter(m => m !== story.item)] } : data;
 
 // 2) Seslendirme
 let voice = null, voiceSec = 0;
@@ -96,26 +103,28 @@ if (v.audio) { voice = `${OUT}/ses.mp3`; await writeFile(voice, v.audio); voiceS
 else console.log('::warning::Seslendirme yok, video sessiz:', v.why);
 
 // 3) Ses izi (müzik + seslendirme) ve video: önce uygulamanın gerçek ekranıyla reklam kurgusu, olmazsa çizimli sahne
-const dur = promoDur(voiceSec), mp4 = `${OUT}/video.mp4`, audio = `${OUT}/ses-izi.wav`;
+const dur = story ? storyDur(voiceSec) : promoDur(voiceSec), mp4 = `${OUT}/video.mp4`, audio = `${OUT}/ses-izi.wav`;
 let video = false, kind = '';
-try { execFileSync('ffmpeg', audioArgs(dur, voice, audio)); } catch (e) { console.log('::warning::Müzik üretilemedi:', String(e).slice(0, 300));
+try { execFileSync('ffmpeg', audioArgs(dur, voice, audio, { music: story ? 0.32 : 0.45 })); } catch (e) { console.log('::warning::Müzik üretilemedi:', String(e).slice(0, 300));
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...(voice ? ['-i', voice, '-af', `adelay=${PROMO.voiceAt * 1000}:all=1,apad`] : ['-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo']), '-t', String(dur), '-ac', '2', audio]); }
 try {
-  const shots = await capture(theme, data, ROOT, OUT);
-  await writeFile(`${OUT}/sahne.html`, adHtml(theme, Object.fromEntries(shots.map(s => [s.id, basename(s.f)])), data, wordmark, { sample, dur }));
+  const shots = await capture(theme, shotData, ROOT, OUT);
+  const intro = story ? storyIntro(story, storySplit(script, voiceSec, dur), { wordmarkSvg: wordmark }) : null;
+  await writeFile(`${OUT}/sahne.html`, adHtml(theme, Object.fromEntries(shots.map(s => [s.id, basename(s.f)])), shotData, wordmark, { sample, dur, intro }));
   const srv = await serve(ROOT);
   try { await renderVideo(`${srv.url}/${OUT}/sahne.html`, mp4, dur, audio); } finally { await srv.close(); }
   video = true; kind = 'uygulama ekranı';
 } catch (e) { console.log('::warning::Uygulama ekranıyla video olmadı, çizimli sahneye geçiliyor:', String(e).slice(0, 400)); }
-if (!video) try { await renderVideo(promoHtml(theme, data, wordmark, { sample, dur }), mp4, dur, audio); video = true; kind = 'çizimli sahne'; }
+if (!video && !story) try { await renderVideo(promoHtml(theme, data, wordmark, { sample, dur }), mp4, dur, audio); video = true; kind = 'çizimli sahne'; }
 catch (e) { console.log('::warning::Video üretilemedi:', String(e)); }
 if (video) console.log(`Video (${kind}): ${mp4}, ${dur} sn, ${((await readFile(mp4)).length / 1e6).toFixed(1)} MB`);
 
 // 4) Metinler
-const cap = promoCaption(theme, script);                                             // TikTok/Reels/Shorts
-const plain = promoCaption(theme, script, { tags: false });
+const capOf = (t, o) => story ? storyCaption(story, t, o) : promoCaption(theme, t, o);
+const cap = capOf(script);                                                            // TikTok/Reels/Shorts
+const plain = capOf(script, { tags: false });
 const tgCap = plain.replace(/gogili\.app(?![\/\w])/, 'gogili.app/?ref=telegram');      // kanal: tıklanır bağlantı, kaynak izi
-const x = plain.length <= 280 ? plain : promoCaption(theme, script.split(/(?<=[.!?])\s+/).slice(-2).join(' '), { tags: false });
+const x = plain.length <= 280 ? plain : capOf(script.split(/(?<=[.!?])\s+/).slice(-2).join(' '), { tags: false });
 await writeFile(`${OUT}/seslendirme.txt`, script); await writeFile(`${OUT}/metin-video.txt`, cap);
 await writeFile(`${OUT}/metin-x.txt`, x); await writeFile(`${OUT}/metin-telegram.txt`, tgCap);
 
@@ -128,7 +137,7 @@ if (!video) {
   await render(cardHtml(data, wordmark, { sample }), png);
   console.log(`Yedek kart (${cBy}) üretildi.`);
 }
-await writeFile(`${OUT}/veri.json`, JSON.stringify({ sample, theme, by, tts: v.by ?? null, dur, ...data }, null, 1));
+await writeFile(`${OUT}/veri.json`, JSON.stringify({ sample, mod: MOD, story: story?.id ?? null, theme, by, tts: v.by ?? null, dur, ...data }, null, 1));
 
 const canSend = env('TG_BOT_TOKEN') && env('TG_CHAT_ID');
 const vid = async () => ({ field: 'video', data: await readFile(mp4), type: 'video/mp4', name: 'gogili.mp4' });

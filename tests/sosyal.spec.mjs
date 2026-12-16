@@ -136,3 +136,54 @@ for (const th of THEMES) test(`reklam kurgusu (${th}): kanca, kareler ve alt yaz
   await expect(page.locator('#end')).toContainText(DISCLAIMER);
   await expect(page.locator('#end')).toContainText('gogili.app');
 });
+
+/* ---------- Hikâye videoları (tools/sosyal-hikaye.mjs) ---------- */
+import { STORIES, storyFor, resolveStory, acceptStory, writeStory, storyCaption, storySplit, storyIntro, storyDur } from '../tools/sosyal-hikaye.mjs';
+
+test('hikâye: kalıp metinler kurallara uyar, uydurma yıl ve tavsiye reddedilir', async () => {
+  for (const s of [...STORIES, { id: 'bugun' }]) {
+    const st = resolveStory(s, data.items), f = st.fallback();
+    expect(acceptStory(f, st), st.id).toBeNull();
+    expect(st.beats().length).toBeGreaterThanOrEqual(3);
+  }
+  const st = resolveStory(STORIES[0], data.items);
+  expect(acceptStory(st.fallback().replace('2010', '2011'), st)).toContain('yıl');
+  expect(acceptStory('Bugün hemen al. ' + st.fallback(), st)).toContain('süzgeç');
+  const ai = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: 'Bitcoin 2030\'da 1 milyon dolar olacak, şimdi tutmanın tam zamanı ve bunu herkese anlatıyoruz, gerçekten bu sefer farklı, kaçırmayın derim ve bu metni uzatıyorum ki uzunluk sınırına takılmasın, iki yüz karakteri geçsin diye bir cümle daha. gogili nokta app' } }] }) });
+  const r = await writeStory(st, 'k', ['m'], ai);
+  expect(r.by).toBe('kalıp');
+  expect(storyCaption(st, r.script)).toContain(DISCLAIMER);
+});
+
+test('hikâye: haftalık düzen, yıldönümü önce, elle seçim', () => {
+  expect(storyFor('2026-12-16T06:00:00Z').id).toBe('bugun');          // Çarşamba
+  expect(storyFor('2026-12-18T06:00:00Z').id).toBe('hodl');           // 18 Aralık yıldönümü
+  expect(storyFor('2026-12-16T06:00:00Z', 'luna').id).toBe('luna');
+  expect(STORIES.map(s => s.id).length).toBe(new Set(STORIES.map(s => s.id)).size);
+  expect(storyDur(30)).toBeLessThanOrEqual(44);
+  expect(storySplit('Bir. İki. Üç. Dört bağ. gogili nokta app', 20, 25)).toBeLessThan(25 - 3.2 - 4);
+});
+
+for (const id of ['pizza', 'bugun']) test(`hikâye videosu (${id}): önce hikâye anları, sonra uygulama kareleri, sonda marka ve not`, async ({ page }) => {
+  const st = resolveStory(storyFor('2026-12-16T06:00:00Z', id), data.items), dur = 26, until = 14;
+  const shots = Object.fromEntries(PLAN[st.shots].map(s => [s.id, PX]));
+  await page.setViewportSize({ width: PROMO.w, height: PROMO.h });
+  await page.setContent(adHtml(st.shots, shots, data, wordmark, { fonts: false, dur, intro: storyIntro(st, until, { wordmarkSvg: wordmark }) }));
+  const op = s => page.locator(s).first().evaluate(e => +getComputedStyle(e).opacity);
+  const beats = st.beats(), span = (until - .3) / beats.length;
+  for (let i = 0; i < beats.length; i++) {
+    await page.evaluate(t => window.frame(t), .3 + i * span + span / 2);
+    expect(await op('#intro')).toBe(1);
+    expect(await op('#bt' + i), `an ${i}`).toBeGreaterThan(.9);
+    const b = await page.locator('#bt' + i).boundingBox();
+    expect(b.x).toBeGreaterThanOrEqual(0); expect(b.x + b.width).toBeLessThanOrEqual(PROMO.w);
+    expect(b.y + b.height, 'güvenli alanın üstünde').toBeLessThanOrEqual(PROMO.h - PROMO.safeBottom);
+  }
+  const tl = adTimeline(st.shots, dur, until);
+  await page.evaluate(t => window.frame(t), (tl[0].t0 + tl[0].t1) / 2);
+  expect(await op('#intro')).toBe(0);
+  expect(await op('#im-' + tl[0].id)).toBe(1);
+  await page.evaluate(d => window.frame(d), dur);
+  expect(await op('#end')).toBe(1);
+  await expect(page.locator('#end')).toContainText(DISCLAIMER);
+});
