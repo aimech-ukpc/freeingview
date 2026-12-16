@@ -112,7 +112,7 @@ try { execFileSync('ffmpeg', audioArgs(dur, voice, audio, { music: story ? 0.32 
 const drawn = story && hasDrawn(story) && env('ANLATIM', '1') !== '0';   // çizimli anlatım: tüm ekran çizim, uygulama ekranı kaydı yok
 if (drawn) try {
   const until = storySplit(script, voiceSec, dur);
-  const { html } = drawnHtml(story, script, voiceSec, dur, until, { wordmarkSvg: wordmark, wordmarkLightSvg: wordmarkLight, no: STORIES.findIndex(s => s.id === story.id) + 1, voiceAt: PROMO.voiceAt, sample });
+  const { html } = drawnHtml(story, script, voiceSec, dur, until, { wordmarkSvg: wordmark, wordmarkLightSvg: wordmarkLight, no: Math.max(1, STORIES.findIndex(s => s.id === story.id) + 1), voiceAt: PROMO.voiceAt, sample });
   await writeFile(`${OUT}/sahne.html`, html);
   await renderVideo(html, mp4, dur, audio);
   video = true; kind = 'çizimli anlatım';

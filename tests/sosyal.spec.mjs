@@ -139,10 +139,10 @@ for (const th of THEMES) test(`reklam kurgusu (${th}): kanca, kareler ve alt yaz
 
 /* ---------- Hikâye videoları (tools/sosyal-hikaye.mjs) ---------- */
 import { drawnHtml, wordTimes, captionChunks, sceneCues, DRAWN, PRODUCT } from '../tools/sosyal-anlatim.mjs';
-import { STORIES, today, storyFor, resolveStory, acceptStory, writeStory, storyCaption, storySplit, storyIntro, storyDur } from '../tools/sosyal-hikaye.mjs';
+import { STORIES, ALL, today, storyFor, resolveStory, acceptStory, writeStory, storyCaption, storySplit, storyIntro, storyDur } from '../tools/sosyal-hikaye.mjs';
 
 test('hikâye: kalıp metinler kurallara uyar, uydurma yıl ve tavsiye reddedilir', async () => {
-  for (const s of [...STORIES, { id: 'bugun' }]) {
+  for (const s of [...ALL, { id: 'bugun' }]) {
     const st = resolveStory(s, data.items), f = st.fallback();
     expect(acceptStory(f, st), st.id).toBeNull();
     expect(st.beats().length).toBeGreaterThanOrEqual(3);
@@ -150,6 +150,9 @@ test('hikâye: kalıp metinler kurallara uyar, uydurma yıl ve tavsiye reddedili
   const st = resolveStory(STORIES[0], data.items);
   expect(acceptStory(st.fallback().replace('2010', '2011'), st)).toContain('yıl');
   expect(acceptStory('Bugün hemen al. ' + st.fallback(), st)).toContain('süzgeç');
+  expect(acceptStory(st.fallback().replace('Gogili\'de çizim', 'TradingView yerine Gogili\'de çizim'), st)).toContain('rakip');
+  expect(acceptStory('Bu hikâyeyi anlatmadan önce sana uzun bir giriş yapmam gerekiyor, çünkü çok önemli. ' + st.fallback(), st)).toContain('kanca');
+  expect(acceptStory(st.fallback().replace(/Kendi grafiğinde.*$/, 'Gogili ile grafiğe bak. gogili nokta app'), st)).toContain('koz');
   const ai = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: 'Bitcoin 2030\'da 1 milyon dolar olacak, şimdi tutmanın tam zamanı ve bunu herkese anlatıyoruz, gerçekten bu sefer farklı, kaçırmayın derim ve bu metni uzatıyorum ki uzunluk sınırına takılmasın, iki yüz karakteri geçsin diye bir cümle daha. gogili nokta app' } }] }) });
   const r = await writeStory(st, 'k', ['m'], ai);
   expect(r.by).toBe('kalıp');
@@ -160,7 +163,11 @@ test('hikâye: haftalık düzen, yıldönümü önce, elle seçim', () => {
   expect(storyFor('2026-12-16T06:00:00Z').id).toBe('bugun');          // Çarşamba
   expect(storyFor('2026-12-18T06:00:00Z').id).toBe('hodl');           // 18 Aralık yıldönümü
   expect(storyFor('2026-12-16T06:00:00Z', 'luna').id).toBe('luna');
-  expect(STORIES.map(s => s.id).length).toBe(new Set(STORIES.map(s => s.id)).size);
+  expect(ALL.map(s => s.id).length).toBe(new Set(ALL.map(s => s.id)).size);
+  expect(storyFor('2026-12-14T06:00:00Z').kind, 'Pazartesi grafik dersi').toBe('ders');
+  expect(storyFor('2026-12-15T06:00:00Z').kind, 'Salı trader tuzağı').toBe('tuzak');
+  expect(storyFor('2026-12-20T06:00:00Z').kind, 'Pazar ipucu').toBe('ipucu');
+  expect(storyFor('2026-12-14T06:00:00Z').id, 'aynı hafta iki ders farklı').not.toBe(storyFor('2026-12-18T06:00:00Z', 'ders').id);
   expect(storyDur(30)).toBeLessThanOrEqual(44);
   expect(storySplit('Bir. İki. Üç. Dört bağ. gogili nokta app', 20, 25)).toBeLessThan(25 - 3.2 - 4);
 });
@@ -198,12 +205,12 @@ test('çizimli anlatım: sahneler kelimeyle gelir, isteğe bağlı sahne kelimes
   expect(sceneCues(DRAWN.pizza.scenes(st.d), wordTimes(script.replace("her 22 Mayıs'ta", 'her yıl'), voice), until)[4], 'kelimesi yoksa takvim gelmez').toBeNull();
   expect(cues[1], 'pizza sahnesi kancadan sonra').toBeGreaterThan(words.find(w => /\?$/.test(w.w)).t);
   expect(captionChunks(words).every(c => c.words.map(w => w.w).join(' ').length <= 30)).toBe(true);
-  expect(Object.keys(DRAWN).sort(), 'her hikâye ve günün olayı çizili').toEqual([...STORIES.map(s => s.id), 'bugun'].sort());
+  expect(Object.keys(DRAWN).sort(), 'her hikâye ve günün olayı çizili').toEqual([...ALL.map(s => s.id), 'bugun'].sort());
   for (const p of Object.values(PRODUCT)) expect(p.scenes.map(s => s.big + ' ' + s.small).join(' ')).not.toMatch(/sınırsız soru|limitsiz/i);
   expect(PRODUCT.ai.scenes.map(s => s.small).join(' ')).toContain('ilk 5 soru ücretsiz');
 });
 
-for (const id of [...STORIES.map(s => s.id), 'bugun']) test(`çizimli anlatım (${id}): tüm ekran çizim, Gogili bölümü, altyazı ve kapanış çerçevede`, async ({ page }) => {
+for (const id of [...ALL.map(s => s.id), 'bugun']) test(`çizimli anlatım (${id}): tüm ekran çizim, Gogili bölümü, altyazı ve kapanış çerçevede`, async ({ page }) => {
   const st = id === 'bugun' ? today(data.items) : resolveStory(storyFor('2026-12-16T06:00:00Z', id), data.items);
   const script = st.fallback(), voice = script.length / 15, dur = storyDur(voice), until = storySplit(script, voice, dur);
   const errs = []; page.on('pageerror', e => errs.push(String(e)));

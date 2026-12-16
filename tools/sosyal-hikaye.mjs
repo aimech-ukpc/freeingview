@@ -4,6 +4,9 @@
 // Görüntü: hikâye bölümünde büyük yazılı "anlar" (tarih, rakam), sonra uygulamanın gerçek ekranından köprü kareleri (tools/sosyal-tanitim.mjs adHtml).
 import { DISCLAIMER, base, guard, chat, esc, spark } from './sosyal-lib.mjs';
 import { normScript } from './sosyal-tanitim.mjs';
+import { SERI, KOZ_TAIL } from './sosyal-seri.mjs';
+import { AI_FREE } from './sosyal-lib.mjs';
+export { SERI };
 
 export const STORY_DUR = { min: 16, max: 44 };
 export const storyDur = voiceSec => Math.min(STORY_DUR.max, Math.max(STORY_DUR.min, Math.ceil((voiceSec || 0) + 0.5 + 2.4)));
@@ -17,6 +20,7 @@ const px = v => v >= 1000 ? Math.round(v).toLocaleString('tr-TR') : v.toLocaleSt
 
 /* Köprüler: hikâyeden Gogili'ye geçiş, ürün gerçekleriyle (index.html ile aynı) */
 export const BRIDGE = {
+  koz: `Gogili'de grafik, çizim ve fiyat alarmı ücretsiz ve sınırsızdır; çizerken ya da alarm kurarken "limitine ulaştın, planını yükselt" uyarısı çıkmaz, kart istenmez. Grafiğe Türkçe sorarsın, yapay zekâ grafiği okuyup üstüne çizer; yapay zekâda ${AI_FREE}dir (sınırsız DEĞİL).`,
   ai: 'Gogili grafiğin yanında Türkçe konuşan bir yapay zekâ asistanıdır: soruyu Türkçe sorarsın, grafiği okuyup Türkçe cevaplar ve grafiğe çizer. İlk 5 soru ücretsizdir (sınırsız DEĞİL).',
   sinirsiz: 'Gogili\'de grafik, çizim ve fiyat alarmları ücretsiz ve sınırsızdır; fiyat seviyene gelince telefona bildirim gelir (bildirim için ücretsiz giriş gerekir). Reklam yok, kart yok.',
   nabiz: 'Gogili bekleyen emir duvarlarını, likidasyonları ve alıcı-satıcı baskısını borsanın ham verisinden hesaplayıp grafiğin üstünde gösterir. Bu katmanlar ücretsizdir.',
@@ -26,104 +30,117 @@ export const BRIDGE = {
 /* Hikâye bankası. md: yıldönümü (TR takvimi, "AA-GG"); o gün sıradan önce gelir.
    Kaynaklar (Aralık 2026'da kontrol edildi): docs/sosyal-icerik.md → Hikâye kaynakları. */
 export const STORIES = [
-  { id: 'pizza', md: '05-22', year: '2010', bridge: 'sinirsiz', shots: 'sinirsiz', tags: '#bitcoin #kriptotarihi #pizzaday',
+  { id: 'pizza', md: '05-22', year: '2010', bridge: 'koz', shots: 'sinirsiz', tags: '#bitcoin #kriptotarihi #pizzaday',
     facts: ['22 Mayıs 2010\'da Laszlo Hanyecz adlı bir yazılımcı iki pizza için 10 bin bitcoin ödedi.', 'O gün bu 10 bin bitcoin yaklaşık 41 dolar ediyordu.', 'Bitcoin ile yapılan bilinen ilk gerçek dünya alışverişlerinden biri sayılır; 22 Mayıs her yıl Bitcoin Pizza Günü olarak anılır.'],
     beats: d => [['22 Mayıs 2010', 'bir yazılımcı'], ['10.000 BTC', 'iki pizza için'], ['≈ 41 $', 'o günkü değeri'], [usdShow(10000 * d.btc), 'bugünkü değeri']],
     extra: d => `Bugün aynı 10 bin bitcoin yaklaşık ${usdSay(10000 * d.btc)} ediyor (Bitcoin bugün ${px(d.btc)} dolar, ölçümden).`,
-    fallback: d => `İki pizza için ne kadar öderdin? 22 Mayıs 2010'da Laszlo Hanyecz iki pizza için 10 bin bitcoin ödedi. O gün bu yaklaşık 41 dolar ediyordu. Bugün aynı 10 bin bitcoin yaklaşık ${usdSay(10000 * d.btc)}. Fiyatın bu yolculuğunu kendi grafiğinde izle, çizim ücretsiz ve sınırsız. gogili nokta app` },
-  { id: 'genesis', md: '01-03', year: '2009', bridge: 'ai', shots: 'ai', tags: '#bitcoin #kriptotarihi #satoshi',
+    fallback: d => `İki pizza için ne kadar öderdin? 22 Mayıs 2010'da Laszlo Hanyecz iki pizza için 10 bin bitcoin ödedi. O gün bu yaklaşık 41 dolar ediyordu. Bugün aynı 10 bin bitcoin yaklaşık ${usdSay(10000 * d.btc)}. ${KOZ_TAIL}` },
+  { id: 'genesis', md: '01-03', year: '2009', bridge: 'koz', shots: 'ai', tags: '#bitcoin #kriptotarihi #satoshi',
     facts: ['3 Ocak 2009\'da Bitcoin\'in ilk bloğu (genesis blok, blok 0) oluşturuldu.', 'İlk bloğun içine The Times gazetesinin o günkü manşeti yazıldı: Maliye bakanı bankalar için ikinci kurtarma paketinin eşiğinde.', 'Bu not bugün hâlâ zincirin en başında duruyor.'],
     beats: () => [['3 Ocak 2009', 'ilk blok'], ['Blok 0', 'genesis'], ['The Times', 'manşet zincirde'], ['Bankalara 2. kurtarma', 'o günün haberi']],
-    fallback: () => 'Bitcoin bir gazete manşetiyle doğdu. 3 Ocak 2009\'da ilk blok oluşturuldu ve içine The Times\'ın o günkü manşeti yazıldı: bankalar için ikinci kurtarma paketi kapıda. Bu not hâlâ zincirin en başında duruyor. Bitcoin\'in bugününü merak ediyorsan Gogili\'ye Türkçe sor, grafiği senin için okusun. gogili nokta app' },
-  { id: 'hodl', md: '12-18', year: '2013', bridge: 'sinirsiz', shots: 'sinirsiz', tags: '#bitcoin #hodl #kriptotarihi',
+    fallback: () => 'Bitcoin bir gazete manşetiyle doğdu. 3 Ocak 2009\'da ilk blok oluşturuldu ve içine The Times\'ın o günkü manşeti yazıldı: bankalar için ikinci kurtarma paketi kapıda. Bu not hâlâ zincirin en başında duruyor. ' + KOZ_TAIL },
+  { id: 'hodl', md: '12-18', year: '2013', bridge: 'koz', shots: 'sinirsiz', tags: '#bitcoin #hodl #kriptotarihi',
     facts: ['18 Aralık 2013\'te Bitcoin fiyatı sert düşerken bir forum kullanıcısı "I am holding" (tutuyorum) yerine yanlışlıkla "I AM HODLING" yazdı.', 'Kendisi viski içerken yazdığını söylüyordu.', 'Bu yazım hatası kriptonun en bilinen sloganı oldu: HODL, yani düşüşte panik yapmadan tutmak.'],
     beats: () => [['18 Aralık 2013', 'fiyat sert düşüyor'], ['I AM HODLING', 'bir yazım hatası'], ['HODL', 'kriptonun sloganı']],
-    fallback: () => 'Kriptonun en ünlü kelimesi bir yazım hatası. 18 Aralık 2013\'te fiyat sert düşerken bir forum kullanıcısı, tutuyorum demek isterken I am hodling yazdı. Hata sabrın sloganı oldu: HODL. Ekran başında beklemek yerine seviyeni çiz, alarmını kur, fiyat gelince bildirim gelsin. gogili nokta app' },
-  { id: 'mtgox', md: '02-28', year: '2014', bridge: 'kasa', shots: 'sinirsiz', tags: '#bitcoin #mtgox #kriptotarihi',
+    fallback: () => 'Kriptonun en ünlü kelimesi bir yazım hatası. 18 Aralık 2013\'te fiyat sert düşerken bir forum kullanıcısı, tutuyorum demek isterken I am hodling yazdı. Hata sabrın sloganı oldu: HODL. ' + KOZ_TAIL },
+  { id: 'mtgox', md: '02-28', year: '2014', bridge: 'koz', shots: 'sinirsiz', tags: '#bitcoin #mtgox #kriptotarihi',
     facts: ['Şubat 2014\'te dünyanın en büyük bitcoin borsalarından Mt. Gox çekimleri durdurdu ve iflas başvurusu yaptı.', 'Borsa yaklaşık 850 bin bitcoinin kaybolduğunu açıkladı.', 'Kullanıcılar paralarını geri almak için yıllarca bekledi.'],
     beats: () => [['Şubat 2014', 'Mt. Gox'], ['Çekimler durdu', 'iflas başvurusu'], ['850.000 BTC', 'kayıp']],
-    fallback: () => 'Bir borsa, 850 bin bitcoinin kaybolduğunu açıkladı. Şubat 2014\'te dünyanın en büyük bitcoin borsalarından Mt. Gox çekimleri durdurdu ve iflas başvurusu yaptı. Kullanıcılar yıllarca bekledi. Gogili senin paranı tutmaz, kart da istemez; sadece grafiği ölçer ve gösterir. gogili nokta app' },
-  { id: 'karapersembe', md: '03-12', year: '2020', bridge: 'nabiz', shots: 'nabiz', tags: '#bitcoin #likidasyon #kriptotarihi',
+    fallback: () => 'Bir borsa, 850 bin bitcoinin kaybolduğunu açıkladı. Şubat 2014\'te dünyanın en büyük bitcoin borsalarından Mt. Gox çekimleri durdurdu ve iflas başvurusu yaptı. Kullanıcılar yıllarca bekledi. ' + KOZ_TAIL },
+  { id: 'karapersembe', md: '03-12', year: '2020', bridge: 'koz', shots: 'nabiz', tags: '#bitcoin #likidasyon #kriptotarihi',
     facts: ['12 Mart 2020\'de, Kara Perşembe olarak anılan günde Bitcoin 24 saatte yaklaşık yüzde 37 değer kaybetti.', 'Sert düşüş kaldıraçlı pozisyonları zorla kapattırdı (likidasyon) ve bu kapanışlar düşüşü büyüttü.'],
     beats: () => [['12 Mart 2020', 'Kara Perşembe'], ['−%37', '24 saatte'], ['Likidasyon zinciri', 'düşüş düşüşü büyüttü']],
-    fallback: () => 'Bitcoin bir günde üçte birinden fazlasını kaybetti. 12 Mart 2020\'de, adı Kara Perşembe olarak kalan günde fiyat 24 saatte yaklaşık yüzde 37 düştü. Kaldıraçlı pozisyonlar zorla kapandı ve bu kapanışlar düşüşü büyüttü. Gogili bu likidasyonları ve satıcı duvarlarını grafiğin üstünde gösterir. gogili nokta app' },
-  { id: 'luna', md: '05-09', year: '2022', bridge: 'sinirsiz', shots: 'sinirsiz', tags: '#kripto #luna #kriptotarihi',
+    fallback: () => 'Bitcoin bir günde üçte birinden fazlasını kaybetti. 12 Mart 2020\'de, adı Kara Perşembe olarak kalan günde fiyat 24 saatte yaklaşık yüzde 37 düştü. Kaldıraçlı pozisyonlar zorla kapandı ve bu kapanışlar düşüşü büyüttü. ' + KOZ_TAIL },
+  { id: 'luna', md: '05-09', year: '2022', bridge: 'koz', shots: 'sinirsiz', tags: '#kripto #luna #kriptotarihi',
     facts: ['Mayıs 2022\'de 1 dolarda sabit kalması gereken UST adlı stabil coin dolara bağını kaybetti.', 'Kardeş coin LUNA birkaç gün içinde yüzde 99\'dan fazla değer kaybetti.', 'Yaklaşık 40 milyar dolarlık piyasa değeri silindi.'],
     beats: () => [['Mayıs 2022', 'UST ve LUNA'], ['1 $ → ?', 'sabit sanılan fiyat'], ['−%99', 'birkaç günde'], ['≈ 40 milyar $', 'silinen değer']],
-    fallback: () => 'Bir dolarda sabit kalması gereken bir coin, birkaç günde her şeyi değiştirdi. Mayıs 2022\'de UST dolara bağını kaybetti, kardeşi LUNA birkaç gün içinde yüzde 99\'dan fazla değer kaybetti. Yaklaşık 40 milyar dolar silindi. Fiyat senin seviyene gelince haberin olsun: Gogili\'de alarm ücretsiz ve sınırsız. gogili nokta app' },
-  { id: 'ftx', md: '11-11', year: '2022', bridge: 'nabiz', shots: 'nabiz', tags: '#kripto #ftx #kriptotarihi',
+    fallback: () => 'Bir dolarda sabit kalması gereken coin birkaç günde çöktü. Mayıs 2022\'de UST dolara bağını kaybetti, kardeşi LUNA birkaç gün içinde yüzde 99\'dan fazla değer kaybetti. Yaklaşık 40 milyar dolar silindi. ' + KOZ_TAIL },
+  { id: 'ftx', md: '11-11', year: '2022', bridge: 'koz', shots: 'nabiz', tags: '#kripto #ftx #kriptotarihi',
     facts: ['Kasım 2022\'de FTX borsasında kullanıcılar 72 saat içinde yaklaşık 6 milyar dolarlık çekim yaptı.', 'Borsa çekimleri durdurdu ve 11 Kasım 2022\'de iflas başvurusu yaptı.'],
     beats: () => [['Kasım 2022', 'FTX'], ['72 saat', 'çekim dalgası'], ['≈ 6 milyar $', 'çekim'], ['11 Kasım', 'iflas başvurusu']],
-    fallback: () => 'Üç günde 6 milyar dolar. Kasım 2022\'de FTX kullanıcıları 72 saat içinde yaklaşık 6 milyar dolarlık çekim yaptı. Borsa çekimleri durdurdu ve 11 Kasım\'da iflas başvurusu yaptı. Panik önce emir defterinde görünür: Gogili alıcı satıcı baskısını ham veriden hesaplar. gogili nokta app' },
-  { id: 'etf', md: '01-10', year: '2024', bridge: 'ai', shots: 'ai', tags: '#bitcoin #etf #kriptotarihi',
+    fallback: () => 'Üç günde 6 milyar dolar. Kasım 2022\'de FTX kullanıcıları 72 saat içinde yaklaşık 6 milyar dolarlık çekim yaptı. Borsa çekimleri durdurdu ve 11 Kasım\'da iflas başvurusu yaptı. ' + KOZ_TAIL },
+  { id: 'etf', md: '01-10', year: '2024', bridge: 'koz', shots: 'ai', tags: '#bitcoin #etf #kriptotarihi',
     facts: ['10 Ocak 2024\'te ABD\'de piyasa düzenleyicisi SEC, 11 spot Bitcoin ETF\'sine onay verdi.', 'Bu fonlar ertesi gün borsada işlem görmeye başladı.'],
     beats: () => [['10 Ocak 2024', 'ABD, SEC'], ['11 spot ETF', 'onaylandı'], ['Ertesi gün', 'borsada işlem']],
-    fallback: () => 'Bitcoin bir gün borsada fon oldu. 10 Ocak 2024\'te ABD\'de SEC, on bir spot Bitcoin ETF\'sine onay verdi ve fonlar ertesi gün işlem görmeye başladı. Böyle bir haberin grafikte nasıl göründüğünü Gogili\'ye Türkçe sorabilirsin, grafiğin üstünde anlatsın. gogili nokta app' },
-  { id: 'halving', md: '04-20', year: '2024', bridge: 'ai', shots: 'ai', tags: '#bitcoin #halving #kriptotarihi',
+    fallback: () => 'Bitcoin bir gün borsada fon oldu. 10 Ocak 2024\'te ABD\'de SEC, on bir spot Bitcoin ETF\'sine onay verdi ve fonlar ertesi gün işlem görmeye başladı. ' + KOZ_TAIL },
+  { id: 'halving', md: '04-20', year: '2024', bridge: 'koz', shots: 'ai', tags: '#bitcoin #halving #kriptotarihi',
     facts: ['Bitcoin\'de madencilere verilen blok ödülü yaklaşık her 4 yılda bir yarıya iner (halving, yarılanma).', '20 Nisan 2024\'teki dördüncü yarılanmada ödül 6,25 bitcoinden 3,125 bitcoine düştü.'],
     beats: () => [['Her ~4 yıl', 'ödül yarıya iner'], ['20 Nisan 2024', '4. yarılanma'], ['6,25 → 3,125', 'BTC blok ödülü']],
-    fallback: () => 'Bitcoin\'de her dört yılda bir maaşlar yarıya iner. Madencilere verilen blok ödülü 20 Nisan 2024\'te 6,25 bitcoinden 3,125 bitcoine düştü. Bu dördüncü yarılanmaydı. Yarılanmanın grafikte nasıl göründüğünü Gogili\'ye Türkçe sor, grafiğin üstünde anlatsın. gogili nokta app' },
-  { id: 'yuzbin', md: '12-05', year: '2024', bridge: 'sinirsiz', shots: 'sinirsiz', tags: '#bitcoin #kriptotarihi #grafik',
+    fallback: () => 'Bitcoin\'de her dört yılda bir maaşlar yarıya iner. Madencilere verilen blok ödülü 20 Nisan 2024\'te 6,25 bitcoinden 3,125 bitcoine düştü. Bu dördüncü yarılanmaydı. ' + KOZ_TAIL },
+  { id: 'yuzbin', md: '12-05', year: '2024', bridge: 'koz', shots: 'sinirsiz', tags: '#bitcoin #kriptotarihi #grafik',
     facts: ['5 Aralık 2024\'te Bitcoin ilk kez 100 bin doların üstüne çıktı.', 'Yuvarlak rakamlar piyasada eşik olarak konuşulur.'],
     beats: d => [['5 Aralık 2024', 'ilk kez'], ['100.000 $', 'eşik geçildi'], [`${px(d.btc)} $`, 'bugün']],
     extra: d => `Bitcoin bugün ${px(d.btc)} dolar (ölçümden).`,
-    fallback: () => 'Yuvarlak rakamlar hep konuşulur. 5 Aralık 2024\'te Bitcoin ilk kez 100 bin doların üstüne çıktı. Senin eşiğin hangi rakam? Gogili\'de seviyeni çiz, alarmını kur, fiyat gelince bildirim telefonuna gelsin. Çizim ve alarm ücretsiz. gogili nokta app' },
+    fallback: () => 'Yuvarlak rakamlar hep konuşulur. 5 Aralık 2024\'te Bitcoin ilk kez 100 bin doların üstüne çıktı. ' + KOZ_TAIL },
 ];
 
-/* Haftalık düzen (Türkiye günü): Çarşamba ve Cumartesi günün olayı, diğer günler tarihten bir hikâye */
-export const WEEK = ['tarih', 'tarih', 'tarih', 'bugun', 'tarih', 'tarih', 'bugun'];   // Paz, Pzt, Sal, Çar, Per, Cum, Cmt
+/* Haftalık düzen (Türkiye günü). Tarih yıldönümü her günün önüne geçer. haber ve balina için güvenilir kaynak/veri gelince eklenir. */
+export const WEEK = ['ipucu', 'ders', 'tuzak', 'bugun', 'tarih', 'ders', 'bugun'];   // Paz, Pzt, Sal, Çar, Per, Cum, Cmt
+export const ALL = [...STORIES, ...SERI];
 
 const trDay = iso => new Date(new Date(iso).getTime() + 3 * 3600e3);
-/* Günün hikâyesi: HIKAYE ile elle seçilir (id ya da "bugun"); yıldönümü varsa o; yoksa sırayla */
+/* Günün içeriği: HIKAYE ile elle seçilir (id, "bugun" ya da tür adı); yıldönümü varsa o; yoksa günün türünden sıradaki */
 export function storyFor(iso, forced) {
   if (forced === 'bugun') return { id: 'bugun' };
-  const f = STORIES.find(s => s.id === forced); if (f) return f;
+  const f = ALL.find(s => s.id === forced); if (f) return f;
   const d = trDay(iso), md = `${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
-  const yd = STORIES.find(s => s.md === md); if (yd) return yd;
-  if (WEEK[d.getUTCDay()] === 'bugun') return { id: 'bugun' };
-  return STORIES[(Math.floor(d.getTime() / 86400e3) + 1) % STORIES.length];
+  if (!forced) { const yd = STORIES.find(s => s.md === md); if (yd) return yd; }
+  const dow = d.getUTCDay(), kind = WEEK.includes(forced) ? forced : WEEK[dow];
+  if (kind === 'bugun') return { id: 'bugun' };
+  const bank = kind === 'tarih' ? STORIES : SERI.filter(s => s.kind === kind);
+  // aynı tür haftada iki kez gelse de art arda aynı içerik gelmez: hafta × haftadaki sayı + o günün sırası
+  const day = Math.floor(d.getTime() / 86400e3), week = Math.floor((day + 4) / 7), per = WEEK.filter(k => k === kind).length || 1;
+  const occ = WEEK.slice(0, dow).filter(k => k === kind).length;
+  return bank[(week * per + occ) % bank.length];
 }
 
 /* Günün en çok oynayan coini: gerçek ölçümden olgular ve anlar */
 export function today(items) {
   const m = [...items].sort((a, b) => Math.abs(b.ch24) - Math.abs(a.ch24))[0];
   const yon = m.ch24 >= 0 ? 'yükseldi' : 'düştü', name = spoken(m.sym);
-  return { id: 'bugun', item: m, bridge: 'ai', shots: 'ai', tags: `#${name.toLocaleLowerCase('tr-TR')} #kripto #piyasa`,
+  return { id: 'bugun', item: m, bridge: 'koz', shots: 'ai', tags: `#${name.toLocaleLowerCase('tr-TR')} #kripto #piyasa`,
     facts: [`Son 24 saatte takip ettiğimiz coinler içinde en çok ${name} oynadı: yüzde ${say(m.ch24)} ${yon}.`,
       `Gün içinde en yüksek ${px(m.hi)} dolar, en düşük ${px(m.lo)} dolar görüldü.`,
       ...(m.buy3 != null ? [`Son 3 saatte işlemlerin yüzde ${m.buy3}'i alıcı tarafındaydı.`] : []), `4 saatlik eğilim: ${m.trend4h}.`],
     beats: () => [[name, 'günün en çok oynayanı'], [(m.ch24 >= 0 ? '+' : '−') + '%' + say(m.ch24), '24 saatte'], [`${px(m.lo)} – ${px(m.hi)} $`, 'gün içi aralık'],
       ...(m.buy3 != null ? [[`%${m.buy3} alıcı`, 'son 3 saat']] : [])],
-    fallback: () => `Dün piyasada en çok ${name} oynadı. Son 24 saatte yüzde ${say(m.ch24)} ${yon}; gün içinde ${px(m.hi)} ile ${px(m.lo)} dolar arasında gidip geldi.${m.buy3 != null ? ` Son 3 saatte işlemlerin yüzde ${m.buy3}'i alıcı tarafındaydı.` : ''} Bu hareketi Gogili'ye Türkçe sor, grafiği okuyup seviyeleri çizsin. gogili nokta app` };
+    fallback: () => `Dün piyasada en çok ${name} oynadı. Son 24 saatte yüzde ${say(m.ch24)} ${yon}; gün içinde ${px(m.hi)} ile ${px(m.lo)} dolar arasında gidip geldi.${m.buy3 != null ? ` Son 3 saatte işlemlerin yüzde ${m.buy3}'i alıcı tarafındaydı.` : ''} ${KOZ_TAIL}` };
 }
 
 /* Hikâyeyi çalıştırılabilir hale getirir: d = { btc } (bugünkü Bitcoin fiyatı) */
 export function resolveStory(st, items) {
   if (st.id === 'bugun') return today(items);
   const btc = items.find(m => base(m.sym) === 'BTC')?.px ?? items[0]?.px ?? 0, d = { btc };
-  return { ...st, facts: [...st.facts, ...(st.extra ? [st.extra(d)] : [])], beats: () => st.beats(d), fallback: () => st.fallback(d), d };
+  return { ...st, facts: [...st.facts, ...(st.extra ? [st.extra(d)] : [])], beats: () => st.beats(d), fallback: () => st.fallback(d), d, bridge: 'koz' };
 }
 
-export const STORY_SYS = `Sen Gogili adlı grafik uygulaması için kısa dikey video (Reels, TikTok) seslendirmesi yazarsın. Amaç reklam gibi değil, merak uyandıran bir hikâye anlatmak.
+export const STORY_SYS = `Sen Gogili adlı grafik uygulaması için kısa dikey video (Reels, TikTok) seslendirmesi yazarsın. Her şeyden önce dikkat çekici olmalı: izleyen ilk iki saniyede kaydırmayı bırakmalı. Reklam gibi değil, merak uyandıran bir hikâye ya da ders anlatırsın.
 Yapı:
-1) İlk cümle kanca: şaşırtıcı bir rakam ya da merak uyandıran kısa bir soru. Uygulamanın adı burada geçmez.
-2) Hikâyeyi 2 ya da 3 kısa cümlede anlat. YALNIZCA verilen olguları kullan; tarih, rakam, isim ekleme ya da değiştirme. Olguların hepsini kullanmak zorunda değilsin.
-3) Tek cümlelik doğal bir bağ: hikâyeden çıkan dersi verilen Gogili gerçeğine bağla. Bağırma, abartma, "devrim" gibi reklam kelimeleri kullanma.
+1) İlk cümle kanca: en çok 8 kelime. Şaşırtıcı bir rakam, ters köşe bir iddia ya da izleyene "sen" diye soran kısa bir soru. Uygulamanın adı burada geçmez. Kanca, verilen olgulardan çıkmalı.
+2) Konuyu 2 ya da 3 kısa cümlede anlat. YALNIZCA verilen olguları kullan; tarih, rakam, isim ekleme ya da değiştirme. Olguların hepsini kullanmak zorunda değilsin.
+3) Gogili bağı (1 ya da 2 cümle): ana koz çizimin sınırsız ve ücretsiz olması; mutlaka söyle. İstersen yapay zekânın grafiğe çizmesini de ekle. Rakibe isim verme: hiçbir uygulama, site ya da marka adı kullanma; karşıtlığı "çizerken limitine ulaştın uyarısı çıkmaz", "kart istenmez" gibi Gogili'nin kendi gerçekleriyle kur. Yapay zekâ için asla "sınırsız" deme.
 4) Son kelimeler "gogili nokta app".
-Türkçe, konuşur gibi, sıcak ve akıcı. 280 ile 420 karakter arası; 450 karakteri asla geçme.
-Al/sat, tavsiye, tahmin, hedef, kazanç ya da kâr vaadi yok; geleceğe dair yorum yok. "al", "sat", "satın" kelimelerini hiçbir anlamda kullanma ("satın aldı" yerine "ödedi" de).
+Türkçe, konuşur gibi, enerjik ama abartısız. "Devrim" gibi reklam kelimeleri yok. 280 ile 440 karakter arası; 480 karakteri asla geçme.
+Al/sat, tavsiye, tahmin, hedef, kazanç ya da kâr vaadi yok; geleceğe dair yorum yok. "al", "sat", "satın" kelimelerini hiçbir anlamda kullanma ("satın aldı" yerine "ödedi" de). "long", "short", "stop" deme.
 Yüzdeleri "yüzde 37" diye yaz, % işareti yok. Emoji, hashtag, bağlantı yok.
 Yalnızca seslendirme metnini döndür.`;
 
+const TUR = { ders: 'GRAFİK DERSİ: genel bilgi ver, kimseye ne yapacağını söyleme.', tuzak: 'TRADER TUZAĞI: yaygın bir hatayı anlat, suçlama, korkutma; ders çıkar.', ipucu: 'GOGİLİ İPUCU: kanca ve ilk cümleler konuyu anlatır, Gogili adı yalnız bağda geçer.' };
+
 export function storyUser(st) {
-  return `OLGULAR (kaynağı kontrol edildi):\n- ${st.facts.join('\n- ')}\nGOGİLİ GERÇEĞİ (bağ cümlesi için):\n- ${BRIDGE[st.bridge]}`;
+  return `${TUR[st.kind] ? `TÜR: ${TUR[st.kind]}\n` : ''}OLGULAR (kaynağı kontrol edildi):\n- ${st.facts.join('\n- ')}\nGOGİLİ GERÇEĞİ (bağ cümlesi için):\n- ${BRIDGE[st.bridge] ?? BRIDGE.koz}`;
 }
 
 /* Kabul: uzunluk, süzgeç, ürün iddiası, olgularda olmayan yıl yok, sonda adres */
 export function acceptStory(t, st) {
   if (!t) return 'boş cevap';
   if (t.length < 200) return `çok kısa (${t.length})`;
-  if (t.length > 540) return `çok uzun (${t.length} > 540)`;
+  if (t.length > 560) return `çok uzun (${t.length} > 560)`;
+  const hook = t.split(/(?<=[.!?])\s+/)[0];
+  if (hook.length > 70) return `kanca uzun (${hook.length} > 70)`;
+  if (/gogili/i.test(hook)) return 'kancada uygulama adı var';
+  if (/trading\s?view|meta\s?trader|investing\.?com|binance|tradingview/i.test(t)) return 'rakip adı geçiyor';
+  if (!/sınırsız/i.test(t) || !/ücretsiz/i.test(t) || !/çiz/i.test(t.slice(t.search(/gogili/i)))) return 'ana koz yok (çizim sınırsız ve ücretsiz)';
   const g = guard(t); if (!g.ok) return 'süzgeç: ' + g.bad.join(', ');
   if (/(sınırsız|limitsiz)[^.!?]{0,30}(soru|yapay|asistan|\bai\b)|(soru|yapay zek|asistan)[^.!?]{0,30}(sınırsız|limitsiz)/i.test(t)) return 'AI sınırsız denmiş';
   if (/kazan|kâr|zengin|garanti|devrim|%|https?:|#/i.test(t)) return 'yasak ifade';

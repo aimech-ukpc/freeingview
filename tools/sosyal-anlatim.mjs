@@ -3,6 +3,9 @@
 // Sahneler metindeki anahtar kelimelere bağlanır (ör. "pizza" denince kutular düşer); kelime bulunamazsa eşit aralıkla gelir, isteğe bağlı sahne hiç gelmez.
 // Çizim öğeleri bildirimseldir: data-in (sahne), data-fx (efekt), data-d (gecikme), data-t (süre), data-out / data-outfx / data-od (çıkış), data-dim (soluklaşma).
 import { esc, DISCLAIMER, base } from './sosyal-lib.mjs';
+import { SERI_DRAWN } from './sosyal-seri.mjs';
+import { AI_FREE } from './sosyal-lib.mjs';
+import { INK, PAPER, WH, YL, GN, RD, CY, GY, LG, SW, FONT, T, a, coin, panel, cal, building, arrow, doc, stamp, line, dot, candle, cube } from './sosyal-kalem.mjs';
 
 /* Kelime zamanları: ses dosyası kelime zamanı vermediği için karakter oranıyla (seslendirme düz hızda okunur) */
 export function wordTimes(script, voiceSec, voiceAt = 0.5) {
@@ -52,29 +55,6 @@ export function productCues(scenes, words, from, to) {
 }
 
 /* ───── Çizim yardımcıları (tüm çizimler 1080×820 alanda) ───── */
-const INK = '#1B2430', PAPER = '#F3EEE4', WH = '#FFFFFF', YL = '#F5B301', GN = '#19C37D', RD = '#E0483A', CY = '#22D3EE', GY = '#9AA6B4', LG = '#D9D2C3';
-const SW = 'stroke="#1B2430" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"';
-const FONT = 'font-family="Outfit,Inter,sans-serif" font-weight="800"';
-const T = (x, y, s, size, fill = INK, anchor = 'middle', extra = '') => `<text x="${x}" y="${y}" text-anchor="${anchor}" ${FONT} font-size="${size}" fill="${fill}"${extra ? ' ' + extra : ''}>${esc(s)}</text>`;
-/* öğe nitelikleri: a(sahne, efekt, { d, t, out, outfx, od, dim, r, o, path }) */
-const a = (sc, fx, o = {}) => ` data-in="${sc}" data-fx="${fx}"` + Object.entries(o).map(([k, v]) => ` data-${k}="${v}"`).join('');
-const coin = (x, y, r = 34, sym = '₿', fill = YL) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="${fill}" ${SW}/><circle r="${r - r * .26}" fill="none" stroke="#0002" stroke-width="${Math.max(3, r * .08)}"/>${T(0, r * (sym.length > 2 ? .22 : .36), sym, r * (sym.length > 2 ? .62 : sym.length > 1 ? .8 : 1))}</g>`;
-const panel = (x, y, w, h, fill = WH) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="22" fill="${fill}" ${SW}/>`;
-const cal = (x, y, mon, day, w = 300, head = RD) => { const h = w * 1.06, s = w / 300;
-  return `<g transform="translate(${x - w / 2} ${y - h / 2})"><rect width="${w}" height="${h}" rx="${22 * s}" fill="${WH}" ${SW}/><path d="M0 ${22 * s} a${22 * s} ${22 * s} 0 0 1 ${22 * s} ${-22 * s} h${w - 44 * s} a${22 * s} ${22 * s} 0 0 1 ${22 * s} ${22 * s} v${62 * s} h${-w} Z" fill="${head}" ${SW}/>
-  ${T(w / 2, 58 * s, mon, 40 * s, WH, 'middle', 'letter-spacing="3"')}${T(w / 2, 238 * s, day, 150 * s)}</g>`; };
-const building = (x, y, w, h, sign, fill = WH) => { const cols = 4, cw = w / (cols * 2 + 1);
-  return `<g transform="translate(${x} ${y})"><path d="M${-20} ${110} L${w / 2} 0 L${w + 20} ${110} Z" fill="${fill}" ${SW}/>${T(w / 2, 86, sign, Math.min(52, w / sign.length * 1.4))}
-  <rect x="0" y="110" width="${w}" height="26" fill="${LG}" ${SW}/>${[...Array(cols)].map((_, i) => `<rect x="${cw * (1 + i * 2)}" y="136" width="${cw}" height="${h - 176}" fill="${fill}" ${SW}/>`).join('')}
-  <rect x="-20" y="${h - 40}" width="${w + 40}" height="40" fill="${LG}" ${SW}/></g>`; };
-const arrow = (x1, y1, x2, y2, col = RD) => { const ang = Math.atan2(y2 - y1, x2 - x1), k = 34, p = dd => `${x2 - Math.cos(ang + dd) * k} ${y2 - Math.sin(ang + dd) * k}`;
-  return `<path d="M${x1} ${y1} L${x2} ${y2}" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round"/><path d="M${p(.5)} L${x2} ${y2} L${p(-.5)}" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`; };
-const doc = (x, y, w, h, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot})">${panel(-w / 2, -h / 2, w, h)}${[...Array(7)].map((_, i) => `<rect x="${-w / 2 + 40}" y="${-h / 2 + 60 + i * 46}" width="${(w - 80) * (i % 3 === 2 ? .6 : 1)}" height="14" rx="7" fill="${LG}"/>`).join('')}</g>`;
-const stamp = (x, y, s, col, rot = -10, size = 64) => `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="${-s.length * size * .36 - 30}" y="${-size * .75}" width="${s.length * size * .72 + 60}" height="${size * 1.4}" rx="14" fill="${WH}" fill-opacity=".85" stroke="${col}" stroke-width="10"/>${T(0, size * .36, s, size, col, 'middle', 'letter-spacing="4"')}</g>`;
-const line = (pts, col, w = 10, id = '') => `<polyline${id ? ` id="${id}"` : ''} points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
-const dot = (col = GN, r = 16) => `<circle r="${r}" fill="${col}" ${SW}/>`;
-const candle = (x, o, c, h, l, w = 34) => { const col = c <= o ? GN : RD;
-  return `<g><path d="M${x} ${h} V${l}" stroke="${col}" stroke-width="5" stroke-linecap="round"/><rect x="${x - w / 2}" y="${Math.min(o, c)}" width="${w}" height="${Math.max(6, Math.abs(c - o))}" rx="4" fill="${col}"/></g>`; };
 
 const fmtUsd = v => v >= 1e9 ? `≈ ${(v / 1e9).toFixed(1).replace('.', ',')} milyar $` : v >= 1e6 ? `≈ ${Math.round(v / 1e6)} milyon $` : `≈ ${Math.round(v).toLocaleString('tr-TR')} $`;
 const px = v => v >= 1000 ? Math.round(v).toLocaleString('tr-TR') : v.toLocaleString('tr-TR', { maximumFractionDigits: v >= 10 ? 1 : 4 });
@@ -102,7 +82,6 @@ const PIZZA = () => {
   <g${a('gun', 'pop')}>${cal(540, 400, 'MAYIS', '22', 340)}<path d="M650 500 L688 556 L726 500 Z" fill="${YL}" stroke="${INK}" stroke-width="5"/><circle cx="676" cy="515" r="7" fill="${RD}"/><circle cx="700" cy="521" r="7" fill="${RD}"/></g>`;
 };
 
-const cube = (x, y, s, f1 = '#FFE08A', f2 = YL, f3 = '#D99A00') => `<g transform="translate(${x} ${y})"><path d="M0 ${-s * .5} L${s * .87} 0 L0 ${s * .5} L${-s * .87} 0 Z" fill="${f1}" ${SW}/><path d="M${-s * .87} 0 L0 ${s * .5} L0 ${s * 1.5} L${-s * .87} ${s} Z" fill="${f2}" ${SW}/><path d="M${s * .87} 0 L0 ${s * .5} L0 ${s * 1.5} L${s * .87} ${s} Z" fill="${f3}" ${SW}/></g>`;
 const GENESIS = () => {
   const links = (x1, x2, y) => `<path d="M${x1} ${y} H${x2}" stroke="${INK}" stroke-width="10" stroke-dasharray="26 16" stroke-linecap="round"/>`;
   return `
@@ -283,6 +262,7 @@ export const DRAWN = {
       { id: 'yuzde', cue: /^yüzde|^%/, big: `${m.ch24 >= 0 ? '+' : '−'}%${say1(m.ch24)}`, small: '24 saatte', count: [0, Math.abs(m.ch24), m.ch24 >= 0 ? 'pctp' : 'pctn'] },
       { id: 'aralik', cue: /^en\b|^yüksek|^düşük|^arasında/, big: `${px(m.lo)} – ${px(m.hi)} $`, small: 'gün içi aralık' },
       ...(m.buy3 != null ? [{ id: 'alici', opt: true, cue: /^alıcı|^işlem/, big: `%${m.buy3} alıcı`, small: 'son 3 saatte işlemler' }] : [])]; } },
+  ...SERI_DRAWN,
 };
 
 /* ───── Gogili bölümü: sade çizilmiş uygulama ekranı, köprü cümlesine göre (ürün gerçekleri sosyal-hikaye BRIDGE ile aynı) ───── */
@@ -295,6 +275,20 @@ const SCREEN = () => `
    <path d="M160 500 H930" stroke="#26313F" stroke-width="3"/>
    ${CANDLES.map((c, i) => `<g${a('p0', 'grow', { d: .3 + i * .06, t: .25 })}>${candle(...c)}</g>`).join('')}</g>`;
 export const PRODUCT = {
+  koz: { kicker: 'GOGİLİ', title: 'Çiz, sor, sınır yok', scenes: [
+    { id: 'p0', big: 'Gogili', small: 'çizim sınırsız ve ücretsiz' },
+    { id: 'p1', cue: /^limit|^uyarı|^yükselt|^kart/, big: 'Limit yok', small: '"limitine ulaştın" uyarısı çıkmaz' },
+    { id: 'p2', cue: /^grafiğe|^türkçe|^yapay|^sor/, big: 'Grafiğe çizsin', small: 'yapay zekâ · ' + AI_FREE }],
+    svg: () => `${SCREEN()}
+    ${[['M200 470 L880 210', CY], ['M160 300 H930', YL]].map(([dd, c], i) => `<g${a('p0', 'draw', { d: .6 + i * .45, t: .45 })}><path${i ? '' : ' id="kzl"'} d="${dd}" stroke="${c}" stroke-width="8" stroke-linecap="round" fill="none"${i === 1 ? ' stroke-dasharray="22 14"' : ''}/></g>`).join('')}
+    <g${a('p0', 'follow', { d: .6, t: .45, path: 'kzl' })}><g transform="rotate(30) translate(0 -96)"><rect x="-14" y="0" width="28" height="64" fill="${YL}" stroke="${INK}" stroke-width="4"/><path d="M-14 64 L0 92 L14 64 Z" fill="#F7E7C6" stroke="${INK}" stroke-width="4"/><rect x="-14" y="-14" width="28" height="16" fill="#F2A0B0" stroke="${INK}" stroke-width="4"/></g></g>
+    <g${a('p0', 'pop breathe', { d: 1.6, out: 'p1' })}><g transform="translate(540 680)"><rect x="-260" y="-70" width="520" height="140" rx="70" fill="${GN}" ${SW}/><path transform="translate(-70 0)" d="M-150 0 C-150 -40 -105 -40 -80 0 C-55 40 -10 40 -10 0 C-10 -40 -55 -40 -80 0 C-105 40 -150 40 -150 0 Z" fill="none" stroke="${INK}" stroke-width="12"/>${T(95, 20, 'ücretsiz', 54)}</g></g>
+    <g${a('p1', 'pop wobble', { out: 'p2', outfx: 'fall' })}><g transform="translate(540 300)">${panel(-300, -150, 600, 300)}<g transform="translate(-190 20) scale(1.3)"><path d="M-30 -30 V-60 a30 30 0 0 1 60 0 V-30" fill="none" stroke="${INK}" stroke-width="12"/><rect x="-48" y="-34" width="96" height="78" rx="12" fill="${YL}" ${SW}/><circle cy="2" r="9" fill="${INK}"/></g>${T(80, -30, 'Limitine', 52)}${T(80, 30, 'ulaştın', 52)}<g transform="translate(80 100)"><rect x="-150" y="-30" width="300" height="60" rx="30" fill="${YL}" ${SW}/>${T(0, 12, 'Planını yükselt', 30)}</g></g></g>
+    <g${a('p1', 'draw', { d: .7, t: .5, out: 'p2', outfx: 'fall' })}><path d="M250 160 L830 440 M830 160 L250 440" stroke="${RD}" stroke-width="22" stroke-linecap="round" fill="none"/></g>
+    <g${a('p1', 'stamp', { d: 1.2, out: 'p2' })}>${T(540, 700, 'Burada yok.', 72, INK)}</g>
+    <g${a('p2', 'rise', { t: .4 })}><g transform="translate(980 640)"><path d="M-520 -56 H-30 a30 30 0 0 1 30 30 V30 L24 64 L-30 56 H-520 a30 30 0 0 1 -30 -30 V-26 a30 30 0 0 1 30 -30 Z" fill="${WH}" ${SW}/><text${a('p2', 'type', { d: .2, t: .8 })} x="-510" y="16" ${FONT} font-size="46" fill="${INK}">Destek nerede?</text></g></g>
+    <g${a('p2', 'draw', { d: .9, t: .8 })}><path d="M160 470 H930" stroke="${GN}" stroke-width="8" fill="none"/></g>
+    <g${a('p2', 'pop', { d: 1.3 })}><g transform="translate(180 410)"><rect width="180" height="50" rx="25" fill="${GN}"/>${T(90, 36, 'Destek', 32, '#0B0F14')}</g></g>` },
   sinirsiz: { kicker: 'GOGİLİ', title: 'Çiz, alarm kur', scenes: [
     { id: 'p0', big: 'Gogili', small: 'grafik ücretsiz' },
     { id: 'p1', cue: /^çiz|^seviye|^grafi/, big: 'Sınırsız çizim', small: 'ücretsiz' },
@@ -308,7 +302,7 @@ export const PRODUCT = {
   ai: { kicker: 'GOGİLİ', title: 'Grafiğe Türkçe sor', scenes: [
     { id: 'p0', big: 'Gogili', small: 'Türkçe konuşan asistan' },
     { id: 'p1', cue: /^sor|^türkçe|^soru/, big: 'Türkçe sor', small: 'grafiği okusun' },
-    { id: 'p2', cue: /^çiz|^okus|^anlat|^cevap|^grafi/, big: 'Grafiğe çizsin', small: 'ilk 5 soru ücretsiz' }],
+    { id: 'p2', cue: /^çiz|^okus|^anlat|^cevap|^grafi/, big: 'Grafiğe çizsin', small: AI_FREE }],
     svg: () => `${SCREEN()}
     <g${a('p1', 'rise', { t: .4 })}><g transform="translate(980 600)"><path d="M-520 -56 H-30 a30 30 0 0 1 30 30 V30 L24 64 L-30 56 H-520 a30 30 0 0 1 -30 -30 V-26 a30 30 0 0 1 30 -30 Z" fill="${WH}" ${SW}/><text${a('p1', 'type', { d: .3, t: .9 })} x="-510" y="16" ${FONT} font-size="46" fill="${INK}">Destek nerede?</text></g></g>
     <g${a('p2', 'draw', { t: .8 })}><path d="M160 470 H930" stroke="${GN}" stroke-width="8" fill="none"/></g>
@@ -339,13 +333,16 @@ export const hasDrawn = st => !!DRAWN[st?.id];
 
 /* Tam sayfa çizimli video sahnesi. st: resolveStory sonucu, dur: video süresi, until: köprü (Gogili bölümü) başlangıcı */
 export function drawnHtml(st, script, voiceSec, dur, until, { wordmarkSvg = '', wordmarkLightSvg = '', no = 1, voiceAt = 0.5, sample = false, fonts = true, endT = 3.2 } = {}) {
-  const def = DRAWN[st.id], d = st.d ?? {}, prod = PRODUCT[st.bridge] ?? PRODUCT.sinirsiz, endAt = dur - endT;
+  const def = DRAWN[st.id], d = st.d ?? {}, prod = PRODUCT[st.bridge] ?? PRODUCT.koz, endAt = dur - endT;
   const scenes = def.scenes(d, st), words = wordTimes(script, voiceSec, voiceAt);
   const c0 = sceneCues(scenes, words, until), pc = productCues(prod.scenes, words, until + 0.1, endAt);
   const SC = [...scenes.map((s, i) => ({ ...s, at: c0[i] })), ...prod.scenes.map((s, i) => ({ ...s, at: pc[i] }))];
   const AT = Object.fromEntries(SC.map(s => [s.id, s.at]));
   const chunks = captionChunks(words.filter(w => w.t < endAt - 0.15));
   const title = typeof def.title === 'function' ? def.title(st) : def.title, kicker = def.kicker ?? `KRİPTO TARİHİ · ${no}. BÖLÜM`;
+  // kanca: ilk cümle ilk kareden itibaren büyük yazıyla ekranda (kaydırırken durduran an), söylenip bitince sahneye geçer
+  const hw = words.find(w => /[.!?]$/.test(w.w)), hookText = hw ? script.slice(0, script.indexOf(hw.w, script.indexOf(words[0]?.w ?? '')) + hw.w.length).trim() : '';
+  const HK = hookText && hookText.length <= 90 && hw.e < until - 1 ? hw.e + 0.15 : -1;
   const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 ${fonts ? '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;600&display=block">' : ''}
 <style>
@@ -356,6 +353,8 @@ body{width:1080px;height:1920px;background:radial-gradient(circle at 50% 40%,#F8
 #hd .h{position:absolute;left:0;right:0;top:0}
 #hd .k{display:inline-block;border:4px solid ${INK};border-radius:999px;padding:6px 26px;font-family:Outfit,Inter,sans-serif;font-weight:700;font-size:30px;letter-spacing:4px}
 #hd .t{margin-top:16px;font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:62px;letter-spacing:-1px;white-space:nowrap}
+#hk{position:absolute;left:50px;right:50px;top:340px;text-align:center;font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:88px;line-height:1.14;letter-spacing:-2px}
+#hk span{background:linear-gradient(transparent 58%,#F5B301AA 58%,#F5B301AA 92%,transparent 92%);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 12px}
 #big{position:absolute;left:40px;right:40px;top:350px;text-align:center}
 #big .b{display:inline-block;white-space:nowrap;font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:104px;line-height:1.05;letter-spacing:-3px;padding:0 18px;background:linear-gradient(transparent 58%,#F5B30188 58%,#F5B30188 92%,transparent 92%)}
 #big .s{margin-top:6px;font-size:40px;color:#6B6355;font-weight:600}
@@ -375,6 +374,7 @@ body{width:1080px;height:1920px;background:radial-gradient(circle at 50% 40%,#F8
 <div id="wm">${wordmarkLightSvg || wordmarkSvg}</div>
 <div id="hd"><div class="h" id="h1"><div class="k">${esc(kicker)}</div><div class="t">${esc(title)}</div></div>
 <div class="h" id="h2" style="opacity:0"><div class="k">${esc(prod.kicker)}</div><div class="t">${esc(prod.title)}</div></div></div>
+${HK > 0 ? `<div id="hk"><span>${esc(hookText)}</span></div>` : ''}
 <div id="big"><div class="b" id="bigb"></div><div class="s" id="bigs"></div></div>
 <svg id="ill" viewBox="0 0 1080 820" width="1080" height="820" xmlns="http://www.w3.org/2000/svg"><g id="gs">${def.svg(d, st)}</g><g id="gp">${prod.svg()}</g></svg>
 <div id="cc">${chunks.map((c, i) => `<div class="ln" id="cc${i}">${c.words.map((w, j) => `<span id="w${i}_${j}">${esc(w.w)}</span>`).join(' ')}</div>`).join('')}</div>
@@ -382,9 +382,9 @@ body{width:1080px;height:1920px;background:radial-gradient(circle at 50% 40%,#F8
 ${sample ? '<div class="sample">ÖRNEK VERİ</div>' : ''}
 <script>${ENGINE}
 start(${JSON.stringify(SC.filter(s => s.at != null).map(s => ({ id: s.id, at: s.at, big: s.big, small: s.small, count: s.count ?? null }))).replace(/</g, '\\u003c')},
-  ${JSON.stringify(AT)}, ${JSON.stringify(chunks.map(c => ({ t: c.t, w: c.words.map(w => [w.t, w.e]) })))}, ${until.toFixed(2)}, ${endAt.toFixed(2)});
+  ${JSON.stringify(AT)}, ${JSON.stringify(chunks.map(c => ({ t: c.t, w: c.words.map(w => [w.t, w.e]) })))}, ${until.toFixed(2)}, ${endAt.toFixed(2)}, ${HK.toFixed(2)});
 </script></body></html>`;
-  return { html, scenes: SC, until, endAt };
+  return { html, scenes: SC, until, endAt, hook: HK > 0 ? { text: hookText, until: HK } : null };
 }
 
 /* Sayfa motoru: her karede sahne, efekt, büyük yazı ve altyazı durumunu t'ye göre baştan kurar (geri sarılabilir) */
@@ -397,7 +397,7 @@ const tr = n => Math.round(n).toLocaleString('tr-TR');
 const FMT = { btc: v => tr(v) + ' BTC', int: tr, usdp: v => tr(v) + ' $', etf: v => Math.round(v) + ' spot ETF', pctm: v => '−%' + tr(v), pctp: v => '+%' + v.toFixed(1).replace('.', ','), pctn: v => '−%' + v.toFixed(1).replace('.', ','),
   usd: v => v >= 1e9 ? '≈ ' + (v / 1e9).toFixed(1).replace('.', ',') + ' milyar $' : v >= 1e6 ? '≈ ' + Math.round(v / 1e6) + ' milyon $' : '≈ ' + tr(v) + ' $' };
 const ORIG = { grow: '50% 100%', growx: '0% 50%', growxr: '100% 50%', wipe: '50% 100%' };
-function start(SC, AT, CH, U, END) {
+function start(SC, AT, CH, U, END, HK = -1) {
   const ELS = [...document.querySelectorAll('#ill [data-in]')].map(el => { const ds = el.dataset, fx = (ds.fx || 'fade').split(' '), A = AT[ds.in], O = ds.out ? AT[ds.out] : null, D = ds.dim ? AT[ds.dim] : null;
     if (ds.o) { el.style.transformBox = 'view-box'; el.style.transformOrigin = ds.o.split(' ').map(v => v + 'px').join(' '); }
     else { const o = fx.map(f => ORIG[f]).find(Boolean); if (o) el.style.transformOrigin = o; }
@@ -453,7 +453,10 @@ function start(SC, AT, CH, U, END) {
     for (const id of ['gs', 'gp']) { const G = $(id); G.style.transformBox = 'view-box'; G.style.transformOrigin = '540px 400px'; G.style.transform = 'scale(' + zz + ')'; }
     const bb = $('bigb'); bb.textContent = big; $('bigs').textContent = s.small || '';
     let fs = 104; bb.style.fontSize = fs + 'px'; while (bb.scrollWidth > 1000 && fs > 56) { fs -= 6; bb.style.fontSize = fs + 'px'; }
-    const bg = $('big'); bg.style.opacity = se; bg.style.transform = 'translateY(' + (1 - se) * 26 + 'px)';
+    const hk = $('hk'), ho = hk ? 1 - ease(t, HK, HK + .3) : 0;
+    if (hk) { let hf = 88; hk.style.fontSize = hf + 'px'; while (hk.scrollHeight > 205 && hf > 54) { hf -= 4; hk.style.fontSize = hf + 'px'; }
+      hk.style.opacity = ho; hk.style.transform = 'scale(' + (1 + .04 * cl(t / Math.max(HK, .1))) + ')'; }
+    const bg = $('big'); bg.style.opacity = se * (1 - ho); bg.style.transform = 'translateY(' + (1 - se) * 26 + 'px)';
     /* altyazı: o an söylenen kelime vurgulu */
     CH.forEach((c, i) => { const ln = $('cc' + i), on = t >= c.t - .05 && (i === CH.length - 1 ? t < END : t < CH[i + 1].t - .05); ln.style.opacity = on ? 1 : 0;
       c.w.forEach(([a, b], j) => { $('w' + i + '_' + j).className = t >= a && t < b + .05 ? 'on' : t >= b ? 'past' : ''; }); });
