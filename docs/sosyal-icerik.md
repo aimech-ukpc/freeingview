@@ -8,6 +8,8 @@ Düz reklam yerine önce ilgi çekici bir hikâye, sonra doğal bir bağla Gogil
 
 Haftalık düzen (Türkiye günü): Çarşamba ve Cumartesi **günün olayı** (`bugun`: takip edilen coinler içinde son 24 saatte en çok oynayan, rakamlar sunucunun gerçek ölçümünden); diğer günler **kripto tarihinden bir hikâye**. Hikâyenin yıldönümünde o hikâye öne geçer (ör. 18 Aralık → HODL). Elle seçmek için Run workflow → Hikâye: `pizza, genesis, hodl, mtgox, karapersembe, luna, ftx, etf, halving, yuzbin, bugun`.
 
+Tarih hikâyelerinde anların arkasında sinematik sahne görselleri yavaşça geçer (`img/hikaye/<hikâye>-1..3.jpg`, hikâye başına üç). Görseller bir kez Krea ile üretildi (OpenRouter üzerinden `krea/krea-2-medium`, görsel başına yaklaşık 3 sent; 30 görsel 0,90 $) ve repoda duruyor, günlük videolar yeniden üretmez. Yeni hikâyeye `scenes` komutları ekleyince **Sosyal görsel** iş akışı yalnız eksik görselleri üretir; komutlar yazı, logo ve tanınır yüz istemez. `bugun` görselsiz, canlı grafikle kalır.
+
 AI yalnızca hikâyenin kaynağı kontrol edilmiş olgularını anlatır; olgularda olmayan bir yıl yazarsa, tavsiye ya da kazanç dili kullanırsa, AI'ı sınırsız diye anlatırsa kalıp metne düşer. Yeni hikâye eklerken olguları önce kaynaktan kontrol et.
 
 Hikâye kaynakları (Aralık 2026'da kontrol edildi): Pizza Günü ve genesis blok genel kabul görmüş kayıtlar; HODL (18.12.2013, bitcointalk), Mt. Gox (Şubat 2014, ~850 bin BTC; IEEE Spectrum, PBS), Kara Perşembe (12.03.2020, 24 saatte ~%37; The Next Web), LUNA/UST (Mayıs 2022, ~40 milyar $; Time, The Block), FTX (72 saatte ~6 milyar $, 11.11.2022 iflas; Reuters/Investing.com, Fortune), spot ETF (10.01.2024, 11 fon; The Block), yarılanma (20.04.2024, 6,25 → 3,125), 100 bin $ (5.12.2024).
