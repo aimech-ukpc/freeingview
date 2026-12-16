@@ -81,7 +81,7 @@ export function storyFor(iso, forced) {
   const d = trDay(iso), md = `${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
   const yd = STORIES.find(s => s.md === md); if (yd) return yd;
   if (WEEK[d.getUTCDay()] === 'bugun') return { id: 'bugun' };
-  return STORIES[Math.floor(d.getTime() / 86400e3) % STORIES.length];
+  return STORIES[(Math.floor(d.getTime() / 86400e3) + 1) % STORIES.length];
 }
 
 /* Günün en çok oynayan coini: gerçek ölçümden olgular ve anlar */
