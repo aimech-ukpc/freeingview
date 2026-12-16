@@ -62,7 +62,14 @@ async function renderVideo(html, file, dur, voice) {
 
 const seconds = f => { try { return +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim() || 0; } catch { return 0; } };
 
+/* Telegram çağrısı; ağ hatasında 3 kez dener (büyük video yüklemesi ara sıra kopuyor) */
 async function tg(method, chat, fields = {}, file) {
+  for (let k = 1; ; k++) {
+    try { return await tgOnce(method, chat, fields, file); }
+    catch (e) { if (k >= 3 || String(e).startsWith('Error: Telegram')) throw e; console.log(`::warning::Telegram ${method} denemesi ${k} olmadı, yeniden:`, String(e.cause ?? e)); await new Promise(r => setTimeout(r, 5000 * k)); }
+  }
+}
+async function tgOnce(method, chat, fields = {}, file) {
   const fd = new FormData();
   fd.set('chat_id', chat);
   for (const [k, v] of Object.entries(fields)) fd.set(k, String(v));

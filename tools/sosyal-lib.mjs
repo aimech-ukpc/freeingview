@@ -117,7 +117,7 @@ export async function chat(key, models, sys, user, accept, fetchFn = fetch, temp
     try {
       const r = await fetchFn('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(45000),
         headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'X-Title': 'Gogili sosyal' },
-        body: JSON.stringify({ model, temperature, max_tokens: 1500, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }] }) });
+        body: JSON.stringify({ model, temperature, max_tokens: 1500, reasoning: { effort: 'low' }, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }] }) });
       const j = await r.json().catch(() => ({}));
       const c = j?.choices?.[0], raw = c?.message?.content;   // düşünen modeller jetonu düşünmeye harcayıp boş dönebilir: sınır geniş, nedeni kayda
       const t = (Array.isArray(raw) ? raw.map(p => p?.text ?? '').join('') : String(raw ?? '')).trim().replace(/^["“]|["”]$/g, '');
