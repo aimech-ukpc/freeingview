@@ -2,6 +2,7 @@
 // Dil kuralı: yalnızca ölçüm. Al/sat, hedef, tahmin yok; her içerikte "yatırım tavsiyesi vermez" notu.
 
 export const DISCLAIMER = 'Gogili ölçer, yatırım tavsiyesi vermez.';
+export const AI_FREE = 'ilk 5 soru ücretsiz';   // Gogili ücretsiz planı: AI toplam 5 soru (index.html). Ürün değişirse yalnız burası değişir.
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
 /* Türkiye saatiyle "16 Aralık 2026 · 09:00" */

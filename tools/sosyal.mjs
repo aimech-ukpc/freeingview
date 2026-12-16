@@ -15,7 +15,7 @@ import { chromium } from '@playwright/test';
 import { cardHtml, texts, writeBody } from './sosyal-lib.mjs';
 import { themeFor, writeScript, promoCaption, promoHtml, promoDur, tts, adHtml, audioArgs, PROMO } from './sosyal-tanitim.mjs';
 import { capture, serve } from './sosyal-cekim.mjs';
-import { storyFor, resolveStory, writeStory, storyCaption, storyDur, storySplit, storyIntro, STORIES } from './sosyal-hikaye.mjs';
+import { storyFor, resolveStory, writeStory, storyCaption, platformCaptions, storyDur, storySplit, storyIntro, STORIES } from './sosyal-hikaye.mjs';
 import { hasDrawn, drawnHtml } from './sosyal-anlatim.mjs';
 import { basename } from 'node:path';
 
@@ -112,7 +112,7 @@ try { execFileSync('ffmpeg', audioArgs(dur, voice, audio, { music: story ? 0.32 
 const drawn = story && hasDrawn(story) && env('ANLATIM', '1') !== '0';   // çizimli anlatım: tüm ekran çizim, uygulama ekranı kaydı yok
 if (drawn) try {
   const until = storySplit(script, voiceSec, dur);
-  const { html } = drawnHtml(story, script, voiceSec, dur, until, { wordmarkSvg: wordmark, wordmarkLightSvg: wordmarkLight, no: STORIES.findIndex(s => s.id === story.id) + 1, voiceAt: PROMO.voiceAt, sample });
+  const { html } = drawnHtml(story, script, voiceSec, dur, until, { wordmarkSvg: wordmark, wordmarkLightSvg: wordmarkLight, no: Math.max(1, STORIES.findIndex(s => s.id === story.id) + 1), voiceAt: PROMO.voiceAt, sample });
   await writeFile(`${OUT}/sahne.html`, html);
   await renderVideo(html, mp4, dur, audio);
   video = true; kind = 'çizimli anlatım';
@@ -138,6 +138,8 @@ const tgCap = plain.replace(/gogili\.app(?![\/\w])/, 'gogili.app/?ref=telegram')
 const x = plain.length <= 280 ? plain : capOf(script.split(/(?<=[.!?])\s+/).slice(-2).join(' '), { tags: false });
 await writeFile(`${OUT}/seslendirme.txt`, script); await writeFile(`${OUT}/metin-video.txt`, cap);
 await writeFile(`${OUT}/metin-x.txt`, x); await writeFile(`${OUT}/metin-telegram.txt`, tgCap);
+const pc = story ? platformCaptions(story, script) : null;                            // Instagram ve TikTok açıklamaları (Utku yapıştırır)
+if (pc) { await writeFile(`${OUT}/metin-instagram.txt`, pc.ig); await writeFile(`${OUT}/metin-tiktok.txt`, pc.tt); console.log(`\nInstagram:\n${pc.ig}\n\nTikTok:\n${pc.tt}\n`); }
 
 // Video olmazsa yedek: piyasa kartı
 let png = null, cardCap = '';
@@ -163,8 +165,10 @@ else {
   } else console.log('Yalnızca özel sohbet: kanala gönderilmedi.');
   const me = env('TG_OZEL_CHAT_ID');
   if (me) {
-    if (video) await tg('sendVideo', me, { caption: cap.slice(0, 1024), width: PROMO.w, height: PROMO.h, supports_streaming: true }, await vid());
+    const head = pc ? 'Bugünün videosu. Sıradaki mesajlar: 1) Instagram açıklaması, 2) TikTok açıklaması, 3) X metni. Mesaja uzun basıp Kopyala de.' : cap;
+    if (video) await tg('sendVideo', me, { caption: head.slice(0, 1024), width: PROMO.w, height: PROMO.h, supports_streaming: true }, await vid());
+    if (pc) { await tg('sendMessage', me, { text: pc.ig }); await tg('sendMessage', me, { text: pc.tt }); }
     await tg('sendMessage', me, { text: x });
-    console.log('Video ve X metni özel sohbete gönderildi.');
+    console.log(`Video${pc ? ', Instagram ve TikTok açıklamaları' : ''} ve X metni özel sohbete gönderildi.`);
   } else console.log('TG_OZEL_CHAT_ID yok: video yalnızca Artifacts içinde.');
 }
