@@ -27,15 +27,17 @@ export function captionChunks(words, max = 22) {
 const low = w => w.w.toLocaleLowerCase('tr').replace(/^["'“‘(]+/, '');
 
 /* Hikâye sahnelerinin başlangıçları: her sahnenin cue'su metinde ilk geçtiği kelimenin zamanı; bulunamazsa eşit aralık. Sırası korunur. */
-export function sceneCues(scenes, words, until, start = 0.3) {
+export function sceneCues(scenes, words, until, start = 0.3, { maxGap = 5 } = {}) {
   const n = scenes.length, even = i => start + (until - start) * i / n;
-  const hook = words.find(w => /[.!?]$/.test(w.w));                       // kanca cümlesi çoğu zaman sonraki sahnelerin kelimelerini erken söyler
-  let last = Math.max(-1, (hook ? hook.e : 0) - 0.8);
+  // kısa kanca cümlesi sonraki sahnelerin kelimelerini erken söyleyebilir, o yüzden atlanır; uzun kanca hikâyenin kendisidir, atlanmaz
+  const hook = words.find(w => /[.!?]$/.test(w.w)), skip = hook && hook.e - start < 4 ? hook.e - 0.8 : start;
+  let from = Math.max(-1, skip), prev = start;
   return scenes.map((s, i) => {
     if (i === 0) return start;
-    const w = s.cue ? words.find(x => x.t > last + 0.8 && x.t < until - 1 && s.cue.test(low(x))) : null;
+    const w = s.cue ? words.find(x => x.t > from + 0.8 && x.t < until - 1 && s.cue.test(low(x))) : null;
     if (!w && s.opt) return null;                                                      // isteğe bağlı sahne: kelimesi geçmiyorsa hiç gelmez
-    return (last = Math.max(last + (i > 1 ? 1.6 : 0.8), w ? w.t - 0.15 : even(i)));
+    const want = Math.min(w ? w.t - 0.15 : even(i), prev + maxGap);                  // ekran uzun süre donmasın
+    return (from = prev = Math.max(prev + (i > 1 ? 1.6 : 0.8), want));
   });
 }
 
@@ -104,7 +106,7 @@ const cube = (x, y, s, f1 = '#FFE08A', f2 = YL, f3 = '#D99A00') => `<g transform
 const GENESIS = () => {
   const links = (x1, x2, y) => `<path d="M${x1} ${y} H${x2}" stroke="${INK}" stroke-width="10" stroke-dasharray="26 16" stroke-linecap="round"/>`;
   return `
-  <g${a('blok', 'pop', { out: 'gazete' })}>${cube(270, 240, 190)}<g${a('sifir', 'pop')}>${T(188, 470, '0', 150)}</g></g>
+  <g${a('blok', 'pop breathe', { out: 'gazete' })}>${cube(270, 240, 190)}<g${a('sifir', 'pop')}>${T(188, 470, '0', 150)}</g></g>
   ${[[590, 1], [780, 2], [950, 3]].map(([x, n], i) => `<g${a('sifir', 'slideR', { d: .2 + i * .2, out: 'gazete' })}>${links(x - 150, x - 85, 380)}${cube(x, 330, 80, '#FBF8F2', '#E3DACB', '#CFC5B3')}${T(x - 35, 440, String(n), 54, '#8A8170')}</g>`).join('')}
   <g${a('gazete', 'pop', { out: 'kurtarma' })}><g transform="translate(540 400) rotate(-4)">${panel(-330, -300, 660, 600)}
    <text x="0" y="-205" text-anchor="middle" font-family="DejaVu Serif,Georgia,serif" font-weight="700" font-size="76" fill="${INK}">The Times</text>
@@ -130,7 +132,7 @@ const HODL = () => `
   <g${a('slogan', 'stamp', { d: .7 })}>${stamp(520, 740, 'HODL', GN, -8, 100)}</g>`;
 
 const MTGOX = () => `
-  <g${a('borsa', 'rise', { dim: 'kayip' })}>${building(290, 70, 500, 640, 'MT. GOX')}<rect x="480" y="470" width="120" height="200" rx="8" fill="#5B4636" ${SW}/></g>
+  <g${a('borsa', 'rise breathe', { dim: 'kayip' })}>${building(290, 70, 500, 640, 'MT. GOX')}<rect x="480" y="470" width="120" height="200" rx="8" fill="#5B4636" ${SW}/></g>
   <g${a('durdu', 'draw', { t: .7, dim: 'kayip' })}><path d="M440 520 Q540 590 640 520 M440 600 Q540 670 640 600" fill="none" stroke="#6B7584" stroke-width="14" stroke-linecap="round" stroke-dasharray="22 10"/></g>
   <g${a('durdu', 'drop', { d: .5, dim: 'kayip' })}><g transform="translate(540 600)"><path d="M-40 -40 V-80 a40 40 0 0 1 80 0 V-40" fill="none" stroke="${INK}" stroke-width="16"/><rect x="-64" y="-46" width="128" height="104" rx="16" fill="${YL}" ${SW}/><circle cx="0" cy="0" r="12" fill="${INK}"/><rect x="-5" y="0" width="10" height="30" fill="${INK}"/></g></g>
   <g${a('durdu', 'stamp', { d: 1, out: 'kayip' })}>${stamp(540, 280, 'KAPALI', RD, -8, 70)}</g>
@@ -143,7 +145,7 @@ const KARA = () => {
     return `<g${a('likid', 'tip', { d: .3 + i * .2, t: .45, r: 64, o: `${x + 60} 770` })}><rect x="${x}" y="560" width="60" height="210" rx="10" fill="${WH}" ${SW}/><path d="M${x + 6} 665 H${x + 54}" stroke="${INK}" stroke-width="5"/><circle cx="${x + 30}" cy="612" r="9" fill="${INK}"/><circle cx="${x + 30}" cy="718" r="9" fill="${INK}"/></g>`; }).join('');
   const cs = [[160, 180, 160, 150, 200], [220, 170, 210, 160, 230], [280, 215, 250, 205, 290], [340, 250, 320, 240, 360], [400, 320, 300, 280, 330], [460, 300, 380, 290, 400], [520, 380, 430, 370, 450]];
   return `
-  <g${a('gun', 'pop', { out: 'dusus' })}>${cal(360, 420, 'MART', '12', 340, INK)}</g>
+  <g${a('gun', 'pop breathe', { out: 'dusus' })}>${cal(360, 420, 'MART', '12', 380, INK)}</g>
   <g${a('gun', 'pop float', { d: .4, out: 'dusus' })}><g transform="translate(800 240)"><path d="M-150 40 a70 70 0 0 1 40 -120 a95 95 0 0 1 175 -10 a70 70 0 0 1 75 130 Z" fill="#6B7584" ${SW}/><path d="M-10 50 L-50 140 L0 140 L-30 220" fill="none" stroke="${YL}" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/></g></g>
   <g${a('dusus', 'rise', { dim: 'likid' })}>${panel(80, 30, 920, 470)}${cs.map(c => candle(...c)).join('')}
    <g${a('dusus', 'draw', { d: .3, t: 1.2 })}>${line([[540, 420], [640, 380], [700, 450], [790, 410], [860, 470], [940, 480]], RD, 12)}</g>
@@ -155,8 +157,8 @@ const KARA = () => {
 const LUNA = () => `
   <g${a('ust', 'rise', { out: 'luna' })}><rect x="150" y="300" width="80" height="400" rx="10" fill="${LG}" ${SW}/><rect x="110" y="680" width="160" height="40" rx="10" fill="${LG}" ${SW}/><g transform="translate(190 260)">${panel(-90, -60, 180, 120, WH)}${T(0, 26, '1 $', 72)}</g></g>
   <path${a('ust', 'draw', { d: .4, t: .6, out: 'bag', od: .2 })} d="M240 360 Q360 470 450 400" fill="none" stroke="${INK}" stroke-width="10" stroke-dasharray="18 10" stroke-linecap="round"/>
-  <g${a('ust', 'pop', { d: .2, out: 'bag', od: .4, outfx: 'fall' })}>${coin(540, 400, 95, 'UST', CY)}</g>
-  <g${a('ust', 'pop', { d: .5, out: 'luna', outfx: 'fall' })}><g transform="translate(850 380)"><circle r="95" fill="#FFE08A" ${SW}/><path d="M20 -60 a62 62 0 1 0 30 112 a74 74 0 1 1 -30 -112 Z" fill="#B48CF2" stroke="${INK}" stroke-width="5"/>${T(0, 150, 'LUNA', 46)}</g></g>
+  <g${a('ust', 'pop float', { d: .2, out: 'bag', od: .4, outfx: 'fall' })}>${coin(540, 400, 95, 'UST', CY)}</g>
+  <g${a('ust', 'pop float', { d: .5, out: 'luna', outfx: 'fall' })}><g transform="translate(850 380)"><circle r="95" fill="#FFE08A" ${SW}/><path d="M20 -60 a62 62 0 1 0 30 112 a74 74 0 1 1 -30 -112 Z" fill="#B48CF2" stroke="${INK}" stroke-width="5"/>${T(0, 150, 'LUNA', 46)}</g></g>
   <g${a('bag', 'pop', { d: .1, out: 'luna' })}><path d="M330 400 L360 440 L340 450 L372 500" fill="none" stroke="${RD}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>${T(540, 200, '1 $ ?', 96, RD)}</g>
   <g${a('luna', 'rise', { out: 'silin' })}>${panel(80, 40, 920, 700)}<g${a('luna', 'draw', { d: .2, t: 1.6 })}>${line([[140, 120], [300, 140], [420, 200], [520, 380], [600, 470], [700, 600], [820, 660], [940, 680]], RD, 14)}</g>${T(150, 720, 'LUNA', 40, '#6B7584', 'start')}</g>
   <g${a('luna', 'pop', { d: 1.4, out: 'silin' })}>${T(760, 300, '−%99', 120, RD)}</g>
@@ -190,7 +192,7 @@ const HALVING = () => {
   <g${a('dort', 'pop', { out: 'tarih' })}>${half(-1)}${T(470, 440, '₿', 190, '#C98F00')}</g>
   <g${a('dort', 'pop', { out: 'dort', od: 1.4, outfx: 'away' })}>${half(1)}</g>
   <path${a('dort', 'draw', { d: .6, t: .7, out: 'tarih' })} d="M540 130 V630" stroke="${RD}" stroke-width="10" stroke-dasharray="26 16" stroke-linecap="round"/>
-  <g${a('dort', 'pop', { d: 1.6, out: 'tarih' })}><g transform="translate(830 380)"><circle r="90" fill="${WH}" ${SW}/>${T(0, 26, '÷ 2', 74, RD)}</g></g>
+  <g${a('dort', 'pop breathe', { d: 1.6, out: 'tarih' })}><g transform="translate(830 380)"><circle r="90" fill="${WH}" ${SW}/>${T(0, 26, '÷ 2', 74, RD)}</g></g>
   <g${a('tarih', 'pop', { out: 'odul' })}>${cal(310, 330, 'NİSAN', '20', 340)}</g>
   <g${a('tarih', 'fade', { out: 'odul' })}><path d="M600 560 H980" stroke="${LG}" stroke-width="10" stroke-linecap="round"/>${[0, 1, 2, 3].map(i => `<g${a('tarih', 'pop', { d: .3 + i * .25 })}><g transform="translate(${630 + i * 110} 560)"><circle r="${i === 3 ? 48 : 34}" fill="${i === 3 ? GN : WH}" ${SW}/>${T(0, i === 3 ? 17 : 13, String(i + 1), i === 3 ? 48 : 36)}</g></g>`).join('')}${T(800, 680, 'yarılanma', 44, '#6B7584')}</g>
   ${stack(300, 8, '6,25', 0)}${stack(780, 4, '3,125', .9)}
@@ -213,7 +215,7 @@ const TODAY = m => {
   const pts = cl.map((v, i) => [Math.round(X(i)), Math.round(Y(v))]), sym = base(m.sym);
   const buy = m.buy3 != null ? Math.max(0, Math.min(100, m.buy3)) : null;
   return `
-  <g${a('coin', 'pop spin', { out: 'yuzde', outfx: 'up' })}>${coin(540, 380, 190, sym.slice(0, 4), up ? '#9BE3BE' : '#F4A9A1')}</g>
+  <g${a('coin', 'pop spin float', { out: 'yuzde', outfx: 'up' })}>${coin(540, 380, 190, sym.slice(0, 4), up ? '#9BE3BE' : '#F4A9A1')}</g>
   <g${a('yuzde', 'rise')}>${panel(80, 40, 920, 580)}<g${a('yuzde', 'draw', { d: .2, t: 1.6 })}>${line(pts, col, 10, 'tdl')}</g>
    <g${a('yuzde', 'follow', { d: .2, t: 1.6, path: 'tdl' })}>${dot(col, 15)}</g>${T(140, 590, '24 saat', 36, '#6B7584', 'start')}${T(940, 590, sym, 36, '#6B7584', 'end')}</g>
   <g${a('aralik', 'growx', { t: .6 })}><path d="M120 180 H960" stroke="${GN}" stroke-width="6" stroke-dasharray="20 14"/></g>
@@ -419,7 +421,8 @@ function start(SC, AT, CH, U, END) {
         case 'ring': rot += Math.sin(lt * 26) * 16 * (lt < 1.6 ? 1 : .25); break;
         case 'float': ty += Math.sin(lt * 2.4) * 7; break;
         case 'blink': op *= Math.floor(lt * 2.4) % 2 ? .1 : 1; break;
-        case 'spin': if (lt < 1.4) sx *= Math.cos(lt * Math.PI * 2 / 1.4) || .001; break;
+        case 'spin': if (lt < 1.4) sx *= Math.max(.02, Math.abs(Math.cos(lt * Math.PI * 2 / 1.4))); break;
+        case 'breathe': { const b = 1 + Math.sin(lt * 2.2) * .025; sx *= b; sy *= b; break; }
         case 'tip': rot += E.r * p * p; break;
         case 'stamp': { const s = 1 + (1 - e) * 1.4; sx *= s; sy *= s; op *= cl(p * 4); break; }
         case 'steam': ty -= (lt * 36) % 34; op *= .65; break;
