@@ -69,7 +69,7 @@ const lastPx = new Map<string, number>();
    Sessizlikte eski soket bırakılır ve yenisi doğrudan açılır: kapanması beklenmez. (16 Ara: bağlanırken takılan soket
    kapanış olayı vermedi, akış saatlerce "sessiz, yeniden" döngüsünde kaldı.) Eski soketin olayları yok sayılır. */
 function stream(name: string, url: string, onMsg: (s: string) => void, onOpen?: (ws: WebSocket) => void) {
-  let ws: WebSocket | null = null, last = Date.now(), wait = 1000, gen = 0, timer: number | undefined;
+  let ws: WebSocket | null = null, last = Date.now(), wait = 1000, gen = 0, timer: ReturnType<typeof setTimeout> | undefined;
   const drop = (s: WebSocket | null) => { if (!s) return; s.onopen = s.onmessage = s.onclose = s.onerror = null; try { s.close(); } catch { /* zaten kapalı */ } };
   const later = () => { if (timer !== undefined) return; timer = setTimeout(() => { timer = undefined; open(); }, wait); wait = Math.min(60000, wait * 2); };
   const open = () => {
