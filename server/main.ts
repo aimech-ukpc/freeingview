@@ -65,13 +65,23 @@ async function onHits(hits: Hit[]) {
 const handle = (evs: Ev[]) => { for (const e of evs) { stat.events++; if (REC && e.t === 'liq') REC.addLiq(liqRow(e)); if ('px' in e && e.px > 0) lastPx.set(e.ex + ':' + e.sym, e.px); const h = eng.on(e); if (h.length) onHits(h).catch(e2 => stat.err = String(e2)); } };
 const lastPx = new Map<string, number>();
 
-/* ---------- WebSocket: yeniden bağlanan, 30 sn sessizlikte bağlantıyı yenileyen ---------- */
+/* ---------- WebSocket: yeniden bağlanan, 30 sn sessizlikte bağlantıyı yenileyen ----------
+   Sessizlikte eski soket bırakılır ve yenisi doğrudan açılır: kapanması beklenmez. (16 Ara: bağlanırken takılan soket
+   kapanış olayı vermedi, akış saatlerce "sessiz, yeniden" döngüsünde kaldı.) Eski soketin olayları yok sayılır. */
 function stream(name: string, url: string, onMsg: (s: string) => void, onOpen?: (ws: WebSocket) => void) {
-  let ws: WebSocket | null = null, last = Date.now(), wait = 1000;
-  const open = () => { ws = new WebSocket(url); ws.onopen = () => { wait = 1000; last = Date.now(); log('bağlandı', name); onOpen?.(ws!); };
-    ws.onmessage = e => { last = Date.now(); stat.ws[name] = last; onMsg(String(e.data)); };
-    ws.onclose = () => { setTimeout(open, wait); wait = Math.min(60000, wait * 2); }; ws.onerror = () => ws?.close(); };
-  setInterval(() => { if (Date.now() - last > 30000) { log('sessiz, yeniden', name); last = Date.now(); ws?.close(); } }, 10000);
+  let ws: WebSocket | null = null, last = Date.now(), wait = 1000, gen = 0, timer: number | undefined;
+  const drop = (s: WebSocket | null) => { if (!s) return; s.onopen = s.onmessage = s.onclose = s.onerror = null; try { s.close(); } catch { /* zaten kapalı */ } };
+  const later = () => { if (timer !== undefined) return; timer = setTimeout(() => { timer = undefined; open(); }, wait); wait = Math.min(60000, wait * 2); };
+  const open = () => {
+    clearTimeout(timer); timer = undefined; const my = ++gen; drop(ws); ws = null; last = Date.now();
+    let s: WebSocket; try { s = new WebSocket(url); } catch (e) { log('bağlanamadı', name, String(e)); later(); return; }
+    ws = s;
+    s.onopen = () => { if (my !== gen) return; wait = 1000; last = Date.now(); log('bağlandı', name); onOpen?.(s); };
+    s.onmessage = e => { if (my !== gen) return; last = Date.now(); stat.ws[name] = last; onMsg(String(e.data)); };
+    s.onclose = e => { if (my !== gen) return; log('kapandı', name, e.code, e.reason || ''); later(); };
+    s.onerror = e => { if (my !== gen) return; log('soket hatası', name, (e as ErrorEvent).message ?? ''); later(); };
+  };
+  setInterval(() => { if (Date.now() - last > 30000) { log('sessiz, yeniden', name, ws?.readyState ?? '-'); open(); } }, 10000);
   open(); return () => ws;
 }
 stream('binance', BINANCE_ALL, s => handle(parseBinance(s)));
