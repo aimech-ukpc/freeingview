@@ -36,7 +36,7 @@ export function sceneCues(scenes, words, until, start = 0.3, { maxGap = 5 } = {}
     if (i === 0) return start;
     const w = s.cue ? words.find(x => x.t > from + 0.8 && x.t < until - 1 && s.cue.test(low(x))) : null;
     if (!w && s.opt) return null;                                                      // isteğe bağlı sahne: kelimesi geçmiyorsa hiç gelmez
-    const want = Math.min(w ? w.t - 0.15 : even(i), prev + maxGap);                  // ekran uzun süre donmasın
+    const want = Math.min(w ? w.t - 0.15 : even(i), Math.max(prev + maxGap, i === 1 && hook ? hook.e + 0.1 : 0));  // kanca bitmeden ikinci sahne gelmez                  // ekran uzun süre donmasın
     return (from = prev = Math.max(prev + (i > 1 ? 1.6 : 0.8), want));
   });
 }
