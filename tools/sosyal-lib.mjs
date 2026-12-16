@@ -117,11 +117,12 @@ export async function chat(key, models, sys, user, accept, fetchFn = fetch, temp
     try {
       const r = await fetchFn('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(45000),
         headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'X-Title': 'Gogili sosyal' },
-        body: JSON.stringify({ model, temperature, max_tokens: 400, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }] }) });
+        body: JSON.stringify({ model, temperature, max_tokens: 1500, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }] }) });
       const j = await r.json().catch(() => ({}));
-      const t = String(j?.choices?.[0]?.message?.content ?? '').trim().replace(/^["“]|["”]$/g, '');
+      const c = j?.choices?.[0], raw = c?.message?.content;   // düşünen modeller jetonu düşünmeye harcayıp boş dönebilir: sınır geniş, nedeni kayda
+      const t = (Array.isArray(raw) ? raw.map(p => p?.text ?? '').join('') : String(raw ?? '')).trim().replace(/^["“]|["”]$/g, '');
       if (!r.ok) { why.push(`${model}: HTTP ${r.status} ${String(j?.error?.message ?? '').slice(0, 120)}`); continue; }
-      const bad = accept(t);
+      const bad = accept(t) && (t ? accept(t) : `boş cevap (bitiş: ${c?.finish_reason ?? '?'}, jeton: ${j?.usage?.completion_tokens ?? '?'})`);
       if (bad) { why.push(`${model}: ${bad}`); continue; }
       return { text: t, by: j.model ?? model, why };
     } catch (e) { why.push(`${model}: ${String(e).slice(0, 120)}`); }
