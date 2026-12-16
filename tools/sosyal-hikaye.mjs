@@ -161,6 +161,31 @@ export function storyCaption(st, script, { tags = true } = {}) {
   return `${body}\n\n${DISCLAIMER}${tags ? `\n${st.tags} #gogili` : ''}`;
 }
 
+/* Instagram ve TikTok açıklamaları: Utku kopyalayıp yapıştırır. Kural tabanlı (yapay zekâ yok), metin seslendirmeden çıkar.
+   İlk satır kanca (akışta görünen tek satır), aranan kelimeler metnin içinde, 3-5 konuya uygun etiket, "link profilde".
+   Rakip adı yok; yapay zekâ için ürünün bugünkü ifadesi (AI_FREE). */
+const SEO = { pizza: 'Bitcoin Pizza Günü hikâyesi', genesis: 'Bitcoin ilk blok, genesis blok', hodl: 'HODL ne demek', mtgox: 'Mt. Gox borsası ne oldu',
+  karapersembe: 'Kara Perşembe, bitcoin çöküşü', luna: 'LUNA ve UST çöküşü', ftx: 'FTX nasıl battı', etf: 'spot Bitcoin ETF nedir', halving: 'Bitcoin halving, yarılanma nedir',
+  yuzbin: 'Bitcoin 100 bin dolar', destek: 'destek ve direnç nasıl çizilir', trend: 'trend çizgisi nasıl çizilir', likidasyon: 'likidasyon nedir',
+  mum: 'mum grafik nasıl okunur', fomo: 'FOMO nedir', kaldirac: 'kaldıraç nedir, likidasyon nasıl olur', plan: 'işlemden çıkış planı',
+  ekran: 'fiyat alarmı nasıl kurulur', ciz: 'ücretsiz grafik çizim', sor: 'yapay zekâ ile grafik analizi', alarm: 'ücretsiz fiyat alarmı' };
+const ASK = { tarih: 'Bunu biliyor muydun? Yorumlara yaz.', ders: 'Sıradaki derste ne anlatalım? Yorumlara yaz.', tuzak: 'Sen de bu tuzağa düştün mü? Yorumlara yaz.',
+  ipucu: 'Grafiğe ilk ne sorardın? Yorumlara yaz.', bugun: 'Sence bugün ne oldu? Yorumlara yaz.' };
+const tagsOf = (st, extra) => [...new Set([...(st.tags ?? '').split(/\s+/).filter(Boolean), ...extra])].slice(0, 5).join(' ');
+export function platformCaptions(st, script) {
+  const kind = st.kind ?? (st.id === 'bugun' ? 'bugun' : 'tarih'), clean = x => x.replace(/yüzde\s+(\d+(?:,\d+)?)/ig, '%$1').trim();
+  const s = script.replace(/\s*gogili nokta app\.?\s*$/i, '').split(/(?<=[.!?])\s+/).map(clean).filter(Boolean);
+  if (s.length > 2 && s[0].length < 25) s.splice(0, 2, `${s[0]} ${s[1]}`);              // "%2." tek başına kanca olmaz
+  const bi = s.findIndex((x, i) => i > 0 && /gogili/i.test(x)), hook = s[0], body = s.slice(1, bi > 0 ? bi : Math.max(1, s.length - 1));
+  const seo = st.id === 'bugun' ? `${st.item ? spoken(st.item.sym) : 'kripto'} bugün ne yaptı, günün kripto hareketi` : SEO[st.id] ?? st.title ?? 'kripto grafik';
+  const koz = `Gogili'de grafik çizimi sınırsız ve ücretsiz; çizerken "limitine ulaştın" uyarısı çıkmaz, kart istenmez. Grafiğe Türkçe sor, yapay zekâ üstüne çizsin (${AI_FREE}).`;
+  const ig = [hook, '', body.join(' '), '', koz, '', `Konu: ${seo}.`, 'Sonra bakmak için kaydet, her gün yeni bir video için takip et.', 'Link profilde: gogili.app', '', DISCLAIMER, '',
+    tagsOf(st, ['#kripto', '#teknikanaliz', '#gogili'])].join('\n');
+  const tt = [`${hook} ${seo[0].toLocaleUpperCase('tr-TR') + seo.slice(1)}.`, body[0] ?? '', `Gogili'de çizim sınırsız ve ücretsiz, grafiğe Türkçe sor yapay zekâ çizsin. Link profilde.`, ASK[kind], DISCLAIMER, '',
+    tagsOf(st, ['#kripto', '#bitcoin', '#gogili'])].filter(x => x !== undefined).join('\n').replace(/\n{3,}/g, '\n\n');
+  return { ig, tt };
+}
+
 /* Hikâyenin bittiği an (köprü cümlesi başlar): metnin karakter oranıyla, köprüye en az minShots sn kalır */
 export function storySplit(script, voiceSec, dur, { voiceAt = 0.5, end = 3.2, minShots = 4.5 } = {}) {
   // köprü, Gogili'nin ilk geçtiği cümledir (sondaki "gogili nokta app" sayılmaz); yoksa son iki cümle

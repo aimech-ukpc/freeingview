@@ -139,7 +139,7 @@ for (const th of THEMES) test(`reklam kurgusu (${th}): kanca, kareler ve alt yaz
 
 /* ---------- Hikâye videoları (tools/sosyal-hikaye.mjs) ---------- */
 import { drawnHtml, wordTimes, captionChunks, sceneCues, DRAWN, PRODUCT } from '../tools/sosyal-anlatim.mjs';
-import { STORIES, ALL, today, storyFor, resolveStory, acceptStory, writeStory, storyCaption, storySplit, storyIntro, storyDur } from '../tools/sosyal-hikaye.mjs';
+import { STORIES, ALL, today, storyFor, resolveStory, acceptStory, writeStory, storyCaption, storySplit, storyIntro, storyDur, platformCaptions } from '../tools/sosyal-hikaye.mjs';
 
 test('hikâye: kalıp metinler kurallara uyar, uydurma yıl ve tavsiye reddedilir', async () => {
   for (const s of [...ALL, { id: 'bugun' }]) {
@@ -157,6 +157,22 @@ test('hikâye: kalıp metinler kurallara uyar, uydurma yıl ve tavsiye reddedili
   const r = await writeStory(st, 'k', ['m'], ai);
   expect(r.by).toBe('kalıp');
   expect(storyCaption(st, r.script)).toContain(DISCLAIMER);
+});
+
+test('hikâye: Instagram ve TikTok açıklamaları kancayla açılır, kurala uyar', () => {
+  for (const s of [...ALL, { id: 'bugun' }]) {
+    const st = resolveStory(s, data.items), f = st.fallback(), { ig, tt } = platformCaptions(st, f);
+    for (const [k, t] of [['ig', ig], ['tt', tt]]) {
+      const n = (t.match(/#\S+/g) ?? []).length;
+      expect(n, `${st.id} ${k}`).toBeGreaterThanOrEqual(3); expect(n, `${st.id} ${k}`).toBeLessThanOrEqual(5);
+      expect(guard(t).ok, `${st.id} ${k} ${guard(t).bad}`).toBe(true);
+      expect(t).not.toMatch(/trading\s?view|binance|sınırsız yapay|yapay zekâ sınırsız/i);
+      expect(t).toContain(DISCLAIMER); expect(t.toLowerCase()).toContain('link profilde');
+      expect(t.split('\n')[0].length, `${st.id} ${k}`).toBeGreaterThan(20);
+    }
+    expect(ig.length).toBeLessThanOrEqual(2200); expect(tt.length).toBeLessThanOrEqual(2200);
+    expect(ig).toContain('sınırsız ve ücretsiz');
+  }
 });
 
 test('hikâye: haftalık düzen, yıldönümü önce, elle seçim', () => {
