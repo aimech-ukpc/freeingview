@@ -164,17 +164,18 @@ test('hikâye: haftalık düzen, yıldönümü önce, elle seçim', () => {
   expect(storySplit('Bir. İki. Üç. Dört bağ. gogili nokta app', 20, 25)).toBeLessThan(25 - 3.2 - 4);
 });
 
-for (const id of ['pizza', 'bugun']) test(`hikâye videosu (${id}): önce hikâye anları, sonra uygulama kareleri, sonda marka ve not`, async ({ page }) => {
+for (const [id, img] of [['pizza', false], ['pizza', true], ['bugun', false]]) test(`hikâye videosu (${id}${img ? ', sahne görselli' : ''}): önce hikâye anları, sonra uygulama kareleri, sonda marka ve not`, async ({ page }) => {
   const st = resolveStory(storyFor('2026-12-16T06:00:00Z', id), data.items), dur = 26, until = 14;
   const shots = Object.fromEntries(PLAN[st.shots].map(s => [s.id, PX]));
   await page.setViewportSize({ width: PROMO.w, height: PROMO.h });
-  await page.setContent(adHtml(st.shots, shots, data, wordmark, { fonts: false, dur, intro: storyIntro(st, until, { wordmarkSvg: wordmark }) }));
+  await page.setContent(adHtml(st.shots, shots, data, wordmark, { fonts: false, dur, intro: storyIntro(st, until, { wordmarkSvg: wordmark, images: img ? [PX, PX, PX] : [] }) }));
   const op = s => page.locator(s).first().evaluate(e => +getComputedStyle(e).opacity);
   const beats = st.beats(), span = (until - .3) / beats.length;
   for (let i = 0; i < beats.length; i++) {
     await page.evaluate(t => window.frame(t), .3 + i * span + span / 2);
     expect(await op('#intro')).toBe(1);
     expect(await op('#bt' + i), `an ${i}`).toBeGreaterThan(.9);
+    if (img) expect(Math.max(...await page.locator('.bgi').evaluateAll(es => es.map(e => +getComputedStyle(e).opacity))), 'sahne görseli görünür').toBeGreaterThan(.5);
     const b = await page.locator('#bt' + i).boundingBox();
     expect(b.x).toBeGreaterThanOrEqual(0); expect(b.x + b.width).toBeLessThanOrEqual(PROMO.w);
     expect(b.y + b.height, 'güvenli alanın üstünde').toBeLessThanOrEqual(PROMO.h - PROMO.safeBottom);

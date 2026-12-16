@@ -15,7 +15,8 @@ import { chromium } from '@playwright/test';
 import { cardHtml, texts, writeBody } from './sosyal-lib.mjs';
 import { themeFor, writeScript, promoCaption, promoHtml, promoDur, tts, adHtml, audioArgs, PROMO } from './sosyal-tanitim.mjs';
 import { capture, serve } from './sosyal-cekim.mjs';
-import { storyFor, resolveStory, writeStory, storyCaption, storyDur, storySplit, storyIntro } from './sosyal-hikaye.mjs';
+import { storyFor, resolveStory, writeStory, storyCaption, storyDur, storySplit, storyIntro, scenePath } from './sosyal-hikaye.mjs';
+import { existsSync } from 'node:fs';
 import { basename } from 'node:path';
 
 const env = (k, d = '') => process.env[k] || d;
@@ -109,7 +110,9 @@ try { execFileSync('ffmpeg', audioArgs(dur, voice, audio, { music: story ? 0.32 
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...(voice ? ['-i', voice, '-af', `adelay=${PROMO.voiceAt * 1000}:all=1,apad`] : ['-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo']), '-t', String(dur), '-ac', '2', audio]); }
 try {
   const shots = await capture(theme, shotData, ROOT, OUT);
-  const intro = story ? storyIntro(story, storySplit(script, voiceSec, dur), { wordmarkSvg: wordmark }) : null;
+  const images = (story?.scenes ?? []).map((_, n) => scenePath(story.id, n)).filter(f => existsSync(new URL(f, root))).map(f => '/' + f);   // sahne görselleri (varsa)
+  const intro = story ? storyIntro(story, storySplit(script, voiceSec, dur), { wordmarkSvg: wordmark, images }) : null;
+  if (story) console.log(`Sahne görseli: ${images.length}`);
   await writeFile(`${OUT}/sahne.html`, adHtml(theme, Object.fromEntries(shots.map(s => [s.id, basename(s.f)])), shotData, wordmark, { sample, dur, intro }));
   const srv = await serve(ROOT);
   try { await renderVideo(`${srv.url}/${OUT}/sahne.html`, mp4, dur, audio); } finally { await srv.close(); }

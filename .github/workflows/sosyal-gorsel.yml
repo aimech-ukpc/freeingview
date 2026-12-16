@@ -1,0 +1,36 @@
+name: Sosyal görsel
+# Hikâye sahne görsellerini bir kez üretir (Krea, OpenRouter üzerinden; görsel başına yaklaşık 3 sent) ve bu dala işler.
+# Elle: Actions → Sosyal görsel → Run workflow. Var olan görseller atlanır.
+on:
+  workflow_dispatch:
+    inputs:
+      hikaye:
+        description: "Yalnız bu hikâye (boşsa hepsi)"
+        type: string
+        default: ''
+      yeniden:
+        description: "Var olanları da yeniden üret"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - run: node tools/sosyal-gorsel.mjs ${{ inputs.hikaye }}
+        env:
+          OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
+          FORCE: ${{ inputs.yeniden && '1' || '0' }}
+      - name: Dala işle
+        if: always()
+        run: |
+          git add img/hikaye
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Sosyal: hikâye sahne görselleri (Krea)"
+          git push
