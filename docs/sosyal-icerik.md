@@ -1,10 +1,17 @@
 # Sosyal içerik (otomatik)
 
-Her gün 09:00 (TR) iş sunucusunun `/kart` ucundan BTC, ETH, SOL ölçümleri alınır, kısa bir metin yazılır (AI; süzgeçten geçmezse kalıp metin) ve 1080×1350 marka kartı çizilir. Kod: `tools/sosyal.mjs`, `tools/sosyal-lib.mjs`. Zamanlayıcı: `.github/workflows/sosyal.yml`.
+Her gün 09:00 (TR) sesli, dikey (1080×1920) bir tanıtım videosu üretilir. Kod: `tools/sosyal.mjs`, `tools/sosyal-tanitim.mjs` (tema, seslendirme, sahne), `tools/sosyal-lib.mjs` (süzgeç, kart, AI çağrısı). Zamanlayıcı: `.github/workflows/sosyal.yml`.
 
-Ayrıca 12 saniyelik dikey video (`video.mp4`, 1080×1920) çizilir: başlık, üç paritenin çizgisi sırayla çizilir, sonda marka, adres ve not. Alttaki 380 px boş bırakılır (TikTok/Reels yazıları oraya biner). Ses izi sessizdir; müziği uygulamada eklersin.
+Temalar gün gün sırayla döner (elle seçmek için Run workflow → Tema):
+- `ai`: "Grafiğe sor. Türkçe cevaplasın." Soru yazılır, Gogili o günün gerçek ölçümüyle cevaplar, "İlk 5 soru ücretsiz" rozeti.
+- `sinirsiz`: "Çizim sınırı yok. Ücret yok." Grafiğe çizimler birikir, sayaç ∞ olur; sınırsız çizim, sınırsız alarm, reklamsız, 0 ₺.
+- `nabiz`: "Piyasanın içini gör." BTC, ETH, SOL ve alıcı-satıcı baskısı.
 
-Çıktılar her çalışmada Actions → Sosyal içerik → Artifacts → `sosyal-cikti`: `kart.png`, `video.mp4`, `metin-x.txt` (bağlantısız, 280 karakter içinde), `metin-telegram.txt`, `metin-video.txt`.
+Seslendirme metnini AI yazar (en fazla 260 karakter, yalnızca verilen ürün gerçekleri; AI'ı sınırsız diye anlatırsa, kazanç vaat ederse ya da süzgeçten geçmezse kalıp metin). Ses OpenRouter üzerinden ElevenLabs ile (`elevenlabs/eleven-v4-turbo`, ses `george`; aynı `OPENROUTER_KEY`, günde yaklaşık 1 sent). Sesi değiştirmek için GitHub → Settings → Secrets and variables → Actions → Variables: `TTS_VOICE` (ör. `brian`, `sarah`, `daniel`). Video sesin süresine göre 12–30 sn; sonda "Ücretsiz başla · gogili.app" kartı. Alttaki 380 px boş (TikTok/Reels yazıları oraya biner). Ses alınamazsa video sessiz çıkar; video çizilemezse yedek olarak piyasa kartı gider.
+
+AI ya da ses neden devreye girmedi: Actions kaydında sarı uyarı satırında her modelin nedeni yazar (anahtar yok, HTTP hatası, çok uzun, süzgeç).
+
+Çıktılar her çalışmada Actions → Sosyal içerik → Artifacts → `sosyal-cikti`: `video.mp4`, `ses.mp3`, `seslendirme.txt`, `metin-video.txt` (TikTok/Reels), `metin-x.txt`, `metin-telegram.txt`.
 
 ## Telegram'a otomatik gönderim (iki secret)
 1. Telegram'da @BotFather → `/newbot` → ad ver → verdiği jetonu kopyala.
@@ -17,10 +24,10 @@ Ayrıca 12 saniyelik dikey video (`video.mp4`, 1080×1920) çizilir: başlık, �
 1. Bota Telegram'dan bir mesaj yaz (botun seninle konuşabilmesi için).
 2. Kendi sohbet kimliğin: Telegram'da @userinfobot'a yaz, verdiği `Id` sayısı.
 3. GitHub secret: `TG_OZEL_CHAT_ID` = o sayı.
-4. Her sabah bot sana videoyu (TikTok/Reels metniyle) ve ayrı bir mesajla X metnini atar. Videoyu kaydedip uygulamadan yüklersin, X metnini kopyalarsın.
+4. Her sabah bot sana videoyu (TikTok/Reels metniyle) ve ayrı bir mesajla X metnini atar. Kanala da aynı video gider. Videoyu kaydedip uygulamadan yüklersin, X metnini kopyalarsın.
 
 ## Dil kuralı
-Yalnızca ölçüm: al/sat, hedef, tahmin yok; her içerikte "Gogili ölçer, yatırım tavsiyesi vermez." Süzgeç listesi `tools/sosyal-lib.mjs` içinde (`YASAK`).
+Ürünü anlat, piyasa için yalnızca ölçüm: al/sat, hedef, tahmin, kazanç vaadi yok; AI asistanı ücretsiz kısmı "ilk 5 soru", sınırsız olan çizim ve alarmdır; her içerikte "Gogili ölçer, yatırım tavsiyesi vermez." Süzgeç listesi `tools/sosyal-lib.mjs` içinde (`YASAK`).
 
 ## Sonraki adımlar (henüz yok)
 - X'e otomatik gönderim: X API gönderi başına ücretli (bağlantısız gönderi ~0,015 $, bağlantılı ~0,20 $; docs.x.com fiyat sayfası, Aralık 2026).

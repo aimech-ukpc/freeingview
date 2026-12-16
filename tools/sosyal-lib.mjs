@@ -1,4 +1,4 @@
-// Gogili sosyal içerik: saf parçalar (metin, süzgeç, kart HTML'i). Çalıştıran: tools/sosyal.mjs · test: tests/sosyal.spec.mjs
+// Gogili sosyal içerik: saf parçalar (metin, süzgeç, kart HTML'i, AI çağrısı). Tanıtım videosu: tools/sosyal-tanitim.mjs. Çalıştıran: tools/sosyal.mjs · test: tests/sosyal.spec.mjs
 // Dil kuralı: yalnızca ölçüm. Al/sat, hedef, tahmin yok; her içerikte "yatırım tavsiyesi vermez" notu.
 
 export const DISCLAIMER = 'Gogili ölçer, yatırım tavsiyesi vermez.';
@@ -109,88 +109,32 @@ ${sample ? '<div class="sample">ÖRNEK VERİ</div>' : ''}
 <footer><span class="url">gogili.app</span><span class="note">${DISCLAIMER}</span></footer>
 </body></html>`;
 }
-
-/* AI ile kısa metin; başarısızsa ya da süzgeçten geçmezse kalıp metin. Dönen: { body, by } */
-export async function writeBody(items, key, models, fetchFn = fetch) {
-  if (key) {
-    const user = 'ÖLÇÜMLER\n' + items.map(metricLine).join('\n');
-    for (const model of models) {
-      try {
-        const r = await fetchFn('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(45000),
-          headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'X-Title': 'Gogili sosyal' },
-          body: JSON.stringify({ model, temperature: 0.3, max_tokens: 300, messages: [{ role: 'system', content: SOCIAL_SYS }, { role: 'user', content: user }] }) });
-        const j = await r.json().catch(() => ({})); const t = String(j?.choices?.[0]?.message?.content ?? '').trim().replace(/^["“]|["”]$/g, '');
-        if (r.ok && t && t.length <= 260 && guard(t).ok) return { body: t, by: j.model ?? model };
-      } catch { /* sonraki model */ }
-    }
+/* OpenRouter sohbet çağrısı: modelleri sırayla dener, kabul edilmeyeni nedeniyle kaydeder. Dönen: { text, by, why } (text yoksa null) */
+export async function chat(key, models, sys, user, accept, fetchFn = fetch, temperature = 0.5) {
+  const why = [];
+  if (!key) return { text: null, by: null, why: ['OPENROUTER_KEY yok'] };
+  for (const model of models) {
+    try {
+      const r = await fetchFn('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(45000),
+        headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'X-Title': 'Gogili sosyal' },
+        body: JSON.stringify({ model, temperature, max_tokens: 400, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }] }) });
+      const j = await r.json().catch(() => ({}));
+      const t = String(j?.choices?.[0]?.message?.content ?? '').trim().replace(/^["“]|["”]$/g, '');
+      if (!r.ok) { why.push(`${model}: HTTP ${r.status} ${String(j?.error?.message ?? '').slice(0, 120)}`); continue; }
+      const bad = accept(t);
+      if (bad) { why.push(`${model}: ${bad}`); continue; }
+      return { text: t, by: j.model ?? model, why };
+    } catch (e) { why.push(`${model}: ${String(e).slice(0, 120)}`); }
   }
-  return { body: fallbackText(items), by: 'kalıp' };
+  return { text: null, by: null, why };
 }
 
-/* Kısa video metni (TikTok, Reels, Shorts): bağlantı tıklanmaz, adres yazı olarak; birkaç etiket */
-export const videoCaption = body => `${body}\n\nCanlı grafik: gogili.app\n${DISCLAIMER}\n#bitcoin #kripto #gogili`;
+/* Kabul: boş değil, uzunluk sınırı içinde, süzgeçten geçer. Uygunsa null, değilse neden. */
+export const acceptText = max => t => !t ? 'boş cevap' : t.length > max ? `çok uzun (${t.length} > ${max})` : guard(t).ok ? null : 'süzgeç: ' + guard(t).bad.join(', ');
 
-export const VIDEO = { w: 1080, h: 1920, fps: 30, dur: 12, safeBottom: 380 };
-
-/* 1080×1920 dikey video sahnesi. window.frame(t) sahneyi t. saniyeye getirir; kareler ekran görüntüsüyle alınır, böylece her kare aynı çıkar.
-   Akış: başlık 0–1 sn · her parite 1,5 sn arayla gelir, çizgisi çizilir, değişim sayılır · 8. sn kapanış: marka, adres, not.
-   Alttaki 380 px boş: TikTok/Reels yazıları oraya biner. */
-export function videoHtml(data, wordmarkSvg, { sample = false, fonts = true } = {}) {
-  const rows = data.items.slice(0, 3).map((m, i) => {
-    const up = m.ch24 >= 0, col = up ? '#19C37D' : '#F0475A';
-    return `<div class="row" data-ch="${m.ch24}">
-  <div class="top"><div class="sym">${esc(base(m.sym))}<span>/USDT</span></div><div class="px">${price(m.px)}</div><div class="ch" style="color:${col};background:${col}1f">${pct(m.ch24)}</div></div>
-  <div class="mid">${spark(m.closes, 840, 140, 'v' + i)}</div>
-  <div class="bot"><span>4s eğilim <b>${esc(m.trend4h)}</b></span>${m.buy3 != null ? `<span>Alıcı payı <b>%${m.buy3}</b></span>` : ''}</div>
-</div>`;
-  }).join('');
-  return `<!doctype html><html lang="tr"><head><meta charset="utf-8">
-${fonts ? '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500;700&display=block">' : ''}
-<style>
-*{box-sizing:border-box;margin:0}
-body{width:1080px;height:1920px;background:#0B0F14;color:#E6EDF3;font-family:Inter,system-ui,sans-serif;padding:150px 80px ${VIDEO.safeBottom}px;overflow:hidden;position:relative}
-header{display:flex;justify-content:space-between;align-items:center}
-header svg{height:80px;width:auto}
-.date{color:#8B98A9;font-size:30px}
-h1{font-family:Outfit,Inter,sans-serif;font-weight:700;font-size:96px;line-height:1.1;margin-top:48px;letter-spacing:-1px}
-.sub{color:#8B98A9;font-size:30px;line-height:1.3;margin-top:8px}
-.rows{display:flex;flex-direction:column;gap:28px;margin-top:48px}
-.row{background:#121A24;border-radius:32px;padding:30px 40px;display:flex;flex-direction:column;gap:10px;line-height:1.2}
-.top{display:flex;align-items:baseline;gap:24px}
-.sym{font-family:Outfit,Inter,sans-serif;font-weight:700;font-size:54px}.sym span{font-size:28px;color:#8B98A9;font-weight:500;margin-left:4px}
-.px{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:52px;margin-left:auto}
-.ch{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:34px;padding:6px 18px;border-radius:999px}
-.mid svg{display:block}
-.bot{display:flex;gap:36px;color:#8B98A9;font-size:30px}
-.bot b{color:#E6EDF3;font-weight:600}
-#end{position:absolute;inset:0;background:#0B0F14f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:36px;padding:0 80px ${VIDEO.safeBottom - 150}px;text-align:center}
-#end svg{height:150px;width:auto}
-#end .tag{font-family:Outfit,Inter,sans-serif;font-weight:700;font-size:64px}
-#end .url{font-family:Outfit,Inter,sans-serif;font-weight:700;font-size:72px;color:#22D3EE}
-#end .note{color:#8B98A9;font-size:34px}
-.sample{position:absolute;top:60px;left:50%;transform:translateX(-50%);background:#F5B301;color:#0B0F14;font-weight:700;font-size:26px;padding:6px 20px;border-radius:999px;z-index:2}
-</style></head><body>
-${sample ? '<div class="sample">ÖRNEK VERİ</div>' : ''}
-<header id="hd">${wordmarkSvg}<div class="date">${esc(trDate(data.at))}</div></header>
-<div id="ti"><h1>Piyasa nabzı</h1><div class="sub">Son 48 saat · ölçüm, sinyal değil</div></div>
-<div class="rows">${rows}</div>
-<div id="end">${wordmarkSvg}<div class="tag">Sor. Çizsin. Ölçsün.</div><div class="url">gogili.app</div><div class="note">${DISCLAIMER}</div></div>
-<script>
-const q = s => document.querySelector(s), ease = (t, a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return 1 - (1 - x) ** 3; };
-const pct = v => (v >= 0 ? '+' : '−') + '%' + Math.abs(v).toFixed(2).replace('.', ',');
-const rows = [...document.querySelectorAll('.row')].map(r => { const l = r.querySelector('polyline'), n = l ? l.getTotalLength() : 0;
-  if (l) l.style.strokeDasharray = n; return { r, l, n, dot: r.querySelector('circle'), ch: r.querySelector('.ch'), v: +r.dataset.ch }; });
-const show = (el, e, dy = 30) => { el.style.opacity = e; el.style.transform = 'translateY(' + ((1 - e) * dy) + 'px)'; };
-window.frame = t => {
-  show(q('#hd'), ease(t, 0, 0.6)); show(q('#ti'), ease(t, 0.4, 1.0));
-  rows.forEach((o, i) => { const s = 1.4 + i * 1.5, d = ease(t, s + 0.2, s + 1.6);
-    show(o.r, ease(t, s, s + 0.5), 60);
-    if (o.l) o.l.style.strokeDashoffset = o.n * (1 - d);
-    if (o.dot) o.dot.style.opacity = d >= 1 ? 1 : 0;
-    o.ch.textContent = pct(o.v * d); });
-  const e = ease(t, 8, 8.7); q('#end').style.opacity = e; q('#end').style.transform = 'scale(' + (0.96 + 0.04 * e) + ')';
-};
-window.frame(0);
-</script>
-</body></html>`;
+/* AI ile kısa piyasa metni; olmazsa kalıp. Dönen: { body, by, why } */
+export async function writeBody(items, key, models, fetchFn = fetch) {
+  const r = await chat(key, models, SOCIAL_SYS, 'ÖLÇÜMLER\n' + items.map(metricLine).join('\n'), acceptText(260), fetchFn);
+  return r.text ? { body: r.text, by: r.by, why: r.why } : { body: fallbackText(items), by: 'kalıp', why: r.why };
 }
+export { esc, spark };

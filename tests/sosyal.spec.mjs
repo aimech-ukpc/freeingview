@@ -1,7 +1,8 @@
 // Sosyal kart (tools/sosyal-lib.mjs): kart taşmadan çizilir, tavsiye kelimeleri süzülür, AI cevabı süzgeçten geçmezse kalıp metin.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { cardHtml, guard, fallbackText, texts, writeBody, videoHtml, videoCaption, VIDEO, DISCLAIMER } from '../tools/sosyal-lib.mjs';
+import { cardHtml, guard, fallbackText, texts, writeBody, DISCLAIMER } from '../tools/sosyal-lib.mjs';
+import { THEMES, PROMO, themeFor, promoDur, fallbackScript, acceptScript, writeScript, promoCaption, promoHtml, tts } from '../tools/sosyal-tanitim.mjs';
 
 const data = JSON.parse(readFileSync(new URL('../tools/sosyal-ornek.json', import.meta.url), 'utf8'));
 const wordmark = readFileSync(new URL('../img/gogili-wordmark.svg', import.meta.url), 'utf8');
@@ -38,20 +39,66 @@ test('AI tavsiye yazarsa kalıp metne döner', async () => {
   expect((await writeBody(data.items, 'k', ['m'], good)).body).toBe('Üç paritede de alıcı payı yarının altında.');
 });
 
-test('video: başta boş, pariteler güvenli alanda, sonda marka ve not', async ({ page }) => {
-  await page.setViewportSize({ width: VIDEO.w, height: VIDEO.h });
-  await page.setContent(videoHtml(data, wordmark, { fonts: false }));
-  const op = s => page.locator(s).first().evaluate(e => +getComputedStyle(e).opacity);
-  expect(await op('.row')).toBe(0);
+test('AI başarısız olunca nedeni kaydedilir', async () => {
+  const http = async () => ({ ok: false, status: 401, json: async () => ({ error: { message: 'No auth credentials found' } }) });
+  const r = await writeBody(data.items, 'k', ['m1'], http);
+  expect(r.by).toBe('kalıp');
+  expect(r.why[0]).toContain('HTTP 401');
+  expect((await writeBody(data.items, '', ['m1'])).why[0]).toContain('OPENROUTER_KEY yok');
+});
+
+test('tanıtım: kalıp seslendirmeler kurallara uyar, AI aşırı iddiada kalıba döner', async () => {
+  for (const th of THEMES) {
+    const s = fallbackScript(th, data.items);
+    expect(acceptScript(s), th).toBeNull();
+    const c = promoCaption(th, s);
+    expect(c).toContain('gogili.app'); expect(c).toContain(DISCLAIMER); expect(c).not.toContain('nokta app');
+  }
+  expect(acceptScript('Gogili ile sınırsız soru sor. gogili nokta app')).toBe('AI sınırsız denmiş');
+  expect(acceptScript('Yapay zekâ asistanı sınırsız. gogili nokta app')).toBe('AI sınırsız denmiş');
+  expect(acceptScript('Çizim sınırsız, reklam yok. gogili nokta app')).toBeNull();
+  expect(acceptScript('Gogili ile para kazan. gogili nokta app')).not.toBeNull();
+  expect(acceptScript('Çizim sınırsız.')).toContain('bitmiyor');
+  const over = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: 'Sınırsız yapay zekâ sorusu bedava. gogili nokta app' } }] }) });
+  expect((await writeScript('ai', data.items, data.at, 'k', ['m'], over)).by).toBe('kalıp');
+  const ok = async () => ({ ok: true, json: async () => ({ model: 'm', choices: [{ message: { content: 'Grafiğe Türkçe sor. İlk beş soru ücretsiz. gogili nokta app' } }] }) });
+  expect((await writeScript('ai', data.items, data.at, 'k', ['m'], ok)).by).toBe('m');
+});
+
+test('tanıtım: tema sırayla döner, süre sese göre', () => {
+  const d0 = Date.UTC(2026, 11, 16, 6), set = new Set([0, 1, 2].map(k => themeFor(new Date(d0 + k * 86400e3).toISOString())));
+  expect(set.size).toBe(3);
+  expect(themeFor(new Date(d0).toISOString(), 'nabiz')).toBe('nabiz');
+  expect(promoDur(0)).toBe(PROMO.minDur);
+  expect(promoDur(14.2)).toBe(17);
+  expect(promoDur(60)).toBe(PROMO.maxDur);
+});
+
+test('seslendirme: hata dönerse ses yok, nedeni var', async () => {
+  const err = async () => ({ ok: false, status: 400, headers: new Headers({ 'content-type': 'application/json' }), arrayBuffer: async () => new TextEncoder().encode('{"error":"bad voice"}').buffer });
+  const r = await tts('k', 'merhaba', { fetchFn: err });
+  expect(r.audio).toBeUndefined(); expect(r.why).toContain('bad voice');
+  const mp3 = async () => ({ ok: true, status: 200, headers: new Headers({ 'content-type': 'audio/mpeg' }), arrayBuffer: async () => new Uint8Array(5000).buffer });
+  expect((await tts('k', 'merhaba', { fetchFn: mp3 })).audio.length).toBe(5000);
+});
+
+for (const th of THEMES) test(`tanıtım videosu (${th}): başta boş, güvenli alanda, sonda marka ve not`, async ({ page }) => {
+  const dur = 14, endAt = dur - 3.5;
+  await page.setViewportSize({ width: PROMO.w, height: PROMO.h });
+  await page.setContent(promoHtml(th, data, wordmark, { fonts: false, dur }));
+  const op = s => page.locator(s).first().evaluate(e => +getComputedStyle(e).opacity), first = th === 'nabiz' ? '.row' : '#sc1';
   expect(await op('#end')).toBe(0);
-  await page.evaluate(() => window.frame(7.5));
-  expect(await op('.row:nth-child(3)')).toBe(1);
-  await expect(page.locator('.row').nth(2).locator('.ch')).toHaveText(/^[+−]%\d/);
-  const r = await page.locator('.rows').boundingBox();
-  expect(r.y + r.height, 'TikTok yazı alanına girmez').toBeLessThanOrEqual(VIDEO.h - VIDEO.safeBottom);
-  await page.evaluate(d => window.frame(d), VIDEO.dur);
+  expect(await op(first)).toBe(0);
+  await page.evaluate(t => window.frame(t), endAt - 0.1);
+  expect(await op(first)).toBe(1);
+  expect(await op('#end')).toBe(0);
+  const bottom = await page.evaluate(() => Math.max(...[...document.querySelectorAll('#sc *')].map(e => e.getBoundingClientRect().bottom)));
+  expect(bottom, 'TikTok yazı alanına girmez').toBeLessThanOrEqual(PROMO.h - PROMO.safeBottom);
+  if (th === 'ai') { await expect(page.locator('#at')).toContainText('%'); expect(await op('#bd')).toBe(1); }
+  if (th === 'sinirsiz') { await expect(page.locator('#n')).toHaveText('∞'); expect(await op('#pl span:last-child')).toBe(1); }
+  if (th === 'nabiz') await expect(page.locator('.row').nth(2).locator('.ch')).toHaveText(/^[+−]%\d/);
+  await page.evaluate(d => window.frame(d), dur);
   expect(await op('#end')).toBe(1);
   await expect(page.locator('#end')).toContainText(DISCLAIMER);
   await expect(page.locator('#end')).toContainText('gogili.app');
-  expect(videoCaption('x')).toContain(DISCLAIMER);
 });
