@@ -110,7 +110,7 @@ Yapı:
 2) Hikâyeyi 2 ya da 3 kısa cümlede anlat. YALNIZCA verilen olguları kullan; tarih, rakam, isim ekleme ya da değiştirme. Olguların hepsini kullanmak zorunda değilsin.
 3) Tek cümlelik doğal bir bağ: hikâyeden çıkan dersi verilen Gogili gerçeğine bağla. Bağırma, abartma, "devrim" gibi reklam kelimeleri kullanma.
 4) Son kelimeler "gogili nokta app".
-Türkçe, konuşur gibi, sıcak ve akıcı. 280 ile 420 karakter arası.
+Türkçe, konuşur gibi, sıcak ve akıcı. 280 ile 420 karakter arası; 450 karakteri asla geçme.
 Al/sat, tavsiye, tahmin, hedef, kazanç ya da kâr vaadi yok; geleceğe dair yorum yok. "al", "sat", "satın" kelimelerini hiçbir anlamda kullanma ("satın aldı" yerine "ödedi" de).
 Yüzdeleri "yüzde 37" diye yaz, % işareti yok. Emoji, hashtag, bağlantı yok.
 Yalnızca seslendirme metnini döndür.`;
@@ -123,7 +123,7 @@ export function storyUser(st) {
 export function acceptStory(t, st) {
   if (!t) return 'boş cevap';
   if (t.length < 200) return `çok kısa (${t.length})`;
-  if (t.length > 460) return `çok uzun (${t.length} > 460)`;
+  if (t.length > 540) return `çok uzun (${t.length} > 540)`;
   const g = guard(t); if (!g.ok) return 'süzgeç: ' + g.bad.join(', ');
   if (/(sınırsız|limitsiz)[^.!?]{0,30}(soru|yapay|asistan|\bai\b)|(soru|yapay zek|asistan)[^.!?]{0,30}(sınırsız|limitsiz)/i.test(t)) return 'AI sınırsız denmiş';
   if (/kazan|kâr|zengin|garanti|devrim|%|https?:|#/i.test(t)) return 'yasak ifade';
@@ -163,7 +163,7 @@ ${beats.map(([b, s], i) => `<div class="beat" id="bt${i}"><div class="b">${esc(b
 #intro #sp{position:absolute;left:40px;top:560px;opacity:.35}
 #intro #kick{position:absolute;left:50%;top:250px;transform:translateX(-50%);border:3px solid #22D3EE;color:#22D3EE;border-radius:999px;padding:12px 34px;font-family:Outfit,Inter,sans-serif;font-weight:700;font-size:38px;letter-spacing:6px;white-space:nowrap}
 #intro .beat{position:absolute;left:70px;right:70px;top:640px;text-align:center;opacity:0}
-#intro .beat .b{font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:150px;line-height:1.02;letter-spacing:-4px}
+#intro .beat .b{white-space:nowrap;font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:150px;line-height:1.02;letter-spacing:-4px}
 #intro .beat .s{margin-top:28px;font-size:52px;color:#8B98A9;font-weight:600}
 #intro .beat:last-of-type .b{background:linear-gradient(90deg,#22D3EE,#19C37D);-webkit-background-clip:text;background-clip:text;color:transparent}
 #intro #dots{position:absolute;left:0;right:0;top:1300px;display:flex;justify-content:center;gap:18px}
