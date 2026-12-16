@@ -1,7 +1,9 @@
 name: Sosyal görsel
 # Hikâye sahne görsellerini bir kez üretir (Krea, OpenRouter üzerinden; görsel başına yaklaşık 3 sent) ve bu dala işler.
-# Elle: Actions → Sosyal görsel → Run workflow. Var olan görseller atlanır.
+# Elle: Actions → Sosyal görsel → Run workflow. Üretici değişince de kendiliğinden çalışır. Var olan görseller atlanır, yani yeni sahne yoksa ücret çıkmaz.
 on:
+  push:
+    paths: [tools/sosyal-gorsel.mjs, tools/sosyal-hikaye.mjs, .github/workflows/sosyal-gorsel.yml]
   workflow_dispatch:
     inputs:
       hikaye:
@@ -14,6 +16,7 @@ on:
         default: false
 permissions:
   contents: write
+concurrency: { group: sosyal-gorsel-${{ github.ref }}, cancel-in-progress: false }
 jobs:
   uret:
     runs-on: ubuntu-latest
