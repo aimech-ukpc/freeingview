@@ -12,6 +12,8 @@ import { fetchMany, runScans, topSymbols, klines, binanceGet, openInterest, src,
 import { metrics, writeBrief } from './brief.ts';
 import { Recorder, parseKline, parseAggTrade, liqRow, restKline, klineUrls, aggUrl, SecFlow, parseTrade } from './recorder.ts';
 import { TapeWriter, parseAgg, denoFS, tapeSummary } from './tape.ts';
+import { daySeries, quality, welchDay, slopeFit, entropyFlatness, fano, rhythms, leadLag, flowIC, DAY } from './lab.ts';
+import type { SecRow } from './recorder.ts';
 import { feedReq, parse, extractSyms, pollEvery, Seen, type Src } from './news.ts';
 
 const env = (k: string, d = '') => Deno.env.get(k) ?? d;
@@ -207,6 +209,44 @@ async function tapeHttp(req: Request, path: string): Promise<Response> {
     return new Response(data, { headers: { 'content-type': m[4] === 'json' ? 'application/json' : m[4] === 'csv' ? 'text/csv; charset=utf-8' : 'application/gzip' } }); }
   catch { return new Response('bulunamadı', { status: 404 }); }
 }
+/* ---------- laboratuvar (LAB, FLOW1S açıkken): biten her UTC günü için günlük hesaplar → lab_daily. Saatte bir bakılır. ---------- */
+const LAB_V = 1, lab = { runs: 0, days: [] as string[], err: '', last: 0 };
+async function flowRows(sym: string, from: number, to: number): Promise<SecRow[]> {
+  const out: SecRow[] = [];
+  for (let off = 0; ; off += 1000) {
+    const { data, error } = await db.from('flow_1s').select('sym,t,b,s,n,c').eq('sym', sym).gte('t', new Date(from * 1000).toISOString()).lt('t', new Date(to * 1000).toISOString()).order('t').range(off, off + 999);
+    if (error) throw new Error('flow_1s: ' + error.message); for (const r of data ?? []) out.push({ ...r, t: Date.parse(r.t) } as SecRow); if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+async function labDay(day: string) {
+  const from = Date.parse(day + 'T00:00:00Z') / 1000, to = from + DAY, ext = to + 1200, rows: Record<string, unknown>[] = [], S: Record<string, ReturnType<typeof daySeries>> = {};
+  for (const sym of sec.syms) {
+    const d = daySeries(await flowRows(sym, from - 600, ext), from - 600, ext); S[sym] = d;   // 10 dk önce (pencere) + 20 dk sonra (ileri getiri)
+    const core = { has: d.has.subarray(600, 600 + DAY), cnt: d.cnt.subarray(600, 600 + DAY) };
+    const q = quality(core.has, core.cnt); let tq = null;
+    if (TAPE && tapeSyms.includes(sym)) { const hrs = ((await tapeSummary(denoFS, TAPE_DIR, [sym], (to - 1) * 1000, 24).catch(() => null)) ?? {})[sym] ?? [];
+      tq = { hours: hrs.filter(h => h.state !== 'none').length, trades: hrs.reduce((a, h) => a + h.n, 0), missing: hrs.reduce((a, h) => a + h.missing + h.cut, 0), bytes: hrs.reduce((a, h) => a + h.bytes, 0) }; }
+    rows.push({ day, sym, kind: 'quality', data: { ...q, tape: tq }, version: LAB_V });
+    if (q.coverage < .05) continue;
+    const w = welchDay(core.cnt as Float64Array, core.has as Uint8Array), fit = w.K ? slopeFit(w.P, w.L) : null, ef = w.K ? entropyFlatness(w.P, w.L) : null;
+    rows.push({ day, sym, kind: 'spectral', data: { segments: w.K, beta: fit?.beta ?? null, beta_se: fit?.se ?? null, r2: fit?.r2 ?? null, entropy: ef?.entropy ?? null, flatness: ef?.flatness ?? null,
+      fano: fano(core.cnt as Float64Array, core.has as Uint8Array), rhythm: rhythms(core.cnt as Float64Array, core.has as Uint8Array) }, version: LAB_V });
+    rows.push({ day, sym, kind: 'flow_ic', data: flowIC(d.net, d.px, d.has, from - 600, 600, 600 + DAY), version: LAB_V });
+  }
+  const A = S.BTCUSDT, B = S.ETHUSDT; if (A && B) { const L = leadLag(A.cnt.subarray(600, 600 + DAY), B.cnt.subarray(600, 600 + DAY), A.has.subarray(600, 600 + DAY), B.has.subarray(600, 600 + DAY)); if (L) rows.push({ day, sym: 'BTCUSDT-ETHUSDT', kind: 'lag', data: L, version: LAB_V }); }
+  const { error } = await db.from('lab_daily').upsert(rows, { onConflict: 'day,sym,kind' }); if (error) throw new Error('lab_daily: ' + error.message);
+  return rows.length;
+}
+async function labRun() {
+  if (!SEC) return; const now = Date.now() / 1000, days: string[] = [];
+  for (let k = 1; k <= 3; k++) { const d0 = Math.floor(now / DAY) * DAY - k * DAY; if (now >= d0 + DAY + 1260) days.push(new Date(d0 * 1000).toISOString().slice(0, 10)); }
+  const { data } = await db.from('lab_daily').select('day,version').in('day', days).eq('kind', 'quality');
+  const done = new Set((data ?? []).filter(r => r.version >= LAB_V).map(r => r.day));
+  for (const day of days) if (!done.has(day)) { try { const n = await labDay(day); lab.days.push(`${day}:${n}`); log('lab', day, n, 'satır'); } catch (e) { lab.err = String(e).slice(0, 200); log('lab hata', day, e); } }
+  lab.runs++; lab.last = Date.now();
+}
+setTimeout(() => labRun().catch(e => lab.err = String(e)), 90e3); setInterval(() => labRun().catch(e => lab.err = String(e)), 3600e3);
 every(5 * 60e3, pollOI, 30e3);
 every(5 * 60e3, scanRun, 20e3);
 every(60 * 60e3, briefRun, 2 * 60e3);
@@ -220,7 +260,7 @@ async function ozet(): Promise<Response> {
     const now = Date.now(), ws: Record<string, number> = {}; for (const [k, v] of Object.entries(stat.ws as Record<string, number>)) ws[k] = Math.round((now - v) / 1000);
     ozetMem = { t: now, body: { now, started: stat.started, up_min: Math.round((now - stat.started) / 60e3), mem: mem(), crash, dry: DRY, ws_age_s: ws, data: src, err: stat.err,
       rec: REC ? { buffered: REC.size, ...REC.stat } : null, flow1s: SEC ? { ...sec, pending: SEC.out.length } : null,
-      tape: TAPE ? { syms: tapeSyms, ...TAPE.stat, hours: await tapeSummary(denoFS, TAPE_DIR, tapeSyms, now, 48).catch(() => null) } : null } };
+      lab, tape: TAPE ? { syms: tapeSyms, ...TAPE.stat, hours: await tapeSummary(denoFS, TAPE_DIR, tapeSyms, now, 48).catch(() => null) } : null } };
   }
   return Response.json(ozetMem.body, { headers: H });
 }

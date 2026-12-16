@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gogili · Laboratuvar</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0f14">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="icons/favicon-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+/* Laboratuvar: iş sunucusunun her biten UTC günü için yazdığı hesaplar (lab_daily). İç araştırma aracı; yorum yok, ölçüm var. */
+:root{--bg:#0b0f14;--lift:#111821;--rule:#1d2733;--ink:#e6e8f2;--soft:#b9c2d0;--mute:#7d8a9b;--ok:#19c37d;--warn:#f5a524;--bad:#f0475a;--cyan:#22d3ee;
+  --disp:Outfit,Inter,system-ui,sans-serif;--body:Inter,system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);-webkit-text-size-adjust:100%}
+.wrap{max-width:820px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.top a{display:grid;place-items:center;width:36px;height:36px;margin-left:-8px;color:var(--soft);text-decoration:none;border-radius:50%}
+.top a svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1{margin:0;font:600 22px/1 var(--disp)}
+.lead{margin:6px 0 0;color:var(--mute);font-size:13.5px;max-width:64ch}
+h2{margin:32px 0 4px;font:600 17px/1.3 var(--disp)}
+.sub{margin:0 0 12px;color:var(--mute);font-size:13px;max-width:64ch}
+.card{padding:16px;border-radius:14px;background:var(--lift);border:1px solid var(--rule)}
+.card b{display:block;font:600 17px/1.3 var(--disp)}
+.card span{color:var(--soft);font-size:13.5px}
+.card.ok{border-color:rgba(25,195,125,.45)}.card.bad{border-color:rgba(240,71,90,.45)}
+.bar{height:6px;margin:12px 0 4px;border-radius:3px;background:#1a2330;overflow:hidden}.bar i{display:block;height:100%;background:var(--cyan)}
+.tw{overflow-x:auto;margin:12px -16px 0;padding:0 16px}
+table{width:100%;min-width:max-content;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--mute);text-align:right;padding:6px 0 6px 14px;border-bottom:1px solid var(--rule);white-space:nowrap}
+td{text-align:right;padding:7px 0 7px 14px;border-bottom:1px solid rgba(29,39,51,.7);white-space:nowrap;color:var(--soft)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td b{color:var(--ink);font-weight:600}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.mute{color:var(--mute)}
+.empty{padding:16px;border-radius:12px;border:1px dashed var(--rule);color:var(--mute);font-size:13.5px}
+details{margin-top:28px;border-top:1px solid var(--rule);padding-top:14px}
+summary{cursor:pointer;font:600 15px var(--disp)}
+dl{margin:10px 0 0;font-size:13px;color:var(--soft)}dt{color:var(--ink);font-weight:600;margin-top:10px}dd{margin:2px 0 0;max-width:70ch}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="izleme.html" aria-label="Kayıt izlemeye dön"><svg viewBox="0 0 20 20"><path d="M12.5 4.5L7 10l5.5 5.5"/></svg></a><h1>Laboratuvar</h1></div>
+  <p class="lead">Kayıtlı veride her biten gün (UTC) için hesaplanan ölçümler. İç araştırma aracıdır: buradaki ölçümlerden yalnızca kayıtlı veride işe yaradığı kanıtlananlar ürüne taşınır. Al/sat sinyali değildir.</p>
+
+  <h2>Akış süzgeci doğrulaması</h2>
+  <p class="sub">Soru: Fourier ile ayrılan "kalıcı" (2 dk üstü) net akış, sonraki 15 dakikanın fiyat yönünü ham akıştan (son 5 dk toplam) daha iyi açıklıyor mu? Ölçü: sıra ilintisi (IC). 0 ilişki yok demek; önceden belirlenen geçme eşiği 0,03 ve ham akıştan en az 0,02 fazla.</p>
+  <div id="verdict"></div>
+  <div class="tw"><table id="tVer"></table></div>
+  <div class="tw"><table id="tIC"></table></div>
+
+  <h2>Veri kalitesi</h2>
+  <p class="sub">Hesapların güvenilirliği kaydın eksiksizliğine bağlı. Kapsam: günün kayıtlı saniye oranı. İşlem bandında kaçırılan oranı, Binance'in işlem numaralarındaki boşluklardan sayılır.</p>
+  <div class="tw"><table id="tQ"></table></div>
+
+  <h2>Günlük spektral özet</h2>
+  <p class="sub">İşlem sayısının günlük spektrumu. β: spektral eğim (0 bağımsız işlemler, 1 pembe gürültü, 2 rastgele yürüyüş). Entropi: 1'e yakınsa güç tüm periyotlara eşit dağılmış. Fano: 1 Poisson, büyüdükçe işlemler kümeleniyor. Ritim: 17 dakikalık pencerelerin kaçında aynı periyotta anlamlı tekrar bulunduğu.</p>
+  <div class="tw"><table id="tS"></table></div>
+  <p class="sub" style="margin-top:12px" id="pLag"></p>
+
+  <details>
+    <summary>Yöntem</summary>
+    <dl>
+      <dt>Veri</dt><dd>İş sunucusunun saniyelik akış kaydı (flow_1s: alış $, satış $, işlem sayısı, fiyat; 5 parite) ve BTC/ETH işlem bandının saat saat kalite kayıtları. Gün UTC; hesap gün bittikten 21 dk sonra yapılır (ileri getiri için).</dd>
+      <dt>Akış süzgeci</dt><dd>Her dakika bir örnek; o ana kadarki 512 sn'lik net akış Fourier ile bantlara ayrılır (kalıcı: 2 dk üstü). Hedef: sonraki 5 ve 15 dk log getirisi. Yalnızca pencerenin ve ileri getirinin tamamı kayıtlıysa örnek alınır. Günlük IC = Spearman sıra ilintisi. Karar: her parite için en az 7 gün; ortalama IC ≥ 0,03, ham IC'den ≥ 0,02 yüksek, t ≥ 2, günlerin ≥ %65'inde pozitif; paritelerin en az %60'ında. Eşikler önceden yazıldı (docs/akis-suzgeci.md), sonuca bakıp değiştirilmez.</dd>
+      <dt>Spektral özet</dt><dd>log(1 + işlem sayısı), 512 sn Hann pencere, %50 örtüşme; eksik dakika içeren segment atlanır. β: 2–64 sn periyotlarda log–log regresyon. Ritim: 1024 sn pencerede özilinti tepesi (r &gt; 4/√N, katı da pozitif).</dd>
+      <dt>Öncü-takipçi</dt><dd>BTC ve ETH'nin Δ log(1 + işlem sayısı) serileri, 300 sn pencerelerde ±20 sn çapraz ilinti, pencere ortalaması; ikisinin de kayıtlı olduğu pencereler.</dd>
+      <dt>Sınırlar</dt><dd>Kısa dönemde tesadüfi sonuçlar çıkabilir; karar en az 7 günle verilir. İlinti nedensellik değildir. Yayın ve yeniden başlamalardaki kesintiler kapsamı düşürür.</dd>
+    </dl>
+  </details>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id), C = window.TFA_CFG || {};
+const f = (v, d = 3) => Number.isFinite(v) ? v.toLocaleString('tr-TR', {minimumFractionDigits: d, maximumFractionDigits: d}) : '—';
+const pct = (v, d = 1) => Number.isFinite(v) ? '%' + (v * 100).toLocaleString('tr-TR', {maximumFractionDigits: d}) : '—';
+const nf = v => Number.isFinite(v) ? v.toLocaleString('tr-TR') : '—';
+const dayTxt = d => new Intl.DateTimeFormat('tr-TR', {day: 'numeric', month: 'short', weekday: 'short', timeZone: 'UTC'}).format(new Date(d + 'T00:00:00Z'));
+const base = s => s.replace(/USDT$/, '');
+
+/* docs/akis-suzgeci.md eşikleri (sunucudaki verdictDays ile aynı) */
+function verdict(rows){
+  const by = {}; for (const r of rows){ if (!(r.data.n >= 30) || !Number.isFinite(r.data['lo@900'])) continue; (by[r.sym] ||= []).push([r.data['lo@900'], r.data['raw@900']]); }
+  const per = {}; for (const [sym, L] of Object.entries(by)){ const n = L.length, lo = L.map(x => x[0]), m = lo.reduce((a, b) => a + b, 0) / n, raw = L.reduce((a, x) => a + x[1], 0) / n;
+    const sd = n > 1 ? Math.sqrt(lo.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1)) : NaN, t = n > 1 && sd ? m / (sd / Math.sqrt(n)) : NaN, pos = lo.filter(v => v > 0).length / n;
+    per[sym] = {days: n, lo: m, raw, t, pos, ok: m >= .03 && m - raw >= .02 && t >= 2 && pos >= .65}; }
+  const syms = Object.keys(per), ok = syms.filter(s => per[s].ok), minDays = syms.length ? Math.min(...syms.map(s => per[s].days)) : 0;
+  return {per, minDays, ready: minDays >= 7, pass: syms.length > 0 && ok.length >= Math.ceil(syms.length * .6), ok};
+}
+
+function render(all){
+  const K = k => all.filter(r => r.kind === k), days = [...new Set(all.map(r => r.day))].sort().reverse();
+  if (!all.length){ for (const id of ['verdict']) $(id).innerHTML = '<div class="empty">Henüz hesaplanmış gün yok. Sunucu her biten günü (UTC) ertesi gün 00:21\'den sonra hesaplar.</div>'; return; }
+  /* doğrulama */
+  const IC = K('flow_ic'), V = verdict(IC), need = 7, prog = Math.min(1, V.minDays / need);
+  $('verdict').innerHTML = `<div class="card ${V.ready ? (V.pass ? 'ok' : 'bad') : ''}"><b>${V.ready ? (V.pass ? 'GEÇTİ: kalıcı akış ham akıştan daha iyi açıklıyor' : 'GEÇMEDİ: kalıcı akışın ek açıklama gücü yok') : `Ara sonuç: ${V.minDays}/${need} gün`}</b>
+    <span>${V.ready ? `Ölçütü sağlayan pariteler: ${V.ok.map(base).join(', ') || 'yok'}.` : 'Karar her paritede en az 7 tam gün birikince verilir. Aşağıdaki ara sayılar kesin değildir.'}</span>
+    <div class="bar" aria-hidden="true"><i style="width:${prog * 100}%"></i></div></div>`;
+  $('tVer').innerHTML = `<tr><th>Parite</th><th>Gün</th><th>Kalıcı IC (15 dk)</th><th>Ham IC</th><th>Fark</th><th>t</th><th>Pozitif gün</th><th>Ölçüt</th></tr>` +
+    Object.entries(V.per).map(([s, p]) => `<tr><td><b>${base(s)}</b></td><td>${p.days}</td><td><b>${f(p.lo)}</b></td><td>${f(p.raw)}</td><td class="${p.lo - p.raw >= .02 ? 'ok' : ''}">${f(p.lo - p.raw)}</td><td>${f(p.t, 2)}</td><td>${pct(p.pos, 0)}</td><td class="${p.ok ? 'ok' : 'mute'}">${p.ok ? 'sağlıyor' : 'sağlamıyor'}</td></tr>`).join('');
+  const syms = [...new Set(IC.map(r => r.sym))].sort();
+  $('tIC').innerHTML = `<tr><th>Gün</th>${syms.map(s => `<th>${base(s)} kalıcı / ham</th>`).join('')}</tr>` + days.map(d => `<tr><td>${dayTxt(d)}</td>${syms.map(s => { const r = IC.find(x => x.day === d && x.sym === s);
+    return `<td>${r && r.data.n >= 30 ? `<b>${f(r.data['lo@900'])}</b> / ${f(r.data['raw@900'])} <span class="mute">(${r.data.n})</span>` : '<span class="mute">yetersiz</span>'}</td>`; }).join('')}</tr>`).join('');
+  /* kalite */
+  const Q = K('quality'), qs = [...new Set(Q.map(r => r.sym))].sort();
+  $('tQ').innerHTML = `<tr><th>Gün</th>${qs.map(s => `<th>${base(s)}</th>`).join('')}<th>Bant BTC</th><th>Bant ETH</th></tr>` + days.map(d => {
+    const cell = s => { const r = Q.find(x => x.day === d && x.sym === s); if (!r) return '<td class="mute">—</td>'; const c = r.data.coverage; return `<td class="${c >= .95 ? 'ok' : c >= .7 ? 'warn' : 'bad'}">${pct(c, 1)}</td>`; };
+    const tape = s => { const r = Q.find(x => x.day === d && x.sym === s), t = r && r.data.tape; if (!t || !t.trades) return '<td class="mute">—</td>'; const m = t.missing / (t.trades + t.missing);
+      return `<td>${nf(t.trades)} <span class="${m < .001 ? 'ok' : m < .01 ? 'warn' : 'bad'}">(${pct(m, 2)} kaçırılan)</span></td>`; };
+    return `<tr><td>${dayTxt(d)}</td>${qs.map(cell).join('')}${tape('BTCUSDT')}${tape('ETHUSDT')}</tr>`; }).join('');
+  /* spektral */
+  const S = K('spectral'), ss = [...new Set(S.map(r => r.sym))].sort();
+  $('tS').innerHTML = `<tr><th>Gün</th><th>Parite</th><th>β ± SH</th><th>R²</th><th>Entropi</th><th>Fano</th><th>Ritim (pencerelerin %)</th></tr>` + days.flatMap(d => ss.map(s => { const r = S.find(x => x.day === d && x.sym === s); if (!r) return '';
+    const x = r.data, top = (x.rhythm && x.rhythm.top) || [];
+    return `<tr><td>${dayTxt(d)}</td><td><b>${base(s)}</b></td><td>${f(x.beta, 2)} ± ${f(x.beta_se, 2)}</td><td>${f(x.r2, 2)}</td><td>${f(x.entropy, 3)}</td><td>${f(x.fano, 2)}</td><td>${top.length ? top.map(t => `${t.per} sn ${pct(t.share, 0)}`).join(', ') : '<span class="mute">yok</span>'} <span class="mute">/ ${x.rhythm ? x.rhythm.windows : 0} pencere</span></td></tr>`; })).join('');
+  const L = K('lag').sort((a, b) => b.day.localeCompare(a.day));
+  $('pLag').innerHTML = L.length ? 'Öncü-takipçi (BTC → ETH): ' + L.map(r => `${dayTxt(r.day)} <b>${r.data.lag > 0 ? '+' : ''}${r.data.lag} sn</b>, r = ${f(r.data.r, 2)} (${r.data.windows} pencere)`).join(' · ') : '';
+}
+async function load(){
+  if (!C.supabaseUrl){ $('verdict').innerHTML = '<div class="empty">Bağlantı ayarı yok.</div>'; return; }
+  try { const r = await fetch(`${C.supabaseUrl}/rest/v1/lab_daily?select=day,sym,kind,data,computed_at&order=day.desc&limit=2000`, {headers: {apikey: C.supabaseKey, Authorization: 'Bearer ' + C.supabaseKey}});
+    if (!r.ok) throw new Error('HTTP ' + r.status); render(await r.json()); }
+  catch(e){ $('verdict').innerHTML = `<div class="empty">Sonuçlar alınamadı (${e.message || e}). Sayfayı yenilemeyi dene.</div>`; }
+}
+load();
+}
+</script>
+</body>
+</html>

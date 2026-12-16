@@ -36,7 +36,12 @@ Not: aggTrade, aynı fiyat ve aynı agresif emirden gelen dolumları tek kayıtt
 - Erişim: `GET /tape` (liste), `GET /tape/<SYM>/<gün>/<SS>.csv.gz|.csv|.json` — yalnızca `Authorization: Bearer <SUPABASE_SERVICE_ROLE_KEY>`. Okuma aracı: `server/bant-oku.ts`.
 - `/health` → `tape`: işlenen, yazılan, sıkıştırılan, kaçırılan, tekrar, sıra dışı, hata.
 
+## Gece hesabı ve laboratuvar sayfası
+
+- Sunucu (`server/lab.ts`, `main.ts` LAB işi) her saat, bitmiş son 3 UTC gününden eksik olanı hesaplar ve `lab_daily` tablosuna (gün, parite, tür, jsonb) yazar. Türler: `quality` (kapsam, bant kaçırma), `spectral` (β, entropi, Fano, ritimler), `flow_ic` (kalıcı/ham akış IC, 15 dk), `lag` (BTC→ETH öncülük). Sürüm `LAB_V` artınca yeniden hesaplanır.
+- `lab.html`: tabloyu okur; akış süzgeci kararı her paritede ≥7 gün dolunca verilir (eşikler `docs/akis-suzgeci.md`). `izleme.html` altından bağlantılı.
+- 15 Aralık kısmi gündür (kayıt akşam başladı).
+
 ## Bekleyen
 
-- **Fly hesabına kart**: deneme hesabında makine 5 dakikada bir duruyor; kart eklenene kadar kayıtlar kesintili.
 - Adım 2'ye geçmeden önce: en az 1 günlük kesintisiz bant ve kalite raporu (kaçırılan işlem oranı).
