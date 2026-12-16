@@ -1,4 +1,4 @@
-// Hikâye sahne görsellerini bir kez üretir: Krea (krea/krea-2-medium), OpenRouter Image API üzerinden, OPENROUTER_KEY ile.
+// Hikâye sahne görsellerini bir kez üretir (bkz. docs/sosyal-icerik.md): Krea (krea/krea-2-medium), OpenRouter Image API üzerinden, OPENROUTER_KEY ile.
 // Çıktı: img/hikaye/<hikâye>-<n>.jpg (1080×1920). Var olanı atlar (FORCE=1 hepsini yeniden üretir). Tek hikâye: node tools/sosyal-gorsel.mjs pizza
 // Yalnız .github/workflows/sosyal-gorsel.yml ile elle çalıştırılır; günlük videolar repodaki dosyaları kullanır, her gün görsel üretilmez.
 import { writeFile, mkdir, access } from 'node:fs/promises';
