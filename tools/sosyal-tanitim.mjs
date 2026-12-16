@@ -29,7 +29,7 @@ export const FACTS = {
   sinirsiz: [
     'Gogili\'de grafik, çizim ve fiyat alarmları ücretsiz ve sınırsızdır; bildirimle gelir.',
     'Reklam yoktur.',
-    'Kurulum yok, kart yok; grafik girişsiz çalışır. Çizim için abonelik ya da ödeme gerekmez.'],
+    'Kurulum yok, kart yok; grafik ve çizim girişsiz çalışır. Alarmın telefona bildirim olarak gelmesi için ücretsiz giriş gerekir. Çizim için abonelik ya da ödeme gerekmez.'],
   nabiz: [
     'Gogili bekleyen emir duvarlarını, likidasyonları ve alıcı-satıcı baskısını gösterir.',
     'Hepsini borsanın ham verisinden kendisi hesaplar.',

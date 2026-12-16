@@ -7,11 +7,15 @@ Temalar gün gün sırayla döner (elle seçmek için Run workflow → Tema):
 - `sinirsiz`: "Çizim sınırı yok. Ücret yok." Grafiğe çizimler birikir, sayaç ∞ olur; sınırsız çizim, sınırsız alarm, reklamsız, 0 ₺.
 - `nabiz`: "Piyasanın içini gör." BTC, ETH, SOL ve alıcı-satıcı baskısı.
 
+Video bir reklam kurgusudur: kısa bir giriş yazısı, ardından uygulamanın gerçek telefon ekranı (`tools/sosyal-cekim.mjs`, `app.html` tarayıcıda açılır; son 48 saatin mumları sunucunun gerçek saatlik kapanışları, AI cevabı ve emir defteri gösterim için hazırlanır, çizimleri ve katmanları uygulama kendi kodu ile hesaplar) hızlı geçişler, yakınlaşma ve alt yazılarla; sonda "Ücretsiz başla · gogili.app". Arka planda ffmpeg ile üretilen telifsiz müzik çalar, seslendirme konuşurken kısılır. Uygulama ekranı alınamazsa çizimli sahneye düşer.
+
 Seslendirme metnini AI yazar (en fazla 260 karakter, yalnızca verilen ürün gerçekleri; AI'ı sınırsız diye anlatırsa, kazanç vaat ederse ya da süzgeçten geçmezse kalıp metin). Ses OpenRouter üzerinden ElevenLabs ile (`elevenlabs/eleven-v4-turbo`, ses `george`; aynı `OPENROUTER_KEY`, günde yaklaşık 1 sent). Sesi değiştirmek için GitHub → Settings → Secrets and variables → Actions → Variables: `TTS_VOICE` (ör. `brian`, `sarah`, `daniel`). Video sesin süresine göre 12–30 sn; sonda "Ücretsiz başla · gogili.app" kartı. Alttaki 380 px boş (TikTok/Reels yazıları oraya biner). Ses alınamazsa video sessiz çıkar; video çizilemezse yedek olarak piyasa kartı gider.
 
 AI ya da ses neden devreye girmedi: Actions kaydında sarı uyarı satırında her modelin nedeni yazar (anahtar yok, HTTP hatası, çok uzun, süzgeç).
 
-Çıktılar her çalışmada Actions → Sosyal içerik → Artifacts → `sosyal-cikti`: `video.mp4`, `ses.mp3`, `seslendirme.txt`, `metin-video.txt` (TikTok/Reels), `metin-x.txt`, `metin-telegram.txt`.
+Geliştirme: dalda `tools/sosyal*` değişince **Sosyal önizleme** iş akışı üç videoyu üretir (göndermez) ve kayda küçük bir kare panosu yazar.
+
+Çıktılar her çalışmada Actions → Sosyal içerik → Artifacts → `sosyal-cikti`: `video.mp4`, `ses.mp3`, `ses-izi.wav`, `ek-*.jpg` (uygulama kareleri), `seslendirme.txt`, `metin-video.txt` (TikTok/Reels), `metin-x.txt`, `metin-telegram.txt`.
 
 ## Telegram'a otomatik gönderim (iki secret)
 1. Telegram'da @BotFather → `/newbot` → ad ver → verdiği jetonu kopyala.
