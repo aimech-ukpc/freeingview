@@ -68,9 +68,12 @@ export function acceptScript(t) {
   return null;
 }
 
+/* Sondaki adresi tek biçime getirir: "gogili.app" ya da eksikse "gogili nokta app" */
+export const normScript = t => { const s = String(t ?? '').trim().replace(/\s*(gogili\s*(\.|nokta)\s*app)\.?\s*$/i, '').replace(/[\s.,;:]*$/, '');
+  return s ? s + (/[!?]$/.test(s) ? ' ' : '. ') + 'gogili nokta app' : ''; };
 export async function writeScript(theme, items, iso, key, models, fetchFn = fetch) {
-  const r = await chat(key, models, PROMO_SYS, promoUser(theme, items, iso), acceptScript, fetchFn, 0.8);
-  return r.text ? { script: r.text, by: r.by, why: r.why } : { script: fallbackScript(theme, items), by: 'kalıp', why: r.why };
+  const r = await chat(key, models, PROMO_SYS, promoUser(theme, items, iso), t => acceptScript(normScript(t)), fetchFn, 0.8);
+  return r.text ? { script: normScript(r.text), by: r.by, why: r.why } : { script: fallbackScript(theme, items), by: 'kalıp', why: r.why };
 }
 
 const TAGS = { ai: '#yapayzeka #kripto #borsa #gogili', sinirsiz: '#grafik #kripto #borsa #gogili', nabiz: '#bitcoin #kripto #borsa #gogili' };
@@ -255,8 +258,8 @@ export const PLAN = {
     { id: 'yaz35', w: 0.45, z: [1.7, 1.75], f: [[0.5, 0.86], [0.5, 0.86]], cap: 'Türkçe sor' },
     { id: 'yaz70', w: 0.45, z: [1.75, 1.8], f: [[0.5, 0.86], [0.5, 0.86]], cap: 'Türkçe sor' },
     { id: 'yaz100', w: 0.6, z: [1.8, 1.85], f: [[0.5, 0.86], [0.5, 0.86]], cap: 'Türkçe sor' },
-    { id: 'bekle', w: 0.8, z: [1.45, 1.5], f: [[0.5, 0.8], [0.5, 0.8]], cap: 'Gogili grafiği okur' },
-    { id: 'cevap', w: 2.2, z: [1.2, 1.32], f: [[0.6, 0.45], [0.6, 0.55]], cap: 'Türkçe cevaplar' },
+    { id: 'bekle', w: 0.8, z: [1.3, 1.35], f: [[0.5, 0.78], [0.5, 0.78]], cap: 'Gogili grafiği okur' },
+    { id: 'cevap', w: 2.2, z: [1.0, 1.06], f: [[0.5, 0.5], [0.5, 0.58]], cap: 'Türkçe cevaplar' },
     { id: 'cizim', w: 2.4, z: [1.05, 1.3], f: [[0.4, 0.3], [0.35, 0.33]], cap: 'Ve grafiğe çizer', badge: 'İlk 5 soru ücretsiz' },
   ],
   sinirsiz: [
@@ -264,7 +267,7 @@ export const PLAN = {
     { id: 'ciz2', w: 0.8, z: [1.1, 1.15], f: [[0.5, 0.33], [0.5, 0.33]], cap: 'Çiz', n: 2 },
     { id: 'ciz4', w: 0.8, z: [1.15, 1.2], f: [[0.45, 0.35], [0.45, 0.35]], cap: 'Çiz', n: 4 },
     { id: 'ciz7', w: 2.0, z: [1.2, 1.35], f: [[0.45, 0.35], [0.4, 0.33]], cap: 'Ne kadar istersen çiz', n: 7, inf: true },
-    { id: 'alarm', w: 2.4, z: [1.15, 1.22], f: [[0.6, 0.62], [0.6, 0.66]], cap: 'Alarm da sınırsız', pills: ['Sınırsız çizim', 'Sınırsız alarm', 'Reklamsız', '0 ₺'] },
+    { id: 'alarm', w: 2.4, z: [1.0, 1.05], f: [[0.5, 0.6], [0.5, 0.66]], cap: 'Alarm da sınırsız', pills: ['Sınırsız çizim', 'Sınırsız alarm', 'Reklamsız', '0 ₺'] },
   ],
   nabiz: [
     { id: 'katman', w: 2.2, z: [1.3, 1.5], f: [[0.4, 0.3], [0.45, 0.33]], cap: 'Bekleyen emir duvarları' },
@@ -331,7 +334,7 @@ const io = (t, a, b) => { const x = cl((t - a) / (b - a), 0, 1); return x < .5 ?
 const lerp = (a, b, k) => a + (b - a) * k;
 function place(img, z, fx, fy, enter) {
   const w = 1080 * z, h = H * z;
-  let tx = cl(540 - fx * w, 1080 - w, 0), ty = cl(800 - fy * h, 1920 - h, 0);
+  let tx = cl(540 - fx * w, 1080 - w, 0), ty = cl(800 - fy * h, Math.min(0, 1250 - h), 0);   // alt kenar boşalabilir (koyu zemin, gölge)
   ty += (1 - enter) * 140;
   img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + (z * (1 + (1 - enter) * .06)) + ')';
 }
