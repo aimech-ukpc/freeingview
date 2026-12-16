@@ -1,0 +1,17 @@
+name: Sosyal önizleme
+# Geliştirme dalında tanıtım karelerinin küçük panosunu kayda yazar (yalnız geliştirme; hiçbir yere göndermez).
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['tools/sosyal-cekim.mjs', 'tools/sosyal-onizle.mjs', '.github/workflows/sosyal-onizle.yml']
+jobs:
+  pano:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/sosyal-onizle.mjs
