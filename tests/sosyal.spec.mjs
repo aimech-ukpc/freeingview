@@ -1,7 +1,7 @@
 // Sosyal kart (tools/sosyal-lib.mjs): kart taşmadan çizilir, tavsiye kelimeleri süzülür, AI cevabı süzgeçten geçmezse kalıp metin.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { cardHtml, guard, fallbackText, texts, writeBody, DISCLAIMER } from '../tools/sosyal-lib.mjs';
+import { cardHtml, guard, fallbackText, texts, writeBody, videoHtml, videoCaption, VIDEO, DISCLAIMER } from '../tools/sosyal-lib.mjs';
 
 const data = JSON.parse(readFileSync(new URL('../tools/sosyal-ornek.json', import.meta.url), 'utf8'));
 const wordmark = readFileSync(new URL('../img/gogili-wordmark.svg', import.meta.url), 'utf8');
@@ -36,4 +36,22 @@ test('AI tavsiye yazarsa kalıp metne döner', async () => {
   expect((await writeBody(data.items, 'k', ['m'], fake)).by).toBe('kalıp');
   const good = async () => ({ ok: true, json: async () => ({ model: 'm', choices: [{ message: { content: 'Üç paritede de alıcı payı yarının altında.' } }] }) });
   expect((await writeBody(data.items, 'k', ['m'], good)).body).toBe('Üç paritede de alıcı payı yarının altında.');
+});
+
+test('video: başta boş, pariteler güvenli alanda, sonda marka ve not', async ({ page }) => {
+  await page.setViewportSize({ width: VIDEO.w, height: VIDEO.h });
+  await page.setContent(videoHtml(data, wordmark, { fonts: false }));
+  const op = s => page.locator(s).first().evaluate(e => +getComputedStyle(e).opacity);
+  expect(await op('.row')).toBe(0);
+  expect(await op('#end')).toBe(0);
+  await page.evaluate(() => window.frame(7.5));
+  expect(await op('.row:nth-child(3)')).toBe(1);
+  await expect(page.locator('.row').nth(2).locator('.ch')).toHaveText(/^[+−]%\d/);
+  const r = await page.locator('.rows').boundingBox();
+  expect(r.y + r.height, 'TikTok yazı alanına girmez').toBeLessThanOrEqual(VIDEO.h - VIDEO.safeBottom);
+  await page.evaluate(d => window.frame(d), VIDEO.dur);
+  expect(await op('#end')).toBe(1);
+  await expect(page.locator('#end')).toContainText(DISCLAIMER);
+  await expect(page.locator('#end')).toContainText('gogili.app');
+  expect(videoCaption('x')).toContain(DISCLAIMER);
 });
