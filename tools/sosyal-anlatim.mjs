@@ -163,7 +163,9 @@ const LUNA = () => `
   <g${a('luna', 'rise', { out: 'silin' })}>${panel(80, 40, 920, 700)}<g${a('luna', 'draw', { d: .2, t: 1.6 })}>${line([[140, 120], [300, 140], [420, 200], [520, 380], [600, 470], [700, 600], [820, 660], [940, 680]], RD, 14)}</g>${T(150, 720, 'LUNA', 40, '#6B7584', 'start')}</g>
   <g${a('luna', 'pop', { d: 1.4, out: 'silin' })}>${T(760, 300, '−%99', 120, RD)}</g>
   <g${a('silin', 'grow wipe', { o: '540 720' })}>${[...Array(6)].map((_, i) => `<rect x="380" y="${640 - i * 92}" width="320" height="80" rx="10" fill="#9BD8B4" ${SW}/><circle cx="540" cy="${680 - i * 92}" r="22" fill="none" stroke="${INK}" stroke-width="5"/>`).join('')}</g>
-  <g${a('silin', 'erase', { d: .7 })}><g transform="translate(540 120) rotate(-20)"><rect x="-80" y="-50" width="160" height="100" rx="18" fill="#F2A0B0" ${SW}/><rect x="-80" y="10" width="160" height="40" rx="10" fill="#7EA6D8" ${SW}/></g></g>`;
+  <g${a('silin', 'erase', { d: .7 })}><g transform="translate(540 120) rotate(-20)"><rect x="-80" y="-50" width="160" height="100" rx="18" fill="#F2A0B0" ${SW}/><rect x="-80" y="10" width="160" height="40" rx="10" fill="#7EA6D8" ${SW}/></g></g>
+  <g${a('silin', 'fade', { d: 2.3, t: .8 })}>${[...Array(6)].map((_, i) => `<rect x="380" y="${640 - i * 92}" width="320" height="80" rx="10" fill="none" stroke="#B5AC9B" stroke-width="5" stroke-dasharray="18 12"/>`).join('')}</g>
+  <g${a('silin', 'drop wobble float', { d: 2.8, o: '820 640' })}>${coin(820, 640, 70, 'UST', '#7EA6D8')}<path d="M800 590 L826 632 L808 660 L834 700" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/></g>`;
 
 const FTX = () => `
   <g${a('borsa', 'rise', { dim: 'iflas' })}>${building(80, 160, 440, 580, 'FTX')}<rect x="250" y="520" width="100" height="180" rx="8" fill="#5B4636" ${SW}/></g>
@@ -447,7 +449,7 @@ function start(SC, AT, CH, U, END) {
     let k = 0; SC.forEach((s, i) => { if (t >= s.at) k = i; }); const s = SC[k], se = ease(t, s.at, s.at + .4); let big = s.big;
     if (s.count) { const q = ease(t, s.at + .1, s.at + 1.6), [a, b, f, m] = s.count; big = FMT[f](m === 'log' ? a * Math.pow(b / a, q) : a + (b - a) * q); }
     /* sahne uzun sürerse çizim yavaşça yaklaşır, yeni sahnede yumuşakça geri döner: ekran donmuş görünmez */
-    const zf = (x, at) => 1 + .08 * ease(x, at + 2.5, at + 14), zp = k ? zf(s.at, SC[k - 1].at) : 1, zz = zp + (zf(t, s.at) - zp) * ease(t, s.at, s.at + .7);
+    const zf = (x, at) => 1 + .1 * ease(x, at + 2, at + 12), zp = k ? zf(s.at, SC[k - 1].at) : 1, zz = zp + (zf(t, s.at) - zp) * ease(t, s.at, s.at + .7);
     for (const id of ['gs', 'gp']) { const G = $(id); G.style.transformBox = 'view-box'; G.style.transformOrigin = '540px 400px'; G.style.transform = 'scale(' + zz + ')'; }
     const bb = $('bigb'); bb.textContent = big; $('bigs').textContent = s.small || '';
     let fs = 104; bb.style.fontSize = fs + 'px'; while (bb.scrollWidth > 1000 && fs > 56) { fs -= 6; bb.style.fontSize = fs + 'px'; }
