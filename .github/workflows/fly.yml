@@ -55,6 +55,12 @@ jobs:
         run: |
           if flyctl status --app "$APP" >/dev/null 2>&1; then echo "uygulama var"; else flyctl apps create "$APP" --org personal; fi
 
+      - name: Disk (işlem bandı) yoksa oluştur
+        if: steps.keys.outputs.ok == 'true'
+        run: |
+          n=$(flyctl volumes list --app "$APP" --json | jq '[.[] | select(.name == "tape")] | length')
+          if [ "$n" = "0" ]; then flyctl volumes create tape --size 5 --region fra --app "$APP" --yes; else echo "disk var"; fi
+
       - name: Gizli ayarlar
         if: steps.keys.outputs.ok == 'true'
         run: |

@@ -460,6 +460,19 @@ test('ısı haritası: Binance Vadeli defteri canlı fark akışından tutulur, 
   await expect(app.locator('#hmBtn span')).toContainText('canlı akış');
 });
 
+test('ısı haritası: kayıt mum genişliğinde kalınca son mumun sağında kendi zaman ölçeğiyle şerit olur (15 dk, telefonda görünür)', async ({ app }) => {
+  const c = LAST[4], lv = (sg, i) => ['' + (c * (1 + sg * i * .0005)).toFixed(1), i % 7 === 0 ? '25' : '1'];
+  const rows = sg => Array.from({ length: 60 }, (_, i) => lv(sg, i + 1));
+  await app.route(/fapi\.binance\.com\/fapi\/v1\/depth/, r => r.fulfill({ headers: H, json: { lastUpdateId: 1, bids: rows(-1), asks: rows(1) } }));
+  await expect.poll(() => app.evaluate(() => window.__tfa.depth().snaps), { timeout: 8000 }).toBeGreaterThan(1);
+  const st = await app.evaluate(() => window.__tfa.depth().strip);
+  expect(st).not.toBeNull();
+  expect(st.w).toBeGreaterThanOrEqual(60);   // en az 60 px genişlik, son mumun sağında
+  await expect(app.locator('#lgHt')).toContainText('sağdaki şeritte');
+  await app.waitForTimeout(300);
+  await app.screenshot({ path: `shots/${test.info().project.name === 'telefon' ? 'tel' : 'masa'}-isi-seridi.jpg`, quality: 70 });
+});
+
 test.describe('Bybit Perp', () => {
   test.use({ settings: { ex: 'bybitl', oi: false, rg: false } });
 
