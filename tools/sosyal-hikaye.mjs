@@ -146,7 +146,9 @@ export function storyCaption(st, script, { tags = true } = {}) {
 
 /* Hikâyenin bittiği an (köprü cümlesi başlar): metnin karakter oranıyla, köprüye en az minShots sn kalır */
 export function storySplit(script, voiceSec, dur, { voiceAt = 0.5, end = 3.2, minShots = 4.5 } = {}) {
-  const s = script.split(/(?<=[.!?])\s+/), bridgeAt = s.length >= 3 ? s.slice(0, -2).join(' ').length : Math.round(script.length * 0.6);
+  // köprü, Gogili'nin ilk geçtiği cümledir (sondaki "gogili nokta app" sayılmaz); yoksa son iki cümle
+  const s = script.split(/(?<=[.!?])\s+/), gi = s.findIndex((x, i) => i > 0 && /gogili/i.test(x) && !/^gogili nokta app\.?$/i.test(x.trim()));
+  const bridgeAt = gi > 0 ? s.slice(0, gi).join(' ').length : s.length >= 3 ? s.slice(0, -2).join(' ').length : Math.round(script.length * 0.6);
   const t = voiceAt + (voiceSec || dur * 0.8) * bridgeAt / script.length;
   return Math.max(3, Math.min(t, dur - end - minShots));
 }

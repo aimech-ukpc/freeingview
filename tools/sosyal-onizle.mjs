@@ -7,18 +7,19 @@ import { THEMES } from './sosyal-tanitim.mjs';
 const TAN = process.env.MOD === 'tanitim';
 
 const OUT = 'onizleme', ths = process.argv.slice(2).length ? process.argv.slice(2) : TAN ? THEMES : ['pizza', 'karapersembe', 'bugun'], cells = [];
+const ONE = ths.length === 1, W = ONE ? 270 : 190, N = ONE ? 18 : 11, PER = ONE ? 6 : 11;   // tek hikâyede daha büyük ve sık kare
 await mkdir(OUT, { recursive: true });
 for (const th of ths) {
   const o = `${OUT}/${th}`;
   spawnSync('node', ['tools/sosyal.mjs'], { stdio: 'inherit', env: { ...process.env, ...(TAN ? { TEMA: th } : { HIKAYE: th }), OUT: o, SEND: '0' } });
   const v = JSON.parse(await readFile(`${o}/veri.json`, 'utf8')), d = v.dur;
-  const ts = [...Array(11)].map((_, i) => +(0.9 + i * (d - 1.4) / 10).toFixed(2));
+  const ts = [...Array(N)].map((_, i) => +(0.9 + i * (d - 1.4) / (N - 1)).toFixed(2));
   for (const [i, t] of ts.entries()) { const f = `${o}/k${i}.jpg`;
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(t), '-i', `${o}/video.mp4`, '-frames:v', '1', '-vf', 'scale=150:-2', f]); cells.push({ f, r: ths.indexOf(th), c: i }); }
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(t), '-i', `${o}/video.mp4`, '-frames:v', '1', '-vf', `scale=${W}:-2`, f]); cells.push({ f, r: ths.indexOf(th) + Math.floor(i / PER), c: i % PER }); }
 }
 const cols = Math.max(...cells.map(x => x.c)) + 1;
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...cells.flatMap(x => ['-i', x.f]), '-filter_complex',
-  cells.map((_, i) => `[${i}]`).join('') + `xstack=inputs=${cells.length}:layout=${cells.map(x => `${x.c * 150}_${x.r * 268}`).join('|')}:fill=gray`,
+  cells.map((_, i) => `[${i}]`).join('') + `xstack=inputs=${cells.length}:layout=${cells.map(x => `${x.c * W}_${x.r * Math.round(W * 16 / 9)}`).join('|')}:fill=gray`,
   '-frames:v', '1', '-q:v', '5', `${OUT}/pano.jpg`]);
 const b = (await readFile(`${OUT}/pano.jpg`)).toString('base64');
 console.log(`PANO ${cells.length} kare, ${cols} sütun`);

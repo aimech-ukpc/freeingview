@@ -138,7 +138,8 @@ for (const th of THEMES) test(`reklam kurgusu (${th}): kanca, kareler ve alt yaz
 });
 
 /* ---------- Hikâye videoları (tools/sosyal-hikaye.mjs) ---------- */
-import { STORIES, storyFor, resolveStory, acceptStory, writeStory, storyCaption, storySplit, storyIntro, storyDur } from '../tools/sosyal-hikaye.mjs';
+import { drawnHtml, wordTimes, captionChunks, sceneCues, DRAWN, PRODUCT } from '../tools/sosyal-anlatim.mjs';
+import { STORIES, today, storyFor, resolveStory, acceptStory, writeStory, storyCaption, storySplit, storyIntro, storyDur } from '../tools/sosyal-hikaye.mjs';
 
 test('hikâye: kalıp metinler kurallara uyar, uydurma yıl ve tavsiye reddedilir', async () => {
   for (const s of [...STORIES, { id: 'bugun' }]) {
@@ -186,4 +187,49 @@ for (const id of ['pizza', 'bugun']) test(`hikâye videosu (${id}): önce hikây
   await page.evaluate(d => window.frame(d), dur);
   expect(await op('#end')).toBe(1);
   await expect(page.locator('#end')).toContainText(DISCLAIMER);
+});
+
+test('çizimli anlatım: sahneler kelimeyle gelir, isteğe bağlı sahne kelimesi yoksa gelmez', () => {
+  const script = "Bir gün iki pizza için 430 milyon dolarlık bir hikâye hayal edebilir misin? 2010'da bir yazılımcı, Laszlo Hanyecz, iki pizza karşılığında 10 bin bitcoin ödedi. O gün bu miktar yaklaşık 41 dolardı. Bugün aynı 10 bin bitcoin yaklaşık 430 milyon dolar ediyor. Bitcoin Pizza Günü de işte bu yüzden her 22 Mayıs'ta anılıyor. Gogili'de grafikler, çizimler ve fiyat alarmları ücretsiz ve sınırsız. gogili nokta app";
+  const st = resolveStory(storyFor('2026-12-16T06:00:00Z', 'pizza'), data.items), voice = 30, dur = storyDur(voice), until = storySplit(script, voice, dur);
+  const words = wordTimes(script, voice), cues = sceneCues(DRAWN.pizza.scenes(st.d), words, until);
+  expect(cues.every(c => c !== null), 'metinde 22 Mayıs geçtiği için takvim sahnesi de var').toBe(true);
+  for (let i = 1; i < cues.length; i++) expect(cues[i], `sahne ${i} sırada`).toBeGreaterThan(cues[i - 1]);
+  expect(sceneCues(DRAWN.pizza.scenes(st.d), wordTimes(script.replace("her 22 Mayıs'ta", 'her yıl'), voice), until)[4], 'kelimesi yoksa takvim gelmez').toBeNull();
+  expect(cues[1], 'pizza sahnesi kancadan sonra').toBeGreaterThan(words.find(w => /\?$/.test(w.w)).t);
+  expect(captionChunks(words).every(c => c.words.map(w => w.w).join(' ').length <= 30)).toBe(true);
+  expect(Object.keys(DRAWN).sort(), 'her hikâye ve günün olayı çizili').toEqual([...STORIES.map(s => s.id), 'bugun'].sort());
+  for (const p of Object.values(PRODUCT)) expect(p.scenes.map(s => s.big + ' ' + s.small).join(' ')).not.toMatch(/sınırsız soru|limitsiz/i);
+  expect(PRODUCT.ai.scenes.map(s => s.small).join(' ')).toContain('ilk 5 soru ücretsiz');
+});
+
+for (const id of [...STORIES.map(s => s.id), 'bugun']) test(`çizimli anlatım (${id}): tüm ekran çizim, Gogili bölümü, altyazı ve kapanış çerçevede`, async ({ page }) => {
+  const st = id === 'bugun' ? today(data.items) : resolveStory(storyFor('2026-12-16T06:00:00Z', id), data.items);
+  const script = st.fallback(), voice = script.length / 15, dur = storyDur(voice), until = storySplit(script, voice, dur);
+  const errs = []; page.on('pageerror', e => errs.push(String(e)));
+  await page.setViewportSize({ width: PROMO.w, height: PROMO.h });
+  const r = drawnHtml(st, script, voice, dur, until, { wordmarkSvg: wordmark, wordmarkLightSvg: wordmark, no: 3, fonts: false });
+  await page.setContent(r.html);
+  const at = r.scenes.filter(s => s.at != null).map(s => s.at);
+  for (let i = 1; i < at.length; i++) expect(at[i], `sahne ${r.scenes[i].id} sırada`).toBeGreaterThan(at[i - 1]);
+  const op = s => page.locator(s).first().evaluate(e => +getComputedStyle(e).opacity), box = s => page.locator(s).first().boundingBox();
+  for (const t of [...at.map(a => a + 1.2), until - .3, r.endAt - .3]) {
+    await page.evaluate(t => window.frame(t), t);
+    const on = page.locator('#cc .ln').filter({ has: page.locator('span.on') });
+    expect(await on.count(), `t=${t.toFixed(1)} tek vurgulu satır`).toBeLessThanOrEqual(1);
+    const vis = page.locator('#cc .ln').filter({ has: page.locator('span.on,span.past') });
+    for (const b of await page.locator('#cc .ln').evaluateAll(es => es.filter(e => getComputedStyle(e).opacity === '1').map(e => { const r = e.getBoundingClientRect(); return { l: e.scrollWidth, w: r.width, b: r.bottom }; })))
+      { expect(b.l, 'altyazı taşmaz').toBeLessThanOrEqual(b.w + 1); expect(b.b, 'güvenli alanın üstünde').toBeLessThanOrEqual(PROMO.h - PROMO.safeBottom); }
+    const bg = await box('#bigb'); expect(bg.x).toBeGreaterThanOrEqual(0); expect(bg.x + bg.width).toBeLessThanOrEqual(PROMO.w);
+    expect(await page.locator('#bigb').textContent(), 'büyük yazı boş değil').not.toBe('');
+  }
+  await page.evaluate(t => window.frame(t), until - .4); expect(await op('#gs'), 'hikâye çizimi görünür').toBeGreaterThan(.9);
+  await page.evaluate(t => window.frame(t), until + 1.2);
+  expect(await op('#gs'), 'Gogili bölümünde hikâye çizimi kalkar').toBeLessThan(.05);
+  expect(await page.locator('#bigb').textContent()).toBe('Gogili');
+  const ill = await box('#ill'); expect(ill.width, 'çizim tüm genişlikte').toBe(PROMO.w);
+  await page.evaluate(t => window.frame(t), dur - .2);
+  expect(await op('#end')).toBeGreaterThan(.95);
+  await expect(page.locator('#end')).toContainText(DISCLAIMER);
+  expect(errs, 'sayfa hatası yok').toEqual([]);
 });
