@@ -29,8 +29,8 @@ const low = w => w.w.toLocaleLowerCase('tr').replace(/^["'“‘(]+/, '');
 /* Hikâye sahnelerinin başlangıçları: her sahnenin cue'su metinde ilk geçtiği kelimenin zamanı; bulunamazsa eşit aralık. Sırası korunur. */
 export function sceneCues(scenes, words, until, start = 0.3, { maxGap = 5 } = {}) {
   const n = scenes.length, even = i => start + (until - start) * i / n;
-  // kısa kanca cümlesi sonraki sahnelerin kelimelerini erken söyleyebilir, o yüzden atlanır; uzun kanca hikâyenin kendisidir, atlanmaz
-  const hook = words.find(w => /[.!?]$/.test(w.w)), skip = hook && hook.e - start < 4 ? hook.e - 0.8 : start;
+  // kanca cümlesi sonraki sahnelerin kelimelerini erken söyler, o yüzden atlanır; uzun kancada ekranı maxGap canlı tutar
+  const hook = words.find(w => /[.!?]$/.test(w.w)), skip = hook ? hook.e - 0.8 : start;
   let from = Math.max(-1, skip), prev = start;
   return scenes.map((s, i) => {
     if (i === 0) return start;
