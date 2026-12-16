@@ -1,0 +1,43 @@
+name: Sosyal içerik
+# Her gün 09:00 (TR) piyasa kartı + kısa metin üretir (tools/sosyal.mjs). Çıktı: Actions → bu çalışma → Artifacts → sosyal-cikti.
+# Telegram'a gönderim için iki secret: TG_BOT_TOKEN (BotFather'dan) ve TG_CHAT_ID (kanal ya da kendi sohbetin). Yoksa yalnızca üretir.
+# İsteğe bağlı TG_OZEL_CHAT_ID: günlük video ve X metni bu kişisel sohbete gelir.
+# Elle: Actions → Sosyal içerik → Run workflow. Dalda tools/sosyal* değişince yalnızca üretir, göndermez.
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      gonder:
+        description: "Telegram'a gönder"
+        type: boolean
+        default: true
+  push:
+    paths: ['tools/sosyal*', '.github/workflows/sosyal.yml']
+
+concurrency:
+  group: sosyal-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Kart ve metin
+        run: node tools/sosyal.mjs
+        env:
+          OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          TG_OZEL_CHAT_ID: ${{ secrets.TG_OZEL_CHAT_ID }}
+          SEND: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.gonder)) && '1' || '0' }}
+      - uses: actions/upload-artifact@v4
+        with: { name: sosyal-cikti, path: sosyal-cikti, retention-days: 14 }
