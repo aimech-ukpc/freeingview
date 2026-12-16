@@ -85,8 +85,11 @@ if (env('SEND') !== '1') console.log('Gönderim kapalı (SEND=1 değil): yalnız
 else if (sample) console.log('::warning::Örnek veriyle üretildi, gönderilmedi.');
 else if (!canSend) console.log('::warning::TG_BOT_TOKEN ve TG_CHAT_ID secret olarak eklenmeli; gönderilmedi.');
 else {
-  await tg('sendPhoto', env('TG_CHAT_ID'), { caption: t.tg.slice(0, 1024) }, { field: 'photo', data: await readFile(png), type: 'image/png', name: 'gogili-kart.png' });
-  console.log('Kart Telegram\'a gönderildi.');
+  const onlyMe = env('SADECE_OZEL') === '1';   // deneme: kanala gönderme, yalnızca özel sohbete
+  if (!onlyMe) {
+    await tg('sendPhoto', env('TG_CHAT_ID'), { caption: t.tg.slice(0, 1024) }, { field: 'photo', data: await readFile(png), type: 'image/png', name: 'gogili-kart.png' });
+    console.log('Kart Telegram\'a gönderildi.');
+  } else console.log('Yalnızca özel sohbet: kanala gönderilmedi.');
   const me = env('TG_OZEL_CHAT_ID');
   if (me) {
     if (video) await tg('sendVideo', me, { caption: vcap.slice(0, 1024), width: VIDEO.w, height: VIDEO.h, supports_streaming: true },
