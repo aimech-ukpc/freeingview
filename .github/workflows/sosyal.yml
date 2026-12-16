@@ -12,6 +12,10 @@ on:
         description: "Telegram'a gönder"
         type: boolean
         default: true
+      sadece_ozel:
+        description: "Kanala gönderme, yalnızca özel sohbete (deneme)"
+        type: boolean
+        default: false
   push:
     paths: ['tools/sosyal*', '.github/workflows/sosyal.yml']
 
@@ -38,6 +42,7 @@ jobs:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           TG_OZEL_CHAT_ID: ${{ secrets.TG_OZEL_CHAT_ID }}
+          SADECE_OZEL: ${{ inputs.sadece_ozel && '1' || '0' }}
           SEND: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.gonder)) && '1' || '0' }}
       - uses: actions/upload-artifact@v4
         with: { name: sosyal-cikti, path: sosyal-cikti, retention-days: 14 }
