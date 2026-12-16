@@ -193,7 +193,9 @@ test('çizimli anlatım (pizza): sahneler kelimeyle gelir, altyazı kelime kelim
   const script = "Bir gün iki pizza için 430 milyon dolarlık bir hikâye hayal edebilir misin? 2010'da bir yazılımcı, Laszlo Hanyecz, iki pizza karşılığında 10 bin bitcoin ödedi. O gün bu miktar yaklaşık 41 dolardı. Bugün aynı 10 bin bitcoin yaklaşık 430 milyon dolar ediyor. Bitcoin Pizza Günü de işte bu yüzden her 22 Mayıs'ta anılıyor. Gogili'de grafikler, çizimler ve fiyat alarmları ücretsiz ve sınırsız. gogili nokta app";
   const st = resolveStory(storyFor('2026-12-16T06:00:00Z', 'pizza'), data.items), voice = 30, dur = storyDur(voice), until = storySplit(script, voice, dur);
   const words = wordTimes(script, voice), cues = sceneCues(DRAWN.pizza.scenes(st.d), words, until);
+  expect(cues.every(c => c !== null), 'metinde 22 Mayıs geçtiği için takvim sahnesi de var').toBe(true);
   for (let i = 1; i < cues.length; i++) expect(cues[i], `sahne ${i} sırada`).toBeGreaterThan(cues[i - 1]);
+  expect(sceneCues(DRAWN.pizza.scenes(st.d), wordTimes(script.replace("her 22 Mayıs'ta", 'her yıl'), voice), until)[4], 'kelimesi yoksa takvim gelmez').toBeNull();
   expect(cues[1], 'pizza sahnesi kancadan sonra').toBeGreaterThan(words.find(w => /\?$/.test(w.w)).t);
   expect(captionChunks(words).every(c => c.words.map(w => w.w).join(' ').length <= 30)).toBe(true);
   const shots = Object.fromEntries(PLAN[st.shots].map(s => [s.id, PX]));

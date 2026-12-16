@@ -31,6 +31,7 @@ export function sceneCues(scenes, words, until, start = 0.3) {
   return scenes.map((s, i) => {
     if (i === 0) return start;
     const w = s.cue ? words.find(x => x.t > last + 0.8 && x.t < until - 1 && s.cue.test(x.w.toLocaleLowerCase('tr'))) : null;
+    if (!w && s.opt) return null;                                                      // isteğe bağlı sahne: kelimesi geçmiyorsa hiç gelmez
     return (last = Math.max(last + (i > 1 ? 1.6 : 0.8), w ? w.t - 0.15 : even(i)));
   });
 }
@@ -79,7 +80,7 @@ export const DRAWN = {
       { id: 'pizza', cue: /^pizza/, big: '10.000 BTC', small: 'iki pizza için', count: [0, 10000, v => `${Math.round(v).toLocaleString('tr-TR')} BTC`] },
       { id: 'etiket', cue: /^41\b|^dolar/, big: '≈ 41 $', small: 'o günkü değeri' },
       { id: 'grafik', cue: /^bugün|^milyon|^milyar/, big: fmtUsd(10000 * d.btc), small: 'aynı 10.000 BTC bugün', count: [41, 10000 * d.btc, fmtUsd, 'log'] },
-      { id: 'gun', cue: /^22\b|^mayıs/, big: 'Her yıl 22 Mayıs', small: 'Bitcoin Pizza Günü' },
+      { id: 'gun', opt: true, cue: /^22\b|^mayıs/, big: 'Her yıl 22 Mayıs', small: 'Bitcoin Pizza Günü' },
     ] },
 };
 
@@ -88,7 +89,8 @@ export const hasDrawn = st => !!DRAWN[st?.id];
 /* Giriş: kart (çizim) + büyük yazı + kelime vurgulu altyazı. no: dizideki bölüm numarası */
 export function drawnIntro(st, script, voiceSec, until, data, { wordmarkSvg = '', no = 1, voiceAt = 0.5 } = {}) {
   const def = DRAWN[st.id], scenes = def.scenes(data), words = wordTimes(script, voiceSec, voiceAt);
-  const cues = sceneCues(scenes, words, until), chunks = captionChunks(words.filter(w => w.t < until - 0.2));
+  const cues0 = sceneCues(scenes, words, until), keep = scenes.map((_, i) => cues0[i] !== null);
+  const sc = scenes.filter((_, i) => keep[i]), cues = cues0.filter(c => c !== null), chunks = captionChunks(words.filter(w => w.t < until - 0.2));
   const html = `<div id="intro" class="drawn"><div id="wm">${wordmarkSvg}</div>
 <div id="ttl"><div class="k">KRİPTO TARİHİ · ${no}. BÖLÜM</div><div class="t">${esc(def.title)}</div></div>
 <div id="big"><div class="b" id="bigb"></div><div class="s" id="bigs"></div></div>
@@ -108,9 +110,9 @@ export function drawnIntro(st, script, voiceSec, until, data, { wordmarkSvg = ''
 #intro.drawn #cc .ln{position:absolute;left:0;right:0;top:0;text-align:center;font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:76px;line-height:1.15;letter-spacing:-1px;opacity:0;white-space:nowrap}
 #intro.drawn #cc span{color:#5B6675;padding:0 8px;border-radius:14px}
 #intro.drawn #cc span.on{background:#F5B301;color:#0B0F14}#intro.drawn #cc span.past{color:#E6EDF3}`;
-  const js = `(() => { const SC = ${JSON.stringify(scenes.map((s, i) => ({ id: s.id, big: s.big, small: s.small, at: cues[i], count: s.count ? [s.count[0], s.count[1], s.count[3] || 'lin'] : null })))};
+  const js = `(() => { const SC = ${JSON.stringify(sc.map((s, i) => ({ id: s.id, big: s.big, small: s.small, at: cues[i], count: s.count ? [s.count[0], s.count[1], s.count[3] || 'lin'] : null })))};
   const CH = ${JSON.stringify(chunks.map(c => ({ t: c.t, e: c.e, w: c.words.map(w => [w.t, w.e]) })))}, U = ${until.toFixed(2)};
-  const FMT = { ${scenes.map(s => s.count ? `${JSON.stringify(s.id)}: ${s.count[2].toString()}` : '').filter(Boolean).join(', ')} };
+  const FMT = { ${sc.map(s => s.count ? `${JSON.stringify(s.id)}: ${s.count[2].toString()}` : '').filter(Boolean).join(', ')} };
   const $ = id => document.getElementById(id), at = id => (SC.find(s => s.id === id) || { at: 1e9 }).at, op = (el, v) => el && (el.style.opacity = v);
   const tr = (el, s) => el && el.setAttribute('transform', s);
   const fit = () => { const e = $('bigb'); let f = 112; e.style.fontSize = f + 'px'; while (e.scrollWidth > 960 && f > 60) { f -= 6; e.style.fontSize = f + 'px'; } };
@@ -142,7 +144,7 @@ export function drawnIntro(st, script, voiceSec, until, data, { wordmarkSvg = ''
       const pt = ln.getPointAtLength(L * p); $('dot').setAttribute('cx', pt.x); $('dot').setAttribute('cy', pt.y); }
     /* altyazı: o an söylenen kelime vurgulu */
     CH.forEach((c, i) => { const el = $('cc' + i), on = t >= c.t - .05 && (i === CH.length - 1 ? t < U : t < CH[i + 1].t - .05); el.style.opacity = on ? 1 : 0;
-      if (on) c.w.forEach(([a, b], j) => { $('w' + i + '_' + j).className = t >= a && t < b + .05 ? 'on' : t >= b ? 'past' : ''; }); });
+      c.w.forEach(([a, b], j) => { $('w' + i + '_' + j).className = t >= a && t < b + .05 ? 'on' : t >= b ? 'past' : ''; }); });
   }; })();`;
   return { html, css, js, until };
 }
