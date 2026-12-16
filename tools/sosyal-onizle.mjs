@@ -7,7 +7,7 @@ import { THEMES } from './sosyal-tanitim.mjs';
 const TAN = process.env.MOD === 'tanitim';
 
 const OUT = 'onizleme', ths = process.argv.slice(2).length ? process.argv.slice(2) : TAN ? THEMES : ['pizza', 'karapersembe', 'bugun'], cells = [];
-const ONE = ths.length === 1, W = ONE ? 270 : 150, N = ONE ? 18 : 11, PER = ONE ? 6 : 11;   // tek hikâyede daha büyük ve sık kare
+const ONE = ths.length === 1, W = ONE ? 270 : 190, N = ONE ? 18 : 11, PER = ONE ? 6 : 11;   // tek hikâyede daha büyük ve sık kare
 await mkdir(OUT, { recursive: true });
 for (const th of ths) {
   const o = `${OUT}/${th}`;
