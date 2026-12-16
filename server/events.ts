@@ -11,12 +11,17 @@ export type Ev =
 // wss://fstream.binance.com/market/stream?streams=!forceOrder@arr/!miniTicker@arr/!markPrice@arr@1s
 export const BINANCE_ALL = 'wss://fstream.binance.com/market/stream?streams=!forceOrder@arr/!miniTicker@arr/!markPrice@arr@1s';
 
+// Coin-margined (BTCUSD_PERP, ETHUSD_260327 …): q kontrat adedidir, kontrat dolar cinsindendir (BTC 100 $, diğerleri 10 $).
+// USDT-margined (BTCUSDT …): q coin adedidir.
+export const coinM = (sym: string) => /USD_(PERP|\d{6})$/.test(sym);
+export const liqUsd = (sym: string, px: number, q: number) => coinM(sym) ? q * (sym.startsWith('BTCUSD_') ? 100 : 10) : px * q;
+
 export function parseBinance(raw: string): Ev[] {
   let m: any; try { m = JSON.parse(raw); } catch { return []; }
   const d = m?.data ?? m; const out: Ev[] = [];
   const one = (x: any) => {
     if (x?.e === 'forceOrder' && x.o) { const o = x.o, px = +o.ap || +o.p, q = +o.z || +o.q;
-      if (px > 0 && q > 0) out.push({ t: 'liq', ex: 'binancef', sym: o.s, side: o.S === 'SELL' ? 'long' : 'short', usd: px * q, px, ts: +o.T || +x.E }); }
+      if (px > 0 && q > 0) out.push({ t: 'liq', ex: 'binancef', sym: o.s, side: o.S === 'SELL' ? 'long' : 'short', usd: liqUsd(o.s, px, q), px, ts: +o.T || +x.E }); }
     else if (x?.e === '24hrMiniTicker' && +x.c > 0) out.push({ t: 'px', ex: 'binancef', sym: x.s, px: +x.c, ts: +x.E });
     else if (x?.e === 'markPriceUpdate' && x.r !== '' && x.r != null) out.push({ t: 'fund', ex: 'binancef', sym: x.s, rate: +x.r, ts: +x.E });
   };

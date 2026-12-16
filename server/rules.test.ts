@@ -70,3 +70,11 @@ Deno.test('kurala bağlı olmayan pariteler yok sayılır, symsFor süzer', () =
   assertEquals(e.symsFor('binancef', ['oi', 'oi_regime']), ['ETHUSDT']);
   assertEquals(e.symsFor('bybitl'), ['SOLUSDT']);
 });
+
+Deno.test('coin-margined likidasyon: kontrat adedi dolar kontrat büyüklüğüyle çarpılır', () => {
+  const ev = (s: string, z: string) => parseBinance(JSON.stringify({ data: { e: 'forceOrder', E: 5, o: { s, S: 'SELL', ap: '43414.3', z, T: 7 } } }))[0] as { usd: number };
+  assertEquals(ev('BTCUSD_PERP', '7039').usd, 703_900);
+  assertEquals(ev('ETHUSD_PERP', '50').usd, 500);
+  assertEquals(ev('BTCUSD_260327', '3').usd, 300);
+  assertEquals(Math.round(ev('BTCUSDT', '2').usd), 86_829);
+});
