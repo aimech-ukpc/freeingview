@@ -171,7 +171,7 @@ test('hikâye: Instagram ve TikTok açıklamaları kancayla açılır, kurala uy
       expect(t.split('\n')[0].length, `${st.id} ${k}`).toBeGreaterThan(20);
     }
     expect(ig.length).toBeLessThanOrEqual(2200); expect(tt.length).toBeLessThanOrEqual(2200);
-    expect(ig).toContain('sınırsız ve ücretsiz');
+    expect(ig).toContain('sınırsız ve ücretsiz'); expect(ig).toContain('ilk ay Pro hediye'); expect(tt).toContain('ilk ay Pro hediye');
   }
 });
 
@@ -223,7 +223,7 @@ test('çizimli anlatım: sahneler kelimeyle gelir, isteğe bağlı sahne kelimes
   expect(captionChunks(words).every(c => c.words.map(w => w.w).join(' ').length <= 30)).toBe(true);
   expect(Object.keys(DRAWN).sort(), 'her hikâye ve günün olayı çizili').toEqual([...ALL.map(s => s.id), 'bugun'].sort());
   for (const p of Object.values(PRODUCT)) expect(p.scenes.map(s => s.big + ' ' + s.small).join(' ')).not.toMatch(/sınırsız soru|limitsiz/i);
-  expect(PRODUCT.ai.scenes.map(s => s.small).join(' ')).toContain('ilk 5 soru ücretsiz');
+  expect(PRODUCT.ai.scenes.map(s => s.small).join(' ')).toContain('ilk ay Pro hediye');
 });
 
 for (const id of [...ALL.map(s => s.id), 'bugun']) test(`çizimli anlatım (${id}): tüm ekran çizim, Gogili bölümü, altyazı ve kapanış çerçevede`, async ({ page }) => {

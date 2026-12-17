@@ -2,7 +2,8 @@
 // Dil kuralı: yalnızca ölçüm. Al/sat, hedef, tahmin yok; her içerikte "yatırım tavsiyesi vermez" notu.
 
 export const DISCLAIMER = 'Gogili ölçer, yatırım tavsiyesi vermez.';
-export const AI_FREE = 'ilk 5 soru ücretsiz';   // Gogili ücretsiz planı: AI toplam 5 soru (index.html). Ürün değişirse yalnız burası değişir.
+export const AI_FREE = 'ilk ay Pro hediye';   // Yeni üyeye ilk ay Pro (kartsız), sonra ücretsiz plan. hediye ayında AI günde 50 soru, sınırsız DEĞİL. Ürün değişirse yalnız burası değişir.
+export const AI_GIFT = 'yeni üyelere ilk ay Pro hediye, yapay zekâya günde 50 soru, kart istenmez';
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
 /* Türkiye saatiyle "16 Aralık 2026 · 09:00" */

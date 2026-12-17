@@ -1,6 +1,6 @@
 // Gogili günlük tanıtım videosu: tema seçimi, seslendirme metni (AI, yoksa kalıp), seslendirme (OpenRouter TTS), 1080×1920 sahne.
 // Temalar sırayla döner: ai (Türkçe soru-cevap asistanı) · sinirsiz (ücretsiz, sınırsız çizim ve alarm) · nabiz (emir duvarları, likidasyon, baskı).
-// Ürün iddiaları index.html'deki metinle aynı tutulur: AI ücretsiz kısmı "ilk 5 soru"dur, sınırsız olan çizim ve alarmdır.
+// Ürün iddiaları index.html'deki metinle aynı tutulur: AI için yeni üyeye "ilk ay Pro hediye" (hediye ayında günde 50 soru) vardır, sınırsız olan çizim ve alarmdır.
 import { DISCLAIMER, base, pct, price, guard, chat, esc, spark, trDate } from './sosyal-lib.mjs';
 
 export const THEMES = ['ai', 'sinirsiz', 'nabiz'];
@@ -24,7 +24,7 @@ const dir = v => v >= 0 ? 'artıda' : 'ekside';
 export const FACTS = {
   ai: [
     'Gogili grafiğin yanında Türkçe konuşan bir yapay zekâ asistanıdır; kullanıcı grafiğe soru sorar, Gogili grafiği okuyup Türkçe cevaplar ve çizer.',
-    'Giriş yapan herkes için ilk 5 soru ücretsizdir (soru sayısı sınırsız DEĞİL, bunu asla sınırsız diye anlatma).',
+    'Yeni üye olan herkese ilk ay Pro hediyedir, kart istenmez; hediye ayında yapay zekâya günde 50 soru sorulur (soru sayısı sınırsız DEĞİL, bunu asla sınırsız diye anlatma).',
     'Gogili yatırım tavsiyesi vermez; ölçer ve açıklar.'],
   sinirsiz: [
     'Gogili\'de grafik, çizim ve fiyat alarmları ücretsiz ve sınırsızdır; bildirimle gelir.',
@@ -108,7 +108,7 @@ function sceneAi(items) {
   <div class="b me" id="q"><span id="qt"></span><i class="cur">|</i></div>
   <div class="b ai" id="a"><div class="who">gogili</div><div id="dots">•••</div><div id="at"></div></div>
 </div>
-<div class="badge" id="bd">İlk 5 soru ücretsiz</div>`,
+<div class="badge" id="bd">İlk ay Pro hediye</div>`,
     data: { q: `${s}'de şu an ne oluyor?`, a: ans },
     js: `const D=window.__d, q=D.q, a=D.a.split(' ');
 show(q$('#sc1'), ease(t,1.0,1.5), 40); line(q$('#sc1'), ease(t,1.2,2.6));
@@ -260,7 +260,7 @@ export const PLAN = {
     { id: 'yaz100', w: 0.6, z: [1.8, 1.85], f: [[0.5, 0.86], [0.5, 0.86]], cap: 'Türkçe sor' },
     { id: 'bekle', w: 0.8, z: [1.3, 1.35], f: [[0.5, 0.78], [0.5, 0.78]], cap: 'Gogili grafiği okur' },
     { id: 'cevap', w: 2.2, z: [1.0, 1.06], f: [[0.5, 0.5], [0.5, 0.58]], cap: 'Türkçe cevaplar' },
-    { id: 'cizim', w: 2.4, z: [1.05, 1.3], f: [[0.4, 0.3], [0.35, 0.33]], cap: 'Ve grafiğe çizer', badge: 'İlk 5 soru ücretsiz' },
+    { id: 'cizim', w: 2.4, z: [1.05, 1.3], f: [[0.4, 0.3], [0.35, 0.33]], cap: 'Ve grafiğe çizer', badge: 'İlk ay Pro hediye' },
   ],
   sinirsiz: [
     { id: 'grafik', w: 0.9, z: [1.0, 1.1], f: [[0.5, 0.3], [0.5, 0.3]], cap: 'Grafiği aç', n: 0 },
