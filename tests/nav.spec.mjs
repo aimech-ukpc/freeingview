@@ -2,9 +2,9 @@
 import { test, expect, noOverflow } from './fixture.mjs';
 
 const shot = (page, name) => page.screenshot({ path: `shots/${test.info().project.name === 'telefon' ? 'tel' : 'masa'}-${name}.jpg`, quality: 70 });
-const mockSb = () => {
+const mockSb = (P) => {
   const ok = d => Promise.resolve({ data: d, error: null });
-  const prof = { plan: 'free', ai_used: 2, is_admin: true };
+  const prof = P || { plan: 'free', ai_used: 2, is_admin: true };
   const chain = tbl => { const p = new Proxy(function(){}, { get: (_, k) => k === 'then' ? r => r({ data: null, error: null }) : k === 'maybeSingle' || k === 'single' ? () => ok(tbl === 'profiles' ? prof : null) : () => p, apply: () => p }); return p; };
   let session = { user: { id: 'u1', email: 'utku@ornek.com' }, access_token: 't' }, cb = null;
   Object.defineProperty(window, 'supabase', { value: { createClient: () => ({
@@ -89,3 +89,27 @@ for (const [p, name, cur] of [['/frekans.html', 'frekans', 'Frekans'], ['/hesap.
     await page.waitForTimeout(300); await shot(page, name);
   });
 }
+
+// İlk ay Pro hediye: hesap sayfası ve menü hediyeyi ve bitiş tarihini gösterir; süresi geçen hediye ücretsiz plan ve 5 soru olarak görünür.
+test('ilk ay Pro hediye: menüde ve hesap sayfasında görünür', async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127)/, r => /klines/.test(r.request().url()) ? r.fulfill({ json: [], headers: { 'access-control-allow-origin': '*' } }) : r.abort());
+  const until = new Date(Date.now() + 20 * 864e5).toISOString();
+  await page.addInitScript(mockSb, { plan: 'pro', pro_trial: true, pro_until: until, ai_used: 7, ai_day: new Date().toISOString().slice(0, 10), ai_day_used: 4 });
+  await page.goto('/app.html?test=1');
+  await page.click('header .brand');
+  await expect(page.locator('#gnav .gnMe small')).toHaveText('Hediye Pro');
+  await page.goto('/hesap.html');
+  await expect(page.locator('.badge.pro')).toHaveText('Hediye Pro');
+  await expect(page.locator('.gift')).toContainText('kendiliğinden ücretsiz plana');
+  await expect(page.locator('main')).toContainText('4 / 50 kullanıldı');
+  await page.waitForTimeout(300); await shot(page, 'hesap-hediye');
+});
+
+test('süresi geçen hediye: ücretsiz plan, 5 soru baştan', async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127)/, r => r.abort());
+  await page.addInitScript(mockSb, { plan: 'pro', pro_trial: true, pro_until: new Date(Date.now() - 864e5).toISOString(), ai_used: 30 });
+  await page.goto('/hesap.html');
+  await expect(page.locator('.badge')).toHaveText('Ücretsiz');
+  await expect(page.locator('.gift')).toHaveCount(0);
+  await expect(page.locator('main')).toContainText('0 / 5 kullanıldı');
+});
