@@ -4,6 +4,7 @@
 //        NEWS=1 (haber/paylaşım takibi, docs/haber-modulu.md) · X_BEARER (X API jetonu; yoksa X kaynakları atlanır)
 //        FLOW1S=1 (saniyelik akış kaydı, akış süzgeci doğrulaması, docs/akis-suzgeci.md) · FLOW1S_SYMS (virgüllü, varsayılan 5 parite)
 //        TAPE=1 (tek tek işlem bandı, docs/arastirma-lab.md) · TAPE_SYMS (BTCUSDT,ETHUSDT) · TAPE_DIR (/data/tape) · TAPE_DAYS (30)
+//        SOCIAL_SYMS (/kart sosyal kartı pariteleri, virgüllü, en çok 5; varsayılan BTCUSDT,ETHUSDT,SOLUSDT)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { makeVapid, sendPush, type Vapid } from '../supabase/functions/_shared/webpush.ts';
 import { BINANCE_ALL, BYBIT_LINEAR, parseBinance, parseBybit, parseBinanceOI, type Ev } from './events.ts';
@@ -64,13 +65,23 @@ async function onHits(hits: Hit[]) {
 const handle = (evs: Ev[]) => { for (const e of evs) { stat.events++; if (REC && e.t === 'liq') REC.addLiq(liqRow(e)); if ('px' in e && e.px > 0) lastPx.set(e.ex + ':' + e.sym, e.px); const h = eng.on(e); if (h.length) onHits(h).catch(e2 => stat.err = String(e2)); } };
 const lastPx = new Map<string, number>();
 
-/* ---------- WebSocket: yeniden bağlanan, 30 sn sessizlikte bağlantıyı yenileyen ---------- */
+/* ---------- WebSocket: yeniden bağlanan, 30 sn sessizlikte bağlantıyı yenileyen ----------
+   Sessizlikte eski soket bırakılır ve yenisi doğrudan açılır: kapanması beklenmez. (16 Ara: bağlanırken takılan soket
+   kapanış olayı vermedi, akış saatlerce "sessiz, yeniden" döngüsünde kaldı.) Eski soketin olayları yok sayılır. */
 function stream(name: string, url: string, onMsg: (s: string) => void, onOpen?: (ws: WebSocket) => void) {
-  let ws: WebSocket | null = null, last = Date.now(), wait = 1000;
-  const open = () => { ws = new WebSocket(url); ws.onopen = () => { wait = 1000; last = Date.now(); log('bağlandı', name); onOpen?.(ws!); };
-    ws.onmessage = e => { last = Date.now(); stat.ws[name] = last; onMsg(String(e.data)); };
-    ws.onclose = () => { setTimeout(open, wait); wait = Math.min(60000, wait * 2); }; ws.onerror = () => ws?.close(); };
-  setInterval(() => { if (Date.now() - last > 30000) { log('sessiz, yeniden', name); last = Date.now(); ws?.close(); } }, 10000);
+  let ws: WebSocket | null = null, last = Date.now(), wait = 1000, gen = 0, timer: ReturnType<typeof setTimeout> | undefined;
+  const drop = (s: WebSocket | null) => { if (!s) return; s.onopen = s.onmessage = s.onclose = s.onerror = null; try { s.close(); } catch { /* zaten kapalı */ } };
+  const later = () => { if (timer !== undefined) return; timer = setTimeout(() => { timer = undefined; open(); }, wait); wait = Math.min(60000, wait * 2); };
+  const open = () => {
+    clearTimeout(timer); timer = undefined; const my = ++gen; drop(ws); ws = null; last = Date.now();
+    let s: WebSocket; try { s = new WebSocket(url); } catch (e) { log('bağlanamadı', name, String(e)); later(); return; }
+    ws = s;
+    s.onopen = () => { if (my !== gen) return; wait = 1000; last = Date.now(); log('bağlandı', name); onOpen?.(s); };
+    s.onmessage = e => { if (my !== gen) return; last = Date.now(); stat.ws[name] = last; onMsg(String(e.data)); };
+    s.onclose = e => { if (my !== gen) return; log('kapandı', name, e.code, e.reason || ''); later(); };
+    s.onerror = e => { if (my !== gen) return; log('soket hatası', name, (e as ErrorEvent).message ?? ''); later(); };
+  };
+  setInterval(() => { if (Date.now() - last > 30000) { log('sessiz, yeniden', name, ws?.readyState ?? '-'); open(); } }, 10000);
   open(); return () => ws;
 }
 stream('binance', BINANCE_ALL, s => handle(parseBinance(s)));
@@ -251,6 +262,20 @@ every(5 * 60e3, pollOI, 30e3);
 every(5 * 60e3, scanRun, 20e3);
 every(60 * 60e3, briefRun, 2 * 60e3);
 
+/* ---------- sosyal kart verisi: /kart (herkese açık piyasa ölçümü, 10 dk önbellek). Okuyan: tools/sosyal.mjs ---------- */
+const KART_SYMS = env('SOCIAL_SYMS', 'BTCUSDT,ETHUSDT,SOLUSDT').split(',').map(s => s.trim().toUpperCase()).filter(Boolean).slice(0, 5);
+let kart: { at: number; p: Promise<string> } | null = null;
+function kartData(): Promise<string> {
+  if (kart && Date.now() - kart.at < 10 * 60e3) return kart.p;
+  const p = (async () => {
+    const items = [];
+    for (const s of KART_SYMS) { const [h1, h4] = await Promise.all([klines(s, '1h', 200), klines(s, '4h', 200)]); items.push({ ...metrics(s, h1, h4), closes: h1.slice(-48).map(b => b.close) }); }
+    return JSON.stringify({ at: new Date().toISOString(), items });
+  })();
+  kart = { at: Date.now(), p }; p.catch(() => { kart = null; });   // hata önbelleğe kalmasın
+  return p;
+}
+
 /* ---------- sağlık: /health (barındırma bunu yoklar) ---------- */
 /* İzleme özeti (herkese açık, veri içermez): sunucu, kayıtlar ve işlem bandının saat saat kalitesi. 15 sn önbellek. */
 let ozetMem: { t: number; body: unknown } | null = null;
@@ -267,6 +292,8 @@ async function ozet(): Promise<Response> {
 Deno.serve({ port: +env('PORT', '8080') }, req => {
   const path = new URL(req.url).pathname; if (path.startsWith('/tape')) return tapeHttp(req, path);
   if (path === '/ozet') return ozet();
+  if (path === '/kart') return kartData().then(b => new Response(b, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=300', 'access-control-allow-origin': '*' } }),
+    e => Response.json({ error: String(e).slice(0, 200) }, { status: 502 }));
   if (path !== '/health') return new Response('Gogili iş sunucusu', { status: 200 });
   const fresh = Object.values(stat.ws as Record<string, number>).some(t => Date.now() - t < 60e3);
   return Response.json({ ok: fresh, dry: DRY, mem: mem(), crash, up_min: Math.round((Date.now() - stat.started) / 60e3), ...stat, data: src, rec: REC ? { buffered: REC.size, ...REC.stat } : null, news: NEWS ? news : null, flow1s: SEC ? { ...sec, pending: SEC.out.length } : null, tape: TAPE ? { syms: tapeSyms, ...TAPE.stat } : null }, { status: fresh ? 200 : 503 });
