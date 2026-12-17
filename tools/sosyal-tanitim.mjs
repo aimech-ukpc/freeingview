@@ -1,6 +1,6 @@
 // Gogili günlük tanıtım videosu: tema seçimi, seslendirme metni (AI, yoksa kalıp), seslendirme (OpenRouter TTS), 1080×1920 sahne.
 // Temalar sırayla döner: ai (Türkçe soru-cevap asistanı) · sinirsiz (ücretsiz, sınırsız çizim ve alarm) · nabiz (emir duvarları, likidasyon, baskı).
-// Ürün iddiaları index.html'deki metinle aynı tutulur: AI için yeni üyeye "ilk ay Pro hediye" (günde 200 soru) vardır, sınırsız olan çizim ve alarmdır.
+// Ürün iddiaları index.html'deki metinle aynı tutulur: AI için yeni üyeye "ilk ay Pro hediye" (hediye ayında günde 50 soru) vardır, sınırsız olan çizim ve alarmdır.
 import { DISCLAIMER, base, pct, price, guard, chat, esc, spark, trDate } from './sosyal-lib.mjs';
 
 export const THEMES = ['ai', 'sinirsiz', 'nabiz'];
@@ -24,7 +24,7 @@ const dir = v => v >= 0 ? 'artıda' : 'ekside';
 export const FACTS = {
   ai: [
     'Gogili grafiğin yanında Türkçe konuşan bir yapay zekâ asistanıdır; kullanıcı grafiğe soru sorar, Gogili grafiği okuyup Türkçe cevaplar ve çizer.',
-    'Yeni üye olan herkese ilk ay Pro hediyedir, kart istenmez; Pro\'da yapay zekâya günde 200 soru sorulur (soru sayısı sınırsız DEĞİL, bunu asla sınırsız diye anlatma).',
+    'Yeni üye olan herkese ilk ay Pro hediyedir, kart istenmez; hediye ayında yapay zekâya günde 50 soru sorulur (soru sayısı sınırsız DEĞİL, bunu asla sınırsız diye anlatma).',
     'Gogili yatırım tavsiyesi vermez; ölçer ve açıklar.'],
   sinirsiz: [
     'Gogili\'de grafik, çizim ve fiyat alarmları ücretsiz ve sınırsızdır; bildirimle gelir.',
