@@ -226,7 +226,7 @@ export const SERI = [
   ['Grafik okumayı öğrenmenin hızlı yollarından biri gördüğün şey hakkında soru sormaktır.'],
   'Grafiğe Türkçe soru sorabilsen ilk ne sorardın? Destek nerede, bu fitil ne anlatıyor, trend kırıldı mı? Grafik okumayı öğrenmenin en hızlı yolu soru sormak.',
   '#grafik #yapayzeka #teknikanaliz',
-  'Gogili\'de grafiğe Türkçe sorarsın, yapay zekâ grafiği okuyup üstüne çizer; ilk 5 soru ücretsiz. Çizim ise sınırsız ve ücretsiz, çizerken limitine ulaştın uyarısı çıkmaz. gogili nokta app'),
+  'Gogili\'de grafiğe Türkçe sorarsın, yapay zekâ grafiği okuyup üstüne çizer; yeni üyelere ilk ay Pro hediye. Çizim ise sınırsız ve ücretsiz, çizerken limitine ulaştın uyarısı çıkmaz. gogili nokta app'),
   S('alarm', 'ipucu', 'Fiyatı bekleme', ALARM, [
     { id: 'bekle', big: 'Saatlerce bekleme', small: 'tek bir seviye için' },
     { id: 'seviye', cue: /^seviye|^belirle/, big: 'Seviyeni belirle', small: 'bir kez' },

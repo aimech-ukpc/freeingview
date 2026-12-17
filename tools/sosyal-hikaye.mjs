@@ -5,7 +5,7 @@
 import { DISCLAIMER, base, guard, chat, esc, spark } from './sosyal-lib.mjs';
 import { normScript } from './sosyal-tanitim.mjs';
 import { SERI, KOZ_TAIL } from './sosyal-seri.mjs';
-import { AI_FREE } from './sosyal-lib.mjs';
+import { AI_FREE, AI_GIFT } from './sosyal-lib.mjs';
 export { SERI };
 
 export const STORY_DUR = { min: 16, max: 44 };
@@ -20,8 +20,8 @@ const px = v => v >= 1000 ? Math.round(v).toLocaleString('tr-TR') : v.toLocaleSt
 
 /* Köprüler: hikâyeden Gogili'ye geçiş, ürün gerçekleriyle (index.html ile aynı) */
 export const BRIDGE = {
-  koz: `Gogili'de grafik, çizim ve fiyat alarmı ücretsiz ve sınırsızdır; çizerken ya da alarm kurarken "limitine ulaştın, planını yükselt" uyarısı çıkmaz, kart istenmez. Grafiğe Türkçe sorarsın, yapay zekâ grafiği okuyup üstüne çizer; yapay zekâda ${AI_FREE}dir (sınırsız DEĞİL).`,
-  ai: 'Gogili grafiğin yanında Türkçe konuşan bir yapay zekâ asistanıdır: soruyu Türkçe sorarsın, grafiği okuyup Türkçe cevaplar ve grafiğe çizer. İlk 5 soru ücretsizdir (sınırsız DEĞİL).',
+  koz: `Gogili'de grafik, çizim ve fiyat alarmı ücretsiz ve sınırsızdır; çizerken ya da alarm kurarken "limitine ulaştın, planını yükselt" uyarısı çıkmaz, kart istenmez. Grafiğe Türkçe sorarsın, yapay zekâ grafiği okuyup üstüne çizer; yapay zekâ için ${AI_GIFT} (yapay zekâ sınırsız DEĞİL, günde 200 soru).`,
+  ai: 'Gogili grafiğin yanında Türkçe konuşan bir yapay zekâ asistanıdır: soruyu Türkçe sorarsın, grafiği okuyup Türkçe cevaplar ve grafiğe çizer. Yeni üyelere ilk ay Pro hediyedir, kart istenmez; Pro\'da günde 200 soru (sınırsız DEĞİL).',
   sinirsiz: 'Gogili\'de grafik, çizim ve fiyat alarmları ücretsiz ve sınırsızdır; fiyat seviyene gelince telefona bildirim gelir (bildirim için ücretsiz giriş gerekir). Reklam yok, kart yok.',
   nabiz: 'Gogili bekleyen emir duvarlarını, likidasyonları ve alıcı-satıcı baskısını borsanın ham verisinden hesaplayıp grafiğin üstünde gösterir. Bu katmanlar ücretsizdir.',
   kasa: 'Gogili para tutmaz: hesabına para yatırılmaz, kart istemez; sadece grafiği ölçer ve gösterir. Grafik ve çizim ücretsizdir.',
@@ -178,10 +178,10 @@ export function platformCaptions(st, script) {
   if (s.length > 2 && s[0].length < 25) s.splice(0, 2, `${s[0]} ${s[1]}`);              // "%2." tek başına kanca olmaz
   const bi = s.findIndex((x, i) => i > 0 && /gogili/i.test(x)), hook = s[0], body = s.slice(1, bi > 0 ? bi : Math.max(1, s.length - 1));
   const seo = st.id === 'bugun' ? `${st.item ? spoken(st.item.sym) : 'kripto'} bugün ne yaptı, günün kripto hareketi` : SEO[st.id] ?? st.title ?? 'kripto grafik';
-  const koz = `Gogili'de grafik çizimi sınırsız ve ücretsiz; çizerken "limitine ulaştın" uyarısı çıkmaz, kart istenmez. Grafiğe Türkçe sor, yapay zekâ üstüne çizsin (${AI_FREE}).`;
+  const koz = `Gogili'de grafik çizimi sınırsız ve ücretsiz; çizerken "limitine ulaştın" uyarısı çıkmaz, kart istenmez. Grafiğe Türkçe sor, yapay zekâ üstüne çizsin. Yeni üyelere ilk ay Pro hediye: yapay zekâya günde 200 soru, kart istenmez.`;
   const ig = [hook, '', body.join(' '), '', koz, '', `Konu: ${seo}.`, 'Sonra bakmak için kaydet, her gün yeni bir video için takip et.', 'Link profilde: gogili.app', '', DISCLAIMER, '',
     tagsOf(st, ['#kripto', '#teknikanaliz', '#gogili'])].join('\n');
-  const tt = [`${hook} ${seo[0].toLocaleUpperCase('tr-TR') + seo.slice(1)}.`, body[0] ?? '', `Gogili'de çizim sınırsız ve ücretsiz, grafiğe Türkçe sor yapay zekâ çizsin. Link profilde.`, ASK[kind], DISCLAIMER, '',
+  const tt = [`${hook} ${seo[0].toLocaleUpperCase('tr-TR') + seo.slice(1)}.`, body[0] ?? '', `Gogili'de çizim sınırsız ve ücretsiz, grafiğe Türkçe sor yapay zekâ çizsin. Yeni üyelere ilk ay Pro hediye. Link profilde.`, ASK[kind], DISCLAIMER, '',
     tagsOf(st, ['#kripto', '#bitcoin', '#gogili'])].filter(x => x !== undefined).join('\n').replace(/\n{3,}/g, '\n\n');
   return { ig, tt };
 }
