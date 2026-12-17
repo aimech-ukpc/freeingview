@@ -6,6 +6,23 @@ import { INK, WH, YL, GN, RD, CY, GY, LG, SW, FONT, T, a, coin, panel, arrow, st
 /* Gogili bölümüne bağlanan kapanış: çizim sınırsız ve ücretsiz (ana koz), çizerken limit uyarısı yok, AI grafiğe çizer (AI sınırsız denmez) */
 export const KOZ_TAIL = 'Kendi grafiğinde sen de çiz: Gogili\'de çizim sınırsız ve ücretsiz, çizerken limitine ulaştın uyarısı çıkmaz. Grafiğe Türkçe sor, yapay zekâ üstüne çizsin. gogili nokta app';
 
+/* Konudan Gogili'ye geçiş cümlesi: her içerikte o günün konusundaki şeyi (seviye, çizgi, likidasyon...) Gogili'de neyin gösterdiğine bağlar.
+   Her biri "Gogili", "çiz" ve "sınırsız ve ücretsiz" içerir; ardından KOZ_END gelir. */
+export const KOZ_END = 'Grafiğe Türkçe sor, yapay zekâ üstüne çizsin. gogili nokta app';
+export const LINK = {
+  destek: 'Bu seviyeleri Gogili\'de grafiğe istediğin kadar çizebilirsin; çizim sınırsız ve ücretsiz, limitine ulaştın uyarısı çıkmaz.',
+  trend: 'Gogili\'de trend çizgisini dipten dibe çiz, beğenmezsen sil, yenisini çiz; çizim sınırsız ve ücretsiz.',
+  likidasyon: 'Gogili bu zorla kapanışları borsanın ham verisinden hesaplayıp grafiğin üstünde gösterir; grafik ve çizim sınırsız ve ücretsiz.',
+  mum: 'Gogili\'de istediğin zaman aralığında mumları aç, uzun fitillerin döndüğü seviyeleri çiz; çizim sınırsız ve ücretsiz.',
+  fomo: 'Gogili\'de seviyeni heyecan gelmeden çiz, fiyat oraya gelince alarm çalsın; çizim ve alarm sınırsız ve ücretsiz.',
+  kaldirac: 'Gogili\'de o yüzde 2\'lik mesafeyi grafiğe çizip gözünün önüne koyabilirsin; çizim sınırsız ve ücretsiz.',
+  plan: 'Gogili\'de çıkış seviyeni girmeden önce grafiğe çiz, fiyat gelince alarm çalsın; çizim ve alarm sınırsız ve ücretsiz.',
+  ekran: 'Gogili\'de seviyeni bir kez çiz, alarmını kur; fiyat gelince telefonuna bildirim gelir. Çizim ve alarm sınırsız ve ücretsiz.',
+  ciz: 'Gogili\'de bu uyarı çıkmaz: istediğin kadar çizgi çiz, çizim sınırsız ve ücretsiz, kart istenmez.',
+  sor: 'Gogili\'de grafiğe Türkçe sorarsın, yapay zekâ grafiği okuyup üstüne çizer; yeni üyelere ilk ay Pro hediye. Çizim ise sınırsız ve ücretsiz, çizerken limitine ulaştın uyarısı çıkmaz.',
+  alarm: 'Gogili\'de seviyeni çiz, alarmını kur; fiyat gelince telefonuna bildirim gelir. Çizim de alarm da sınırsız ve ücretsiz, limitine ulaştın uyarısı çıkmaz.',
+};
+
 export const KICKER = { ders: 'GRAFİK DERSİ', tuzak: 'TRADER TUZAĞI', ipucu: 'GOGİLİ İPUCU' };
 
 /* ───── küçük çizim parçaları ───── */
@@ -145,8 +162,8 @@ const ALARM = () => `
   <g${a('telefon', 'pop ring', { d: .9, o: '540 520' })}>${bell(540, 520, 2.2)}</g>`;
 
 /* Seri bankası. scenes, kalıp metnin anahtar kelimelerine göre sıralıdır. */
-const S = (id, kind, title, svg, scenes, facts, body, tags, tail = KOZ_TAIL) => ({ id, kind, kicker: KICKER[kind], title, svg, scenes: () => scenes, facts, tags,
-  bridge: 'koz', shots: 'sinirsiz', fallback: () => `${body} ${tail}`, beats: () => scenes.slice(0, 4).map(s => [s.big, s.small]) });
+const S = (id, kind, title, svg, scenes, facts, body, tags, tail) => ({ id, kind, kicker: KICKER[kind], title, svg, scenes: () => scenes, facts, tags, link: LINK[id],
+  bridge: 'koz', shots: 'sinirsiz', fallback: () => tail ? `${body} ${tail}` : `${body} ${LINK[id]} ${KOZ_END}`, beats: () => scenes.slice(0, 4).map(s => [s.big, s.small]) });
 
 export const SERI = [
   S('destek', 'ders', 'Destek ve direnç', DESTEK, [
@@ -226,7 +243,7 @@ export const SERI = [
   ['Grafik okumayı öğrenmenin hızlı yollarından biri gördüğün şey hakkında soru sormaktır.'],
   'Grafiğe Türkçe soru sorabilsen ilk ne sorardın? Destek nerede, bu fitil ne anlatıyor, trend kırıldı mı? Grafik okumayı öğrenmenin en hızlı yolu soru sormak.',
   '#grafik #yapayzeka #teknikanaliz',
-  'Gogili\'de grafiğe Türkçe sorarsın, yapay zekâ grafiği okuyup üstüne çizer; yeni üyelere ilk ay Pro hediye. Çizim ise sınırsız ve ücretsiz, çizerken limitine ulaştın uyarısı çıkmaz. gogili nokta app'),
+  `${LINK.sor} gogili nokta app`),
   S('alarm', 'ipucu', 'Fiyatı bekleme', ALARM, [
     { id: 'bekle', big: 'Saatlerce bekleme', small: 'tek bir seviye için' },
     { id: 'seviye', cue: /^seviye|^belirle/, big: 'Seviyeni belirle', small: 'bir kez' },
@@ -234,7 +251,7 @@ export const SERI = [
   ['Bir seviyeyi beklemek için saatlerce ekrana bakmak yerine fiyat alarmı kurulabilir.'],
   'Fiyatı beklemek senin işin değil. Bir seviye belirlersin, sonra saatlerce ekrana bakarsın. Oysa beklemeyi telefona bırakabilirsin.',
   '#kripto #alarm #trader',
-  'Gogili\'de seviyeni çiz, alarmını kur; fiyat gelince telefonuna bildirim gelir. Çizim de alarm da sınırsız ve ücretsiz, limitine ulaştın uyarısı çıkmaz. gogili nokta app'),
+  `${LINK.alarm} gogili nokta app`),
 ];
 
 export const SERI_DRAWN = Object.fromEntries(SERI.map(s => [s.id, { kicker: s.kicker, title: s.title, svg: s.svg, scenes: s.scenes }]));

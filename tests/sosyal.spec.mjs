@@ -145,14 +145,20 @@ test('hikâye: kalıp metinler kurallara uyar, uydurma yıl ve tavsiye reddedili
   for (const s of [...ALL, { id: 'bugun' }]) {
     const st = resolveStory(s, data.items), f = st.fallback();
     expect(acceptStory(f, st), st.id).toBeNull();
+    // Gogili'ye geçiş konuya özel: her içeriğin kendi geçiş cümlesi var ve kalıp metinde o kullanılıyor
+    expect(st.link, st.id).toMatch(/Gogili/);
+    expect(st.link, st.id).toMatch(/sınırsız ve ücretsiz/);
+    expect(guard(st.link).ok, st.id).toBe(true);
+    expect(f, st.id).toContain(st.link);
+    expect(f, st.id).not.toContain('Kendi grafiğinde sen de çiz');
     expect(st.beats().length).toBeGreaterThanOrEqual(3);
   }
   const st = resolveStory(STORIES[0], data.items);
   expect(acceptStory(st.fallback().replace('2010', '2011'), st)).toContain('yıl');
   expect(acceptStory('Bugün hemen al. ' + st.fallback(), st)).toContain('süzgeç');
-  expect(acceptStory(st.fallback().replace('Gogili\'de çizim', 'TradingView yerine Gogili\'de çizim'), st)).toContain('rakip');
+  expect(acceptStory(st.fallback().replace('Gogili\'de', 'TradingView yerine Gogili\'de'), st)).toContain('rakip');
   expect(acceptStory('Bu hikâyeyi anlatmadan önce sana uzun bir giriş yapmam gerekiyor, çünkü çok önemli. ' + st.fallback(), st)).toContain('kanca');
-  expect(acceptStory(st.fallback().replace(/Kendi grafiğinde.*$/, 'Gogili ile grafiğe bak. gogili nokta app'), st)).toContain('koz');
+  expect(acceptStory(st.fallback().slice(0, st.fallback().indexOf(st.link)) + 'Gogili ile grafiğe bak. gogili nokta app', st)).toContain('koz');
   const ai = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: 'Bitcoin 2030\'da 1 milyon dolar olacak, şimdi tutmanın tam zamanı ve bunu herkese anlatıyoruz, gerçekten bu sefer farklı, kaçırmayın derim ve bu metni uzatıyorum ki uzunluk sınırına takılmasın, iki yüz karakteri geçsin diye bir cümle daha. gogili nokta app' } }] }) });
   const r = await writeStory(st, 'k', ['m'], ai);
   expect(r.by).toBe('kalıp');
