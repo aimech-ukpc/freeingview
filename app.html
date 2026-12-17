@@ -254,6 +254,7 @@ input,textarea,select,#aiOutIn,.accBox p{-webkit-user-select:text;user-select:te
 #accMail input{flex:1;min-width:0;height:44px;font-size:16px}
 #accMail button{height:44px}
 .accN{font-size:12px}
+.accGift{font-size:13px;margin:10px 0 2px;padding:9px 11px;border-radius:10px;border:1px solid #F5A52455;background:#F5A52414;color:var(--ink)}.accGift b{color:#F5A524}
 .brand{position:relative}.brand .beta{position:absolute;right:-6px;bottom:-4px;font-style:normal;font:700 8.5px/1 Inter,system-ui;letter-spacing:.04em;text-transform:uppercase;padding:2px 4px;border-radius:5px;background:#f5b301;color:#1a1300}
 .accN a{color:var(--acc)}
 .accMsg{color:#7ee7b0;font-size:13px}
@@ -2109,7 +2110,7 @@ function chRender(){
   const nx = !AI.busy && (L.length || cur) ? `<div class="aiNx">${aiSuggest().slice(0, 3).map(t => `<button type="button" class="aiNxB">${esc(t)}</button>`).join('')}</div>` : '';
   o.innerHTML = h ? h + nx : `<div class="aiIntro"><b>Grafiğe yaz, AI çizsin.</b><br>“Destek ve dirençleri çiz”, “RSI ekle”, “şu an ne oluyor?” gibi. Neyin çizileceğine AI karar verir, fiyatları uygulama hesaplar.</div><div class="aiNx" style="margin-left:0">${aiSuggest().slice(0, 4).map(t => `<button type="button" class="aiNxB">${esc(t)}</button>`).join('')}</div>`;
   $('aiClr').hidden = !CH.list.length;
-  $('aiRem').textContent = sb && ACC.user && ACC.remaining != null && (!ACC.prof || ACC.prof.plan !== 'pro') ? `· kalan hak ${ACC.remaining}` : '';
+  $('aiRem').textContent = sb && ACC.user && ACC.remaining != null && !accPlan().pro ? `· kalan hak ${ACC.remaining}` : '';
   requestAnimationFrame(() => { o.scrollTop = o.scrollHeight; });
 }
 function chShow(){ $('aiOut').hidden = false; if (LAND()) document.body.classList.add('aiOpen'); CH.seen = Date.now(); chBadge(); chRender(); }
@@ -2121,7 +2122,7 @@ const CRISIS_MSG = 'Bu konuda yardımcı olamam; ben yalnızca grafik asistanıy
 async function aiSend(q){
   q = q.trim(); if (!q || AI.busy) return;
   if (CRISIS.test(q.toLocaleLowerCase('tr'))){ $('aiQ').value = ''; CH.cur = null; chAdd({q: q.slice(0, 300), a: CRISIS_MSG}); chShow(); return; }
-  if (sb && !ACC.user){ CH.cur = {q, sys: `AI asistanı için giriş yap: ${FREE_AI} sorgu ücretsiz. Grafiğin diğer tüm özellikleri girişsiz çalışır.<div class="aiDone"><button id="aiLogin" type="button">Giriş yap</button></div>`}; chShow(); return; }
+  if (sb && !ACC.user){ CH.cur = {q, sys: `AI asistanı için giriş yap: yeni üyelere ilk ay Pro hediye, kart gerekmez. Grafiğin diğer tüm özellikleri girişsiz çalışır.<div class="aiDone"><button id="aiLogin" type="button">Giriş yap</button></div>`}; chShow(); return; }
   if (!sb && !AI.key){ $('aiCfg').hidden = false; CH.cur = {q, sys: 'Önce OpenRouter anahtarını gir (⚙). Anahtar yalnızca bu cihazda saklanır.'}; chShow(); return; }
   const wait = t => { CH.cur = {q, wait: t}; chRender(); };
   AI.busy = true; $('aiGo').disabled = true; $('aiQ').value = ''; CH.cur = {q, wait: 'Düşünüyor…'}; chShow();
@@ -3346,30 +3347,37 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape'){ $('pick').h
    config.js boşsa bu bölüm devre dışı kalır; uygulama girişsiz çalışır. */
 var CFG = window.TFA_CFG || {}, sb = null, ACC = {user: null, token: null, prof: null, remaining: null};
 try { if (CFG.supabaseUrl && CFG.supabaseKey && window.supabase) sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey); } catch(e){ sb = null; }
-const FREE_AI = CFG.freeAI || 5;
+const FREE_AI = CFG.freeAI || 5, TRIAL_AI = CFG.trialAIDaily || 50;
+// Pro süresi geçtiyse ücretsiz say; sunucu ilk AI sorusunda ücretsize düşürür ve ücretsiz hak baştan başlar.
+function accPlan(){ const p = ACC.prof || {}, pro = p.plan === 'pro' && (!p.pro_until || new Date(p.pro_until) > new Date()),
+    expired = p.plan === 'pro' && !pro;
+  return {pro, trial: pro && !!p.pro_trial, until: pro ? p.pro_until : null,
+    rem: ACC.remaining != null ? ACC.remaining : pro ? null : Math.max(0, FREE_AI - (expired ? 0 : p.ai_used || 0))}; }
 function accUI(){
   if (!sb) return;
   if (!ACC.user) GNav.set(null);
-  else { const p = ACC.prof || {}, r = ACC.remaining != null ? ACC.remaining : p.plan === 'pro' ? null : Math.max(0, FREE_AI - (p.ai_used || 0));
-    GNav.set({email: ACC.user.email, plan: p.plan || 'free', admin: !!p.is_admin, note: p.plan === 'pro' ? 'Pro plan' : 'Ücretsiz plan' + (r != null ? ' · AI hakkı ' + r : '')}); }
+  else { const p = ACC.prof || {}, a = accPlan(), r = a.rem;
+    GNav.set({email: ACC.user.email, plan: a.pro ? 'pro' : 'free', admin: !!p.is_admin, note: a.trial ? 'Hediye Pro' : a.pro ? 'Pro plan' : 'Ücretsiz plan' + (r != null ? ' · AI hakkı ' + r : '')}); }
   $('aiSet').hidden = true;
   const s = $('accIn'); if ($('accSheet').hidden) return;
   if (!ACC.user){
-    s.innerHTML = `<h3>Gogili'ye giriş</h3><p>Grafik girişsiz de çalışır. Giriş yapınca AI asistanı (${FREE_AI} ücretsiz sorgu) açılır, göstergelerin ve çizimlerin tüm cihazlarında senkron olur.</p>
+    s.innerHTML = `<h3>Gogili'ye giriş</h3><p>Grafik girişsiz de çalışır. Giriş yapınca AI asistanı açılır, göstergelerin ve çizimlerin tüm cihazlarında senkron olur.</p>
+      <p class="accGift"><b>Yeni üyelere ilk ay Pro hediye.</b> Kart istenmez; ay bitince kendiliğinden ücretsiz plana geçer.</p>
       <button id="accG" class="accBig">Google ile devam et</button>
       <div class="accOr">ya da</div>
       <form id="accMail"><input id="accEm" type="email" inputmode="email" autocomplete="email" placeholder="e-posta adresin" required><button>Giriş linki gönder</button></form>
       <p class="accN">Beta sürecinde giriş e-postası gecikebilir ya da spam klasörüne düşebilir; birkaç dakika içinde gelmezse <b>Google ile devam et</b>.</p>
       <p class="accN">Devam ederek 18 yaşından büyük olduğunu beyan etmiş, <a href="kosullar.html" target="_blank">kullanım koşullarını</a> kabul etmiş ve <a href="gizlilik.html" target="_blank">gizlilik ve aydınlatma metnini</a> okumuş olursun. Gogili yatırım tavsiyesi vermez.</p>`;
   } else {
-    const p = ACC.prof || {}, rem = ACC.remaining != null ? ACC.remaining : p.plan === 'pro' ? null : Math.max(0, FREE_AI - (p.ai_used || 0));
-    s.innerHTML = `<h3>Hesabın</h3><p><b>${esc(ACC.user.email || '')}</b><br>Plan: <b>${p.plan === 'pro' ? 'Pro' + (p.pro_until ? ' (' + new Date(p.pro_until).toLocaleDateString('tr-TR') + ' tarihine kadar)' : '') : 'Ücretsiz'}</b>${rem != null ? ` · AI hakkı: <b>${rem}</b>` : ''}</p>
-      ${p.plan !== 'pro' ? `<p class="accN">Ücretsiz planda tüm grafik özellikleri sınırsız; AI asistanı ${FREE_AI} sorgu. Pro üyelik yakında.</p>` : ''}
+    const p = ACC.prof || {}, a = accPlan(), rem = a.rem;
+    s.innerHTML = `<h3>Hesabın</h3><p><b>${esc(ACC.user.email || '')}</b><br>Plan: <b>${a.pro ? (a.trial ? 'Hediye Pro' : 'Pro') + (a.until ? ' (' + new Date(a.until).toLocaleDateString('tr-TR') + ' tarihine kadar)' : '') : 'Ücretsiz'}</b>${rem != null ? ` · AI hakkı: <b>${rem}</b>` : ''}</p>
+      ${a.trial ? `<p class="accN">İlk ay Pro hediyen: AI asistanı günde ${TRIAL_AI} soru, 7/24 akış alarmları, tarayıcı ve sabah brifingi açık. Süre bitince kendiliğinden ücretsiz plana geçersin; kart istenmez, ücret alınmaz.</p>` : ''}
+      ${!a.pro ? `<p class="accN">Ücretsiz planda tüm grafik özellikleri sınırsız; AI asistanı ${FREE_AI} sorgu. Pro üyelik yakında.</p>` : ''}
       <p class="accN">Ayarların, göstergelerin ve çizimlerin bu hesaba kaydediliyor.</p>
       <div class="accRow"><a class="accLink" href="hesap.html">Hesap ayarları</a>${p.is_admin ? '<a class="accLink" href="yonetim.html">Yönetim paneli</a>' : ''}<button id="accOut">Çıkış yap</button></div>`;
   }
 }
-async function accLoadProfile(){ if (!sb || !ACC.user) return; const { data } = await sb.from('profiles').select('plan,ai_used,pro_until,is_admin').eq('id', ACC.user.id).maybeSingle(); ACC.prof = data; accUI(); }
+async function accLoadProfile(){ if (!sb || !ACC.user) return; const { data } = await sb.from('profiles').select('plan,ai_used,pro_until,pro_trial,is_admin').eq('id', ACC.user.id).maybeSingle(); ACC.prof = data; accUI(); }
 if (sb){
   sb.auth.onAuthStateChange((ev, session) => {
     ACC.user = session ? session.user : null; ACC.token = session ? session.access_token : null; accUI();

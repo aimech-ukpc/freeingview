@@ -2,13 +2,14 @@
 // - Kullanıcının giriş jetonunu doğrular, AI hakkını düşer, isteği OpenRouter'a Gogili'nin anahtarıyla iletir.
 // - OpenRouter anahtarı yalnızca burada (Supabase Secrets) durur; tarayıcıya hiç gitmez.
 // Secrets: OPENROUTER_KEY (zorunlu) · AI_MODEL (varsayılan anthropic/claude-haiku-5.5,deepseek/deepseek-v4.1-flash-1017,google/gemini-3.8-flash,openrouter/free; virgülle birden fazla model = sırayla yedek)
-//          FREE_AI_LIMIT (5) · PRO_AI_DAILY (200) · AI_USER_PER_MIN (6) · AI_GLOBAL_PER_MIN (60) · ALLOWED_ORIGINS
+//          FREE_AI_LIMIT (5) · PRO_AI_DAILY (200) · TRIAL_AI_DAILY (50, ilk ay hediye Pro) · AI_USER_PER_MIN (6) · AI_GLOBAL_PER_MIN (60) · ALLOWED_ORIGINS
 // Hız sınırları (supabase/migrations içindeki v3 gerekir; yoksa atlanır): kullanıcı başına dakikalık ve tüm kullanıcılar için dakikalık. Hak düşülmeden önce kontrol edilir.
 // Takip turu (fix:true = düzeltme ya da sonuç yorumu): son normal soru 120 sn içindeyse ve ondan sonra en fazla 1 takip turu yapıldıysa hak düşülmez (soru başına en fazla 2 ücretsiz takip).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const FREE = Number(Deno.env.get('FREE_AI_LIMIT') ?? '5');
 const PRO_DAY = Number(Deno.env.get('PRO_AI_DAILY') ?? '200');
+const TRIAL_DAY = Number(Deno.env.get('TRIAL_AI_DAILY') ?? '50');
 const MODELS = (Deno.env.get('AI_MODEL') ?? 'anthropic/claude-haiku-5.5,deepseek/deepseek-v4.1-flash-1017,google/gemini-3.8-flash,openrouter/free').split(',').map(s => s.trim()).filter(Boolean);
 const USER_MIN = Number(Deno.env.get('AI_USER_PER_MIN') ?? '6');
 const GLOBAL_MIN = Number(Deno.env.get('AI_GLOBAL_PER_MIN') ?? '60');
@@ -51,7 +52,7 @@ Deno.serve(async (req) => {
     fix = i >= 0 && i <= 1 && Date.now() - new Date(lg![i].at).getTime() < 120000;
   }
 
-  let q: { ok?: boolean; plan?: string; remaining?: number } | null = null;
+  let q: { ok?: boolean; plan?: string; trial?: boolean; remaining?: number } | null = null;
   if (!fix) {
     // Hız sınırları: hak düşülmeden önce. ai_rate fonksiyonu yoksa (v3 çalıştırılmadıysa) atlanır.
     const { data: rateOk, error: re } = await admin.rpc('ai_rate', { uid: user.id, per_min: USER_MIN });
@@ -59,11 +60,11 @@ Deno.serve(async (req) => {
     const { count: lastMin } = await admin.from('ai_log').select('id', { count: 'exact', head: true }).gte('at', new Date(Date.now() - 60000).toISOString());
     if ((lastMin ?? 0) >= GLOBAL_MIN) return out(429, { error: 'busy', message: 'Asistan şu an çok yoğun. Biraz sonra tekrar dene.' });
 
-    const { data, error: qe } = await admin.rpc('ai_take', { uid: user.id, free_limit: FREE, pro_daily: PRO_DAY });
+    const { data, error: qe } = await admin.rpc('ai_take', { uid: user.id, free_limit: FREE, pro_daily: PRO_DAY, trial_daily: TRIAL_DAY });
     if (qe) return out(500, { error: 'db', message: qe.message });
     q = data;
     if (!q?.ok) return out(402, { error: 'quota', plan: q?.plan, remaining: 0,
-      message: q?.plan === 'pro' ? 'Bugünkü AI hakkın doldu, yarın yenilenir.' : `Ücretsiz ${FREE} AI sorgun bitti. Diğer tüm özellikler ücretsiz kullanılmaya devam eder.` });
+      message: q?.plan === 'pro' ? (q?.trial ? `Hediye Pro'da günde ${TRIAL_DAY} AI sorusu var; bugünkü hakkın doldu, yarın yenilenir.` : 'Bugünkü AI hakkın doldu, yarın yenilenir.') : `Ücretsiz ${FREE} AI sorgun bitti. Diğer tüm özellikler ücretsiz kullanılmaya devam eder.` });
   }
 
   try {

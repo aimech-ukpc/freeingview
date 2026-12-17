@@ -214,6 +214,8 @@ test.describe('tanıtım sayfası', () => {
     await page.route(/^https?:\/\/(?!127)/, r => r.abort()); await page.route(/\/vendor\/supabase-js[^/]*\.js$/, r => r.abort());
     await page.goto('/index.html');
     await expect(page.locator('[data-auth=nav]')).toHaveText('Giriş');
+    await expect(page.locator('[data-auth=ai]')).toHaveText('Giriş yap, ilk ay Pro hediye');
+    await expect(page.locator('.gift')).toContainText('Kart istenmez');
     expect(await noOverflow(page)).toBe(true);
     await page.evaluate(() => localStorage.setItem('sb-x-auth-token', JSON.stringify({ access_token: 't' })));
     await page.reload();

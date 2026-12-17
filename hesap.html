@@ -30,6 +30,7 @@ main{max-width:640px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-lef
 .plan{display:flex;align-items:center;gap:12px}
 .badge{font:700 13px var(--disp);padding:4px 10px;border-radius:20px;background:var(--panel2);border:1px solid var(--line2)}
 .badge.pro{background:linear-gradient(135deg,var(--acc),var(--acc2));border:0;color:#04121a}
+.gift{margin:12px 0 0;padding:10px 12px;border-radius:10px;border:1px solid #F5A52455;background:#F5A52414;font-size:14px}
 .bar{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;margin:6px 0 4px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
 .mute{color:var(--mute);font-size:13px}
@@ -50,7 +51,7 @@ input{height:44px;border-radius:10px;border:1px solid var(--line2);background:va
 <script src="config.js"></script>
 <script src="vendor/supabase-js-2.45.4.js"></script>
 <script>
-const CFG = window.TFA_CFG || {}, FREE_AI = CFG.freeAI || 5, PRO_DAY = CFG.proAIDaily || 200;
+const CFG = window.TFA_CFG || {}, FREE_AI = CFG.freeAI || 5, PRO_DAY = CFG.proAIDaily || 200, TRIAL_DAY = CFG.trialAIDaily || 50;
 const $ = id => document.getElementById(id), M = $('m');
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fd = d => d ? new Intl.DateTimeFormat('tr-TR', {day: 'numeric', month: 'long', year: 'numeric'}).format(new Date(d)) : '—';
@@ -66,14 +67,16 @@ async function main(){
   if (!session){ GNav.set(null); M.innerHTML = `<div class="card"><h2>Giriş yapmadın</h2><p class="mute">Hesabını görmek için giriş yap.</p><a class="btn pri" href="app.html#giris">Giriş yap</a></div>`; return; }
   const u = session.user;
   const [pr, it, st] = await Promise.all([
-    sb.from('profiles').select('plan,pro_until,ai_used,ai_day,ai_day_used,created_at,is_admin').eq('id', u.id).maybeSingle(),
+    sb.from('profiles').select('plan,pro_until,pro_trial,ai_used,ai_day,ai_day_used,created_at,is_admin').eq('id', u.id).maybeSingle(),
     sb.from('pro_interest').select('created_at').eq('user_id', u.id).maybeSingle(),
     sb.from('user_state').select('updated_at').eq('user_id', u.id).maybeSingle()]);
   const p = pr.data || {plan: 'free', ai_used: 0};
   const proActive = p.plan === 'pro' && (!p.pro_until || new Date(p.pro_until) > new Date());
   GNav.set({email: u.email, plan: proActive ? 'pro' : 'free', admin: !!p.is_admin});
   const today = new Date().toISOString().slice(0, 10), dayUsed = p.ai_day === today ? p.ai_day_used : 0;
-  const used = proActive ? dayUsed : p.ai_used, lim = proActive ? PRO_DAY : FREE_AI, left = Math.max(0, lim - used);
+  // Süresi geçen Pro: ücretsiz say; sunucu ilk AI sorusunda ücretsize düşürür ve ücretsiz hak baştan başlar.
+  const trial = proActive && !!p.pro_trial, expired = p.plan === 'pro' && !proActive;
+  const used = proActive ? dayUsed : expired ? 0 : p.ai_used, lim = proActive ? (trial ? TRIAL_DAY : PRO_DAY) : FREE_AI, left = Math.max(0, lim - used);
   M.innerHTML = `
   <section class="card"><h2>Hesap</h2>
     <div class="row"><span>E-posta</span><b>${esc(u.email)}</b></div>
@@ -82,7 +85,8 @@ async function main(){
     ${p.is_admin ? '<div class="acts"><a class="btn" href="yonetim.html">Yönetim paneli →</a></div>' : ''}
   </section>
   <section class="card"><h2>Plan</h2>
-    <div class="plan"><span class="badge ${proActive ? 'pro' : ''}">${proActive ? 'Pro' : 'Ücretsiz'}</span><span class="mute">${proActive ? (p.pro_until ? 'Bitiş: ' + fd(p.pro_until) : 'Süresiz') : 'Tüm grafik özellikleri sınırsız'}</span></div>
+    <div class="plan"><span class="badge ${proActive ? 'pro' : ''}">${trial ? 'Hediye Pro' : proActive ? 'Pro' : 'Ücretsiz'}</span><span class="mute">${proActive ? (p.pro_until ? 'Bitiş: ' + fd(p.pro_until) : 'Süresiz') : 'Tüm grafik özellikleri sınırsız'}</span></div>
+    ${trial ? `<p class="gift">İlk ay Pro hediyen. ${fd(p.pro_until)} tarihinde kendiliğinden ücretsiz plana geçersin; kart istenmez, ücret alınmaz. Grafik, çizim ve alarmlar ücretsiz planda da sınırsız kalır.</p>` : ''}
     <p style="margin:14px 0 0">AI asistanı ${proActive ? '<span class="mute">(bugün)</span>' : '<span class="mute">(toplam ücretsiz hak)</span>'}</p>
     <div class="bar" role="meter" aria-valuemin="0" aria-valuemax="${lim}" aria-valuenow="${used}" aria-label="AI kullanımı"><i style="width:${Math.min(100, used / lim * 100)}%"></i></div>
     <p class="mute" style="margin:0">${used} / ${lim} kullanıldı · <b style="color:var(--ink)">${left}</b> hak kaldı${proActive ? ', her gün yenilenir' : ''}</p>
