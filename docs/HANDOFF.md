@@ -1,19 +1,39 @@
-# TFA — Teknik devir notu (handoff)
+# Gogili (eski adı TFA) — Teknik devir notu (handoff)
 
-> Bu projeyi başka bir oturumun ya da geliştiricinin kaldığı yerden sürdürmesi için. **Son güncelleme: 9 Aralık 2026.**
+> Bu projeyi başka bir oturumun ya da geliştiricinin kaldığı yerden sürdürmesi için. **Son güncelleme: 17 Aralık 2026.** Yeni oturum önce §0'ı okusun.
 > Önce oku: ürün için `docs/tfa-urun-ozeti.md`, lansman durumu için `docs/lansman.md`, Pro sunucusu için `docs/sunucu-mimarisi.md`, alış/satış ve likidasyon kaydı için `docs/veri-kaydi.md`, haber/paylaşım takibi için `docs/haber-modulu.md` (askıda), Fourier akış süzgeci için `docs/akis-suzgeci.md`, araştırma laboratuvarı (iç araç, işlem bandı) için `docs/arastirma-lab.md`.
+
+## 0. Son durum (17 Aralık 2026) — buradan başla
+
+**Marka:** ürün artık **Gogili**; alan adı **https://gogili.app** (`CNAME`, GitHub Pages `main`'den). Kodda `tfa` önekli anahtarlar (`tfaInds`, `__tfa`, `tfa-v52`…) bilerek değiştirilmedi.
+
+**Son iki haftada eklenenler (hepsi canlıda):**
+- Uygulama: yeni AI sohbet ekranı; konu dışı soruya sabit cümle, kriz/intihar ifadesine modele gitmeden tek satır 112 yönlendirmesi (`CRISIS`, `OFFTOPIC`); konuyla ilgili bağlam `localStorage.aiHist`'te kalır, Temizle sıfırlar. Parite listesinde sıralama/süzgeç. 13 çizim aracı, kategoriler, stil paneli. iOS ana ekran düzeltmeleri (durum çubuğu siyah, `index.html` → `app.html` yönlendirmesi).
+- `frekans.html`: Fourier/frekans ekranı (Welch PSD + AR(1) kırmızı gürültü sıfır hipotezi, tepe tablosu, spektrogram, β eğimi, gecikme, koherans). Açılışta sunucudaki son 20 dk saniyelik akışı okur (`flow1s_recent`).
+- **İş sunucusu Fly.io'da çalışıyor** (§3 Sunucu). Kart eklendi (deneme hesabı makineyi 5 dk'da bir durduruyordu).
+- **Araştırma laboratuvarı (iç araç)** — ürün sahibi kararı: önce iç araştırma aracı, yalnızca kayıtlı veride kanıtlanan ölçüler Pro'ya. Plan `docs/arastirma-lab.md`:
+  - Adım 1 **bitti**: ham işlem bandı (BTC, ETH; `server/tape.ts`, Fly diski `/data`), izleme sayfası `izleme.html` (sunucunun `/ozet` ucunu 10 sn'de bir okur), gece hesabı + `lab.html` (tablo `lab_daily`).
+  - Akış süzgeci 7 günlük doğrulaması **15 Ara akşamı başladı**; karar her paritede 7 tam gün dolunca (~23 Ara) `lab.html`'de görünür. 15 Ara kısmi gün (%54), 13–14 Ara boş satır.
+  - Sıradaki: ≥1 tam gün bant kalite raporu → Adım 2 (spektral lab v2: Lomb–Scargle, dalgacık, surrogate testleri, CSV) → Adım 3 (Hawkes dallanma oranı). Adım 2'ye kalite doğrulanmadan geçme.
+- **Askıda / reddedilen:** haber modülü askıda (`docs/haber-modulu.md`, sayfalar `arsiv/`). "Klon" tasarım denemesi reddedildi ve kaldırıldı — ürün sahibi: *"Sakın ana akışa ve ürüne dokunma."*
+
+**Dikkat:**
+- Her sunucu dağıtımı ~40 sn kayıt boşluğu yaratır (kaçırılan sayılır) → gereksiz `server/**` değişikliği itme.
+- Başka oturumlar da `main`'e sık itiyor: itmeden önce `git fetch` + `git merge origin/main`.
+- Bilinen kararsız test: "BtcTurk › aktarıcı çalışmazsa…" (eski, ilgisiz).
+- Bu bulut ortamında izinli: `gogili-worker.fly.dev` (sunucu), GitHub API, Supabase MCP (`execute_sql` ile canlı kontrol). `gogili.app` ve borsalar izinli değil.
 
 ## 1. Hızlı bakış
 
 | | |
 |---|---|
-| Ürün | TFA — Trading for All. Kripto (vadeli + spot) için borsanın ham verisinden kendi hesaplayan grafik uygulaması + Türkçe AI asistanı. "Sinyal vermez, ölçer." |
-| Canlı | https://aimech-ukpc.github.io/freeingview/ (tanıtım) · `…/app.html` (uygulama) |
+| Ürün | **Gogili** (eski adı TFA — Trading for All). Kripto (vadeli + spot) için borsanın ham verisinden kendi hesaplayan grafik uygulaması + Türkçe AI asistanı. "Sinyal vermez, ölçer." |
+| Canlı | https://gogili.app (tanıtım) · `/app.html` (uygulama) · `/frekans.html` · `/izleme.html` · `/lab.html` (iç araçlar) |
 | Repo | `aimech-ukpc/freeingview` (**herkese açık**). GitHub Pages `main`'den yayınlar (push'tan 1–2 dk sonra). Çalışma dalı: `claude/product-definition-handoff-xraqz7` |
-| Ön yüz | Statik HTML, derleme yok. `app.html` tek dosya (~2.930 satır, satır içi CSS/JS) + `expr.js` (gösterge dili) + `config.js` |
+| Ön yüz | Statik HTML, derleme yok. `app.html` tek dosya (~3.600 satır, satır içi CSS/JS) + `expr.js` (gösterge dili) + `config.js` |
 | Arka uç | Supabase: Auth (Google + e-posta bağlantısı), Postgres (RLS), Edge Function `ai` ve `alerts-run`, pg_cron. Şema ve fonksiyonlar GitHub Actions ile dağıtılır |
 | AI | OpenRouter. Varsayılan zincir `anthropic/claude-haiku-5.5 → deepseek/deepseek-v4.1-flash-1017 → google/gemini-3.8-flash → openrouter/free`. Anahtar yalnızca Supabase Secrets'ta |
-| İş sunucusu | `server/` (Deno) yazıldı, testli; **henüz dağıtılmadı** (Pro: 7/24 akış alarmları, tarayıcı, brifing) |
+| İş sunucusu | `server/` (Deno) **Fly.io'da çalışıyor** (`gogili-worker`, Frankfurt, 512 MB, 5 GB disk). `DRY_RUN=1`: bildirim yok, kayıt + işlem bandı + gece lab hesabı açık |
 | Şirket | **Neorka Medikal Yazılım Ltd. Şti.**, iletişim info@neorka.com.tr (yasal metinlerde veri sorumlusu ve hizmet sağlayıcı). Adres henüz metinlerde yok |
 | Durum | **Beta** (10 Ara 2026): 1–2 Türk kripto topluluğu kişisine davetle kapalı deneme. Uygulamada "beta" etiketi, yasal metinler "beta sürümü" notuyla |
 | Ürün sahibi | Utku. Yazılımcı değil (tasarımcı/mühendis). Türkçe, kısa ve net cevap, küçük adımlar, telefonda denenebilir çıktı ister |
@@ -44,6 +64,9 @@
 | `gizlilik.html`, `kosullar.html` | KVKK aydınlatma ve kullanım koşulları **taslakları**: `[köşeli]` alanlar boş, hukuk kontrolü bekliyor. Girişte koşullar onayı metni var |
 | `404.html`, `robots.txt`, `sitemap.xml`, `img/og.jpg` | Arama/paylaşım. `robots.txt` ancak kök alan adında etkili (github.io alt yolunda değil) |
 | `ai.html`, `yeni.html` | `app.html`'e yönlendirme |
+| `frekans.html` | Frekans/Fourier ekranı (deneysel; ana akışta bağlantı yok). Test kancası `?test=1` → `__fr` |
+| `izleme.html` | Sunucu izleme: işlem bandı saat şeritleri (48 saat), kayıtlar, sunucu durumu. `/ozet` okur. `__iz` |
+| `lab.html` | Laboratuvar: akış süzgeci doğrulaması (karar + günlük IC), veri kalitesi, günlük spektral özet. `lab_daily` okur (anon) |
 | `arsiv/` | Eski sayfalar ve reddedilen denemeler (`arsiv/README.md`). Servis çalışanı kaydetmezler |
 
 ### Paylaşılan / yapılandırma
@@ -51,7 +74,7 @@
 |---|---|
 | `expr.js` | Gösterge ifade dili `TFAExpr.create(ctx)` → `parseExpr`, `evalSeries`, `evalNode`, `marks`. **Uygulama ve sunucu aynı dosyayı kullanır** (tarama = grafikteki hesap) |
 | `config.js` | Supabase URL + publishable key (herkese açık değerler) |
-| `sw.js` | Service worker. HTML/JS önce ağdan (`cache:'no-cache'`; GitHub Pages'in 10 dk önbelleği beklenmez), diğerleri önce önbellekten; borsa API'lerine dokunmaz. `push` + `notificationclick`. **`CACHE` sürümünü her yayında artır** (şu an `tfa-v45`). Kayıt `updateViaCache:'none'` |
+| `sw.js` | Service worker. HTML/JS önce ağdan (`cache:'no-cache'`; GitHub Pages'in 10 dk önbelleği beklenmez), diğerleri önce önbellekten; borsa API'lerine dokunmaz. `push` + `notificationclick`. **`CACHE` sürümünü her yayında artır** (şu an `tfa-v52`). Kayıt `updateViaCache:'none'` |
 | `manifest.json`, `icons/` | PWA, `start_url = app.html` |
 
 ### Supabase
@@ -73,6 +96,7 @@
 | `…20261213160000_haber_askida.sql` | **Haber modülü askıda** (ürün sahibi, 13 Ara): `tfa-news` zamanlayıcısı kaldırıldı, kaynaklar kapalı; veri ve kod duruyor, sayfalar `arsiv/`'de, uygulamadaki bağlantı kaldırıldı. Bkz. `docs/haber-modulu.md` |
 | `…20261214120000_akis_saniye.sql` | **Saniyelik akış kaydı** (akış süzgeci doğrulaması): `flow_1s` (parite + dakika başına 60'lık diziler: alış $, satış $, işlem sayısı, fiyat; yalnızca service_role), `flow1s_write(jsonb)`, 14 gün saklama (`tfa-flow1s-clean`). Boş; iş sunucusu `FLOW1S=1` ile yazar |
 | `…20261215120000_frekans_okuma.sql` | **Frekans okuma kapısı**: `flow1s_recent(p_sym, p_min)` — tek paritenin en fazla son 20 dk saniyelik akışı (alış $, satış $, işlem sayısı; fiyat yok), girişsiz de çağrılabilir. `flow_1s` tablosu kapalı kalır. `frekans.html` açılışta bunu okur |
+| `…20261216120000_lab.sql` | **Laboratuvar:** `lab_daily` (day, sym, kind ∈ quality/flow_ic/spectral/lag, data jsonb, version); herkes okur, yalnızca sunucu yazar |
 | `…20261207200000_olcum.sql` | `events` (anonim ölçüm), `track_event` (ad listesi, `open` günde bir, dakikada 3000 genel sınır), `admin_metrics`, 180 gün temizlik |
 | `supabase/functions/ai/index.ts` | AI aracı: kullanıcı doğrulama → hız sınırları (kullanıcı 6/dk, genel 60/dk; hak düşmeden önce) → kota → model zinciri (her hatada sıradaki; JSON modu reddedilirse düz) → 45 sn zaman aşımı, hata olursa hak iadesi. `fix:true` takip turu: son normal soru 120 sn içinde ve ondan sonra ≤1 takip varsa ücretsiz |
 | `supabase/functions/alerts-run/index.ts` | Dakikalık fiyat alarmı: borsalardan tek istekle tüm fiyatlar, `last_px` kesişimi, bekleme, Web Push, push yoksa e-posta (Resend, isteğe bağlı). `GET ?vapid=1`, `POST {test:true}` |
@@ -83,6 +107,7 @@
 | Dosya | Ne |
 |---|---|
 | `server/` | İş sunucusu (Deno 2.9.6, 25 birim testi): `events.ts` (Binance tüm piyasa likidasyon/fiyat/fonlama, Bybit, OI), `rules.ts` (`Engine`: liq, liq_sum, move, funding, oi, oi_regime), `scan.ts` (hacme göre ilk 150 parite, son kapanmış mum), `brief.ts`, `recorder.ts` (1 dk mum alış/satış, büyük işlem ≥100/250 bin $, likidasyon; 5 sn toplu yazma, 20 bin satır tampon, açılışta son 60 dk boşluk doldurma), `news.ts` (haber: RSS, Bluesky, X (jetonla), Binance duyuruları; parite bulma, tekrar süzgeci), `main.ts` (`/health`, `DRY_RUN=1`, `RECORD=1`, `REC_TOP=50`, `REC_BIG=20`, `NEWS=1`, `X_BEARER`), `Dockerfile` (bağlam: repo kökü), `fly.toml` (Frankfurt, uygulama `gogili-worker`, `[env]`: DRY_RUN=1, RECORD=1, FLOW1S=1, NEWS=0). Dağıtım `.github/workflows/fly.yml`: `FLY_API_TOKEN` secret'ı varsa main'e server/ değişikliğinde; Supabase sunucu anahtarını `SUPABASE_ACCESS_TOKEN` ile okuyup Fly gizli ayarına yazar. `DRY_RUN=1` yalnızca bildirimleri kapatır, kayıtlar yazılır. |
+| `server/` (devam) | `spectral.ts` (FFT, bantlar, `decompose`, koherans, IC), `tape.ts` (ham işlem bandı: `/data/tape/SYM/gün/SS.csv`, saat bitince `.csv.gz`, kalite json, açılışta birleştirme), `lab.ts` (gece hesabı: kalite, Welch, β, entropi, Fano, ritim, öncülük, akış IC, karar), `akis-dogrula.ts`, `bant-oku.ts` (CLI). `main.ts` uçları: `/health`, `/ozet` (herkese açık, CORS), `/tape…` (Bearer service key). Ek ortam: `FLOW1S=1`, `TAPE=1`. LAB işi açılıştan 90 sn sonra, sonra saatte bir; bitmiş son 3 UTC gününden eksik olanı yazar (`LAB_V` artınca yeniden). Elle tanı: `.github/workflows/fly-tani.yml`. Toplam 54 sunucu testi |
 | `tools/ai-eval.mjs` + `ai-cases.json` (temel 25) + `ai-cases-zor.json` (zor 25) | Gerçek modelle AI ölçümü. `OPENROUTER_KEY=… node tools/ai-eval.mjs model1,model2 [temel,zor]` |
 | `tools/or-models.mjs` | OpenRouter'da JSON modu destekleyen ucuz güncel modeller |
 | `tests/` | Playwright uçtan uca testler (§7) |
@@ -156,19 +181,19 @@ Gösterge `spec`: `{id, title, plots:[{expr, pane:'price'|'osc', color?, name?, 
 - **TL primi:** BtcTurk X/TL ÷ (Binance X/USDT × BtcTurk USDT/TL) − 1, yalnızca BtcTurk'ün TL paritelerinde (`tlpStart`, 15 sn). Bilgi şeridinde, Şu an cümlesinde ve halkaların yanında.
 - **Likidasyon:** Binance tüm piyasa akışı parite başına saniyede en fazla 1 emir gönderir → toplamlar gerçeğin altında.
 - **OI** kontrat adediyle sınıflandırılır. **Zaman:** mum zamanları yerel saate kaydırılmış (`TZ`).
-- Bu bulut ortamı borsalara, Supabase'e ve github.io'ya **erişemiyor**; tüm doğrulama sahte veriyle. GitHub API (`gh api`) çalışıyor.
+- Bu bulut ortamı borsalara ve gogili.app'e **erişemiyor**; uygulama doğrulaması sahte veriyle. GitHub API (`gh api`), `gogili-worker.fly.dev` ve Supabase MCP çalışıyor.
 
 ## 6. Supabase
 - Proje `txzokjwyouzwyomntxse` (bölge bilinmiyor; kullanıcıya soruldu). Ücretsiz plan.
-- Tablolar (hepsinde RLS): profiles, user_state, ai_log, pro_interest, alerts, push_subs, alert_log, app_kv, client_errors, flow_alerts, flow_log, scans, scan_hits, brief_prefs, briefs, events.
+- Tablolar (hepsinde RLS): flow_1m, flow_1h, flow_1s, liq_log, big_trades, lab_daily, news_*, profiles, user_state, ai_log, pro_interest, alerts, push_subs, alert_log, app_kv, client_errors, flow_alerts, flow_log, scans, scan_hits, brief_prefs, briefs, events.
 - Kota: ücretsiz toplam 5 (`FREE_AI_LIMIT`), Pro günde 200 (`PRO_AI_DAILY`). Süresi dolan Pro `ai_take`'te ücretsize döner.
-- `ai` secrets: `OPENROUTER_KEY` (zorunlu), `AI_MODEL` (boş bırakılmalı → kod varsayılanı), `AI_USER_PER_MIN`, `AI_GLOBAL_PER_MIN`, `ALLOWED_ORIGINS` (varsayılan `https://aimech-ukpc.github.io`). `alerts-run`: `RESEND_KEY`, `ALERT_FROM` (isteğe bağlı).
-- Auth: Site URL `…/freeingview/app.html`, Redirect `…/freeingview/**`; e-posta bağlantısı (`signInWithOtp`) + Google. **Özel SMTP yok, captcha yok** (lansman engeli).
+- `ai` secrets: `OPENROUTER_KEY` (zorunlu), `AI_MODEL` (boş bırakılmalı → kod varsayılanı), `AI_USER_PER_MIN`, `AI_GLOBAL_PER_MIN`, `ALLOWED_ORIGINS` (varsayılan `https://gogili.app,https://aimech-ukpc.github.io`). `alerts-run`: `RESEND_KEY`, `ALERT_FROM` (isteğe bağlı).
+- Auth: Site URL / Redirect gogili.app'e göre olmalı (alan adı değişiminden sonra kontrol edilmedi); e-posta bağlantısı (`signInWithOtp`) + Google. **Özel SMTP yok, captcha yok** (lansman engeli).
 - Yönetici: `update public.profiles set is_admin = true where email = '…';`
 - **Yerel SQL testi:** bu ortamda Postgres var (`service postgresql start`, veritabanı `tfa`, sahte `auth` şeması; `auth.uid()` = `current_setting('test.uid')`; `service_role` BYPASSRLS). Migration'ı `sudo -u postgres psql -d tfa -v ON_ERROR_STOP=1 -q < dosya.sql` ile iki kez çalıştır (idempotent mi).
 
 ## 7. Test ve yayın
-- **Uçtan uca:** `npm ci && npx playwright test` (50 test; telefon 390×780 + masaüstü 1280×800). `tests/fixture.mjs`: sahte mumlar (3000×15m), sahte WebSocket (`window.__px(c)`), sırayla dönen sahte AI cevapları (`ai: { r: [...] }`, istekler `page.aiCalls`), `settings` (null = ilk kez gelen kullanıcı), `query`. Her testte sayfa hatası olmamalı. `tests/sync.spec.mjs` senkron/yeniden yükleme.
+- **Uçtan uca:** `npm ci && npx playwright test` (~130 test; telefon 390×780 + masaüstü 1280×800). `tests/fixture.mjs`: sahte mumlar (3000×15m), sahte WebSocket (`window.__px(c)`), sırayla dönen sahte AI cevapları (`ai: { r: [...] }`, istekler `page.aiCalls`), `settings` (null = ilk kez gelen kullanıcı), `query`. Her testte sayfa hatası olmamalı. `tests/sync.spec.mjs` senkron/yeniden yükleme.
 - **Sunucu:** `cd server && deno test && deno check main.ts` (npx ile: `npx -y deno@2.9.6 …`).
 - **Görsel kontrol:** geçici bir `tests/zz.spec.mjs` ile ekran görüntüsü al, işin bitince sil. Yavaş telefon için CDP `Emulation.setCPUThrottlingRate {rate:4}`; profil için `Profiler.start/stop`.
 - **Yayın akışı:**
@@ -206,7 +231,9 @@ Tam liste ve sahipleri: **`docs/lansman.md`** (A: engeller, C: yapılanlar, D: P
 
 **Kod tarafında:** ~~cihaz başına sınır, geri bildirim, veri hata kartı, 18+~~ (9 Ara yapıldı). Ağır hesapları mum kapanışına alma **reddedildi**: ürün sahibi anlık akışkan hesaplamayı istiyor. Hata patlamasında e-posta Resend hesabını bekliyor.
 
-**Pro (lansmandan sonra):** şirket + iyzico teklifi → ödeme webhook'u (`pro_until`) · iş sunucusu dağıtımı (Fly.io Frankfurt, `FLY_API_TOKEN`, ilk 48 saat `DRY_RUN=1`) · Pro arayüzü (akış alarmı, tarayıcı, brifing ekranları).
+**Pro (lansmandan sonra):** şirket + iyzico teklifi → ödeme webhook'u (`pro_until`) · sunucuda `DRY_RUN=0` (bildirimler) · Pro arayüzü (akış alarmı, tarayıcı, brifing ekranları).
+
+**Laboratuvar:** ~23 Ara akış süzgeci kararı (`lab.html`) → ürün sahibine anlat; geçerse Pro'ya taşıma önerisi, geçmezse dürüstçe "işe yaramadı". Bant kalite raporu → Adım 2 / 3 (`docs/arastirma-lab.md`).
 
 **AI:** test seti zorlaştırılabilir (çok turlu konuşma, yazım hataları). Model zinciri değişirse `tools/or-models.mjs` + ölçüm.
 
