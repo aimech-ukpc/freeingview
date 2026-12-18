@@ -20,6 +20,7 @@ export const LINK = {
   ekran: 'Gogili\'de seviyeni bir kez çiz, alarmını kur; fiyat gelince telefonuna bildirim gelir. Çizim ve alarm sınırsız ve ücretsiz.',
   ciz: 'Gogili\'de bu uyarı çıkmaz: istediğin kadar çizgi çiz, çizim sınırsız ve ücretsiz, kart istenmez.',
   sor: 'Gogili\'de grafiğe Türkçe sorarsın, yapay zekâ grafiği okuyup üstüne çizer; yeni üyelere ilk ay Pro hediye. Çizim ise sınırsız ve ücretsiz, çizerken limitine ulaştın uyarısı çıkmaz.',
+  asistan: 'Bu, Gogili\'nin yapay zekâ asistanı; yeni üyelere ilk ay Pro hediye, günde 50 soru, kart istenmez. Kendi çizgilerini de istediğin kadar çizersin: çizim sınırsız ve ücretsiz, limitine ulaştın uyarısı çıkmaz.',
   alarm: 'Gogili\'de seviyeni çiz, alarmını kur; fiyat gelince telefonuna bildirim gelir. Çizim de alarm da sınırsız ve ücretsiz, limitine ulaştın uyarısı çıkmaz.',
 };
 
@@ -161,6 +162,19 @@ const ALARM = () => `
   <g${a('telefon', 'drop', { d: .5, t: .55 })}><g transform="translate(540 230)">${panel(-170, -60, 340, 120)}${T(0, -6, 'Seviyene geldi', 34)}${T(0, 36, 'fiyat alarmı', 28, '#6B7584')}</g></g>
   <g${a('telefon', 'pop ring', { d: .9, o: '540 520' })}>${bell(540, 520, 2.2)}</g>`;
 
+
+/* Yapay zekâ asistanı: soru yazılır, cevap grafiğin üstüne çizilir. Üç dip aynı seviyeye (y 560) dokunur, destek çizgisi fitillerin altından geçer, mumları kesmez. */
+const AI_CANDLES = [[150, 300, 380, 280, 400], [210, 380, 470, 370, 490], [270, 470, 520, 460, 560], [330, 520, 430, 420, 530], [390, 430, 360, 340, 440], [450, 360, 450, 350, 470], [510, 450, 520, 440, 560], [570, 520, 420, 400, 530], [630, 420, 340, 320, 430], [690, 340, 460, 330, 480], [750, 460, 530, 450, 560], [810, 530, 400, 390, 540], [870, 400, 280, 260, 410]];
+const ASISTAN = () => `
+  <g${a('yazdim', 'rise')}>${panel(80, 190, 920, 500)}${AI_CANDLES.map(([x, o, c, h, l]) => candle(x, o + 40, c + 40, h + 40, l + 40)).join('')}</g>
+  <g${a('yazdim', 'slideR', { d: .3, out: 'daha' })}>${bubble(140, 110, 560, 'BTC\'de destek nerede?', 50, WH, INK, 'yazdim', .3)}</g>
+  <g${a('cizdi', 'draw', { t: .9 })}><path id="aisl" d="M110 607 H970" stroke="${GN}" stroke-width="10" stroke-linecap="round" fill="none"/></g>
+  ${pencil('cizdi', 'aisl', 0, .9)}
+  ${[270, 510, 750].map((x, i) => `<g${a('cizdi', 'pop', { d: .9 + i * .2 })}>${ring(x, 600, GN, 30)}</g>`).join('')}
+  <g${a('cizdi', 'pop wobble', { d: 1.5 })}>${pill(860, 650, 'destek', GN, 36)}</g>
+  <g${a('neden', 'rise', { t: .4, out: 'daha' })}><g transform="translate(110 748)"><path d="M30 -56 H830 a30 30 0 0 1 30 30 V26 a30 30 0 0 1 -30 30 H30 L-14 70 L0 26 V-26 a30 30 0 0 1 30 -30 Z" fill="#121A24" ${SW}/><circle cx="54" cy="0" r="20" fill="none" stroke="${CY}" stroke-width="7"/><text${a('neden', 'type', { d: .3, t: 1 })} x="94" y="14" ${FONT} font-size="40" fill="#E6EDF3">Fiyat buradan 3 kez döndü.</text></g></g>
+  ${[[140, 110, 'Bu fitil ne anlatıyor?'], [300, 730, 'Trend kırıldı mı?']].map(([x, y, s], i) => `<g${a('daha', 'slideR', { d: i * .4 })}>${bubble(x, y, s.length * 26, s, 46, WH, INK, 'daha', i * .4)}</g>`).join('')}`;
+
 /* Seri bankası. scenes, kalıp metnin anahtar kelimelerine göre sıralıdır. */
 const S = (id, kind, title, svg, scenes, facts, body, tags, tail) => ({ id, kind, kicker: KICKER[kind], title, svg, scenes: () => scenes, facts, tags, link: LINK[id],
   bridge: 'koz', shots: 'sinirsiz', fallback: () => tail ? `${body} ${tail}` : `${body} ${LINK[id]} ${KOZ_END}`, beats: () => scenes.slice(0, 4).map(s => [s.big, s.small]) });
@@ -254,4 +268,18 @@ export const SERI = [
   `${LINK.alarm} gogili nokta app`),
 ];
 
-export const SERI_DRAWN = Object.fromEntries(SERI.map(s => [s.id, { kicker: s.kicker, title: s.title, svg: s.svg, scenes: s.scenes }]));
+
+/* Rotasyon dışı özel içerikler: yalnız elle seçilir (hikaye girişine id). */
+export const OZEL = [
+  { ...S('asistan', 'ipucu', 'Grafiğe sordum, çizdi', ASISTAN, [
+    { id: 'yazdim', big: 'Tek bir soru', small: 'grafiğe, Türkçe' },
+    { id: 'cizdi', cue: /^cevab|^yazmad|^grafiğin/, big: 'Cevabı çizdi', small: 'grafiğin tam üstüne' },
+    { id: 'neden', cue: /^neden|^üstelik|^türkçe/, big: 'Nedenini de anlatır', small: 'Türkçe, kısaca' },
+    { id: 'daha', opt: true, cue: /^fitil|^bu\b|^ne\b/, big: 'Ne merak ediyorsan', small: 'grafiğe sor' }],
+  ['Gogili\'de grafiğe Türkçe soru yazılır; yapay zekâ grafiği okur, cevabını Türkçe verir ve grafiğin üstüne çizer.', 'Örnek sorular: destek nerede, bu fitil ne anlatıyor, trend kırıldı mı.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru, kart istenmez. Yapay zekâ sınırsız değildir.', 'Grafik, çizim ve fiyat alarmı sınırsız ve ücretsizdir.'],
+  'Grafiğe tek bir soru yazdım: destek nerede? Cevabı yazmadı, grafiğin üstüne çizdi. Üstelik nedenini de Türkçe anlattı. Bu fitil ne anlatıyor, trend kırıldı mı; ne merak ediyorsan grafiğe sor.',
+  '#yapayzeka #grafik #kripto',
+  `${LINK.asistan} gogili nokta app`), kicker: 'YAPAY ZEKÂ', shots: 'ai' },
+];
+
+export const SERI_DRAWN = Object.fromEntries([...SERI, ...OZEL].map(s => [s.id, { kicker: s.kicker, title: s.title, svg: s.svg, scenes: s.scenes }]));

@@ -4,7 +4,7 @@
 // Görüntü: hikâye bölümünde büyük yazılı "anlar" (tarih, rakam), sonra uygulamanın gerçek ekranından köprü kareleri (tools/sosyal-tanitim.mjs adHtml).
 import { DISCLAIMER, base, guard, chat, esc, spark } from './sosyal-lib.mjs';
 import { normScript } from './sosyal-tanitim.mjs';
-import { SERI, KOZ_TAIL, KOZ_END } from './sosyal-seri.mjs';
+import { SERI, OZEL, KOZ_TAIL, KOZ_END } from './sosyal-seri.mjs';
 import { AI_FREE, AI_GIFT } from './sosyal-lib.mjs';
 export { SERI };
 
@@ -76,7 +76,7 @@ export const STORIES = [
 
 /* Haftalık düzen (Türkiye günü). Tarih yıldönümü her günün önüne geçer. haber ve balina için güvenilir kaynak/veri gelince eklenir. */
 export const WEEK = ['ipucu', 'ders', 'tuzak', 'bugun', 'tarih', 'ders', 'bugun'];   // Paz, Pzt, Sal, Çar, Per, Cum, Cmt
-export const ALL = [...STORIES, ...SERI];
+export const ALL = [...STORIES, ...SERI, ...OZEL];
 
 const trDay = iso => new Date(new Date(iso).getTime() + 3 * 3600e3);
 /* Günün içeriği: HIKAYE ile elle seçilir (id, "bugun" ya da tür adı); yıldönümü varsa o; yoksa günün türünden sıradaki */
