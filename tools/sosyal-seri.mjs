@@ -294,7 +294,7 @@ export const SERI = [
 ];
 
 
-/* Rotasyon dışı özel içerikler: yalnız elle seçilir (hikaye girişine id). */
+/* Özel içerikler: sahneleri metne göre kurulu, metin sabit (AI yeniden yazmaz). Pazar ipucu sırasına da girerler (Utku, 18 Aralık: "İkisi de sıraya"). */
 export const OZEL = [
   { ...S('asistan', 'ipucu', 'Grafiğe sordum, çizdi', ASISTAN, [
     { id: 'yazdim', big: 'Tek bir soru', small: 'grafiğe, Türkçe' },
