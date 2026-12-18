@@ -8,7 +8,13 @@ name: Sosyal içerik
 # Elle: Actions → Sosyal içerik → Run workflow. Dalda tools/sosyal* değişince yalnızca üretir, göndermez.
 on:
   schedule:
-    - cron: '0 6 * * *'
+    # GitHub zamanlı çalışmaları saatlerce geciktirebiliyor ya da atlayabiliyor (17 Aralık'ta 6 saat gecikti, 18 Aralık'ta hiç gelmedi).
+    # Bu yüzden 09:00'dan sonra birkaç yedek deneme var; o gün video zaten gittiyse sonrakiler hiçbir şey yapmadan biter.
+    - cron: '7 6 * * *'
+    - cron: '37 6 * * *'
+    - cron: '17 7 * * *'
+    - cron: '47 8 * * *'
+    - cron: '27 11 * * *'
   workflow_dispatch:
     inputs:
       gonder:
@@ -40,19 +46,39 @@ concurrency:
   group: sosyal-${{ github.ref }}
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   uret:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Bugün gönderildi mi
+        id: once
+        if: github.event_name == 'schedule'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gun=$(date -u +%F)
+          n=$(gh api "repos/${{ github.repository }}/actions/workflows/sosyal.yml/runs?branch=main&status=success&created=$gun&per_page=50" \
+            --jq '[.workflow_runs[] | select(.event == "schedule" or .event == "workflow_dispatch") | select(.id != ${{ github.run_id }})] | length')
+          echo "Bugün başarılı gönderim: $n"
+          if [ "$n" -gt 0 ]; then echo "atla=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v5
+        if: steps.once.outputs.atla != '1'
       - uses: actions/setup-node@v4
+        if: steps.once.outputs.atla != '1'
         with: { node-version: 22, cache: npm }
       - run: npm ci
+        if: steps.once.outputs.atla != '1'
       - run: npx playwright install --with-deps chromium
+        if: steps.once.outputs.atla != '1'
       - name: ffmpeg
+        if: steps.once.outputs.atla != '1'
         run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - name: Video ve metin
+        if: steps.once.outputs.atla != '1'
         run: node tools/sosyal.mjs
         env:
           OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
@@ -67,4 +93,5 @@ jobs:
           SADECE_OZEL: ${{ (github.event_name != 'workflow_dispatch' || inputs.sadece_ozel) && '1' || '0' }}
           SEND: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.gonder)) && '1' || '0' }}
       - uses: actions/upload-artifact@v4
+        if: steps.once.outputs.atla != '1'
         with: { name: sosyal-cikti, path: sosyal-cikti, retention-days: 14 }
