@@ -141,6 +141,16 @@ for (const th of THEMES) test(`reklam kurgusu (${th}): kanca, kareler ve alt yaz
 import { drawnHtml, wordTimes, captionChunks, sceneCues, DRAWN, PRODUCT } from '../tools/sosyal-anlatim.mjs';
 import { STORIES, ALL, today, storyFor, resolveStory, acceptStory, writeStory, storyCaption, storySplit, storyIntro, storyDur, platformCaptions } from '../tools/sosyal-hikaye.mjs';
 
+test('hikâye: aynı içerik kısa sürede iki kez gelmez', () => {
+  for (let y = 2026; y <= 2027; y++) for (let i = 0; i < 365; i++) {
+    const t = Date.UTC(y, 0, 1) + i * 86400e3, a = storyFor(new Date(t + 6 * 3600e3).toISOString()).id, b = storyFor(new Date(t + 30 * 3600e3).toISOString()).id;
+    if (a !== 'bugun') expect(b, new Date(t).toISOString().slice(0, 10)).not.toBe(a);
+  }
+  // yıldönümü hikâyesi önceki 9 gün içinde sıradan gelmez
+  for (const s of STORIES) { const [mm, dd] = s.md.split('-').map(Number);
+    for (let k = 1; k <= 9; k++) expect(storyFor(new Date(Date.UTC(2027, mm - 1, dd - k, 6)).toISOString()).id).not.toBe(s.id); }
+});
+
 test('hikâye: kalıp metinler kurallara uyar, uydurma yıl ve tavsiye reddedilir', async () => {
   for (const s of [...ALL, { id: 'bugun' }]) {
     const st = resolveStory(s, data.items), f = st.fallback();

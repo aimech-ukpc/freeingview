@@ -87,7 +87,10 @@ export function storyFor(iso, forced) {
   if (!forced) { const yd = STORIES.find(s => s.md === md); if (yd) return yd; }
   const dow = d.getUTCDay(), kind = WEEK.includes(forced) ? forced : WEEK[dow];
   if (kind === 'bugun') return { id: 'bugun' };
-  const bank = kind === 'tarih' ? STORIES : SERI.filter(s => s.kind === kind);
+  // tarih sırasında yıldönümüne 10 günden yakın olan hikâye gelmez: o hikâye kendi gününde gelir, iki kez gelmesin (17-18 Aralık'ta HODL iki kez geldi)
+  const near = s => { const [mm, dd] = s.md.split('-').map(Number), y = d.getUTCFullYear();
+    return [y - 1, y, y + 1].some(yy => Math.abs(Date.UTC(yy, mm - 1, dd) - Date.UTC(y, d.getUTCMonth(), d.getUTCDate())) < 10 * 86400e3); };
+  const bank = kind === 'tarih' ? STORIES.filter(s => !near(s)) : SERI.filter(s => s.kind === kind);
   // aynı tür haftada iki kez gelse de art arda aynı içerik gelmez: hafta × haftadaki sayı + o günün sırası
   const day = Math.floor(d.getTime() / 86400e3), week = Math.floor((day + 4) / 7), per = WEEK.filter(k => k === kind).length || 1;
   const occ = WEEK.slice(0, dow).filter(k => k === kind).length;
