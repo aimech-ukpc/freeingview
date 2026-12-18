@@ -269,6 +269,16 @@ export const DRAWN = {
 const CANDLES = (() => { const out = []; let v = 420;
   for (let i = 0; i < 13; i++) { const o = v, c = v + Math.round(Math.sin(i * 1.9) * 38 - 16), h = Math.min(o, c) - 18 - (i * 7) % 20, l = Math.max(o, c) + 16 + (i * 11) % 18; out.push([200 + i * 56, o, c, h, l]); v = c; }
   return out; })();
+/* Mumlara gerçekten dokunan çizgiler: destek dipleri (fitil uçları) alttan, direnç tepeleri üstten birleştirir; hiçbir mumu kesmez.
+   SVG'de y aşağı doğru büyür: dip = l (büyük y), tepe = h (küçük y). Çizgi kalınlığı kadar dışarı kaydırılır ki fitile değsin, üstüne binmesin. */
+const hull = (pts, below) => { let best = null;
+  for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+    const [x1, y1] = pts[i], [x2, y2] = pts[j], k = (y2 - y1) / (x2 - x1), at = x => y1 + k * (x - x1);
+    if (pts.every(([x, y]) => below ? y <= at(x) + .01 : y >= at(x) - .01) && (!best || x2 - x1 > best.span)) best = { k, at, span: x2 - x1 };
+  } return best; };
+const LINE = (below, off = 7, x0 = 170, x1 = 920) => { const L = hull(CANDLES.map(([x, , , h, l]) => [x, below ? l : h]), below), d = below ? off : -off;
+  return `M${x0} ${Math.round(L.at(x0) + d)} L${x1} ${Math.round(L.at(x1) + d)}`; };
+export const SUPPORT = LINE(true), RESIST = LINE(false), LOW = Math.max(...CANDLES.map(c => c[4])), HIGH = Math.min(...CANDLES.map(c => c[3]));
 const SCREEN = () => `
   <g${a('p0', 'rise', { t: .5 })}>${panel(110, 30, 860, 520, '#0B0F14')}
    <circle cx="162" cy="84" r="20" fill="none" stroke="${CY}" stroke-width="8"/><circle cx="178" cy="68" r="6" fill="${GN}"/>${T(200, 98, 'BTC/USDT', 38, '#E6EDF3', 'start')}
@@ -280,23 +290,23 @@ export const PRODUCT = {
     { id: 'p1', cue: /^limit|^uyarı|^yükselt|^kart/, big: 'Limit yok', small: '"limitine ulaştın" uyarısı çıkmaz' },
     { id: 'p2', cue: /^grafiğe|^türkçe|^yapay|^sor/, big: 'Grafiğe çizsin', small: 'yapay zekâ · ' + AI_FREE }],
     svg: () => `${SCREEN()}
-    ${[['M200 470 L880 210', CY], ['M160 300 H930', YL]].map(([dd, c], i) => `<g${a('p0', 'draw', { d: .6 + i * .45, t: .45 })}><path${i ? '' : ' id="kzl"'} d="${dd}" stroke="${c}" stroke-width="8" stroke-linecap="round" fill="none"${i === 1 ? ' stroke-dasharray="22 14"' : ''}/></g>`).join('')}
+    ${[[SUPPORT, CY], [RESIST, YL]].map(([dd, c], i) => `<g${a('p0', 'draw', { d: .6 + i * .45, t: .45 })}><path${i ? '' : ' id="kzl"'} d="${dd}" stroke="${c}" stroke-width="8" stroke-linecap="round" fill="none"${i === 1 ? ' stroke-dasharray="22 14"' : ''}/></g>`).join('')}
     <g${a('p0', 'follow', { d: .6, t: .45, path: 'kzl' })}><g transform="rotate(30) translate(0 -96)"><rect x="-14" y="0" width="28" height="64" fill="${YL}" stroke="${INK}" stroke-width="4"/><path d="M-14 64 L0 92 L14 64 Z" fill="#F7E7C6" stroke="${INK}" stroke-width="4"/><rect x="-14" y="-14" width="28" height="16" fill="#F2A0B0" stroke="${INK}" stroke-width="4"/></g></g>
     <g${a('p0', 'pop breathe', { d: 1.6, out: 'p1' })}><g transform="translate(540 680)"><rect x="-260" y="-70" width="520" height="140" rx="70" fill="${GN}" ${SW}/><path transform="translate(-70 0)" d="M-150 0 C-150 -40 -105 -40 -80 0 C-55 40 -10 40 -10 0 C-10 -40 -55 -40 -80 0 C-105 40 -150 40 -150 0 Z" fill="none" stroke="${INK}" stroke-width="12"/>${T(95, 20, 'ücretsiz', 54)}</g></g>
     <g${a('p1', 'pop wobble', { out: 'p2', outfx: 'fall' })}><g transform="translate(540 300)">${panel(-300, -150, 600, 300)}<g transform="translate(-190 20) scale(1.3)"><path d="M-30 -30 V-60 a30 30 0 0 1 60 0 V-30" fill="none" stroke="${INK}" stroke-width="12"/><rect x="-48" y="-34" width="96" height="78" rx="12" fill="${YL}" ${SW}/><circle cy="2" r="9" fill="${INK}"/></g>${T(80, -30, 'Limitine', 52)}${T(80, 30, 'ulaştın', 52)}<g transform="translate(80 100)"><rect x="-150" y="-30" width="300" height="60" rx="30" fill="${YL}" ${SW}/>${T(0, 12, 'Planını yükselt', 30)}</g></g></g>
     <g${a('p1', 'draw', { d: .7, t: .5, out: 'p2', outfx: 'fall' })}><path d="M250 160 L830 440 M830 160 L250 440" stroke="${RD}" stroke-width="22" stroke-linecap="round" fill="none"/></g>
     <g${a('p1', 'stamp', { d: 1.2, out: 'p2' })}>${T(540, 700, 'Burada yok.', 72, INK)}</g>
     <g${a('p2', 'rise', { t: .4 })}><g transform="translate(980 640)"><path d="M-520 -56 H-30 a30 30 0 0 1 30 30 V30 L24 64 L-30 56 H-520 a30 30 0 0 1 -30 -30 V-26 a30 30 0 0 1 30 -30 Z" fill="${WH}" ${SW}/><text${a('p2', 'type', { d: .2, t: .8 })} x="-510" y="16" ${FONT} font-size="46" fill="${INK}">Destek nerede?</text></g></g>
-    <g${a('p2', 'draw', { d: .9, t: .8 })}><path d="M160 470 H930" stroke="${GN}" stroke-width="8" fill="none"/></g>
-    <g${a('p2', 'pop', { d: 1.3 })}><g transform="translate(180 410)"><rect width="180" height="50" rx="25" fill="${GN}"/>${T(90, 36, 'Destek', 32, '#0B0F14')}</g></g>` },
+    <g${a('p2', 'draw', { d: .9, t: .8 })}><path d="M160 ${LOW + 7} H930" stroke="${GN}" stroke-width="8" fill="none"/></g>
+    <g${a('p2', 'pop', { d: 1.3 })}><g transform="translate(180 ${LOW + 16})"><rect width="180" height="50" rx="25" fill="${GN}"/>${T(90, 36, 'Destek', 32, '#0B0F14')}</g></g>` },
   sinirsiz: { kicker: 'GOGİLİ', title: 'Çiz, alarm kur', scenes: [
     { id: 'p0', big: 'Gogili', small: 'grafik ücretsiz' },
     { id: 'p1', cue: /^çiz|^seviye|^grafi/, big: 'Sınırsız çizim', small: 'ücretsiz' },
     { id: 'p2', cue: /^alarm|^bildirim|^haber|^telefon/, big: 'Fiyat alarmı', small: 'seviyene gelince bildirim' }],
     svg: () => `${SCREEN()}
-    <g${a('p1', 'draw', { t: .9 })}><path id="tl" d="M230 470 L880 250" stroke="${CY}" stroke-width="9" stroke-linecap="round" fill="none"/></g>
+    <g${a('p1', 'draw', { t: .9 })}><path id="tl" d="${SUPPORT}" stroke="${CY}" stroke-width="9" stroke-linecap="round" fill="none"/></g>
     <g${a('p1', 'follow', { t: .9, path: 'tl' })}><g transform="rotate(30) translate(0 -96)"><rect x="-14" y="0" width="28" height="64" fill="${YL}" stroke="${INK}" stroke-width="4"/><path d="M-14 64 L0 92 L14 64 Z" fill="#F7E7C6" stroke="${INK}" stroke-width="4"/><rect x="-14" y="-14" width="28" height="16" fill="#F2A0B0" stroke="${INK}" stroke-width="4"/></g></g>
-    <g${a('p2', 'growx', { t: .6 })}><path d="M160 200 H930" stroke="${YL}" stroke-width="7" stroke-dasharray="22 14"/></g>
+    <g${a('p2', 'growx', { t: .6 })}><path d="M160 ${HIGH - 34} H930" stroke="${YL}" stroke-width="7" stroke-dasharray="22 14"/></g>
     <g${a('p2', 'pop ring', { d: .3, o: '890 120' })}><g transform="translate(890 150)"><path d="M-34 24 Q-34 -40 0 -40 Q34 -40 34 24 L44 34 H-44 Z" fill="${YL}" stroke="${INK}" stroke-width="5"/><circle cy="44" r="10" fill="${YL}" stroke="${INK}" stroke-width="5"/></g></g>
     <g${a('p2', 'drop', { d: .6, t: .55 })}><g transform="translate(540 670)">${panel(-400, -70, 800, 140)}<circle cx="-330" cy="0" r="30" fill="#121A24"/><circle cx="-330" cy="0" r="14" fill="none" stroke="${CY}" stroke-width="5"/>${T(-280, -10, 'Gogili', 38, INK, 'start')}${T(-280, 38, 'BTC alarm seviyene geldi', 34, '#6B7584', 'start')}</g></g>` },
   ai: { kicker: 'GOGİLİ', title: 'Grafiğe Türkçe sor', scenes: [
@@ -305,8 +315,8 @@ export const PRODUCT = {
     { id: 'p2', cue: /^çiz|^okus|^anlat|^cevap|^grafi/, big: 'Grafiğe çizsin', small: AI_FREE }],
     svg: () => `${SCREEN()}
     <g${a('p1', 'rise', { t: .4 })}><g transform="translate(980 600)"><path d="M-520 -56 H-30 a30 30 0 0 1 30 30 V30 L24 64 L-30 56 H-520 a30 30 0 0 1 -30 -30 V-26 a30 30 0 0 1 30 -30 Z" fill="${WH}" ${SW}/><text${a('p1', 'type', { d: .3, t: .9 })} x="-510" y="16" ${FONT} font-size="46" fill="${INK}">Destek nerede?</text></g></g>
-    <g${a('p2', 'draw', { t: .8 })}><path d="M160 470 H930" stroke="${GN}" stroke-width="8" fill="none"/></g>
-    <g${a('p2', 'pop', { d: .5 })}><g transform="translate(180 410)"><rect width="180" height="50" rx="25" fill="${GN}"/>${T(90, 36, 'Destek', 32, '#0B0F14')}</g></g>
+    <g${a('p2', 'draw', { t: .8 })}><path d="M160 ${LOW + 7} H930" stroke="${GN}" stroke-width="8" fill="none"/></g>
+    <g${a('p2', 'pop', { d: .5 })}><g transform="translate(180 ${LOW + 16})"><rect width="180" height="50" rx="25" fill="${GN}"/>${T(90, 36, 'Destek', 32, '#0B0F14')}</g></g>
     <g${a('p2', 'rise', { d: .3, t: .4 })}><g transform="translate(110 738)"><path d="M30 -56 H700 a30 30 0 0 1 30 30 V26 a30 30 0 0 1 -30 30 H30 L-14 70 L0 26 V-26 a30 30 0 0 1 30 -30 Z" fill="#121A24" ${SW}/><circle cx="54" cy="0" r="20" fill="none" stroke="${CY}" stroke-width="7"/><text${a('p2', 'type', { d: .6, t: 1 })} x="94" y="14" ${FONT} font-size="40" fill="#E6EDF3">Grafiğe çizdim, buraya bak.</text></g></g>` },
   nabiz: { kicker: 'GOGİLİ', title: 'Mumun arkasını gör', scenes: [
     { id: 'p0', big: 'Gogili', small: 'piyasanın içi, grafiğin üstünde' },

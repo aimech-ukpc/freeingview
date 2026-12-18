@@ -141,6 +141,21 @@ for (const th of THEMES) test(`reklam kurgusu (${th}): kanca, kareler ve alt yaz
 import { drawnHtml, wordTimes, captionChunks, sceneCues, DRAWN, PRODUCT } from '../tools/sosyal-anlatim.mjs';
 import { STORIES, ALL, today, storyFor, resolveStory, acceptStory, writeStory, storyCaption, storySplit, storyIntro, storyDur, platformCaptions } from '../tools/sosyal-hikaye.mjs';
 
+test('Gogili ekranı: destek ve direnç çizgileri mumlara dokunur, kesmez', async () => {
+  const m = await import('../tools/sosyal-anlatim.mjs');
+  const yAt = (d, x) => { const [x0, y0, x1, y1] = d.match(/-?\d+(\.\d+)?/g).map(Number); return y0 + (y1 - y0) * (x - x0) / (x1 - x0); };
+  const out = [];
+  let v = 420; for (let i = 0; i < 13; i++) { const o = v, c = v + Math.round(Math.sin(i * 1.9) * 38 - 16); out.push([200 + i * 56, Math.min(o, c) - 18 - (i * 7) % 20, Math.max(o, c) + 16 + (i * 11) % 18]); v = c; }
+  let touchS = 0, touchR = 0;
+  for (const [x, h, l] of out) {
+    const s = yAt(m.SUPPORT, x), r = yAt(m.RESIST, x);
+    expect(s, `destek ${x}`).toBeGreaterThan(l);           // çizgi fitilin altında (y aşağı büyür)
+    expect(r, `direnç ${x}`).toBeLessThan(h);              // çizgi fitilin üstünde
+    if (s - l < 9) touchS++; if (h - r < 9) touchR++;
+  }
+  expect(touchS).toBeGreaterThanOrEqual(2); expect(touchR).toBeGreaterThanOrEqual(2);   // iki mumdan geçer, havada durmaz
+});
+
 test('hikâye: aynı içerik kısa sürede iki kez gelmez', () => {
   for (let y = 2026; y <= 2027; y++) for (let i = 0; i < 365; i++) {
     const t = Date.UTC(y, 0, 1) + i * 86400e3, a = storyFor(new Date(t + 6 * 3600e3).toISOString()).id, b = storyFor(new Date(t + 30 * 3600e3).toISOString()).id;

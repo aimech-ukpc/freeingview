@@ -57,7 +57,7 @@ const DESTEK = () => {
 
 const TREND = () => `
   <g${a('dipler', 'rise')}>${panel(80, 40, 920, 640)}</g>
-  <g${a('dipler', 'draw', { d: .2, t: 1.8 })}>${line([[130, 650], [180, 600], [300, 420], [430, 480], [550, 300], [680, 360], [800, 180]], INK, 10)}</g>
+  <g${a('dipler', 'draw', { d: .2, t: 1.8 })}>${line([[130, 560], [180, 600], [300, 420], [430, 480], [550, 300], [680, 360], [800, 180]], INK, 10)}</g>
   ${[[180, 600], [430, 480]].map(([x, y], i) => `<g${a('dipler', 'pop', { d: 1.4 + i * .3 })}>${ring(x, y)}</g>`).join('')}
   <g${a('cizgi', 'draw', { t: 1.2 })}><path id="trl" d="M120 629 L960 226" stroke="${CY}" stroke-width="10" stroke-linecap="round" fill="none"/></g>
   ${pencil('cizgi', 'trl', 0, 1.2)}
