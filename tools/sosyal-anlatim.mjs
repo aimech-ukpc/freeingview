@@ -4,6 +4,7 @@
 // Çizim öğeleri bildirimseldir: data-in (sahne), data-fx (efekt), data-d (gecikme), data-t (süre), data-out / data-outfx / data-od (çıkış), data-dim (soluklaşma).
 import { esc, DISCLAIMER, base } from './sosyal-lib.mjs';
 import { SERI_DRAWN, pill } from './sosyal-seri.mjs';
+import { outroFor } from './sosyal-kapanis.mjs';
 import { AI_FREE } from './sosyal-lib.mjs';
 import { INK, PAPER, WH, YL, GN, RD, CY, GY, LG, SW, FONT, T, a, coin, panel, cal, building, arrow, doc, stamp, line, dot, candle, cube } from './sosyal-kalem.mjs';
 
@@ -400,7 +401,7 @@ export const hasDrawn = st => !!DRAWN[st?.id];
 
 /* Tam sayfa çizimli video sahnesi. st: resolveStory sonucu, dur: video süresi, until: köprü (Gogili bölümü) başlangıcı */
 export function drawnHtml(st, script, voiceSec, dur, until, { wordmarkSvg = '', wordmarkLightSvg = '', no = 1, voiceAt = 0.5, sample = false, fonts = true, endT = 3.2 } = {}) {
-  const def = DRAWN[st.id], d = st.d ?? {}, prod = PRODUCT[st.bridge] ?? PRODUCT.koz, endAt = dur - endT;
+  const def = DRAWN[st.id], d = st.d ?? {}, prod = outroFor(st) ?? PRODUCT[st.bridge] ?? PRODUCT.koz, endAt = dur - endT;
   const scenes = def.scenes(d, st), words = wordTimes(script, voiceSec, voiceAt);
   const c0 = sceneCues(scenes, words, until), pc = productCues(prod.scenes, words, until + 0.1, endAt);
   const SC = [...scenes.map((s, i) => ({ ...s, at: c0[i] })), ...prod.scenes.map((s, i) => ({ ...s, at: pc[i] }))];
