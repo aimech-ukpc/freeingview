@@ -158,6 +158,7 @@ export function acceptStory(t, st) {
 }
 
 export async function writeStory(st, key, models, fetchFn = fetch) {
+  if (st.fixed) return { script: st.fallback(), by: 'kalıp', why: 'sabit metin' };   // sahneleri metne göre kurulmuş özel içerik: AI yeniden yazmaz
   const r = await chat(key, models, STORY_SYS, storyUser(st), t => acceptStory(normScript(t), st), fetchFn, 0.8);
   return r.text ? { script: normScript(r.text), by: r.by, why: r.why } : { script: st.fallback(), by: 'kalıp', why: r.why };
 }

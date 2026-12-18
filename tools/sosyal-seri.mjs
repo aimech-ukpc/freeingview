@@ -279,7 +279,7 @@ export const OZEL = [
   ['Gogili\'de grafiğe Türkçe soru yazılır; yapay zekâ grafiği okur, cevabını Türkçe verir ve grafiğin üstüne çizer.', 'Örnek sorular: destek nerede, bu fitil ne anlatıyor, trend kırıldı mı.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru, kart istenmez. Yapay zekâ sınırsız değildir.', 'Grafik, çizim ve fiyat alarmı sınırsız ve ücretsizdir.'],
   'Grafiğe tek bir soru yazdım: destek nerede? Cevabı yazmadı, grafiğin üstüne çizdi. Üstelik nedenini de Türkçe anlattı. Bu fitil ne anlatıyor, trend kırıldı mı; ne merak ediyorsan grafiğe sor.',
   '#yapayzeka #grafik #kripto',
-  `${LINK.asistan} gogili nokta app`), kicker: 'YAPAY ZEKÂ', shots: 'ai' },
+  `${LINK.asistan} gogili nokta app`), kicker: 'YAPAY ZEKÂ', shots: 'ai', fixed: true },
 ];
 
 export const SERI_DRAWN = Object.fromEntries([...SERI, ...OZEL].map(s => [s.id, { kicker: s.kicker, title: s.title, svg: s.svg, scenes: s.scenes }]));
