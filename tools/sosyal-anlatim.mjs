@@ -3,7 +3,7 @@
 // Sahneler metindeki anahtar kelimelere bağlanır (ör. "pizza" denince kutular düşer); kelime bulunamazsa eşit aralıkla gelir, isteğe bağlı sahne hiç gelmez.
 // Çizim öğeleri bildirimseldir: data-in (sahne), data-fx (efekt), data-d (gecikme), data-t (süre), data-out / data-outfx / data-od (çıkış), data-dim (soluklaşma).
 import { esc, DISCLAIMER, base } from './sosyal-lib.mjs';
-import { SERI_DRAWN } from './sosyal-seri.mjs';
+import { SERI_DRAWN, pill } from './sosyal-seri.mjs';
 import { AI_FREE } from './sosyal-lib.mjs';
 import { INK, PAPER, WH, YL, GN, RD, CY, GY, LG, SW, FONT, T, a, coin, panel, cal, building, arrow, doc, stamp, line, dot, candle, cube } from './sosyal-kalem.mjs';
 
