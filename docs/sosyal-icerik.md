@@ -10,7 +10,7 @@ Haftalık düzen (Türkiye günü): Çarşamba ve Cumartesi **günün olayı** (
 
 AI yalnızca hikâyenin kaynağı kontrol edilmiş olgularını anlatır; olgularda olmayan bir yıl yazarsa, tavsiye ya da kazanç dili kullanırsa, AI'ı sınırsız diye anlatırsa kalıp metne düşer. Yeni hikâye eklerken olguları önce kaynaktan kontrol et.
 
-Hikâye kaynakları (Aralık 2026'da kontrol edildi): Pizza Günü ve genesis blok genel kabul görmüş kayıtlar; HODL (18.12.2013, bitcointalk), Mt. Gox (Şubat 2014, ~850 bin BTC; IEEE Spectrum, PBS), Kara Perşembe (12.03.2020, 24 saatte ~%37; The Next Web), LUNA/UST (Mayıs 2022, ~40 milyar $; Time, The Block), FTX (72 saatte ~6 milyar $, 11.11.2022 iflas; Reuters/Investing.com, Fortune), spot ETF (10.01.2024, 11 fon; The Block), yarılanma (20.04.2024, 6,25 → 3,125), 100 bin $ (5.12.2024).
+Hikâye kaynakları (Aralık 2026'da kontrol edildi): Pizza Günü ve genesis blok genel kabul görmüş kayıtlar; HODL (18.12.2013, bitcointalk), Mt. Gox (Şubat 2014, ~850 bin BTC; IEEE Spectrum, PBS), Kara Perşembe (12.03.2020, 24 saatte ~%37; The Next Web), LUNA/UST (Mayıs 2022, ~40 milyar $; Time, The Block), FTX (72 saatte ~6 milyar $, 11.11.2022 iflas; Reuters/Investing.com, Fortune), spot ETF (10.01.2024, 11 fon; The Block), yarılanma (20.04.2024, 6,25 → 3,125), 100 bin $ (5.12.2024). Bitcoin makalesi (31.10.2008, Satoshi Nakamoto, kriptografi e-posta listesi, 9 sayfa: history.com, theblock.co), Dogecoin (6.12.2013, Billy Markus ve Jackson Palmer, şaka olarak: Wikipedia, dogecoin.com), Ethereum (Frontier ana ağı 30.07.2015: blog.ethereum.org; Buterin'in 2013 sonundaki makalesi: ethereum.org) Aralık 2026'da kontrol edildi.
 
 ## Tanıtım videoları (`MOD=tanitim`)
 

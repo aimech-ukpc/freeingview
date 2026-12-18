@@ -72,6 +72,18 @@ export const STORIES = [
     beats: d => [['5 Aralık 2024', 'ilk kez'], ['100.000 $', 'eşik geçildi'], [`${px(d.btc)} $`, 'bugün']],
     extra: d => `Bitcoin bugün ${px(d.btc)} dolar (ölçümden).`,
     fallback: () => 'Bitcoin\'in yıllarca beklediği rakam: 100 bin dolar. 5 Aralık 2024\'te Bitcoin ilk kez 100 bin doların üstüne çıktı. ' + KOZ_TAIL },
+  { id: 'makale', link: 'O dokuz sayfadan doğan fiyatın bütün yolu grafikte duruyor; Gogili\'de açıp üstüne istediğin kadar çiz, çizim sınırsız ve ücretsiz.', md: '10-31', year: '2008', bridge: 'koz', shots: 'ai', tags: '#bitcoin #satoshi #kriptotarihi',
+    facts: ['31 Ekim 2008\'de Satoshi Nakamoto takma adlı biri, bir kriptografi e-posta listesine Bitcoin\'in tanıtım makalesini (whitepaper) gönderdi.', 'Makalenin adı "Bitcoin: A Peer-to-Peer Electronic Cash System" idi, yani eşten eşe elektronik nakit sistemi.', 'Makale 9 sayfaydı.', 'Satoshi Nakamoto\'nun gerçekte kim olduğu bugün hâlâ bilinmiyor.'],
+    beats: () => [['31 Ekim 2008', 'bir e-posta'], ['9 sayfa', 'tek bir makale'], ['Eşten eşe nakit', 'aracı olmadan para'], ['Satoshi kim?', 'hâlâ bilinmiyor']],
+    fallback: () => 'Bitcoin dokuz sayfalık bir e-postayla başladı. 31 Ekim 2008\'de Satoshi Nakamoto takma adlı biri, bir kriptografi e-posta listesine dokuz sayfalık bir makale gönderdi. Adı eşten eşe elektronik nakit sistemiydi. Satoshi\'nin kim olduğu hâlâ bilinmiyor. ' + KOZ_TAIL },
+  { id: 'doge', link: 'Şaka diye başlayan bir coinin bile bütün yolu grafikte yazılı; Gogili\'de açıp üstüne istediğin kadar çiz, çizim sınırsız ve ücretsiz.', md: '12-06', year: '2013', bridge: 'koz', shots: 'sinirsiz', tags: '#dogecoin #kriptotarihi #kripto',
+    facts: ['Dogecoin, 6 Aralık 2013\'te yazılımcılar Billy Markus ve Jackson Palmer tarafından şaka olarak çıkarıldı.', 'Kripto paraların etrafındaki çılgınlıkla dalga geçmek için yapılmıştı.', 'Adını ve logosunu o yıllarda internette çok yayılan Shiba Inu köpeği meme\'inden aldı.', 'Bugün en bilinen kripto paralardan biri.'],
+    beats: () => [['6 Aralık 2013', 'iki yazılımcı'], ['Bir şaka', 'kripto çılgınlığına'], ['Shiba Inu', 'logo bir meme'], ['Dogecoin', 'şaka tuttu']],
+    fallback: () => 'Şaka diye yapılan coin, bugün herkesin bildiği bir isim. 6 Aralık 2013\'te Billy Markus ve Jackson Palmer, kripto çılgınlığıyla dalga geçmek için Dogecoin\'i çıkardı. Logosu meşhur bir Shiba Inu meme\'iydi. Şaka tuttu. ' + KOZ_TAIL },
+  { id: 'ethereum', link: 'Ether\'in o günden bu yana bütün yolu grafikte duruyor; Gogili\'de açıp üstüne istediğin kadar çiz, çizim sınırsız ve ücretsiz.', md: '07-30', year: '2015', bridge: 'koz', shots: 'ai', tags: '#ethereum #kriptotarihi #kripto',
+    facts: ['Vitalik Buterin, 2013\'ün sonunda Ethereum\'u anlatan makaleyi yazdığında 19 yaşındaydı.', 'Ethereum, üzerinde akıllı sözleşme denen programların çalışabildiği bir blokzinciridir.', 'Ethereum\'un ana ağı 30 Temmuz 2015\'te Frontier adıyla açıldı.', 'Ağın kendi parası Ether\'dir (ETH).'],
+    beats: () => [['19 yaşında', 'Vitalik Buterin'], ['Akıllı sözleşme', 'zincirde çalışan program'], ['30 Temmuz 2015', 'Frontier, ana ağ'], ['ETH', 'ağın kendi parası']],
+    fallback: () => '19 yaşında bir genç, programların çalıştığı bir zincir hayal etti. 2013\'ün sonunda Vitalik Buterin, üzerinde akıllı sözleşmelerin çalıştığı bir ağı anlatan makalesini yazdı. 30 Temmuz 2015\'te Ethereum\'un ana ağı Frontier adıyla açıldı. ' + KOZ_TAIL },
 ];
 
 /* Haftalık düzen (Türkiye günü). Tarih yıldönümü her günün önüne geçer. haber ve balina için güvenilir kaynak/veri gelince eklenir. */
