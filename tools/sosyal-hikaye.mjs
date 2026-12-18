@@ -4,7 +4,7 @@
 // Görüntü: hikâye bölümünde büyük yazılı "anlar" (tarih, rakam), sonra uygulamanın gerçek ekranından köprü kareleri (tools/sosyal-tanitim.mjs adHtml).
 import { DISCLAIMER, base, guard, chat, esc, spark } from './sosyal-lib.mjs';
 import { normScript } from './sosyal-tanitim.mjs';
-import { SERI, KOZ_TAIL, KOZ_END } from './sosyal-seri.mjs';
+import { SERI, OZEL, KOZ_TAIL, KOZ_END } from './sosyal-seri.mjs';
 import { AI_FREE, AI_GIFT } from './sosyal-lib.mjs';
 export { SERI };
 
@@ -76,7 +76,7 @@ export const STORIES = [
 
 /* Haftalık düzen (Türkiye günü). Tarih yıldönümü her günün önüne geçer. haber ve balina için güvenilir kaynak/veri gelince eklenir. */
 export const WEEK = ['ipucu', 'ders', 'tuzak', 'bugun', 'tarih', 'ders', 'bugun'];   // Paz, Pzt, Sal, Çar, Per, Cum, Cmt
-export const ALL = [...STORIES, ...SERI];
+export const ALL = [...STORIES, ...SERI, ...OZEL];
 
 const trDay = iso => new Date(new Date(iso).getTime() + 3 * 3600e3);
 /* Günün içeriği: HIKAYE ile elle seçilir (id, "bugun" ya da tür adı); yıldönümü varsa o; yoksa günün türünden sıradaki */
@@ -90,7 +90,7 @@ export function storyFor(iso, forced) {
   // tarih sırasında yıldönümüne 10 günden yakın olan hikâye gelmez: o hikâye kendi gününde gelir, iki kez gelmesin (17-18 Aralık'ta HODL iki kez geldi)
   const near = s => { const [mm, dd] = s.md.split('-').map(Number), y = d.getUTCFullYear();
     return [y - 1, y, y + 1].some(yy => Math.abs(Date.UTC(yy, mm - 1, dd) - Date.UTC(y, d.getUTCMonth(), d.getUTCDate())) < 10 * 86400e3); };
-  const bank = kind === 'tarih' ? STORIES.filter(s => !near(s)) : SERI.filter(s => s.kind === kind);
+  const bank = kind === 'tarih' ? STORIES.filter(s => !near(s)) : [...SERI, ...OZEL].filter(s => s.kind === kind);
   // aynı tür haftada iki kez gelse de art arda aynı içerik gelmez: hafta × haftadaki sayı + o günün sırası
   const day = Math.floor(d.getTime() / 86400e3), week = Math.floor((day + 4) / 7), per = WEEK.filter(k => k === kind).length || 1;
   const occ = WEEK.slice(0, dow).filter(k => k === kind).length;
@@ -158,6 +158,7 @@ export function acceptStory(t, st) {
 }
 
 export async function writeStory(st, key, models, fetchFn = fetch) {
+  if (st.fixed) return { script: st.fallback(), by: 'kalıp', why: [] };   // sahneleri metne göre kurulmuş özel içerik: AI yeniden yazmaz
   const r = await chat(key, models, STORY_SYS, storyUser(st), t => acceptStory(normScript(t), st), fetchFn, 0.8);
   return r.text ? { script: normScript(r.text), by: r.by, why: r.why } : { script: st.fallback(), by: 'kalıp', why: r.why };
 }
