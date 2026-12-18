@@ -25,6 +25,9 @@ export const LINK = {
   duvar: 'Gogili bu bekleyen emir duvarlarını borsanın ham verisinden grafiğin yanında gösterir; duvarın seviyesini grafiğe çiz, çizim sınırsız ve ücretsiz.',
   intikam: 'Kararını sakin anda ver: Gogili\'de seviyeni önceden çiz, fiyat oraya gelince alarm çalsın. Çizim ve alarm sınırsız ve ücretsiz.',
   corba: 'Gogili\'de çorba yerine soru var: grafiğe Türkçe sor, yapay zekâ cevabı üstüne çizsin. Kendi çizgilerini de istediğin kadar çizersin; çizim sınırsız ve ücretsiz, limitine ulaştın uyarısı çıkmaz. Yeni üyelere ilk ay Pro hediye.',
+  gise: 'Gogili\'de gişe yok: istediğin kadar çizgi çiz, çizim sınırsız ve ücretsiz, kart istenmez. Fiyatı ölçen grafik ve alarm da ücretsiz; yeni üyelere ilk ay Pro hediye.',
+  restoran: 'Gogili\'de her şey masada: çizim sınırsız ve ücretsiz, alarm ve ölçüm ücretsiz, kart istenmez. Grafiğe Türkçe sor, yapay zekâ üstüne çizsin; yeni üyelere ilk ay Pro hediye.',
+  hesap: 'Gogili\'de çizim sınırsız ve ücretsiz, fiyatı ölçen grafik ve alarm da ücretsiz; limit uyarısı çıkmaz, kart istenmez. Grafiğe Türkçe sor, yapay zekâ üstüne çizsin; yeni üyelere ilk ay Pro hediye.',
   alarm: 'Gogili\'de seviyeni çiz, alarmını kur; fiyat gelince telefonuna bildirim gelir. Çizim de alarm da sınırsız ve ücretsiz, limitine ulaştın uyarısı çıkmaz.',
 };
 
@@ -260,6 +263,48 @@ const CORBA = () => {
   <g${a('soru', 'pop', { d: 1.4 })}>${pill(880, 440, 'destek', GN, 34)}</g>`;
 };
 
+/* ───── Esprili seri (18 Aralık, Utku: "Rakiplerin her şeyi kısıtlaması ama gogilinin çizim ve ölçümde bedava olması... espritüel. Catchy.") Rakip adı yok. ───── */
+const GISE = () => `
+  <g${a('yol', 'rise')}>${panel(80, 40, 920, 380)}</g>
+  <g${a('yol', 'rise', { d: .1 })}><rect x="40" y="560" width="1000" height="150" fill="#5B6472" ${SW}/>${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${80 + i * 170}" y="628" width="90" height="14" rx="7" fill="${WH}"/>`).join('')}</g>
+  <g${a('yol', 'rise', { d: .2 })}><g transform="translate(760 440)"><rect x="-70" y="0" width="140" height="140" fill="${WH}" ${SW}/><path d="M-90 0 L0 -60 L90 0 Z" fill="${RD}" ${SW}/><rect x="-44" y="30" width="88" height="56" rx="6" fill="#EAF7FB" stroke="${INK}" stroke-width="4"/>${T(0, -14, 'GİŞE', 34, WH)}</g></g>
+  <g${a('yol', 'slideR', { d: .4 })}><g transform="translate(330 600) rotate(90)"><rect x="-22" y="-120" width="44" height="170" fill="${YL}" ${SW}/><path d="M-22 50 L0 92 L22 50 Z" fill="#F7E7C6" ${SW}/><rect x="-22" y="-140" width="44" height="24" fill="#F2A0B0" ${SW}/></g></g>
+  <g${a('destek', 'draw', { t: .6 })}><path d="M110 340 H970" stroke="${GN}" stroke-width="9" stroke-linecap="round" fill="none"/></g>
+  <g${a('destek', 'drop', { d: .5 })}>${coin(860, 380, 40, '₺')}</g>
+  <g${a('trend', 'draw', { t: .6 })}><path d="M110 380 L970 110" stroke="${CY}" stroke-width="9" stroke-linecap="round" fill="none"/></g>
+  <g${a('trend', 'drop', { d: .5 })}>${coin(560, 300, 40, '₺')}</g>
+  <g${a('bariyer', 'tip', { t: .5, r: 90, o: '690 530' })}><g><rect x="690" y="518" width="300" height="24" rx="12" fill="${RD}" ${SW}/>${[0, 1, 2].map(i => `<rect x="${730 + i * 90}" y="518" width="40" height="24" fill="${WH}"/>`).join('')}</g></g>
+  <g${a('bariyer', 'pop wobble', { d: .5, out: 'otoyol' })}><g transform="translate(540 200)">${panel(-290, -90, 580, 180)}${lock(-200, 20, .9)}${T(40, -6, 'Limitine ulaştın', 44)}${T(40, 50, 'planını yükselt', 34, '#6B7584')}</g></g>
+  <g${a('otoyol', 'stamp')}>${stamp(540, 200, 'ÇİZGİ OTOYOL DEĞİL', RD, -6, 48)}</g>`;
+
+const RESTORAN = () => `
+  <g${a('masa', 'rise')}><rect x="60" y="560" width="960" height="40" rx="10" fill="#C8925F" ${SW}/><ellipse cx="540" cy="520" rx="190" ry="50" fill="${WH}" ${SW}/><ellipse cx="540" cy="512" rx="120" ry="28" fill="#EDE6D8"/></g>
+  <g${a('masa', 'drop', { d: .3 })}><g transform="translate(250 380)"><rect x="-8" y="0" width="16" height="170" rx="8" fill="${GY}" ${SW}/><path d="M-30 -80 V-10 Q-30 10 0 10 Q30 10 30 -10 V-80 M-10 -80 V0 M10 -80 V0" fill="none" stroke="${INK}" stroke-width="8" stroke-linecap="round"/></g></g>
+  <g${a('masa', 'pop', { d: .6 })}>${pill(250, 650, 'ücretsiz', GN, 34)}</g>
+  <g${a('bicak', 'drop')}><g transform="translate(830 380)"><rect x="-10" y="40" width="20" height="130" rx="8" fill="#5B4636" ${SW}/><path d="M-12 40 V-90 Q20 -60 14 40 Z" fill="${GY}" ${SW}/></g></g>
+  <g${a('bicak', 'pop wobble', { d: .3 })}>${lock(890, 300, .7)}</g>
+  <g${a('bicak', 'pop', { d: .5 })}>${pill(830, 650, 'Pro', YL, 40)}</g>
+  <g${a('pecete', 'drop')}><g transform="translate(540 250) rotate(-8)"><path d="M-100 -70 H100 L80 70 H-80 Z" fill="#F2A0B0" ${SW}/></g></g>
+  <g${a('pecete', 'pop wobble', { d: .4, out: 'grafik' })}>${pill(540, 120, 'Premium', '#B48CF2', 44)}</g>
+  <g${a('grafik', 'rise', { out: 'paket' })}><g transform="translate(540 330)">${panel(-300, -260, 600, 520)}${T(0, -180, 'MENÜ', 56)}
+   ${[['Grafik', 'bedava', GN], ['3. indikatör', 'Pro', YL], ['Fazla çizgi', 'Premium', '#B48CF2'], ['Alarm', 'Pro', YL]].map(([k, v, c], i) => `<g${a('grafik', 'fade', { d: .3 + i * .35 })}>${T(-250, -90 + i * 90, k, 42, INK, 'start')}<g transform="translate(170 ${-104 + i * 90})"><rect x="-90" y="-30" width="180" height="56" rx="28" fill="${c}" ${SW}/>${T(0, 12, v, 32)}</g></g>`).join('')}</g></g>
+  <g${a('paket', 'pop wobble')}><g transform="translate(540 330)">${panel(-300, -200, 600, 400)}${T(0, -100, 'Yemekten önce', 48)}${T(0, -30, 'paketini seç:', 48)}${[['Temel', -190], ['Pro', 0], ['Premium', 190]].map(([k, x]) => `<g transform="translate(${x} 90)"><rect x="-84" y="-40" width="168" height="80" rx="20" fill="${YL}" ${SW}/>${T(0, 14, k, 34)}</g>`).join('')}</g></g>
+  <g${a('paket', 'stamp', { d: .6 })}>${stamp(760, 640, 'AÇ KALDIN', RD, -10, 52)}</g>`;
+
+const HESAP = () => `
+  <g${a('makine', 'rise', { out: 'grafik' })}><g transform="translate(360 420)"><rect x="-210" y="-330" width="420" height="660" rx="40" fill="#2A3442" ${SW}/><rect x="-170" y="-290" width="340" height="140" rx="14" fill="#C9E8C9" ${SW}/>
+   ${[...Array(12)].map((_, i) => `<rect x="${-170 + (i % 3) * 120}" y="${-110 + Math.floor(i / 3) * 105}" width="100" height="85" rx="16" fill="${i % 3 === 2 ? YL : '#E6EDF3'}" ${SW}/>`).join('')}</g></g>
+  <g${a('iki', 'type', { out: 'limit' })}><text x="510" y="235" text-anchor="end" ${FONT} font-size="80" fill="${INK}">2+2=4</text></g>
+  <g${a('limit', 'pop wobble', { out: 'grafik' })}><g transform="translate(360 200)">${lock(-110, 30, .6)}${T(40, 16, 'LİMİT', 64, RD)}</g></g>
+  <g${a('limit', 'pop', { d: .4, out: 'grafik' })}><g transform="translate(800 300)">${panel(-210, -110, 420, 220)}${T(0, -30, '5 işlem bitti', 40)}${T(0, 40, 'planını yükselt', 34, '#6B7584')}</g></g>
+  <g${a('komik', 'pop', { out: 'grafik' })}><g transform="translate(800 560)"><rect x="-90" y="-20" width="180" height="20" rx="10" fill="${INK}"/>${T(0, 80, 'para at', 40)}</g></g>
+  <g${a('komik', 'drop', { d: .3, out: 'grafik' })}>${coin(800, 470, 50, '₺')}</g>
+  <g${a('komik', 'pop float', { d: .7, out: 'grafik' })}>${T(800, 180, 'Ha ha?', 72, RD)}</g>
+  <g${a('grafik', 'rise')}>${panel(80, 60, 920, 520)}${AI_CANDLES.map(([x, o, c, h, l]) => candle(x, o - 120, c - 120, h - 120, l - 120)).join('')}</g>
+  <g${a('grafik', 'draw', { d: .4, t: .6 })}><path d="M110 447 H970 M110 140 H970" stroke="${GN}" stroke-width="8" stroke-dasharray="20 12" fill="none"/></g>
+  <g${a('grafik', 'grow', { d: 1, t: .5 })}><path d="M930 140 V447" stroke="${YL}" stroke-width="10" stroke-linecap="round"/></g>
+  <g${a('grafik', 'pop', { d: 1.4 })}>${pill(540, 680, 'ölçmek de ücretli mi?', YL, 44)}</g>`;
+
 /* Seri bankası. scenes, kalıp metnin anahtar kelimelerine göre sıralıdır. */
 const S = (id, kind, title, svg, scenes, facts, body, tags, tail) => ({ id, kind, kicker: KICKER[kind], title, svg, scenes: () => scenes, facts, tags, link: LINK[id],
   bridge: 'koz', shots: 'sinirsiz', fallback: () => tail ? `${body} ${tail}` : `${body} ${LINK[id]} ${KOZ_END}`, beats: () => scenes.slice(0, 4).map(s => [s.big, s.small]) });
@@ -402,6 +447,36 @@ export const OZEL = [
   'Grafiğe on beş indikatör ekledi, fiyatı göremedi. Üç ortalama, iki bant, bir osilatör, bir de bulut. Biri yukarı diyor, öteki aşağı. Ekran gökkuşağına döndü, mumlar kayboldu. Sonra hepsini sildi ve grafiğe tek bir soru sordu: destek nerede?',
   '#grafik #indikatör #trader',
   `${LINK.corba} gogili nokta app`), kicker: 'TANIDIK MI?', shots: 'ai', fixed: true },
+  { ...S('gise', 'ipucu', 'Çizgi gişesi', GISE, [
+    { id: 'yol', big: 'Çizgi gişesi', small: 'her çizgiye bir geçiş' },
+    { id: 'destek', cue: /^destek/, big: 'Destek: gişe', small: 'buyrun, ödeyin' },
+    { id: 'trend', cue: /^trend/, big: 'Trend: bir gişe daha', small: 'çizgi başı ücret' },
+    { id: 'bariyer', cue: /^üçüncü|^bariyer/, big: 'Bariyer indi', small: 'limitine ulaştın' },
+    { id: 'otoyol', opt: true, cue: /^otoyol|^çizmek/, big: 'Çizgi otoyol değil', small: 'gişesi olmaz' }],
+  ['Bazı grafik uygulamalarında ücretsiz kullanımda çizim ve indikatör sayısı sınırlıdır; bir yerden sonra limitine ulaştın uyarısı çıkar ve plan yükseltmek istenir.', 'Gogili\'de grafik, çizim ve fiyat alarmı sınırsız ve ücretsizdir; kart istenmez.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru.'],
+  'Her çizgi için gişeden geçseydin kaç çizgi çizerdin? Destek çizgisi: gişe. Trend çizgisi: bir gişe daha. Üçüncüde bariyer iner: limitine ulaştın, planını yükselt. Çizgi çizmek otoyola çıkmak değil.',
+  '#grafik #trader #mizah',
+  `${LINK.gise} gogili nokta app`), kicker: 'BİR DÜŞÜN', shots: 'sinirsiz', fixed: true },
+  { ...S('restoran', 'ipucu', 'Pro bıçak', RESTORAN, [
+    { id: 'masa', big: 'Çatal ücretsiz', small: 'buyrun, afiyet olsun' },
+    { id: 'bicak', cue: /^bıçak/, big: 'Bıçak: Pro', small: 'kesmek ek ücretli' },
+    { id: 'pecete', cue: /^peçete/, big: 'Peçete: Premium', small: 'silmek de ayrı' },
+    { id: 'grafik', cue: /^bazı|^grafik/, big: 'Tanıdık mı?', small: 'üçüncü indikatör Pro' },
+    { id: 'paket', opt: true, cue: /^yemek|^paket/, big: 'Önce paket seç', small: 'yemek sonra' }],
+  ['Bazı grafik uygulamalarında grafik ücretsizdir ama belli sayıdan fazla indikatör, çizim ya da alarm için ücretli plan istenir.', 'Gogili\'de grafik, çizim ve fiyat alarmı sınırsız ve ücretsizdir; kart istenmez.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru. Yapay zekâ sınırsız değildir.'],
+  'Çatal ücretsiz, bıçak Pro, peçete Premium. Böyle bir restorana gider miydin? Bazı grafik uygulamaları tam böyle: grafik bedava, üçüncü indikatör Pro, fazladan çizgi Premium. Yemek masada ama yemek için önce paket seçmen gerekiyor.',
+  '#grafik #trader #mizah',
+  `${LINK.restoran} gogili nokta app`), kicker: 'TANIDIK MI?', shots: 'sinirsiz', fixed: true },
+  { ...S('hesap', 'ipucu', 'Limitli hesap makinesi', HESAP, [
+    { id: 'makine', big: 'Beşinci işlem', small: 've durdu' },
+    { id: 'iki', cue: /^iki/, big: '2 + 2 = 4', small: 'buraya kadar ücretsiz' },
+    { id: 'limit', cue: /^limitine|^daha/, big: 'Limitine ulaştın', small: 'hesap makinesinde?' },
+    { id: 'komik', cue: /^ölçmek|^para|^komik/, big: 'Ölçmek için para?', small: 'komik, değil mi?' },
+    { id: 'grafik', cue: /^grafikte|^seviye|^aynı/, big: 'Grafikte de aynı', small: 'seviye ölçmek' }],
+  ['Bazı grafik uygulamalarında ücretsiz kullanımda çizim, indikatör ve alarm sayısı sınırlıdır.', 'Gogili\'de grafik, çizim ve fiyat alarmı sınırsız ve ücretsizdir; limit uyarısı çıkmaz, kart istenmez.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru. Yapay zekâ sınırsız değildir.'],
+  'Hesap makinen beşinci işlemde dursa ne yapardın? İki artı iki: dört. Bir işlem daha: limitine ulaştın. Ölçmek için para isteyen hesap makinesi komik, değil mi? Grafikte seviye ölçmek de aynı şey.',
+  '#grafik #trader #mizah',
+  `${LINK.hesap} gogili nokta app`), kicker: 'BİR DÜŞÜN', shots: 'sinirsiz', fixed: true },
 ];
 
 export const SERI_DRAWN = Object.fromEntries([...SERI, ...OZEL].map(s => [s.id, { kicker: s.kicker, title: s.title, svg: s.svg, scenes: s.scenes }]));

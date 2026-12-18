@@ -104,6 +104,9 @@ export const OUTRO = {
   alarm: { sym: 'SOL/USDT', shape: 'up', seed: 26, p1: 'destek', p2: 'alarm', title: 'Beklemeyi bırak' },
   asistan: { sym: 'BTC/USDT', shape: 'volatile', seed: 27, p1: 'sor', ask: 'Direnç nerede?', answer: 'Fiyat bu tavana 3 kez dokundu.', line: 'direnc', p2: 'sinirsiz', title: 'Sor, çizsin' },
   ferah: { sym: 'BTC/USDT', shape: 'up', seed: 28, p1: 'limit', p2: 'sinirsiz', title: 'Uyarı yok' },
+  gise: { sym: 'ETH/USDT', shape: 'up', seed: 31, p1: 'sinirsiz', p2: 'limit', title: 'Gişe yok' },
+  restoran: { sym: 'SOL/USDT', shape: 'range', seed: 32, p1: 'kanal', p2: 'likid', title: 'Her şey masada' },
+  hesap: { sym: 'BTC/USDT', shape: 'volatile', seed: 33, p1: 'kanal', p2: 'alarm', title: 'Ölçmek ücretsiz' },
   corba: { sym: 'BTC/USDT', shape: 'range', seed: 29, p1: 'temiz', p2: 'sor', ask: 'Trend kırıldı mı?', answer: 'Hayır, dipler hâlâ çizginin üstünde.', line: 'trend', title: 'Çorba yerine soru' },
 };
 
