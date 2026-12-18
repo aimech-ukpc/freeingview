@@ -3,7 +3,8 @@
 // Sahneler metindeki anahtar kelimelere bağlanır (ör. "pizza" denince kutular düşer); kelime bulunamazsa eşit aralıkla gelir, isteğe bağlı sahne hiç gelmez.
 // Çizim öğeleri bildirimseldir: data-in (sahne), data-fx (efekt), data-d (gecikme), data-t (süre), data-out / data-outfx / data-od (çıkış), data-dim (soluklaşma).
 import { esc, DISCLAIMER, base } from './sosyal-lib.mjs';
-import { SERI_DRAWN } from './sosyal-seri.mjs';
+import { SERI_DRAWN, pill } from './sosyal-seri.mjs';
+import { outroFor } from './sosyal-kapanis.mjs';
 import { AI_FREE } from './sosyal-lib.mjs';
 import { INK, PAPER, WH, YL, GN, RD, CY, GY, LG, SW, FONT, T, a, coin, panel, cal, building, arrow, doc, stamp, line, dot, candle, cube } from './sosyal-kalem.mjs';
 
@@ -206,6 +207,47 @@ const TODAY = m => {
 };
 
 /* Sahne tanımları. big = çizimin üstündeki büyük yazı, count = [baş, son, biçim, lin|log], cue = sahneyi başlatan kelime, opt = kelimesi yoksa gelmez */
+/* Bitcoin makalesi, Dogecoin ve Ethereum (18 Aralık) */
+const MAKALE = () => `
+  <g${a('eposta', 'rise', { out: 'nakit' })}><g transform="translate(540 300)">${panel(-330, -200, 660, 400)}<path d="M-330 -178 L0 40 L330 -178" fill="none" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/></g></g>
+  <g${a('eposta', 'pop', { d: .5, out: 'nakit' })}>${pill(540, 600, 'kriptografi e-posta listesi', YL, 36)}</g>
+  <g${a('makale', 'drop', { out: 'nakit' })}>${doc(540, 400, 460, 520, -3)}<text x="540" y="210" text-anchor="middle" font-family="DejaVu Serif,Georgia,serif" font-weight="700" font-size="44" fill="${INK}" transform="rotate(-3 540 400)">Bitcoin</text></g>
+  <g${a('makale', 'stamp', { d: .5, out: 'nakit' })}>${stamp(820, 640, '9 SAYFA', RD, -10, 56)}</g>
+  <g${a('nakit', 'pop')}>${[[230, '#7EA6D8'], [850, '#F2A0B0']].map(([x, c]) => `<g transform="translate(${x} 380)"><circle cy="-60" r="60" fill="${c}" ${SW}/><rect x="-80" y="10" width="160" height="150" rx="60" fill="${c}" ${SW}/></g>`).join('')}</g>
+  <g${a('nakit', 'fly', { d: .3, out: 'kim' })}>${coin(330, 360, 50)}</g>
+  <g${a('nakit', 'draw', { d: .2, t: .8 })}><path d="M330 470 H750" stroke="${INK}" stroke-width="10" stroke-dasharray="24 16" stroke-linecap="round" fill="none"/></g>
+  <g${a('nakit', 'pop', { d: .8 })}>${building(430, 560, 220, 220, 'BANKA')}<path d="M400 560 L680 800 M680 560 L400 800" stroke="${RD}" stroke-width="18" stroke-linecap="round"/></g>
+  <g${a('kim', 'pop breathe')}><g transform="translate(540 230)"><circle r="110" fill="${GY}" ${SW}/>${T(0, 60, '?', 170, WH)}</g></g>
+  <g${a('kim', 'pop', { d: .4 })}>${pill(540, 410, 'Satoshi Nakamoto', YL, 44)}</g>`;
+
+const SHIBA = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-130 -60 L-110 -190 L-40 -110 Z M130 -60 L110 -190 L40 -110 Z" fill="#E8A35C" ${SW}/><path d="M-110 -80 L-100 -160 L-60 -110 Z M110 -80 L100 -160 L60 -110 Z" fill="#F7E7C6"/>
+  <ellipse rx="150" ry="140" fill="#E8A35C" ${SW}/><path d="M-120 20 Q-100 130 0 136 Q100 130 120 20 Q60 -10 0 10 Q-60 -10 -120 20 Z" fill="#FBF8F2"/>
+  <ellipse cx="-52" cy="-30" rx="14" ry="16" fill="${INK}"/><ellipse cx="52" cy="-30" rx="14" ry="16" fill="${INK}"/><path d="M-80 -62 Q-52 -78 -28 -60 M28 -60 Q52 -78 80 -62" stroke="${INK}" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <ellipse cy="28" rx="26" ry="18" fill="${INK}"/><path d="M-30 60 Q0 82 30 60" stroke="${INK}" stroke-width="6" fill="none" stroke-linecap="round"/></g>`;
+const DOGE = () => `
+  <g${a('tarih', 'pop', { out: 'kopek' })}>${cal(300, 330, 'ARALIK', '6', 300)}</g>
+  ${[['</>', 690, 250, CY], ['</>', 830, 420, '#B48CF2']].map(([s, x, y, c], i) => `<g${a('tarih', 'pop', { d: .3 + i * .3, out: 'kopek' })}>${pill(x, y, s, c, 56)}</g>`).join('')}
+  <g${a('saka', 'pop wobble', { out: 'kopek' })}><g transform="translate(560 640)"><ellipse rx="300" ry="110" fill="${WH}" ${SW}/>${T(0, 30, 'HA HA HA', 90, RD)}</g></g>
+  <g${a('kopek', 'pop breathe')}>${SHIBA(420, 400, 1.3)}</g>
+  <g${a('kopek', 'drop', { d: .5 })}>${coin(820, 300, 90, 'Ð')}</g>
+  <g${a('kopek', 'pop', { d: .8 })}>${pill(820, 470, 'meme', YL, 40)}</g>
+  <g${a('tuttu', 'stamp')}>${stamp(560, 720, 'ŞAKA TUTTU', GN, -8, 64)}</g>`;
+
+const ETHD = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -170 L-104 10 L0 70 Z" fill="#8C8CEA" ${SW}/><path d="M0 -170 L104 10 L0 70 Z" fill="#5E5EC4" ${SW}/><path d="M0 92 L-104 32 L0 180 Z" fill="#8C8CEA" ${SW}/><path d="M0 92 L104 32 L0 180 Z" fill="#5E5EC4" ${SW}/></g>`;
+const ETHEREUM = () => `
+  <g${a('genc', 'rise', { out: 'sozlesme' })}><rect x="140" y="280" width="420" height="280" rx="18" fill="#2A3442" ${SW}/><rect x="162" y="302" width="376" height="236" rx="6" fill="#E9F6FA"/><path d="M110 560 H590 L560 600 H140 Z" fill="#B8C2CE" ${SW}/>
+   ${[[330, 200], [370, 150], [410, 240], [450, 120]].map(([y, w], i) => `<rect${a('genc', 'growx', { d: .4 + i * .25, t: .4 })} x="186" y="${y}" width="${w}" height="16" rx="8" fill="${i % 2 ? CY : GY}"/>`).join('')}</g>
+  <g${a('genc', 'pop', { d: .6, out: 'sozlesme' })}>${pill(780, 300, '19 yaşında', YL, 52)}</g>
+  <g${a('makale', 'drop', { out: 'sozlesme' })}>${doc(800, 520, 300, 360, 4)}</g>
+  <g${a('makale', 'stamp', { d: .4, out: 'sozlesme' })}>${stamp(800, 700, '2013', RD, -8, 56)}</g>
+  ${[0, 1, 2, 3].map(i => `<g${a('sozlesme', 'slideR', { d: i * .2, out: 'frontier' })}>${cube(200 + i * 230, 330, 90)}${T(200 + i * 230, 440, '{ }', 54, INK)}</g>`).join('')}
+  ${[0, 1, 2].map(i => `<g${a('sozlesme', 'draw', { d: .3 + i * .2, t: .3, out: 'frontier' })}><path d="M${290 + i * 230} 380 H${340 + i * 230}" stroke="${INK}" stroke-width="10" stroke-dasharray="18 12" stroke-linecap="round" fill="none"/></g>`).join('')}
+  <g${a('sozlesme', 'pop', { d: 1, out: 'frontier' })}>${pill(540, 620, 'akıllı sözleşme', CY, 48)}</g>
+  <g${a('frontier', 'pop')}>${cal(300, 400, 'TEMMUZ', '30', 320)}</g>
+  <g${a('frontier', 'pop', { d: .4 })}>${pill(760, 300, 'Frontier', GN, 52)}</g>
+  <g${a('frontier', 'pop', { d: .7 })}>${pill(760, 420, '2015', YL, 52)}</g>
+  <g${a('eth', 'pop breathe', { d: .2 })}>${ETHD(760, 600, .9)}</g>`;
+
 export const DRAWN = {
   pizza: { title: 'Bitcoin Pizza Günü', svg: PIZZA, scenes: d => [
     { id: 'masa', big: '22 Mayıs 2010', small: 'bir yazılımcı, bir forum mesajı' },
@@ -262,6 +304,22 @@ export const DRAWN = {
       { id: 'yuzde', cue: /^yüzde|^%/, big: `${m.ch24 >= 0 ? '+' : '−'}%${say1(m.ch24)}`, small: '24 saatte', count: [0, Math.abs(m.ch24), m.ch24 >= 0 ? 'pctp' : 'pctn'] },
       { id: 'aralik', cue: /^en\b|^yüksek|^düşük|^arasında/, big: `${px(m.lo)} – ${px(m.hi)} $`, small: 'gün içi aralık' },
       ...(m.buy3 != null ? [{ id: 'alici', opt: true, cue: /^alıcı|^işlem/, big: `%${m.buy3} alıcı`, small: 'son 3 saatte işlemler' }] : [])]; } },
+  makale: { title: 'Bitcoin\'in makalesi', svg: MAKALE, scenes: () => [
+    { id: 'eposta', big: '31 Ekim 2008', small: 'bir e-posta' },
+    { id: 'makale', cue: /^makale|^whitepaper/, big: '9 sayfa', small: 'Bitcoin\'in makalesi' },
+    { id: 'nakit', cue: /^eşten|^elektronik|^nakit|^aracı/, big: 'Eşten eşe nakit', small: 'bankasız, aracısız para' },
+    { id: 'kim', opt: true, cue: /^kim\b|^bilinmiyor|^kimliği/, big: 'Satoshi kim?', small: 'hâlâ bilinmiyor' }] },
+  doge: { title: 'Doge şakası', svg: DOGE, scenes: () => [
+    { id: 'tarih', big: '6 Aralık 2013', small: 'iki yazılımcı' },
+    { id: 'saka', cue: /^dalga|^çılgın|^alay/, big: 'Bir şaka', small: 'kripto çılgınlığına' },
+    { id: 'kopek', cue: /^shiba|^köpe|^logo|^meme/, big: 'Shiba Inu', small: 'logo bir internet meme\'i' },
+    { id: 'tuttu', opt: true, cue: /^tuttu|^bugün|^herkes/, big: 'Şaka tuttu', small: 'en bilinen coinlerden' }] },
+  ethereum: { title: 'Ethereum\'un doğuşu', svg: ETHEREUM, scenes: () => [
+    { id: 'genc', big: '19 yaşında', small: 'Vitalik Buterin' },
+    { id: 'makale', cue: /^2013|^makale/, big: '2013', small: 'Ethereum\'un makalesi' },
+    { id: 'sozlesme', cue: /^akıllı|^sözleşme/, big: 'Akıllı sözleşme', small: 'zincirde çalışan program' },
+    { id: 'frontier', cue: /^30|^temmuz|^frontier/, big: '30 Temmuz 2015', small: 'Frontier: ana ağ açıldı' },
+    { id: 'eth', opt: true, cue: /^ether|^eth\b/, big: 'ETH', small: 'ağın kendi parası' }] },
   ...SERI_DRAWN,
 };
 
@@ -343,7 +401,7 @@ export const hasDrawn = st => !!DRAWN[st?.id];
 
 /* Tam sayfa çizimli video sahnesi. st: resolveStory sonucu, dur: video süresi, until: köprü (Gogili bölümü) başlangıcı */
 export function drawnHtml(st, script, voiceSec, dur, until, { wordmarkSvg = '', wordmarkLightSvg = '', no = 1, voiceAt = 0.5, sample = false, fonts = true, endT = 3.2 } = {}) {
-  const def = DRAWN[st.id], d = st.d ?? {}, prod = PRODUCT[st.bridge] ?? PRODUCT.koz, endAt = dur - endT;
+  const def = DRAWN[st.id], d = st.d ?? {}, prod = outroFor(st) ?? PRODUCT[st.bridge] ?? PRODUCT.koz, endAt = dur - endT;
   const scenes = def.scenes(d, st), words = wordTimes(script, voiceSec, voiceAt);
   const c0 = sceneCues(scenes, words, until), pc = productCues(prod.scenes, words, until + 0.1, endAt);
   const SC = [...scenes.map((s, i) => ({ ...s, at: c0[i] })), ...prod.scenes.map((s, i) => ({ ...s, at: pc[i] }))];
