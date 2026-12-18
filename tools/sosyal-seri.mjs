@@ -23,7 +23,7 @@ export const LINK = {
   alarm: 'Gogili\'de seviyeni çiz, alarmını kur; fiyat gelince telefonuna bildirim gelir. Çizim de alarm da sınırsız ve ücretsiz, limitine ulaştın uyarısı çıkmaz.',
 };
 
-export const KICKER = { ders: 'GRAFİK DERSİ', tuzak: 'TRADER TUZAĞI', ipucu: 'GOGİLİ İPUCU' };
+export const KICKER = { ders: 'GRAFİĞİN SIRRI', tuzak: 'TRADER TUZAĞI', ipucu: 'GOGİLİ İPUCU' };
 
 /* ───── küçük çizim parçaları ───── */
 const phone = (x, y, w = 300, h = 540, inner = '') => `<g transform="translate(${x - w / 2} ${y - h / 2})"><rect width="${w}" height="${h}" rx="44" fill="#121A24" ${SW}/><rect x="18" y="56" width="${w - 36}" height="${h - 110}" rx="16" fill="#E9F6FA"/><rect x="${w / 2 - 40}" y="22" width="80" height="14" rx="7" fill="#2A3442"/>${inner}</g>`;
@@ -167,23 +167,23 @@ const S = (id, kind, title, svg, scenes, facts, body, tags, tail) => ({ id, kind
 
 export const SERI = [
   S('destek', 'ders', 'Destek ve direnç', DESTEK, [
-    { id: 'fiyat', big: 'Aynı yerden döner', small: 'neden?' },
+    { id: 'fiyat', big: '3 kez aynı yer', small: 'tesadüf mü?' },
     { id: 'taban', cue: /^destek|^taban/, big: 'Destek', small: 'fiyatın durup döndüğü taban' },
     { id: 'tavan', cue: /^direnç|^tavan/, big: 'Direnç', small: 'yükselişin durduğu tavan' },
     { id: 'kirilim', opt: true, cue: /^kırıl|^rol|^eski/, big: 'Roller değişir', small: 'eski tavan, yeni taban' }],
   ['Destek, fiyatın düşerken daha önce defalarca durup geri döndüğü seviyedir; direnç, yükselirken durduğu seviyedir.', 'Bu seviyelerde bekleyen emirler birikebilir.', 'Bir seviye kırılınca rolü değişebilir: eski direnç yeni destek olabilir.', 'Seviyeler kesin çizgi değil, bölgedir.'],
-  'Fiyat neden hep aynı yerden döner? Fiyatın düşerken defalarca durup döndüğü seviyeye destek, yükselirken durduğu seviyeye direnç denir. Bu seviyelerde bekleyen emirler birikir. Kırılınca roller değişebilir, eski tavan yeni taban olur.',
+  'Fiyat aynı yerden üç kez döndü, tesadüf değil. Fiyatın düşerken defalarca durup döndüğü seviyeye destek, yükselirken durduğu seviyeye direnç denir. Bu seviyelerde bekleyen emirler birikir. Kırılınca roller değişebilir, eski tavan yeni taban olur.',
   '#grafik #teknikanaliz #destekdirenç'),
   S('trend', 'ders', 'Trend çizgisi', TREND, [
-    { id: 'dipler', big: 'İki nokta', small: 'bir çizgi kurar' },
+    { id: 'dipler', big: 'Yanlış yerden mi?', small: 'çoğu çizgi buradan şaşar' },
     { id: 'cizgi', cue: /^yükselen|^birleştir|^çizgi/, big: 'Trend çizgisi', small: 'yükselen dipleri birleştirir' },
     { id: 'temas', cue: /^üçüncü|^dokun/, big: '3. temas', small: 'çizgi daha çok konuşulur' },
     { id: 'kirilma', opt: true, cue: /^kırıl|^zayıf/, big: 'Kırılırsa?', small: 'eğilim zayıflayabilir, her zaman değil' }],
   ['Yükselen trend çizgisi en az iki yükselen dibi birleştirir.', 'Fiyatın çizgiye üçüncü kez dokunması çizgiyi daha anlamlı yapar.', 'Çizginin kırılması eğilimin zayıfladığına işaret olabilir, ama her zaman böyle olmaz.'],
-  'İki noktadan bir çizgi geçer, üçüncüsü onu anlamlı yapar. Yükselen trend çizgisi en az iki yükselen dibi birleştirir. Fiyat çizgiye üçüncü kez dokununca çizgi daha çok konuşulur. Kırılması eğilimin zayıfladığını gösterebilir, ama her zaman böyle olmaz.',
+  'Trend çizgini yanlış yerden çiziyor olabilirsin. Yükselen trend çizgisi tepeleri değil, en az iki yükselen dibi birleştirir. Fiyat çizgiye üçüncü kez dokununca çizgi daha çok konuşulur. Kırılması eğilimin zayıfladığını gösterebilir, ama her zaman böyle olmaz.',
   '#grafik #teknikanaliz #trend'),
   S('likidasyon', 'ders', 'Likidasyon nedir', LIKID, [
-    { id: 'pozisyon', big: 'Teminat', small: 'kaldıraçlı işlemin kasası' },
+    { id: 'pozisyon', big: 'Kimse satmıyor', small: 'ama fiyat çakılıyor' },
     { id: 'zarar', cue: /^teminat|^zarar|^karşıla/, big: 'Zarar büyür', small: 'teminat erir' },
     { id: 'kapanis', cue: /^borsa|^zorla|^kapat/, big: 'Likidasyon', small: 'pozisyon zorla kapanır' },
     { id: 'zincir', cue: /^satış|^hızlan|^düşüşü/, big: 'Zincirleme satış', small: 'her kapanış bir satış emri' }],
@@ -191,28 +191,28 @@ export const SERI = [
   'Kimse satmak istemezken fiyat neden çakılır? Kaldıraçlı işlemde teminat zararı karşılayamayınca borsa pozisyonu zorla kapatır. Buna likidasyon denir. Zorla kapanan her yükseliş pozisyonu bir satış emri demektir ve düşüşü hızlandırır.',
   '#kripto #likidasyon #kaldıraç'),
   S('mum', 'ders', 'Bir mum ne anlatır', MUM, [
-    { id: 'mum', big: 'Dört rakam', small: 'tek bir mumda' },
+    { id: 'mum', big: 'Tek bir mum', small: 'bir kavganın özeti' },
     { id: 'govde', cue: /^gövde|^açılış/, big: 'Gövde', small: 'açılış ile kapanış arası' },
     { id: 'fitil', cue: /^fitil|^uçlar/, big: 'Fitiller', small: 'en yüksek ve en düşük' },
     { id: 'uzun', opt: true, cue: /^uzun/, big: 'Uzun fitil', small: 'fiyat oraya gidip döndü' }],
   ['Her mum seçilen süredeki dört fiyatı gösterir: açılış, kapanış, en yüksek ve en düşük.', 'Gövde açılış ile kapanış arasıdır, fitiller en yükseğe ve en düşüğe uzanır.', 'Kapanış açılıştan yüksekse mum çoğunlukla yeşil, düşükse kırmızı çizilir.', 'Uzun fitil fiyatın o seviyeye gidip geri döndüğünü gösterir.'],
-  'Bir mum dört rakam saklar. Her mum seçtiğin sürede açılış, kapanış, en yüksek ve en düşük fiyatı gösterir. Gövde açılış ile kapanış arasıdır, fitiller uçlara uzanır. Uzun fitil, fiyatın oraya gidip geri döndüğünü anlatır.',
+  'Tek bir mum, alıcıyla satıcının kavgasını anlatır. Her mum seçtiğin sürede açılış, kapanış, en yüksek ve en düşük fiyatı gösterir. Gövde açılış ile kapanış arasıdır, fitiller uçlara uzanır. Uzun fitil, fiyatın oraya gidip geri döndüğünü anlatır.',
   '#grafik #mumgrafik #teknikanaliz'),
   S('fomo', 'tuzak', 'FOMO', FOMO, [
-    { id: 'roket', big: 'Dikine yükseliş', small: 'herkes onu konuşuyor' },
+    { id: 'roket', big: 'Herkes konuşuyor', small: 'tam o an dur' },
     { id: 'kosu', cue: /^fomo|^geride|^peşin/, big: 'FOMO', small: 'geride kalma korkusu' },
     { id: 'geri', cue: /^geri|^sert/, big: 'Geri çekilme', small: 'sert yükselişten sonra sık görülür' },
     { id: 'seviye', cue: /^seviye|^önceden|^heyecan/, big: 'Önceden çizilen seviye', small: 'heyecana karşı plan' }],
   ['FOMO, geride kalma korkusu demektir: hızla yükselen bir fiyatın peşinden plansızca koşmayı anlatır.', 'Sert yükselişlerin ardından geri çekilme sık görülür.', 'Önceden belirlenmiş bir seviye, anlık heyecanla karar vermeyi azaltır.'],
-  'Fiyat dikine gidiyorsa ve herkes onu konuşuyorsa, dur. Hızla yükselen bir fiyatın peşinden plansızca koşmaya FOMO, yani geride kalma korkusu denir. Sert yükselişlerin ardından geri çekilme sık görülür. Heyecan yerine önceden belirlediğin seviyeye bak.',
+  'Herkes aynı coini konuşuyorsa, tam o an dur. Hızla yükselen bir fiyatın peşinden plansızca koşmaya FOMO, yani geride kalma korkusu denir. Sert yükselişlerin ardından geri çekilme sık görülür. Heyecan yerine önceden belirlediğin seviyeye bak.',
   '#kripto #fomo #trader'),
   S('kaldirac', 'tuzak', 'Yüksek kaldıraç', KALDIRAC, [
-    { id: 'yuzde', big: 'Yüzde 2', small: 'küçük bir hareket' },
+    { id: 'yuzde', big: 'Yüzde 2', small: 'teminatın tamamı gider' },
     { id: 'elli', cue: /^elli|^50|^kaldıraç/, big: '50x kaldıraç', small: 'teminatın tamamı için yeter' },
     { id: 'kapan', cue: /^ters|^zorla|^kapan/, big: 'Zorla kapanır', small: 'fiyat ters yönde ≈ %2 gidince' },
     { id: 'on', opt: true, cue: /^on\b|^10\b/, big: '10x → ≈ %10', small: 'kaldıraç düştükçe pay büyür' }],
   ['50 kat kaldıraçta fiyat ters yönde yaklaşık yüzde 2 hareket ederse teminatın tamamı gidebilir (ücretler hariç kaba hesap).', '10 kat kaldıraçta bu pay yaklaşık yüzde 10\'dur.', 'Kripto fiyatları bir günde yüzde 2\'den fazla oynayabilir.'],
-  'Yüzde 2. Elli kat kaldıraçla teminatının tamamı için bu kadar yeter. Fiyat ters yönde yaklaşık yüzde 2 giderse pozisyon zorla kapanabilir. On kat kaldıraçta bu pay yaklaşık yüzde 10. Kripto bir günde bundan fazlasını oynayabiliyor.',
+  'Yüzde 2\'lik bir kıpırtı teminatının tamamını silebilir. Elli kat kaldıraçla bu kadarı yeter. Fiyat ters yönde yaklaşık yüzde 2 giderse pozisyon zorla kapanabilir. On kat kaldıraçta bu pay yaklaşık yüzde 10. Kripto bir günde bundan fazlasını oynayabiliyor.',
   '#kripto #kaldıraç #trader'),
   S('plan', 'tuzak', 'Çıkışı düşünmeden girmek', PLAN, [
     { id: 'giris', big: 'Giriş belli', small: 'ya çıkış?' },
@@ -234,7 +234,7 @@ export const SERI = [
     { id: 'dolu', cue: /^destek|^düzine/, big: 'Düzinelerce çizgi', small: 'bir analizde kolayca birikir' },
     { id: 'limit', cue: /^bazı|^limit|^uyarı/, big: 'Limitine ulaştın?', small: 'tanıdık bir uyarı' }],
   ['Bir grafik analizinde destek, direnç ve trend çizgileriyle düzinelerce çizim birikebilir.', 'Bazı grafik uygulamalarında ücretsiz kullanımda bir yerden sonra limit uyarısı çıkar ve plan yükseltmek istenir.'],
-  'Bir grafiğe kaç çizgi çizersin? Destek, direnç, trend çizgisi; tek bir analizde düzinelerce çizgi birikir. Bazı uygulamalarda bir yerden sonra limitine ulaştın uyarısı çıkar.',
+  'Bir grafiğe kaç çizgi çizersen limite takılırsın? Destek, direnç, trend çizgisi; tek bir analizde düzinelerce çizgi birikir. Bazı uygulamalarda bir yerden sonra limitine ulaştın uyarısı çıkar.',
   '#grafik #teknikanaliz #ücretsiz'),
   S('sor', 'ipucu', 'Grafiğe soru sor', SOR, [
     { id: 'soru', big: 'İlk ne sorardın?', small: 'grafiğe, Türkçe' },

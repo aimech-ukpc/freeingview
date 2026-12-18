@@ -62,7 +62,7 @@ export const STORIES = [
   { id: 'etf', link: 'Artık büyük fonlar da aynı grafiğe bakıyor; Gogili\'de o grafiği açıp üstüne istediğin kadar çiz, çizim sınırsız ve ücretsiz.', md: '01-10', year: '2024', bridge: 'koz', shots: 'ai', tags: '#bitcoin #etf #kriptotarihi',
     facts: ['10 Ocak 2024\'te ABD\'de piyasa düzenleyicisi SEC, 11 spot Bitcoin ETF\'sine onay verdi.', 'Bu fonlar ertesi gün borsada işlem görmeye başladı.'],
     beats: () => [['10 Ocak 2024', 'ABD, SEC'], ['11 spot ETF', 'onaylandı'], ['Ertesi gün', 'borsada işlem']],
-    fallback: () => 'Bitcoin bir gün borsada fon oldu. 10 Ocak 2024\'te ABD\'de SEC, on bir spot Bitcoin ETF\'sine onay verdi ve fonlar ertesi gün işlem görmeye başladı. ' + KOZ_TAIL },
+    fallback: () => 'ABD bir gün Bitcoin\'e borsanın kapısını açtı. 10 Ocak 2024\'te ABD\'de SEC, on bir spot Bitcoin ETF\'sine onay verdi ve fonlar ertesi gün işlem görmeye başladı. ' + KOZ_TAIL },
   { id: 'halving', link: 'Yarılanma dönemlerini grafikte görmek için Gogili\'de grafiği aç, tarihleri istediğin kadar çizgiyle işaretle; çizim sınırsız ve ücretsiz.', md: '04-20', year: '2024', bridge: 'koz', shots: 'ai', tags: '#bitcoin #halving #kriptotarihi',
     facts: ['Bitcoin\'de madencilere verilen blok ödülü yaklaşık her 4 yılda bir yarıya iner (halving, yarılanma).', '20 Nisan 2024\'teki dördüncü yarılanmada ödül 6,25 bitcoinden 3,125 bitcoine düştü.'],
     beats: () => [['Her ~4 yıl', 'ödül yarıya iner'], ['20 Nisan 2024', '4. yarılanma'], ['6,25 → 3,125', 'BTC blok ödülü']],
@@ -71,7 +71,7 @@ export const STORIES = [
     facts: ['5 Aralık 2024\'te Bitcoin ilk kez 100 bin doların üstüne çıktı.', 'Yuvarlak rakamlar piyasada eşik olarak konuşulur.'],
     beats: d => [['5 Aralık 2024', 'ilk kez'], ['100.000 $', 'eşik geçildi'], [`${px(d.btc)} $`, 'bugün']],
     extra: d => `Bitcoin bugün ${px(d.btc)} dolar (ölçümden).`,
-    fallback: () => 'Yuvarlak rakamlar hep konuşulur. 5 Aralık 2024\'te Bitcoin ilk kez 100 bin doların üstüne çıktı. ' + KOZ_TAIL },
+    fallback: () => 'Bitcoin\'in yıllarca beklediği rakam: 100 bin dolar. 5 Aralık 2024\'te Bitcoin ilk kez 100 bin doların üstüne çıktı. ' + KOZ_TAIL },
 ];
 
 /* Haftalık düzen (Türkiye günü). Tarih yıldönümü her günün önüne geçer. haber ve balina için güvenilir kaynak/veri gelince eklenir. */
@@ -120,7 +120,7 @@ export function resolveStory(st, items) {
 
 export const STORY_SYS = `Sen Gogili adlı grafik uygulaması için kısa dikey video (Reels, TikTok) seslendirmesi yazarsın. Her şeyden önce dikkat çekici olmalı: izleyen ilk iki saniyede kaydırmayı bırakmalı. Reklam gibi değil, merak uyandıran bir hikâye ya da ders anlatırsın.
 Yapı:
-1) İlk cümle kanca: en çok 8 kelime. Şaşırtıcı bir rakam, ters köşe bir iddia ya da izleyene "sen" diye soran kısa bir soru. Uygulamanın adı burada geçmez. Kanca, verilen olgulardan çıkmalı.
+1) İlk cümle kanca: en çok 8 kelime. Şaşırtıcı bir rakam, ters köşe bir iddia, izleyenin yaptığı bir hatayı yakalayan cümle ya da "sen" diye soran kısa bir soru. Merak boşluğu bırak: cevabı hemen verme, izleyen sonunu duymak için kalsın. Ders gibi açma: kancada "nedir", "denir", "demektir", "anlatacağım", "bugün" yok. Uygulamanın adı burada geçmez. Kanca, verilen olgulardan çıkmalı. Verilen KANCA örneğini kullanabilir ya da daha çarpıcısını yazabilirsin.
 2) Konuyu 2 ya da 3 kısa cümlede anlat. YALNIZCA verilen olguları kullan; tarih, rakam, isim ekleme ya da değiştirme. Olguların hepsini kullanmak zorunda değilsin.
 3) Gogili bağı (1 ya da 2 cümle): geçiş konudan doğmalı. GEÇİŞ FİKRİ'ndeki gibi, az önce anlattığın şeyi (seviye, çizgi, düşüş, likidasyon, borsa...) Gogili'de neyin gösterdiğine bağla; "kendi grafiğinde sen de çiz" gibi konudan kopuk genel bir cümle kurma. Ana koz çizimin sınırsız ve ücretsiz olması; mutlaka söyle. İstersen yapay zekânın grafiğe çizmesini de ekle. Rakibe isim verme: hiçbir uygulama, site ya da marka adı kullanma; karşıtlığı "çizerken limitine ulaştın uyarısı çıkmaz", "kart istenmez" gibi Gogili'nin kendi gerçekleriyle kur. Yapay zekâ için asla "sınırsız" deme.
 4) Son kelimeler "gogili nokta app".
@@ -129,10 +129,11 @@ Al/sat, tavsiye, tahmin, hedef, kazanç ya da kâr vaadi yok; geleceğe dair yor
 Yüzdeleri "yüzde 37" diye yaz, % işareti yok. Emoji, hashtag, bağlantı yok.
 Yalnızca seslendirme metnini döndür.`;
 
-const TUR = { ders: 'GRAFİK DERSİ: genel bilgi ver, kimseye ne yapacağını söyleme.', tuzak: 'TRADER TUZAĞI: yaygın bir hatayı anlat, suçlama, korkutma; ders çıkar.', ipucu: 'GOGİLİ İPUCU: kanca ve ilk cümleler konuyu anlatır, Gogili adı yalnız bağda geçer.' };
+const TUR = { ders: 'GRAFİĞİN SIRRI: ders gibi değil, bir sır verir gibi anlat; genel bilgi ver, kimseye ne yapacağını söyleme.', tuzak: 'TRADER TUZAĞI: yaygın bir hatayı anlat, suçlama, korkutma; ders çıkar.', ipucu: 'GOGİLİ İPUCU: kanca ve ilk cümleler konuyu anlatır, Gogili adı yalnız bağda geçer.' };
 
 export function storyUser(st) {
-  return `${TUR[st.kind] ? `TÜR: ${TUR[st.kind]}\n` : ''}OLGULAR (kaynağı kontrol edildi):\n- ${st.facts.join('\n- ')}\nGEÇİŞ FİKRİ (bağ cümlesi bundan çıkmalı, kelimesi kelimesine olmak zorunda değil):\n- ${st.link ?? KOZ_TAIL}\nGOGİLİ GERÇEĞİ (bağ cümlesi için):\n- ${BRIDGE[st.bridge] ?? BRIDGE.koz}`;
+  const hook = st.fallback().split(/(?<=[.!?])\s+/)[0];
+  return `${TUR[st.kind] ? `TÜR: ${TUR[st.kind]}\n` : ''}KANCA ÖRNEĞİ: ${hook}\nOLGULAR (kaynağı kontrol edildi):\n- ${st.facts.join('\n- ')}\nGEÇİŞ FİKRİ (bağ cümlesi bundan çıkmalı, kelimesi kelimesine olmak zorunda değil):\n- ${st.link ?? KOZ_TAIL}\nGOGİLİ GERÇEĞİ (bağ cümlesi için):\n- ${BRIDGE[st.bridge] ?? BRIDGE.koz}`;
 }
 
 /* Kabul: uzunluk, süzgeç, ürün iddiası, olgularda olmayan yıl yok, sonda adres */
@@ -143,6 +144,7 @@ export function acceptStory(t, st) {
   const hook = t.split(/(?<=[.!?])\s+/)[0];
   if (hook.length > 70) return `kanca uzun (${hook.length} > 70)`;
   if (/gogili/i.test(hook)) return 'kancada uygulama adı var';
+  if (/\b(nedir|denir|demektir|anlatacağım|anlatalım)\b/i.test(hook)) return 'kanca ders gibi açılıyor';
   if (/trading\s?view|meta\s?trader|investing\.?com|binance|tradingview/i.test(t)) return 'rakip adı geçiyor';
   if (!/sınırsız/i.test(t) || !/ücretsiz/i.test(t) || !/çiz/i.test(t.slice(t.search(/gogili/i)))) return 'ana koz yok (çizim sınırsız ve ücretsiz)';
   const g = guard(t); if (!g.ok) return 'süzgeç: ' + g.bad.join(', ');
