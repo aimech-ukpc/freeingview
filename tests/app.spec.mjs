@@ -425,6 +425,24 @@ test.describe('parite listesi', () => {
     await expect(app.locator('#pick')).toBeHidden();
     await expect.poll(() => app.evaluate(() => window.__tfa.S().sym)).toBe('SOLUSDT');
   });
+  test('liste açıkken fiyat canlı güncellenir; sıra korunur; kapanınca akış kapanır', async ({ app }) => {
+    await app.route(/ticker\/24hr/, r => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: rows }));
+    await app.evaluate(() => { const C = window.WebSocket; window.WebSocket = class extends C { close(){ this.closed = true; } }; });
+    await app.click('#symBtn');
+    await expect(app.locator('#pkN')).toHaveText('5 parite');
+    const live = () => app.evaluate(() => window.__ws.filter(w => /!miniTicker@arr/.test(w.u) && !w.closed).length);
+    await expect.poll(live).toBe(1);
+    await app.evaluate(() => { const w = window.__ws.find(w => /!miniTicker@arr/.test(w.u));
+      w.onmessage({ data: JSON.stringify([{ e: '24hrMiniTicker', s: 'BTCUSDT', c: '70000', o: '68000', q: '1' }, { s: 'DOGEUSDT', c: '0.19', o: '0.2', q: '1' }]) }); });
+    const btc = app.locator('#pkList .row[data-s=BTCUSDT] .pr');
+    await expect(btc.locator('b')).toHaveText('70.000,00');
+    await expect(btc.locator('.chg')).toHaveText('+2,94%');
+    await expect(btc.locator('.chg')).toHaveClass(/up/);
+    await expect(app.locator('#pkList .row[data-s=DOGEUSDT] .pr .chg')).toHaveText('-5,00%');
+    expect(await app.locator('#pkList .row .nm b').allTextContents()).toEqual(['BTC', 'ETH', 'SOL', 'DOGE', 'XAU']);   // düşük hacim gelse de sıra yerinde
+    await app.click('#pkClose');
+    await expect.poll(live).toBe(0);
+  });
 });
 
 test('kapsam dışı kriz mesajı modele gitmez; tek cümlelik sabit yönlendirme', async ({ app }) => {

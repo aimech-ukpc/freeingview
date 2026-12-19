@@ -2751,6 +2751,37 @@ try { const f = JSON.parse(localStorage.getItem('favs')||'null'); if (Array.isAr
 const saveFav = () => { try { localStorage.setItem('favs', JSON.stringify([...favs])); } catch(e){} syncPush(); };
 async function tickers(ex){ const c = tkCache[ex]; if (c && Date.now()-c.t < 60000) return c.d;
   const d = (await EX[ex].tk()).map(r=>({...r, ex})); tkCache[ex] = {t:Date.now(), d}; return d; }
+/* Canlı liste: açıkken fiyat ve değişim yerinde güncellenir; satırlar baştan çizilmez, sıra ve kaydırma korunur.
+   Binance spot/vadeli: tüm piyasa !miniTicker@arr (saniyede bir, tek bağlantı); diğer borsalar 10 sn'de bir yeniden çekilir.
+   Liste kapanınca bağlantı ve zamanlayıcı durur. */
+const pkPx = r => isFinite(r.p) ? fmtP(r.p, decimals(r.p)) : '—';
+const pkCh = r => isFinite(r.ch) ? (r.ch>=0?'+':'')+r.ch.toFixed(2).replace('.', ',')+'%' : '—';
+const pkChC = r => 'chg ' + (isFinite(r.ch) ? (r.ch >= 0 ? 'up' : 'dn') : 'nil');
+const PKL_WS = {binance: 'wss://stream.binance.com:9443/ws/!miniTicker@arr', binancef: 'wss://fstream.binance.com/market/ws/!miniTicker@arr'};
+const PKL = {ws: [], t: 0, g: 0};
+function pkLiveStop(){ PKL.g++; for (const w of PKL.ws){ w.onclose = w.onmessage = null; try { w.close(); } catch(e){} } PKL.ws = []; clearInterval(PKL.t); PKL.t = 0; }
+function pkLiveApply(ex, list){   // list: [{s, p, ch, v}]
+  const by = new Map(); for (const r of tkRows) if (r.ex === ex) by.set(r.s, r);
+  let n = 0;
+  for (const u of list){ const r = by.get(u.s); if (!r || !(u.p > 0)) continue; r.p = u.p; if (isFinite(u.ch)) r.ch = u.ch; if (u.v > 0) r.v = u.v; n++; }
+  if (!n || $('pick').hidden) return;
+  for (const el of $('pkList').querySelectorAll('.row')){ if (el.dataset.x !== ex) continue; const r = by.get(el.dataset.s); if (!r) continue;
+    const b = el.querySelector('.pr b'), c = el.querySelector('.pr .chg'), px = pkPx(r), ch = pkCh(r), cc = pkChC(r);
+    if (b && b.textContent !== px) b.textContent = px;
+    if (c){ if (c.textContent !== ch) c.textContent = ch; if (c.className !== cc) c.className = cc; } }
+}
+function pkLiveStart(exs){
+  pkLiveStop(); if ($('pick').hidden) return; const g = PKL.g;
+  for (const ex of exs){ const url = PKL_WS[ex]; if (!url) continue;
+    const open = () => { if (g !== PKL.g || $('pick').hidden) return; const w = new WebSocket(url); PKL.ws.push(w);
+      w.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_){ return; } if (!Array.isArray(m)) return;
+        pkLiveApply(ex, m.map(x => ({s: x.s, p: +x.c, ch: +x.o > 0 ? (x.c / x.o - 1) * 100 : NaN, v: +x.q}))); };
+      w.onclose = () => { PKL.ws = PKL.ws.filter(x => x !== w); setTimeout(open, 3000); }; };
+    open(); }
+  const poll = exs.filter(ex => !PKL_WS[ex]);
+  if (poll.length) PKL.t = setInterval(() => { if ($('pick').hidden){ pkLiveStop(); return; } if (document.hidden) return;
+    for (const ex of poll) EX[ex].tk().then(d => g === PKL.g && pkLiveApply(ex, d)).catch(() => {}); }, 10000);
+}
 async function fillRows(){
   $('pkList').innerHTML = '<div class="pkMsg">Liste yükleniyor…</div>';
   const exs = pkTab==='com' ? COMM_EX : [pkExSel];
@@ -2763,8 +2794,8 @@ async function fillRows(){
     renderTabs(); renderPick();
     $('pkList').insertAdjacentHTML('afterbegin', `<div class="pkMsg">${EXN[exs[0]]} listesine ulaşılamadı (${why}). Ağ ya da reklam/içerik engelleyici bu adresi kesiyor olabilir. Popüler pariteler gösteriliyor. <button id="pkRetry">Tekrar dene</button></div>`);
     $('pkRetry').onclick = () => { exs.forEach(x => delete tkCache[x]); fillRows(); };
-    return; }
-  renderTabs(); renderPick();
+    pkLiveStart(exs); return; }
+  renderTabs(); renderPick(); pkLiveStart(exs);
 }
 function renderTabs(){
   $('pkEx').innerHTML = Object.keys(EX).map(k => `<option value="${k}"${k === pkExSel ? ' selected' : ''}>${EXN[k]}</option>`).join('');
@@ -2798,7 +2829,7 @@ function renderPick(){
     <span class="st${favs.has(r.s)?' on':''}" data-star="${esc(r.s)}" role="button" aria-label="Favori">★</span>
     <span class="av" style="background:${avCol(r.b)}" aria-hidden="true">${esc(r.b.replace(/^1000+/, '').slice(0, 3))}</span>
     <span class="nm"><b>${esc(r.b)}</b><small>/${esc(r.q||'?')}</small><em>${COMM[r.s] ? COMM[r.s] + ' · ' + EXN[r.ex] + (r.v ? ' · ' : '') : ''}${r.v ? 'Hacim ' + fmtV(r.v) : ''}</em></span>
-    <span class="pr"><b>${isFinite(r.p) ? fmtP(r.p, decimals(r.p)) : '—'}</b><span class="chg ${isFinite(r.ch) ? (r.ch >= 0 ? 'up' : 'dn') : 'nil'}">${isFinite(r.ch) ? (r.ch>=0?'+':'')+r.ch.toFixed(2).replace('.', ',')+'%' : '—'}</span></span></div>`).join('');
+    <span class="pr"><b>${pkPx(r)}</b><span class="${pkChC(r)}">${pkCh(r)}</span></span></div>`).join('');
 }
 $('pkEx').onchange = () => { pkExSel = $('pkEx').value; if (pkTab==='com') pkTab = 'USDT'; renderTabs(); fillRows(); };
 $('pkTools').onclick = e => { const b = e.target.closest('button'); if (!b) return;
@@ -2809,14 +2840,14 @@ $('pkQx').onclick = () => { $('pkQ').value = ''; $('pkQx').hidden = true; render
 $('pkTabs').onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; if (!k || k===pkTab) return;
   const reload = k==='com' || pkTab==='com'; pkTab = k; renderTabs(); reload ? fillRows() : renderPick(); };
 $('pkQ').oninput = () => { $('pkQx').hidden = !$('pkQ').value; renderPick(); };
-$('pkClose').onclick = () => { $('pick').hidden = true; };
-$('pick').onclick = e => { if (e.target.id==='pick') $('pick').hidden = true; };
+$('pkClose').onclick = () => { $('pick').hidden = true; pkLiveStop(); };
+$('pick').onclick = e => { if (e.target.id==='pick'){ $('pick').hidden = true; pkLiveStop(); } };
 $('pkList').onclick = e => {
   const star = e.target.closest('[data-star]');
   if (star){ const s = star.dataset.star; favs.has(s) ? favs.delete(s) : favs.add(s); saveFav(); renderPick(); return; }
   const row = e.target.closest('[data-s]'); if (!row) return;
   if (pickT === 'B'){ S.sym2 = row.dataset.s; S.ex2 = row.dataset.x; } else { S.sym = row.dataset.s; S.ex = row.dataset.x; }
-  $('pick').hidden = true; save(); load();
+  $('pick').hidden = true; pkLiveStop(); save(); load();
 };
 
 /* ================= AI çizimleri (analiz araçları) =================
@@ -3341,7 +3372,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', {upd
   $('instX').onclick = () => { $('inst').hidden = true; try { localStorage.setItem('tfaInstX', '1'); } catch(e){} };
   addEventListener('appinstalled', () => { $('inst').hidden = true; });
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape'){ $('pick').hidden = true; setMode(null); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ $('pick').hidden = true; pkLiveStop(); setMode(null); } });
 
 /* ================= Hesap: giriş, AI hakkı, cihazlar arası senkron (Supabase) =================
    config.js boşsa bu bölüm devre dışı kalır; uygulama girişsiz çalışır. */
