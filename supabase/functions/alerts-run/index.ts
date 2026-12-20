@@ -1,6 +1,7 @@
 // Gogili alarm çalıştırıcısı (Supabase Edge Function, adı: alerts-run)
-// - POST {cron:true}: pg_cron her dakika çağırır. Etkin fiyat alarmlarını borsaların toplu fiyat listesiyle karşılaştırır,
-//   kesişen alarmlar için Web Push (yoksa e-posta) gönderir. 45 sn'den sık çalışmaz (kilit), bu yüzden dışarıdan çağrılması zararsızdır.
+// - POST {cron:true} + x-cron-key başlığı: pg_cron her dakika çağırır. Etkin fiyat alarmlarını borsaların toplu fiyat listesiyle
+//   karşılaştırır, kesişen alarmlar için Web Push (yoksa e-posta) gönderir. 45 sn'den sık çalışmaz (kilit).
+//   Anahtar app_kv 'cron_key' (migration 20261220120000_guvenlik_3); anahtarsız ya da yanlış anahtarlı çağrı 401.
 // - GET ?vapid=1: tarayıcının abone olması için VAPID açık anahtarı (ilk çağrıda üretilir, app_kv'de saklanır).
 // - POST {test:true} + kullanıcı jetonu: o kullanıcının cihazlarına deneme bildirimi.
 // Secrets (isteğe bağlı): APP_URL (bildirime dokununca açılacak adres), ALERT_FROM + RESEND_KEY (e-posta yedeği), VAPID_SUBJECT
@@ -18,6 +19,15 @@ const out = (status: number, body: unknown) => new Response(JSON.stringify(body)
 let adminKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 if (!adminKey) { try { const k = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}'); adminKey = k.default ?? Object.values(k)[0] ?? ''; } catch { /* yok */ } }
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, adminKey as string, { auth: { persistSession: false } });
+
+/* ---------- zamanlayıcı anahtarı: yalnızca pg_cron alarm turunu başlatabilir ---------- */
+let cronKey = '';
+const sameStr = (a: string, b: string) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+async function cronOk(given: string): Promise<boolean> {
+  if (!given) return false;
+  if (!cronKey){ const { data } = await admin.from('app_kv').select('v').eq('k', 'cron_key').maybeSingle(); cronKey = String(data?.v?.key ?? ''); }
+  return cronKey.length >= 32 && sameStr(given, cronKey);
+}
 
 /* ---------- VAPID anahtarı: ilk ihtiyaçta üretilir, sonra hep aynısı ---------- */
 let vapidMem: Vapid | null = null;
@@ -114,8 +124,10 @@ Deno.serve(async (req) => {
       const r = await deliver(user.id, [{ title: 'Gogili bildirimi çalışıyor', body: 'Alarm kurduğunda bildirimler böyle gelecek.', url: APP_URL, tag: 'tfa-test' }]);
       return out(200, r);
     }
+    if (!(await cronOk(req.headers.get('x-cron-key') ?? ''))) return out(401, { error: 'yetkisiz' });
     return out(200, await run());
   } catch (e) {
-    return out(500, { error: String(e instanceof Error ? e.message : e) });
+    console.error('alerts-run', e);   // ayrıntı yalnızca fonksiyon günlüğünde; dışarıya genel cevap
+    return out(500, { error: 'sunucu hatası' });
   }
 });
