@@ -87,7 +87,8 @@ export const STORIES = [
 ];
 
 /* Haftalık düzen (Türkiye günü). Tarih yıldönümü her günün önüne geçer. haber ve balina için güvenilir kaynak/veri gelince eklenir. */
-export const WEEK = ['ipucu', 'ders', 'tuzak', 'bugun', 'tarih', 'ders', 'bugun'];   // Paz, Pzt, Sal, Çar, Per, Cum, Cmt
+// 20 Aralık: grafik dersi TikTok'ta en iyi tepkiyi aldı (Utku), haftada 4 ders. Tarih yalnız yıldönümünde gelir; tuzak cumartesiye geçti.
+export const WEEK = ['ipucu', 'ders', 'ders', 'bugun', 'ders', 'ders', 'tuzak'];   // Paz, Pzt, Sal, Çar, Per, Cum, Cmt
 export const ALL = [...STORIES, ...SERI, ...OZEL];
 
 const trDay = iso => new Date(new Date(iso).getTime() + 3 * 3600e3);
@@ -141,7 +142,7 @@ Al/sat, tavsiye, tahmin, hedef, kazanç ya da kâr vaadi yok; geleceğe dair yor
 Yüzdeleri "yüzde 37" diye yaz, % işareti yok. Emoji, hashtag, bağlantı yok.
 Yalnızca seslendirme metnini döndür.`;
 
-const TUR = { ders: 'GRAFİĞİN SIRRI: ders gibi değil, bir sır verir gibi anlat; genel bilgi ver, kimseye ne yapacağını söyleme.', tuzak: 'TRADER TUZAĞI: yaygın bir hatayı anlat, suçlama, korkutma; ders çıkar.', ipucu: 'GOGİLİ İPUCU: kanca ve ilk cümleler konuyu anlatır, Gogili adı yalnız bağda geçer.' };
+const TUR = { ders: 'GRAFİK DERSİ: kuru ders gibi değil, bir sır verir gibi anlat; genel bilgi ver, kimseye ne yapacağını söyleme.', tuzak: 'TRADER TUZAĞI: yaygın bir hatayı anlat, suçlama, korkutma; ders çıkar.', ipucu: 'GOGİLİ İPUCU: kanca ve ilk cümleler konuyu anlatır, Gogili adı yalnız bağda geçer.' };
 
 export function storyUser(st) {
   const hook = st.fallback().split(/(?<=[.!?])\s+/)[0];
@@ -187,7 +188,7 @@ const SEO = { pizza: 'Bitcoin Pizza Günü hikâyesi', genesis: 'Bitcoin ilk blo
   karapersembe: 'Kara Perşembe, bitcoin çöküşü', luna: 'LUNA ve UST çöküşü', ftx: 'FTX nasıl battı', etf: 'spot Bitcoin ETF nedir', halving: 'Bitcoin halving, yarılanma nedir',
   yuzbin: 'Bitcoin 100 bin dolar', destek: 'destek ve direnç nasıl çizilir', trend: 'trend çizgisi nasıl çizilir', likidasyon: 'likidasyon nedir',
   mum: 'mum grafik nasıl okunur', fomo: 'FOMO nedir', kaldirac: 'kaldıraç nedir, likidasyon nasıl olur', plan: 'işlemden çıkış planı',
-  ekran: 'fiyat alarmı nasıl kurulur', ciz: 'ücretsiz grafik çizim', sor: 'yapay zekâ ile grafik analizi', alarm: 'ücretsiz fiyat alarmı' };
+  ekran: 'fiyat alarmı nasıl kurulur', hacim: 'işlem hacmi nasıl okunur', fitil: 'mum fitili ne anlatır', fibo: 'Fibonacci düzeltmesi nasıl çizilir', kirilim: 'direnç kırılımı ve sahte kırılım', ciz: 'ücretsiz grafik çizim', sor: 'yapay zekâ ile grafik analizi', alarm: 'ücretsiz fiyat alarmı' };
 const ASK = { tarih: 'Bunu biliyor muydun? Yorumlara yaz.', ders: 'Sıradaki derste ne anlatalım? Yorumlara yaz.', tuzak: 'Sen de bu tuzağa düştün mü? Yorumlara yaz.',
   ipucu: 'Grafiğe ilk ne sorardın? Yorumlara yaz.', bugun: 'Sence bugün ne oldu? Yorumlara yaz.' };
 const tagsOf = (st, extra) => [...new Set([...(st.tags ?? '').split(/\s+/).filter(Boolean), ...extra])].slice(0, 5).join(' ');

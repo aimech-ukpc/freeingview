@@ -28,10 +28,14 @@ export const LINK = {
   gise: 'Gogili\'de gişe yok: istediğin kadar çizgi çiz, çizim sınırsız ve ücretsiz, kart istenmez. Fiyatı ölçen grafik ve alarm da ücretsiz; yeni üyelere ilk ay Pro hediye.',
   restoran: 'Gogili\'de her şey masada: çizim sınırsız ve ücretsiz, alarm ve ölçüm ücretsiz, kart istenmez. Grafiğe Türkçe sor, yapay zekâ üstüne çizsin; yeni üyelere ilk ay Pro hediye.',
   hesap: 'Gogili\'de çizim sınırsız ve ücretsiz, fiyatı ölçen grafik ve alarm da ücretsiz; limit uyarısı çıkmaz, kart istenmez. Grafiğe Türkçe sor, yapay zekâ üstüne çizsin; yeni üyelere ilk ay Pro hediye.',
+  hacim: 'Gogili\'de hacim çubukları mumların hemen altında; hacmin arttığı mumun seviyesini grafiğe çiz, çizim sınırsız ve ücretsiz.',
+  fitil: 'Gogili\'de uzun fitilin döndüğü seviyeyi grafiğe çiz, zaman dilimini değiştirip yeniden bak; çizim sınırsız ve ücretsiz.',
+  fibo: 'Gogili\'de Fibonacci aracını dipten tepeye çek, seviyeler grafiğe çizilsin; çizim sınırsız ve ücretsiz, limitine ulaştın uyarısı çıkmaz.',
+  kirilim: 'Gogili\'de direnç çizgini çiz, üstüne alarm kur; fiyat oraya gelince telefonuna bildirim gelir. Çizim ve alarm sınırsız ve ücretsiz.',
   alarm: 'Gogili\'de seviyeni çiz, alarmını kur; fiyat gelince telefonuna bildirim gelir. Çizim de alarm da sınırsız ve ücretsiz, limitine ulaştın uyarısı çıkmaz.',
 };
 
-export const KICKER = { ders: 'GRAFİĞİN SIRRI', tuzak: 'TRADER TUZAĞI', ipucu: 'GOGİLİ İPUCU' };
+export const KICKER = { ders: 'GRAFİK DERSİ', tuzak: 'TRADER TUZAĞI', ipucu: 'GOGİLİ İPUCU' };
 
 /* ───── küçük çizim parçaları ───── */
 const phone = (x, y, w = 300, h = 540, inner = '') => `<g transform="translate(${x - w / 2} ${y - h / 2})"><rect width="${w}" height="${h}" rx="44" fill="#121A24" ${SW}/><rect x="18" y="56" width="${w - 36}" height="${h - 110}" rx="16" fill="#E9F6FA"/><rect x="${w / 2 - 40}" y="22" width="80" height="14" rx="7" fill="#2A3442"/>${inner}</g>`;
@@ -263,6 +267,61 @@ const CORBA = () => {
   <g${a('soru', 'pop', { d: 1.4 })}>${pill(880, 440, 'destek', GN, 34)}</g>`;
 };
 
+/* ───── Grafik dersi, 20 Aralık eki (Utku: "Grafik Dersi temalı video tiktokta en iyi geri dönüşü aldı.") ───── */
+const HACIM = () => {
+  const C = [[170, 520, 480, 470, 540], [250, 480, 450, 430, 500], [330, 450, 470, 430, 490], [410, 470, 430, 420, 480], [490, 430, 410, 395, 445], [570, 410, 420, 395, 440], [650, 420, 300, 290, 430], [730, 300, 190, 170, 310], [810, 190, 210, 160, 225], [890, 210, 170, 150, 230]];
+  const V = [50, 40, 45, 35, 40, 38, 150, 180, 60, 45];
+  return `
+  <g${a('fiyat', 'rise')}>${panel(80, 40, 920, 740)}</g>
+  ${C.map((c, i) => `<g${a('fiyat', 'grow', { d: .2 + i * .1, t: .3 })}>${candle(...c)}</g>`).join('')}
+  ${V.map((h, i) => `<g${a('cubuk', 'grow', { d: i * .08, t: .3 })}><rect x="${C[i][0] - 24}" y="${740 - h}" width="48" height="${h}" rx="6" fill="${GY}" ${SW}/></g>`).join('')}
+  <g${a('cubuk', 'pop', { d: 1 })}>${pill(250, 610, 'hacim', GY, 34)}</g>
+  ${[6, 7].map((i, k) => `<g${a('yuksek', 'grow', { d: k * .15, t: .3 })}><rect x="${C[i][0] - 24}" y="${740 - V[i]}" width="48" height="${V[i]}" rx="6" fill="${YL}" ${SW}/></g>`).join('')}
+  <g${a('yuksek', 'pop wobble', { d: .3 })}><ellipse cx="690" cy="300" rx="110" ry="170" fill="none" stroke="${YL}" stroke-width="9"/></g>
+  <g${a('yuksek', 'pop', { d: .6, out: 'tek' })}>${pill(450, 110, 'yüksek hacim', YL, 36)}</g>
+  <g${a('tek', 'pop wobble')}>${pill(450, 110, 'fiyatla birlikte oku', GN, 36)}</g>`;
+};
+
+const FITIL = () => `
+  <g${a('mum', 'pop breathe')}><path d="M400 150 V700" stroke="${GN}" stroke-width="14" stroke-linecap="round"/><rect x="330" y="220" width="140" height="150" rx="12" fill="${GN}" ${SW}/></g>
+  <g${a('mum', 'pop', { d: .5, out: 'ust' })}>${pill(720, 290, 'gövde küçük', WH, 36)}</g>
+  <g${a('alt', 'draw', { t: .9 })}><path d="M470 420 Q560 640 450 700 Q560 620 480 400" fill="none" stroke="${INK}" stroke-width="8" stroke-linecap="round" stroke-dasharray="18 12"/></g>
+  <g${a('alt', 'pop', { d: .6 })}>${ring(400, 690, YL, 40)}</g>
+  <g${a('alt', 'pop', { d: .9, out: 'ust' })}>${pill(720, 560, 'indi, geri döndü', YL, 36)}</g>
+  <g${a('ust', 'pop')}><path d="M800 90 V520" stroke="${RD}" stroke-width="14" stroke-linecap="round"/><rect x="740" y="430" width="120" height="90" rx="12" fill="${RD}" ${SW}/></g>
+  <g${a('ust', 'pop', { d: .4 })}>${ring(800, 100, YL, 40)}</g>
+  <g${a('ust', 'pop', { d: .7, out: 'zaman' })}>${pill(560, 760, 'yükseliş geri itildi', RD, 36)}</g>
+  <g${a('zaman', 'pop')}>${pill(300, 760, '1 dakika', GY, 36)}</g>
+  <g${a('zaman', 'pop wobble', { d: .3 })}>${T(540, 790, '≠', 90)}</g>
+  <g${a('zaman', 'pop', { d: .5 })}>${pill(780, 760, '1 gün', YL, 44)}</g>`;
+
+const FIBO = () => {
+  const lv = [[.382, '38,2', YL], [.5, '50', CY], [.618, '61,8', GN]], y = r => Math.round(150 + 500 * r);
+  return `
+  <g${a('hareket', 'rise')}>${panel(80, 40, 920, 700)}</g>
+  <g${a('hareket', 'draw', { d: .2, t: 1.6 })}>${line([[150, 650], [300, 520], [380, 580], [560, 330], [640, 400], [850, 150]], INK, 10)}</g>
+  <g${a('hareket', 'pop', { d: 1.6 })}>${pill(540, 100, 'aynı üç oran', WH, 36)}</g>
+  <g${a('cek', 'draw', { t: .9 })}><path id="fbl" d="M150 650 L850 150" stroke="${GY}" stroke-width="7" stroke-dasharray="18 12" stroke-linecap="round" fill="none"/></g>
+  ${pencil('cek', 'fbl', 0, .9)}
+  ${[[150, '100'], [650, '0']].map(([yy, s], i) => `<g${a('cek', 'growx', { d: .8 + i * .2, t: .4 })}><path d="M110 ${yy === 150 ? 650 : 150} H970" stroke="${GY}" stroke-width="6"/></g><g${a('cek', 'pop', { d: 1 + i * .2 })}>${pill(920, (yy === 150 ? 650 : 150) - 40, s, WH, 30)}</g>`).join('')}
+  ${lv.map(([r, s, c], i) => `<g${a('oran', 'growx', { d: i * .3, t: .5 })}><path d="M110 ${y(r)} H970" stroke="${c}" stroke-width="8" stroke-dasharray="24 14" stroke-linecap="round"/></g><g${a('oran', 'pop', { d: .3 + i * .3 })}>${pill(910, y(r) - 38, s, c, 32)}</g>`).join('')}
+  <g${a('oran', 'draw', { d: 1.2, t: .8 })}>${line([[850, 150], [900, 260], [950, y(.382)]], RD, 10)}</g>
+  <g${a('oran', 'pop', { d: 1.9 })}>${ring(950, y(.382), YL, 30)}</g>
+  <g${a('yasa', 'stamp')}>${stamp(500, 470, 'YASA DEĞİL', RD, -8, 60)}</g>`;
+};
+
+const KIRILIM = () => `
+  <g${a('tavan', 'rise')}>${panel(80, 40, 920, 700)}</g>
+  ${dash('tavan', 110, 970, 300, RD, { d: .2 })}
+  <g${a('tavan', 'draw', { d: .4, t: 1.4 })}>${line([[130, 620], [230, 320], [330, 500], [430, 312], [530, 470], [620, 312]], INK, 10)}</g>
+  <g${a('tavan', 'pop', { d: 1.6 })}>${pill(880, 250, 'direnç', RD, 34)}</g>
+  <g${a('cikis', 'draw', { t: .6 })}>${line([[620, 312], [700, 190]], INK, 10)}</g>
+  <g${a('cikis', 'pop wobble', { d: .6 })}>${pill(700, 120, 'kırıldı mı?', YL, 38)}</g>
+  <g${a('kapanis', 'grow', { t: .4 })}>${candle(760, 330, 240, 180, 350, 44)}</g>
+  <g${a('kapanis', 'pop', { d: .4, out: 'sahte' })}>${pill(330, 130, 'kapanışa bak', GN, 38)}</g>
+  <g${a('sahte', 'draw', { t: .8 })}>${line([[760, 240], [840, 400], [930, 500]], RD, 10)}</g>
+  <g${a('sahte', 'stamp', { d: .6 })}>${stamp(450, 610, 'SAHTE KIRILIM', RD, -8, 56)}</g>`;
+
 /* ───── Esprili seri (18 Aralık, Utku: "Rakiplerin her şeyi kısıtlaması ama gogilinin çizim ve ölçümde bedava olması... espritüel. Catchy.") Rakip adı yok. ───── */
 const GISE = () => `
   <g${a('yol', 'rise')}>${panel(80, 40, 920, 380)}</g>
@@ -350,6 +409,38 @@ export const SERI = [
   ['Emir defterinde aynı fiyat seviyesinde biriken büyük bekleyen emirlere emir duvarı denir.', 'Büyük bir satış duvarı yükselişi o seviyede yavaşlatabilir; büyük bir alış duvarı düşüşü yavaşlatabilir.', 'Bekleyen emirler her an iptal edilebilir; duvar fiyat oraya gelmeden kalkabilir.', 'Emir duvarları mum grafiğinde değil, emir defterinde görünür.'],
   'Fiyat bu seviyeyi neden geçemiyor? Çünkü orada görünmeyen bir duvar var. Emir defterinde aynı fiyatta yığılan büyük bekleyen emirlere emir duvarı denir. Büyük bir satış duvarı yükselişi o seviyede yavaşlatabilir. Ama dikkat: bekleyen emirler her an iptal edilebilir, duvar gerçek olmayabilir.',
   '#grafik #emirdefteri #kripto'), bridge: 'nabiz', shots: 'nabiz' },
+  S('hacim', 'ders', 'Hacim ne söyler', HACIM, [
+    { id: 'fiyat', big: 'Fiyat yükseliyor', small: 'peki arkasında kim var?' },
+    { id: 'cubuk', cue: /^hacim|^çubuk/, big: 'Hacim', small: 'el değiştiren miktar' },
+    { id: 'yuksek', cue: /^yüksek|^katılım/, big: 'Yüksek hacim', small: 'daha çok katılım' },
+    { id: 'tek', opt: true, cue: /^tek|^birlikte|^yön/, big: 'Fiyatla birlikte oku', small: 'hacim tek başına yön söylemez' }],
+  ['Hacim, seçilen süre içinde el değiştiren toplam miktarı gösterir.', 'Grafikte genellikle mumların altında çubuklarla çizilir.', 'Yüksek hacimle gelen bir fiyat hareketi, düşük hacimli bir harekete göre daha fazla katılımla gerçekleşmiştir.', 'Hacim tek başına yön söylemez; fiyat hareketiyle birlikte okunur.'],
+  'Fiyat yükseliyor ama arkasında kimse olmayabilir. Hacim, seçtiğin sürede el değiştiren miktardır; grafikte mumların altındaki çubuklar. Yüksek hacimle gelen hareket, düşük hacimli olana göre daha çok katılım demektir. Hacim tek başına yön söylemez, fiyatla birlikte okunur.',
+  '#grafik #hacim #teknikanaliz'),
+  S('fitil', 'ders', 'Fitil ne anlatır', FITIL, [
+    { id: 'mum', big: 'Asıl hikâye fitilde', small: 'gövdeye değil, uca bak' },
+    { id: 'alt', cue: /^alt|^aşağı/, big: 'Uzun alt fitil', small: 'fiyat indi, geri toparlandı' },
+    { id: 'ust', cue: /^üst|^itil/, big: 'Uzun üst fitil', small: 'yükseliş geri itildi' },
+    { id: 'zaman', opt: true, cue: /^zaman|^dakika|^günlük/, big: 'Zaman dilimi önemli', small: '1 dakika, 1 günle aynı değil' }],
+  ['Uzun alt fitil, fiyatın o süre içinde aşağı inip geri toparlandığını gösterir.', 'Uzun üst fitil, fiyatın yükselip geri itildiğini gösterir.', 'Fitilin ağırlığı zaman dilimine göre değişir: bir dakikalık mumdaki fitil, günlük mumdaki fitille aynı anlamı taşımaz.'],
+  'Bu mumun asıl hikâyesi gövdede değil, fitilinde. Uzun alt fitil, fiyatın o süre içinde aşağı inip geri toparlandığını gösterir. Uzun üst fitil, yükselişin geri itildiğini anlatır. Zaman dilimi de önemli: bir dakikalık mumdaki fitil, günlük mumdakiyle aynı ağırlıkta değil.',
+  '#mumgrafik #fitil #teknikanaliz'),
+  S('fibo', 'ders', 'Fibonacci düzeltmesi', FIBO, [
+    { id: 'hareket', big: 'Aynı üç oran', small: 'binlerce göz aynı yerde' },
+    { id: 'cek', cue: /^fibonacci|^dib|^tepe/, big: 'Fibonacci düzeltmesi', small: 'dipten tepeye çekilir' },
+    { id: 'oran', cue: /^oran|^bakılan|^yüzde/, big: '38,2 · 50 · 61,8', small: 'en çok bakılan oranlar' },
+    { id: 'yasa', opt: true, cue: /^zorunda|^izlen|^dönmek/, big: 'Yasa değil', small: 'çok kişi baktığı için izlenir' }],
+  ['Fibonacci düzeltme seviyeleri, bir hareketin dibi ile tepesi arasına çizilir.', 'En çok bakılan oranlar yüzde 38,2, yüzde 50 ve yüzde 61,8\'dir.', 'Fiyat bu seviyelerde dönmek zorunda değildir; çok sayıda kişi baktığı için izlenir.'],
+  'Binlerce kişi grafikte aynı üç oranı izliyor. Fibonacci düzeltmesi, bir hareketin dibi ile tepesi arasına çizilen seviyelerdir. En çok bakılan oranlar yüzde 38,2, yüzde 50 ve yüzde 61,8. Fiyat bu seviyelerde dönmek zorunda değil; çok kişi baktığı için izlenir.',
+  '#fibonacci #grafik #teknikanaliz'),
+  S('kirilim', 'ders', 'Direnç kırılımı', KIRILIM, [
+    { id: 'tavan', big: 'Gerçek mi, sahte mi?', small: 'her kırılım kırılım değil' },
+    { id: 'cikis', cue: /^direnç|^üstüne/, big: 'Direnç kırılımı', small: 'fiyat tavanın üstüne çıkar' },
+    { id: 'kapanis', cue: /^kapan|^mumun|^bekler/, big: 'Kapanışa bak', small: 'mum seviyenin üstünde kapandı mı?' },
+    { id: 'sahte', opt: true, cue: /^sahte|^dönerse|^altına/, big: 'Sahte kırılım', small: 'geçip geri döner' }],
+  ['Direnç kırılımı, fiyatın direnç seviyesinin üstüne çıkmasıdır.', 'Birçok trader, kırılımı mumun seviyenin üstünde kapanmasıyla değerlendirir.', 'Fiyat seviyeyi geçip kısa sürede yeniden altına dönerse buna sahte kırılım denir; sık görülür.'],
+  'Kırılım gibi görünen her yükseliş gerçek değildir. Direnç kırılımı, fiyatın direnç seviyesinin üstüne çıkmasıdır. Birçok trader mumun seviyenin üstünde kapanmasını bekler. Fiyat seviyeyi geçip hemen altına dönerse buna sahte kırılım denir ve sık görülür.',
+  '#kırılım #direnç #teknikanaliz'),
   S('fomo', 'tuzak', 'FOMO', FOMO, [
     { id: 'roket', big: 'Herkes konuşuyor', small: 'tam o an dur' },
     { id: 'kosu', cue: /^fomo|^geride|^peşin/, big: 'FOMO', small: 'geride kalma korkusu' },
