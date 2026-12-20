@@ -54,6 +54,10 @@ const ACTS = {
     return `${[[top, 230, RD], [top + 50, 100, RD], [top + 100, 70, RD], [430, 90, GN], [480, 150, GN]].map(([y, w, c], i) => `<rect${a(sc, 'growxr', { d: i * .12, t: .4 })} x="${955 - w}" y="${y - 17}" width="${w}" height="34" rx="6" fill="${c}" fill-opacity="${i ? .6 : .95}"/>`).join('')}
     <g${a(sc, 'growx', { d: .5, t: .5 })}><path d="M170 ${top} H720" stroke="${RD}" stroke-width="7" stroke-dasharray="20 12"/></g><g${a(sc, 'pop wobble', { d: .9 })}>${pillB(540, 690, o.label ?? 'emir duvarı', RD, 44)}</g>`; },
   fitil: (sc, C, o) => { const c = C[o.wick ?? 7]; return `<circle${a(sc, 'pop', { t: .4 })} cx="${c[0]}" cy="${c[4] - 20}" r="44" fill="none" stroke="${YL}" stroke-width="9"/><g${a(sc, 'growx', { d: .4, t: .5 })}><path d="M170 ${c[4] + 6} H920" stroke="${GN}" stroke-width="8" stroke-linecap="round"/></g><g${a(sc, 'pop', { d: .8 })}>${pillB(540, 690, 'uzun fitil buradan döndü', YL, 40)}</g>`; },
+  fibo: (sc, C) => { const hi = Math.min(...C.map(c => c[3])), lo = Math.max(...C.map(c => c[4]));
+    return `${[[0, '0', GY], [.382, '38,2', YL], [.5, '50', CY], [.618, '61,8', GN], [1, '100', GY]].map(([r, s, c], i) => { const y = Math.round(hi + (lo - hi) * r);
+      return `<g${a(sc, 'growx', { d: i * .15, t: .4 })}><path d="M170 ${y} H920" stroke="${c}" stroke-width="6" stroke-dasharray="18 10"/></g><g${a(sc, 'pop', { d: .3 + i * .15 })}>${tag(800, y - 25, s, c)}</g>`; }).join('')}
+    <g${a(sc, 'pop', { d: 1.2 })}>${pillB(540, 690, 'Fibonacci seviyeleri', YL, 44)}</g>`; },
   bant: (sc, C) => { const yc = C[12][2]; return `${[[yc - 60, GN], [yc + 60, RD]].map(([y, c], i) => `<g${a(sc, 'growx', { d: i * .3, t: .5 })}><path d="M170 ${y} H920" stroke="${c}" stroke-width="7" stroke-dasharray="20 12"/></g>`).join('')}<g${a(sc, 'grow', { d: .6, t: .5 })}><path d="M940 ${yc - 60} V${yc + 60}" stroke="${YL}" stroke-width="8" stroke-linecap="round"/></g><g${a(sc, 'pop', { d: 1 })}>${pillB(540, 690, 'yüzde 2 bu kadar', YL, 44)}</g>`; },
   cikis: (sc, C) => { const yv = Math.max(...C.map(c => c[4])) + 14; return `<g${a(sc, 'draw', { t: .7 })}><path id="${sc}l" d="M170 ${yv} H920" stroke="${RD}" stroke-width="9" stroke-linecap="round" fill="none"/></g>${pencil(sc, sc + 'l', 0, .7)}<g${a(sc, 'pop', { d: .8 })}>${tag(180, yv - 62, 'çıkış', RD)}</g><g${a(sc, 'pop', { d: 1.1 })}>${pillB(540, 690, 'girmeden önce çizildi', GN, 42)}</g>`; },
   kasa: sc => `<g${a(sc, 'pop')}><g transform="translate(320 690) rotate(-6)"><rect x="-150" y="-90" width="300" height="180" rx="22" fill="#7EA6D8" ${SW}/><rect x="-150" y="-50" width="300" height="36" fill="${INK}"/></g></g><g${a(sc, 'draw', { d: .4, t: .5 })}><path d="M170 600 L470 780 M470 600 L170 780" stroke="${RD}" stroke-width="18" stroke-linecap="round"/></g><g${a(sc, 'pop', { d: .7 })}>${pillB(760, 690, 'para tutmaz', CY, 44)}</g>`,
@@ -65,11 +69,11 @@ const CAP = {
   destek: ['Destek çiz', 'istediğin kadar, ücretsiz'], direnc: ['Direnç çiz', 'istediğin kadar, ücretsiz'], kanal: ['Destek ve direnç', 'iki çizgi, sınır yok'],
   trend: ['Trend çizgisi', 'dipten dibe çiz'], sinirsiz: ['Sınırsız çizim', 'ücretsiz, uyarı yok'], alarm: ['Fiyat alarmı', 'seviyene gelince bildirim'],
   sor: ['Grafiğe sor', AI_FREE], likid: ['Likidasyonlar', 'ham veriden, ücretsiz'], duvar: ['Emir duvarları', 'bekleyen alış ve satış'],
-  fitil: ['Fitili işaretle', 'döndüğü seviyeyi çiz'], bant: ['Mesafeyi gör', 'grafiğe çizili'], cikis: ['Çıkışını çiz', 'girmeden önce'],
+  fibo: ['Fibonacci', 'dipten tepeye çek'], fitil: ['Fitili işaretle', 'döndüğü seviyeyi çiz'], bant: ['Mesafeyi gör', 'grafiğe çizili'], cikis: ['Çıkışını çiz', 'girmeden önce'],
   kasa: ['Kart yok', 'hesabına para yatırılmaz'], limit: ['Limit yok', '"limitine ulaştın" çıkmaz'], temiz: ['Sade grafik', 'ne lazımsa onu çiz'], coin: ['Gogili', 'grafik ücretsiz'],
 };
 const CUE = {
-  sinirsiz: /^çiz|^sınırsız|^istediğin/, alarm: /^alarm|^bildirim|^telefon/, sor: /^sor|^türkçe|^yapay|^grafiğe/, likid: /^likid|^ham|^hesapl|^zorla/,
+  fibo: /^fibonacci|^çek|^seviye|^oran/, sinirsiz: /^çiz|^sınırsız|^istediğin/, alarm: /^alarm|^bildirim|^telefon/, sor: /^sor|^türkçe|^yapay|^grafiğe/, likid: /^likid|^ham|^hesapl|^zorla/,
   duvar: /^emir|^duvar|^bekleyen/, kasa: /^para|^kart|^tutmaz|^yatır/, limit: /^limit|^uyarı/, temiz: /^çorba|^sade/,
 };
 const cueOf = act => CUE[act] ?? /^çiz|^seviye|^destek|^direnç|^trend|^çizgi|^fitil|^mesafe|^çıkış/;
@@ -94,6 +98,10 @@ export const OUTRO = {
   likidasyon: { sym: 'BTC/USDT', shape: 'crash', seed: 16, p1: 'likid', p2: 'alarm', low: true, title: 'Zorla kapanışları gör' },
   mum: { sym: 'SOL/USDT', shape: 'range', seed: 17, wick: 7, p1: 'fitil', p2: 'sor', ask: 'Bu fitil ne anlatıyor?', answer: 'Fiyat oraya gidip geri döndü.', title: 'Fitili oku' },
   duvar: { sym: 'BTC/USDT', shape: 'range', seed: 18, p1: 'duvar', p2: 'direnc', flat: true, label: 'duvar seviyesi', title: 'Duvarı gör' },
+  hacim: { sym: 'BTC/USDT', shape: 'pump', seed: 34, p1: 'destek', label: 'hacmin geldiği yer', p2: 'alarm', low: true, title: 'Hacmin geldiği yeri çiz' },
+  fitil: { sym: 'ETH/USDT', shape: 'range', seed: 35, wick: 5, p1: 'fitil', p2: 'alarm', low: true, title: 'Fitilin döndüğü yer' },
+  fibo: { sym: 'BTC/USDT', shape: 'up', seed: 36, p1: 'fibo', p2: 'sor', ask: 'Fibonacci seviyeleri nerede?', answer: 'Dipten tepeye çektim, seviyeler bunlar.', title: 'Dipten tepeye çek' },
+  kirilim: { sym: 'SOL/USDT', shape: 'range', seed: 37, p1: 'direnc', flat: true, p2: 'alarm', title: 'Kırılıma alarm kur' },
   fomo: { sym: 'SOL/USDT', shape: 'pump', seed: 19, p1: 'destek', label: 'senin seviyen', p2: 'alarm', low: true, title: 'Heyecandan önce çiz' },
   kaldirac: { sym: 'BTC/USDT', shape: 'volatile', seed: 20, p1: 'bant', p2: 'alarm', title: 'Yüzde 2 nerede?' },
   plan: { sym: 'ETH/USDT', shape: 'range', seed: 21, p1: 'cikis', p2: 'alarm', low: true, note: 'çıkış seviyene geldi', title: 'Çıkışını önceden çiz' },
