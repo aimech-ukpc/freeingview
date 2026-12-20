@@ -400,6 +400,45 @@ test.describe('elle çizim', () => {
   });
 });
 
+test.describe('canlı bağlantı kopması', () => {
+  const kl = app => app.evaluate(() => window.__ws.filter(w => /@kline_/.test(w.u)).length);
+  test('bağlantı hiç kurulamazsa grafik silinmez, baştan yüklenmez; 3. denemeden sonra 10 sn yedek çekiş ve tek hata kaydı', async ({ app }) => {
+    test.setTimeout(40000);
+    const full = [], small = [];
+    app.on('request', r => { const u = r.url(); if (/\/klines\?/.test(u)) (/limit=30\b/.test(u) ? small : full).push(u); });
+    await app.evaluate(() => { window.__logs = []; window.__tfaLog = (...a) => window.__logs.push(a);
+      const C = window.WebSocket;   // mum bağlantıları açılmadan kapanır (ağ/eklenti akışı kesiyormuş gibi)
+      window.WebSocket = class extends C { constructor(u){ super(u); if (/@kline_/.test(u)) setTimeout(() => { this.onopen = null; this.onclose && this.onclose({code: 1006}); }, 1); } };
+      const w = window.__ws.filter(w => /@kline_/.test(w.u)).pop(); w.onclose({code: 1006}); });
+    const n0 = await kl(app);
+    await expect(app.locator('#stTxt')).toHaveText('Yeniden bağlanıyor');
+    expect(await app.evaluate(() => window.__tfa.bars())).toBeGreaterThan(500);
+    await expect.poll(() => kl(app), { timeout: 5000 }).toBe(n0 + 1);        // 2,5 sn sonra yalnızca bağlantı yeniden
+    expect(await app.evaluate(() => window.__tfa.bars())).toBeGreaterThan(500);
+    await expect.poll(() => kl(app), { timeout: 8000 }).toBe(n0 + 2);        // 5 sn sonra bir daha
+    await expect(app.locator('#stTxt')).toContainText('kurulamıyor', { timeout: 3000 });
+    await expect.poll(() => small.length).toBeGreaterThan(0);                // son 30 mum normal istekle
+    expect(full).toEqual([]);                                                 // 1.500 mumluk tam yükleme hiç tekrarlanmadı
+    expect(await app.evaluate(() => window.__tfa.bars())).toBeGreaterThan(500);
+    expect(await app.evaluate(() => window.__logs.length)).toBe(1);
+    expect(await app.evaluate(() => window.__logs[0][0])).toContain('açılamadı');
+  });
+  test('veri gelen bağlantı koparsa grafik silinmeden yeniden bağlanır ve canlıya döner', async ({ app }) => {
+    const full = []; app.on('request', r => { if (/\/klines\?/.test(r.url()) && !/limit=30\b/.test(r.url())) full.push(r.url()); });
+    await app.evaluate(c => window.__px(c), 60123);
+    await expect(app.locator('#stTxt')).toHaveText('Canlı');
+    const n0 = await kl(app);
+    await app.evaluate(() => window.__ws.filter(w => /@kline_/.test(w.u)).pop().onclose({code: 1006}));
+    await expect(app.locator('#stTxt')).toHaveText('Yeniden bağlanıyor');
+    expect(await app.evaluate(() => window.__tfa.bars())).toBeGreaterThan(500);
+    await expect.poll(() => kl(app), { timeout: 5000 }).toBe(n0 + 1);
+    await app.waitForTimeout(50);
+    await app.evaluate(c => window.__px(c), 60200);
+    await expect(app.locator('#stTxt')).toHaveText('Canlı');
+    expect(full).toEqual([]);
+  });
+});
+
 test.describe('parite listesi', () => {
   const rows = [['BTC', 68000, -2, 9e9], ['ETH', 3500, 4, 3e9], ['SOL', 150, 9, 1e9], ['DOGE', .2, -7, 5e8], ['XAU', 2400, 1, 2e8]]
     .map(([b, p, c, v]) => ({ symbol: b + 'USDT', lastPrice: '' + p, priceChangePercent: '' + c, quoteVolume: '' + v }));
