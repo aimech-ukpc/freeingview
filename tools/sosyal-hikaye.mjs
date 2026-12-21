@@ -87,9 +87,10 @@ export const STORIES = [
 ];
 
 /* Haftalık düzen (Türkiye günü). Tarih yıldönümü her günün önüne geçer. haber ve balina için güvenilir kaynak/veri gelince eklenir. */
-// 20 Aralık: grafik dersi TikTok'ta en iyi tepkiyi aldı (Utku), haftada 4 ders. Tarih yalnız yıldönümünde gelir; tuzak cumartesiye geçti.
-export const WEEK = ['ipucu', 'ders', 'ders', 'bugun', 'ders', 'ders', 'tuzak'];   // Paz, Pzt, Sal, Çar, Per, Cum, Cmt
+export const WEEK = ['ipucu', 'ders', 'tuzak', 'bugun', 'tarih', 'ders', 'bugun'];   // Paz, Pzt, Sal, Çar, Per, Cum, Cmt
 export const ALL = [...STORIES, ...SERI, ...OZEL];
+/* Ders sırası (21 Aralık): Utku'nun henüz paylaşmadığı yeni dersler önce gelir; trend kullanıldı, 21 Aralık'ta Fibonacci paylaşıldı. */
+const DERS_SIRA = ['kirilim', 'duvar', 'likidasyon', 'mum', 'destek', 'trend', 'fibo', 'hacim', 'fitil'];
 
 const trDay = iso => new Date(new Date(iso).getTime() + 3 * 3600e3);
 /* Günün içeriği: HIKAYE ile elle seçilir (id, "bugun" ya da tür adı); yıldönümü varsa o; yoksa günün türünden sıradaki */
@@ -104,6 +105,7 @@ export function storyFor(iso, forced) {
   const near = s => { const [mm, dd] = s.md.split('-').map(Number), y = d.getUTCFullYear();
     return [y - 1, y, y + 1].some(yy => Math.abs(Date.UTC(yy, mm - 1, dd) - Date.UTC(y, d.getUTCMonth(), d.getUTCDate())) < 10 * 86400e3); };
   const bank = kind === 'tarih' ? STORIES.filter(s => !near(s)) : [...SERI, ...OZEL].filter(s => s.kind === kind);
+  if (kind === 'ders') bank.sort((x, y) => DERS_SIRA.indexOf(x.id) - DERS_SIRA.indexOf(y.id));
   // aynı tür haftada iki kez gelse de art arda aynı içerik gelmez: hafta × haftadaki sayı + o günün sırası
   const day = Math.floor(d.getTime() / 86400e3), week = Math.floor((day + 4) / 7), per = WEEK.filter(k => k === kind).length || 1;
   const occ = WEEK.slice(0, dow).filter(k => k === kind).length;

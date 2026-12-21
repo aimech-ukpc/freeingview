@@ -212,9 +212,7 @@ test('hikâye: haftalık düzen, yıldönümü önce, elle seçim', () => {
   expect(storyFor('2026-12-16T06:00:00Z', 'luna').id).toBe('luna');
   expect(ALL.map(s => s.id).length).toBe(new Set(ALL.map(s => s.id)).size);
   expect(storyFor('2026-12-14T06:00:00Z').kind, 'Pazartesi grafik dersi').toBe('ders');
-  expect(storyFor('2026-12-15T06:00:00Z').kind, 'Salı grafik dersi').toBe('ders');
-  expect(storyFor('2026-12-17T06:00:00Z').kind, 'Perşembe grafik dersi').toBe('ders');
-  expect(storyFor('2026-12-19T06:00:00Z').kind, 'Cumartesi trader tuzağı').toBe('tuzak');
+  expect(storyFor('2026-12-15T06:00:00Z').kind, 'Salı trader tuzağı').toBe('tuzak');
   expect(storyFor('2026-12-20T06:00:00Z').kind, 'Pazar ipucu').toBe('ipucu');
   expect(storyFor('2026-12-14T06:00:00Z').id, 'aynı hafta iki ders farklı').not.toBe(storyFor('2026-12-18T06:00:00Z', 'ders').id);
   expect(storyDur(30)).toBeLessThanOrEqual(44);
