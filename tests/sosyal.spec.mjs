@@ -207,7 +207,7 @@ test('hikâye: Instagram ve TikTok açıklamaları kancayla açılır, kurala uy
 });
 
 test('hikâye: haftalık düzen, yıldönümü önce, elle seçim', () => {
-  expect(storyFor('2026-12-16T06:00:00Z').id).toBe('bugun');          // Çarşamba
+  expect(storyFor('2026-12-16T06:00:00Z').kind, 'Çarşamba grafikle konuş').toBe('konus');
   expect(storyFor('2026-12-18T06:00:00Z').id).toBe('hodl');           // 18 Aralık yıldönümü
   expect(storyFor('2026-12-16T06:00:00Z', 'luna').id).toBe('luna');
   expect(ALL.map(s => s.id).length).toBe(new Set(ALL.map(s => s.id)).size);

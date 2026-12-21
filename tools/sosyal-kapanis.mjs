@@ -115,6 +115,10 @@ export const OUTRO = {
   gise: { sym: 'ETH/USDT', shape: 'up', seed: 31, p1: 'sinirsiz', p2: 'limit', title: 'Gişe yok' },
   restoran: { sym: 'SOL/USDT', shape: 'range', seed: 32, p1: 'kanal', p2: 'likid', title: 'Her şey masada' },
   hesap: { sym: 'BTC/USDT', shape: 'volatile', seed: 33, p1: 'kanal', p2: 'alarm', title: 'Ölçmek ücretsiz' },
+  kcizgi: { sym: 'BTC/USDT', shape: 'range', seed: 40, p1: 'kanal', p2: 'sinirsiz', title: 'Yaz, çizsin' },
+  kema: { sym: 'ETH/USDT', shape: 'up', seed: 41, p1: 'sor', ask: 'EMA kesişimlerini işaretle', answer: 'Kesişimleri işaretledim.', line: 'trend', p2: 'sinirsiz', title: 'Anlat, eklesin' },
+  khacim: { sym: 'SOL/USDT', shape: 'pump', seed: 42, p1: 'sor', ask: 'Hacim nerede patladı?', answer: 'Son yükselişte iki katına çıktı.', p2: 'sinirsiz', title: 'Söyle, işaretlesin' },
+  kalarm: { sym: 'BTC/USDT', shape: 'up', seed: 43, p1: 'alarm', label: '100.000', note: '100.000 seviyesine geldi', p2: 'sinirsiz', title: 'Yaz, kursun' },
   corba: { sym: 'BTC/USDT', shape: 'range', seed: 29, p1: 'temiz', p2: 'sor', ask: 'Trend kırıldı mı?', answer: 'Hayır, dipler hâlâ çizginin üstünde.', line: 'trend', title: 'Çorba yerine soru' },
 };
 
