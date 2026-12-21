@@ -105,14 +105,15 @@ if (v.audio) { voice = `${OUT}/ses.mp3`; await writeFile(voice, v.audio); voiceS
 else console.log('::warning::Seslendirme yok, video sessiz:', v.why);
 
 // 3) Ses izi (müzik + seslendirme) ve video: önce uygulamanın gerçek ekranıyla reklam kurgusu, olmazsa çizimli sahne
+const VA = story ? 0.1 : PROMO.voiceAt;   // hikâyede ses ilk karede başlar (21 Aralık)
 const dur = story ? storyDur(voiceSec) : promoDur(voiceSec), mp4 = `${OUT}/video.mp4`, audio = `${OUT}/ses-izi.wav`;
 let video = false, kind = '';
-try { execFileSync('ffmpeg', audioArgs(dur, voice, audio, { music: story ? 0.32 : 0.45 })); } catch (e) { console.log('::warning::Müzik üretilemedi:', String(e).slice(0, 300));
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...(voice ? ['-i', voice, '-af', `adelay=${PROMO.voiceAt * 1000}:all=1,apad`] : ['-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo']), '-t', String(dur), '-ac', '2', audio]); }
+try { execFileSync('ffmpeg', audioArgs(dur, voice, audio, { music: story ? 0.32 : 0.45, voiceAt: VA })); } catch (e) { console.log('::warning::Müzik üretilemedi:', String(e).slice(0, 300));
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...(voice ? ['-i', voice, '-af', `adelay=${VA * 1000}:all=1,apad`] : ['-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo']), '-t', String(dur), '-ac', '2', audio]); }
 const drawn = story && hasDrawn(story) && env('ANLATIM', '1') !== '0';   // çizimli anlatım: tüm ekran çizim, uygulama ekranı kaydı yok
 if (drawn) try {
-  const until = storySplit(script, voiceSec, dur);
-  const { html } = drawnHtml(story, script, voiceSec, dur, until, { wordmarkSvg: wordmark, wordmarkLightSvg: wordmarkLight, no: Math.max(1, STORIES.findIndex(s => s.id === story.id) + 1), voiceAt: PROMO.voiceAt, sample });
+  const until = storySplit(script, voiceSec, dur, { voiceAt: VA });
+  const { html } = drawnHtml(story, script, voiceSec, dur, until, { wordmarkSvg: wordmark, wordmarkLightSvg: wordmarkLight, no: Math.max(1, STORIES.findIndex(s => s.id === story.id) + 1), voiceAt: VA, sample });
   await writeFile(`${OUT}/sahne.html`, html);
   await renderVideo(html, mp4, dur, audio);
   video = true; kind = 'çizimli anlatım';

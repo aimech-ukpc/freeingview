@@ -403,7 +403,7 @@ export const hasDrawn = st => !!DRAWN[st?.id];
 export function drawnHtml(st, script, voiceSec, dur, until, { wordmarkSvg = '', wordmarkLightSvg = '', no = 1, voiceAt = 0.5, sample = false, fonts = true, endT = 3.2 } = {}) {
   const def = DRAWN[st.id], d = st.d ?? {}, prod = outroFor(st) ?? PRODUCT[st.bridge] ?? PRODUCT.koz, endAt = dur - endT;
   const scenes = def.scenes(d, st), words = wordTimes(script, voiceSec, voiceAt);
-  const c0 = sceneCues(scenes, words, until), pc = productCues(prod.scenes, words, until + 0.1, endAt);
+  const c0 = sceneCues(scenes, words, until, 0), pc = productCues(prod.scenes, words, until + 0.1, endAt);
   const SC = [...scenes.map((s, i) => ({ ...s, at: c0[i] })), ...prod.scenes.map((s, i) => ({ ...s, at: pc[i] }))];
   const AT = Object.fromEntries(SC.map(s => [s.id, s.at]));
   const chunks = captionChunks(words.filter(w => w.t < endAt - 0.15));
@@ -411,6 +411,8 @@ export function drawnHtml(st, script, voiceSec, dur, until, { wordmarkSvg = '', 
   // kanca: ilk cümle ilk kareden itibaren büyük yazıyla ekranda (kaydırırken durduran an), söylenip bitince sahneye geçer
   const hw = words.find(w => /[.!?]$/.test(w.w)), hookText = hw ? script.slice(0, script.indexOf(hw.w, script.indexOf(words[0]?.w ?? '')) + hw.w.length).trim() : '';
   const HK = hookText && hookText.length <= 90 && hw.e < until - 1 ? hw.e + 0.15 : -1;
+  // 21 Aralık (Utku: "seyircinin baştan yakalamasını sağlamak lazım"): ilk 3 saniyede logo ve başlık yok; kanca kelime kelime sesle birlikte düşer
+  const HW = HK > 0 ? words.slice(0, words.indexOf(hw) + 1).map((w, i) => ({ w: w.w, t: i ? w.t - .05 : 0 })) : [];
   const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 ${fonts ? '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;600&display=block">' : ''}
 <style>
@@ -421,7 +423,8 @@ body{width:1080px;height:1920px;background:radial-gradient(circle at 50% 40%,#F8
 #hd .h{position:absolute;left:0;right:0;top:0}
 #hd .k{display:inline-block;border:4px solid ${INK};border-radius:999px;padding:6px 26px;font-family:Outfit,Inter,sans-serif;font-weight:700;font-size:30px;letter-spacing:4px}
 #hd .t{margin-top:16px;font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:62px;letter-spacing:-1px;white-space:nowrap}
-#hk{position:absolute;left:50px;right:50px;top:340px;text-align:center;font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:88px;line-height:1.14;letter-spacing:-2px}
+#hk{position:absolute;left:50px;right:50px;top:150px;text-align:center;font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:104px;line-height:1.12;letter-spacing:-2px}
+#hk .hw{display:inline-block;opacity:0}
 #hk span{background:linear-gradient(transparent 58%,#F5B301AA 58%,#F5B301AA 92%,transparent 92%);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 12px}
 #big{position:absolute;left:40px;right:40px;top:350px;text-align:center}
 #big .b{display:inline-block;white-space:nowrap;font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:104px;line-height:1.05;letter-spacing:-3px;padding:0 18px;background:linear-gradient(transparent 58%,#F5B30188 58%,#F5B30188 92%,transparent 92%)}
@@ -442,7 +445,7 @@ body{width:1080px;height:1920px;background:radial-gradient(circle at 50% 40%,#F8
 <div id="wm">${wordmarkLightSvg || wordmarkSvg}</div>
 <div id="hd"><div class="h" id="h1"><div class="k">${esc(kicker)}</div><div class="t">${esc(title)}</div></div>
 <div class="h" id="h2" style="opacity:0"><div class="k">${esc(prod.kicker)}</div><div class="t">${esc(prod.title)}</div></div></div>
-${HK > 0 ? `<div id="hk"><span>${esc(hookText)}</span></div>` : ''}
+${HK > 0 ? `<div id="hk"><span>${HW.map((w, i) => `<b class="hw" id="hw${i}" style="font-weight:800">${esc(w.w)}</b>`).join(' ')}</span></div>` : ''}
 <div id="big"><div class="b" id="bigb"></div><div class="s" id="bigs"></div></div>
 <svg id="ill" viewBox="0 0 1080 820" width="1080" height="820" xmlns="http://www.w3.org/2000/svg"><g id="gs">${def.svg(d, st)}</g><g id="gp">${prod.svg()}</g></svg>
 <div id="cc">${chunks.map((c, i) => `<div class="ln" id="cc${i}">${c.words.map((w, j) => `<span id="w${i}_${j}">${esc(w.w)}</span>`).join(' ')}</div>`).join('')}</div>
@@ -450,7 +453,7 @@ ${HK > 0 ? `<div id="hk"><span>${esc(hookText)}</span></div>` : ''}
 ${sample ? '<div class="sample">ÖRNEK VERİ</div>' : ''}
 <script>${ENGINE}
 start(${JSON.stringify(SC.filter(s => s.at != null).map(s => ({ id: s.id, at: s.at, big: s.big, small: s.small, count: s.count ?? null }))).replace(/</g, '\\u003c')},
-  ${JSON.stringify(AT)}, ${JSON.stringify(chunks.map(c => ({ t: c.t, w: c.words.map(w => [w.t, w.e]) })))}, ${until.toFixed(2)}, ${endAt.toFixed(2)}, ${HK.toFixed(2)});
+  ${JSON.stringify(AT)}, ${JSON.stringify(chunks.map(c => ({ t: c.t, w: c.words.map(w => [w.t, w.e]) })))}, ${until.toFixed(2)}, ${endAt.toFixed(2)}, ${HK.toFixed(2)}, ${JSON.stringify(HW.map(w => w.t))});
 </script></body></html>`;
   return { html, scenes: SC, until, endAt, hook: HK > 0 ? { text: hookText, until: HK } : null };
 }
@@ -465,7 +468,7 @@ const tr = n => Math.round(n).toLocaleString('tr-TR');
 const FMT = { btc: v => tr(v) + ' BTC', int: tr, usdp: v => tr(v) + ' $', etf: v => Math.round(v) + ' spot ETF', pctm: v => '−%' + tr(v), pctp: v => '+%' + v.toFixed(1).replace('.', ','), pctn: v => '−%' + v.toFixed(1).replace('.', ','),
   usd: v => v >= 1e9 ? '≈ ' + (v / 1e9).toFixed(1).replace('.', ',') + ' milyar $' : v >= 1e6 ? '≈ ' + Math.round(v / 1e6) + ' milyon $' : '≈ ' + tr(v) + ' $' };
 const ORIG = { grow: '50% 100%', growx: '0% 50%', growxr: '100% 50%', wipe: '50% 100%' };
-function start(SC, AT, CH, U, END, HK = -1) {
+function start(SC, AT, CH, U, END, HK = -1, HWT = []) {
   const ELS = [...document.querySelectorAll('#ill [data-in]')].map(el => { const ds = el.dataset, fx = (ds.fx || 'fade').split(' '), A = AT[ds.in], O = ds.out ? AT[ds.out] : null, D = ds.dim ? AT[ds.dim] : null;
     if (ds.o) { el.style.transformBox = 'view-box'; el.style.transformOrigin = ds.o.split(' ').map(v => v + 'px').join(' '); }
     else { const o = fx.map(f => ORIG[f]).find(Boolean); if (o) el.style.transformOrigin = o; }
@@ -522,8 +525,11 @@ function start(SC, AT, CH, U, END, HK = -1) {
     const bb = $('bigb'); bb.textContent = big; $('bigs').textContent = s.small || '';
     let fs = 104; bb.style.fontSize = fs + 'px'; while (bb.scrollWidth > 1000 && fs > 56) { fs -= 6; bb.style.fontSize = fs + 'px'; }
     const hk = $('hk'), ho = hk ? 1 - ease(t, HK, HK + .3) : 0;
-    if (hk) { let hf = 88; hk.style.fontSize = hf + 'px'; while (hk.scrollHeight > 205 && hf > 54) { hf -= 4; hk.style.fontSize = hf + 'px'; }
-      hk.style.opacity = ho; hk.style.transform = 'scale(' + (1 + .04 * cl(t / Math.max(HK, .1))) + ')'; }
+    if (hk) { let hf = 104; hk.style.fontSize = hf + 'px'; while (hk.scrollHeight > 360 && hf > 60) { hf -= 4; hk.style.fontSize = hf + 'px'; }
+      hk.style.opacity = ho; hk.style.transform = 'scale(' + (1 + .05 * cl(t / Math.max(HK, .1))) + ')';
+      HWT.forEach((a, i) => { const w = $('hw' + i), p = cl((t - a) / .22), s = t < a ? 1.6 : 1 + .6 * (1 - p) ** 3; w.style.opacity = cl(p * 3); w.style.transform = 'scale(' + s + ')'; }); }
+    /* kanca bitene kadar logo ve başlık yok: ilk saniye reklam ya da ders gibi görünmesin */
+    const hh = hk ? ease(t, HK, HK + .4) : 1; $('wm').style.opacity = hh; $('hd').style.opacity = hh;
     const bg = $('big'); bg.style.opacity = se * (1 - ho); bg.style.transform = 'translateY(' + (1 - se) * 26 + 'px)';
     /* altyazı: o an söylenen kelime vurgulu */
     CH.forEach((c, i) => { const ln = $('cc' + i), on = t >= c.t - .05 && (i === CH.length - 1 ? t < END : t < CH[i + 1].t - .05); ln.style.opacity = on ? 1 : 0;
