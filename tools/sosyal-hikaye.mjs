@@ -137,7 +137,7 @@ export const STORY_SYS = `Sen Gogili adlı grafik uygulaması için kısa dikey 
 Yapı:
 1) İlk cümle kanca: en çok 6 kelime, ilk kelimeden vurmalı. Şaşırtıcı bir rakam, ters köşe bir iddia, izleyenin yaptığı bir hatayı yakalayan cümle ya da "sen" diye soran kısa bir soru. Merak boşluğu bırak: cevabı hemen verme, izleyen sonunu duymak için kalsın. Ders gibi açma: kancada "nedir", "denir", "demektir", "anlatacağım", "bugün" yok. Uygulamanın adı burada geçmez. Kanca, verilen olgulardan çıkmalı. Verilen KANCA örneğini kullanabilir ya da daha çarpıcısını yazabilirsin.
 2) Konuyu 2 ya da 3 kısa cümlede anlat. YALNIZCA verilen olguları kullan; tarih, rakam, isim ekleme ya da değiştirme. Olguların hepsini kullanmak zorunda değilsin.
-3) Gogili bağı (tek cümle, en çok 25 kelime): geçiş konudan doğmalı. GEÇİŞ FİKRİ'ndeki gibi, az önce anlattığın şeyi (seviye, çizgi, düşüş, likidasyon, borsa...) Gogili'de neyin gösterdiğine bağla; "kendi grafiğinde sen de çiz" gibi konudan kopuk genel bir cümle kurma. Ana koz çizimin sınırsız ve ücretsiz olması; mutlaka söyle. İstersen yapay zekânın grafiğe çizmesini de ekle. Rakibe isim verme: hiçbir uygulama, site ya da marka adı kullanma; karşıtlığı "çizerken limitine ulaştın uyarısı çıkmaz", "kart istenmez" gibi Gogili'nin kendi gerçekleriyle kur. Yapay zekâ için asla "sınırsız" deme.
+3) Gogili bağı (tek cümle, en çok 30 kelime; yapay zekânın grafiğe çizdiğini mutlaka söyle, ör. "grafiğe Türkçe sor, yapay zekâ üstüne çizsin"): geçiş konudan doğmalı. GEÇİŞ FİKRİ'ndeki gibi, az önce anlattığın şeyi (seviye, çizgi, düşüş, likidasyon, borsa...) Gogili'de neyin gösterdiğine bağla; "kendi grafiğinde sen de çiz" gibi konudan kopuk genel bir cümle kurma. Ana koz çizimin sınırsız ve ücretsiz olması; mutlaka söyle. Yapay zekânın grafiğe çizmesi de ikinci koz; atlama. Rakibe isim verme: hiçbir uygulama, site ya da marka adı kullanma; karşıtlığı "çizerken limitine ulaştın uyarısı çıkmaz", "kart istenmez" gibi Gogili'nin kendi gerçekleriyle kur. Yapay zekâ için asla "sınırsız" deme.
 4) Son kelimeler "gogili nokta app".
 Türkçe, konuşur gibi, enerjik ama abartısız. "Devrim" gibi reklam kelimeleri yok. 220 ile 330 karakter arası (video 20-25 saniye); 400 karakteri asla geçme.
 Al/sat, tavsiye, tahmin, hedef, kazanç ya da kâr vaadi yok; geleceğe dair yorum yok. "al", "sat", "satın" kelimelerini hiçbir anlamda kullanma ("satın aldı" yerine "ödedi" de). "long", "short", "stop" deme.
@@ -162,6 +162,7 @@ export function acceptStory(t, st) {
   if (/\b(nedir|denir|demektir|anlatacağım|anlatalım)\b/i.test(hook)) return 'kanca ders gibi açılıyor';
   if (/trading\s?view|meta\s?trader|investing\.?com|binance|tradingview/i.test(t)) return 'rakip adı geçiyor';
   if (!/sınırsız/i.test(t) || !/ücretsiz/i.test(t) || !/çiz/i.test(t.slice(t.search(/gogili/i)))) return 'ana koz yok (çizim sınırsız ve ücretsiz)';
+  if (!/yapay zek/i.test(t.slice(t.search(/gogili/i)))) return 'yapay zekâ vurgusu yok';
   const g = guard(t); if (!g.ok) return 'süzgeç: ' + g.bad.join(', ');
   if (/(sınırsız|limitsiz)[^.!?]{0,30}(soru|yapay|asistan|\bai\b)|(soru|yapay zek|asistan)[^.!?]{0,30}(sınırsız|limitsiz)/i.test(t)) return 'AI sınırsız denmiş';
   if (/kazan|kâr|zengin|garanti|devrim|%|https?:|#/i.test(t)) return 'yasak ifade';

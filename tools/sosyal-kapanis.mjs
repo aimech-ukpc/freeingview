@@ -64,16 +64,21 @@ const ACTS = {
   limit: sc => `<g${a(sc, 'pop wobble', { t: .4 })}><g transform="translate(330 690)"><path d="M-26 -26 V-52 a26 26 0 0 1 52 0 V-26" fill="none" stroke="${INK}" stroke-width="10"/><rect x="-42" y="-30" width="84" height="68" rx="10" fill="${YL}" ${SW}/></g></g><g${a(sc, 'draw', { d: .4, t: .4 })}><path d="M270 620 L390 760 M390 620 L270 760" stroke="${RD}" stroke-width="16" stroke-linecap="round"/></g><g${a(sc, 'pop', { d: .7 })}>${pillB(680, 690, 'limit uyarısı yok', GN, 42)}</g>`,
   temiz: sc => `<g${a(sc, 'pop', { t: .4 })}>${pillB(540, 690, 'sade grafik, çorba yok', GN, 44)}</g>`,
   coin: (sc, C, o) => `<g${a(sc, 'drop')}>${coin(540, 690, 80, o.coin ?? '₿')}</g>`,
+  /* 21 Aralık (Utku: "AI vurgusu yapmamız lazım, sözlü anlaşılmıyor"): yapay zekâ ekranda da görünür; soru yazılır, çizgi çizilir, damga basılır */
+  ai: (sc, C, o) => { const q = o.aiAsk ?? 'Destek nerede?', L = lineOf(C, true, true);
+    return `${askBubble(sc, q, 610)}<g${a(sc, 'draw', { d: .9, t: .8 })}><path d="${L.d}" stroke="${GN}" stroke-width="10" stroke-linecap="round" fill="none"/></g>
+    <g${a(sc, 'stamp', { d: 1.6 })}><g transform="translate(540 250) rotate(-7)"><rect x="-330" y="-62" width="660" height="124" rx="20" fill="${CY}" stroke="#0B0F14" stroke-width="7"/>${T(0, 22, 'YAPAY ZEKÂ ÇİZDİ', 62, '#0B0F14')}</g></g>
+    ${aiBubble(sc, o.aiAnswer ?? 'Fiyat bu tabandan 3 kez döndü.', 2.1, 760)}`; },
 };
 const CAP = {
   destek: ['Destek çiz', 'istediğin kadar, ücretsiz'], direnc: ['Direnç çiz', 'istediğin kadar, ücretsiz'], kanal: ['Destek ve direnç', 'iki çizgi, sınır yok'],
   trend: ['Trend çizgisi', 'dipten dibe çiz'], sinirsiz: ['Sınırsız çizim', 'ücretsiz, uyarı yok'], alarm: ['Fiyat alarmı', 'seviyene gelince bildirim'],
-  sor: ['Grafiğe sor', AI_FREE], likid: ['Likidasyonlar', 'ham veriden, ücretsiz'], duvar: ['Emir duvarları', 'bekleyen alış ve satış'],
-  fibo: ['Fibonacci', 'dipten tepeye çek'], fitil: ['Fitili işaretle', 'döndüğü seviyeyi çiz'], bant: ['Mesafeyi gör', 'grafiğe çizili'], cikis: ['Çıkışını çiz', 'girmeden önce'],
+  sor: ['Yapay zekâ çizer', 'grafiğe Türkçe sor'], likid: ['Likidasyonlar', 'ham veriden, ücretsiz'], duvar: ['Emir duvarları', 'bekleyen alış ve satış'],
+  ai: ['Yapay zekâ çizer', 'grafiğe Türkçe sor'], fibo: ['Fibonacci', 'dipten tepeye çek'], fitil: ['Fitili işaretle', 'döndüğü seviyeyi çiz'], bant: ['Mesafeyi gör', 'grafiğe çizili'], cikis: ['Çıkışını çiz', 'girmeden önce'],
   kasa: ['Kart yok', 'hesabına para yatırılmaz'], limit: ['Limit yok', '"limitine ulaştın" çıkmaz'], temiz: ['Sade grafik', 'ne lazımsa onu çiz'], coin: ['Gogili', 'grafik ücretsiz'],
 };
 const CUE = {
-  fibo: /^fibonacci|^çek|^seviye|^oran/, sinirsiz: /^çiz|^sınırsız|^istediğin/, alarm: /^alarm|^bildirim|^telefon/, sor: /^sor|^türkçe|^yapay|^grafiğe/, likid: /^likid|^ham|^hesapl|^zorla/,
+  fibo: /^fibonacci|^çek|^seviye|^oran/, sinirsiz: /^çiz|^sınırsız|^istediğin/, alarm: /^alarm|^bildirim|^telefon/, sor: /^sor|^türkçe|^yapay|^grafiğe/, ai: /^yapay|^sor|^türkçe|^zek/, likid: /^likid|^ham|^hesapl|^zorla/,
   duvar: /^emir|^duvar|^bekleyen/, kasa: /^para|^kart|^tutmaz|^yatır/, limit: /^limit|^uyarı/, temiz: /^çorba|^sade/,
 };
 const cueOf = act => CUE[act] ?? /^çiz|^seviye|^destek|^direnç|^trend|^çizgi|^fitil|^mesafe|^çıkış/;
@@ -125,10 +130,13 @@ export function outroFor(st) {
   const C = makeCandles(o.shape, o.seed, o.wick ?? -1);
   const screen = `<g${a('p0', 'rise', { t: .5 })}>${panel(110, 30, 860, 520, '#0B0F14')}<circle cx="162" cy="84" r="20" fill="none" stroke="${CY}" stroke-width="8"/><circle cx="178" cy="68" r="6" fill="${GN}"/>${T(200, 98, o.sym, 38, '#E6EDF3', 'start')}<path d="M160 500 H930" stroke="#26313F" stroke-width="3"/>
    ${C.map((c, i) => `<g${a('p0', 'grow', { d: .3 + i * .06, t: .25 })}>${candle(...c)}</g>`).join('')}</g>`;
-  const [b1, s1] = CAP[o.p1], [b2, s2] = CAP[o.p2];
-  return { kicker: 'GOGİLİ', title: o.title, scenes: [
+  const [b1, s1] = CAP[o.p1], [b2, s2] = CAP[o.p2], hasAi = o.p1 === 'sor' || o.p2 === 'sor';
+  const scenes = [
     { id: 'p0', big: 'Gogili', small: o.p0 ?? 'çizim sınırsız ve ücretsiz' },
     { id: 'p1', cue: cueOf(o.p1), big: b1, small: s1 },
-    { id: 'p2', cue: cueOf(o.p2), big: b2, small: s2 }],
-    svg: () => `${screen}<g${a('p1', 'fade', { t: .2, out: 'p2' })}>${ACTS[o.p1]('p1', C, o)}</g>${ACTS[o.p2]('p2', C, o)}` };
+    { id: 'p2', cue: cueOf(o.p2), big: b2, small: s2 }];
+  // her videoda yapay zekâ ekranda: kapanışta soru-cevap yoksa son sahne olarak eklenir
+  if (!hasAi) scenes.push({ id: 'p3', cue: cueOf('ai'), big: CAP.ai[0], small: CAP.ai[1] });
+  return { kicker: 'GOGİLİ', title: o.title, scenes,
+    svg: () => `${screen}<g${a('p1', 'fade', { t: .2, out: 'p2' })}>${ACTS[o.p1]('p1', C, o)}</g>${hasAi ? ACTS[o.p2]('p2', C, o) : `<g${a('p2', 'fade', { t: .2, out: 'p3' })}>${ACTS[o.p2]('p2', C, o)}</g>${ACTS.ai('p3', C, o)}`}` };
 }

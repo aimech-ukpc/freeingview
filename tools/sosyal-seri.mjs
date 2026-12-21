@@ -503,7 +503,7 @@ export const SERI = [
   ['Bir seviyeyi beklemek için saatlerce ekrana bakmak yerine fiyat alarmı kurulabilir.'],
   'Fiyatı beklemek senin işin değil. Bir seviye belirlersin, sonra saatlerce ekrana bakarsın. Oysa beklemeyi telefona bırakabilirsin.',
   '#kripto #alarm #trader',
-  `${LINK.alarm} gogili nokta app`),
+  `${LINK.alarm} ${KOZ_END}`),
 ];
 
 
@@ -547,7 +547,7 @@ export const OZEL = [
   ['Bazı grafik uygulamalarında ücretsiz kullanımda çizim ve indikatör sayısı sınırlıdır; bir yerden sonra limitine ulaştın uyarısı çıkar ve plan yükseltmek istenir.', 'Gogili\'de grafik, çizim ve fiyat alarmı sınırsız ve ücretsizdir; kart istenmez.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru.'],
   'Her çizgi için gişeden geçseydin kaç çizgi çizerdin? Destek çizgisi: gişe. Trend çizgisi: bir gişe daha. Üçüncüde bariyer iner: limitine ulaştın, planını yükselt. Çizgi çizmek otoyola çıkmak değil.',
   '#grafik #trader #mizah',
-  `${LINK.gise} gogili nokta app`), kicker: 'BİR DÜŞÜN', shots: 'sinirsiz', fixed: true },
+  `${LINK.gise} ${KOZ_END}`), kicker: 'BİR DÜŞÜN', shots: 'sinirsiz', fixed: true },
   { ...S('restoran', 'ipucu', 'Pro bıçak', RESTORAN, [
     { id: 'masa', big: 'Çatal ücretsiz', small: 'buyrun, afiyet olsun' },
     { id: 'bicak', cue: /^bıçak/, big: 'Bıçak: Pro', small: 'kesmek ek ücretli' },
