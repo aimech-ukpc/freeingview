@@ -89,6 +89,8 @@ export const STORIES = [
 /* Haftalık düzen (Türkiye günü). Tarih yıldönümü her günün önüne geçer. haber ve balina için güvenilir kaynak/veri gelince eklenir. */
 export const WEEK = ['ipucu', 'ders', 'tuzak', 'bugun', 'tarih', 'ders', 'bugun'];   // Paz, Pzt, Sal, Çar, Per, Cum, Cmt
 export const ALL = [...STORIES, ...SERI, ...OZEL];
+/* Ders sırası (21 Aralık): Utku'nun henüz paylaşmadığı yeni dersler önce gelir; trend kullanıldı, 21 Aralık'ta Fibonacci paylaşıldı. */
+const DERS_SIRA = ['kirilim', 'duvar', 'likidasyon', 'mum', 'destek', 'trend', 'fibo', 'hacim', 'fitil'];
 
 const trDay = iso => new Date(new Date(iso).getTime() + 3 * 3600e3);
 /* Günün içeriği: HIKAYE ile elle seçilir (id, "bugun" ya da tür adı); yıldönümü varsa o; yoksa günün türünden sıradaki */
@@ -103,6 +105,7 @@ export function storyFor(iso, forced) {
   const near = s => { const [mm, dd] = s.md.split('-').map(Number), y = d.getUTCFullYear();
     return [y - 1, y, y + 1].some(yy => Math.abs(Date.UTC(yy, mm - 1, dd) - Date.UTC(y, d.getUTCMonth(), d.getUTCDate())) < 10 * 86400e3); };
   const bank = kind === 'tarih' ? STORIES.filter(s => !near(s)) : [...SERI, ...OZEL].filter(s => s.kind === kind);
+  if (kind === 'ders') bank.sort((x, y) => DERS_SIRA.indexOf(x.id) - DERS_SIRA.indexOf(y.id));
   // aynı tür haftada iki kez gelse de art arda aynı içerik gelmez: hafta × haftadaki sayı + o günün sırası
   const day = Math.floor(d.getTime() / 86400e3), week = Math.floor((day + 4) / 7), per = WEEK.filter(k => k === kind).length || 1;
   const occ = WEEK.slice(0, dow).filter(k => k === kind).length;
@@ -132,16 +135,16 @@ export function resolveStory(st, items) {
 
 export const STORY_SYS = `Sen Gogili adlı grafik uygulaması için kısa dikey video (Reels, TikTok) seslendirmesi yazarsın. Her şeyden önce dikkat çekici olmalı: izleyen ilk iki saniyede kaydırmayı bırakmalı. Reklam gibi değil, merak uyandıran bir hikâye ya da ders anlatırsın.
 Yapı:
-1) İlk cümle kanca: en çok 8 kelime. Şaşırtıcı bir rakam, ters köşe bir iddia, izleyenin yaptığı bir hatayı yakalayan cümle ya da "sen" diye soran kısa bir soru. Merak boşluğu bırak: cevabı hemen verme, izleyen sonunu duymak için kalsın. Ders gibi açma: kancada "nedir", "denir", "demektir", "anlatacağım", "bugün" yok. Uygulamanın adı burada geçmez. Kanca, verilen olgulardan çıkmalı. Verilen KANCA örneğini kullanabilir ya da daha çarpıcısını yazabilirsin.
+1) İlk cümle kanca: en çok 6 kelime, ilk kelimeden vurmalı. Şaşırtıcı bir rakam, ters köşe bir iddia, izleyenin yaptığı bir hatayı yakalayan cümle ya da "sen" diye soran kısa bir soru. Merak boşluğu bırak: cevabı hemen verme, izleyen sonunu duymak için kalsın. Ders gibi açma: kancada "nedir", "denir", "demektir", "anlatacağım", "bugün" yok. Uygulamanın adı burada geçmez. Kanca, verilen olgulardan çıkmalı. Verilen KANCA örneğini kullanabilir ya da daha çarpıcısını yazabilirsin.
 2) Konuyu 2 ya da 3 kısa cümlede anlat. YALNIZCA verilen olguları kullan; tarih, rakam, isim ekleme ya da değiştirme. Olguların hepsini kullanmak zorunda değilsin.
-3) Gogili bağı (1 ya da 2 cümle): geçiş konudan doğmalı. GEÇİŞ FİKRİ'ndeki gibi, az önce anlattığın şeyi (seviye, çizgi, düşüş, likidasyon, borsa...) Gogili'de neyin gösterdiğine bağla; "kendi grafiğinde sen de çiz" gibi konudan kopuk genel bir cümle kurma. Ana koz çizimin sınırsız ve ücretsiz olması; mutlaka söyle. İstersen yapay zekânın grafiğe çizmesini de ekle. Rakibe isim verme: hiçbir uygulama, site ya da marka adı kullanma; karşıtlığı "çizerken limitine ulaştın uyarısı çıkmaz", "kart istenmez" gibi Gogili'nin kendi gerçekleriyle kur. Yapay zekâ için asla "sınırsız" deme.
+3) Gogili bağı (tek cümle, en çok 25 kelime): geçiş konudan doğmalı. GEÇİŞ FİKRİ'ndeki gibi, az önce anlattığın şeyi (seviye, çizgi, düşüş, likidasyon, borsa...) Gogili'de neyin gösterdiğine bağla; "kendi grafiğinde sen de çiz" gibi konudan kopuk genel bir cümle kurma. Ana koz çizimin sınırsız ve ücretsiz olması; mutlaka söyle. İstersen yapay zekânın grafiğe çizmesini de ekle. Rakibe isim verme: hiçbir uygulama, site ya da marka adı kullanma; karşıtlığı "çizerken limitine ulaştın uyarısı çıkmaz", "kart istenmez" gibi Gogili'nin kendi gerçekleriyle kur. Yapay zekâ için asla "sınırsız" deme.
 4) Son kelimeler "gogili nokta app".
-Türkçe, konuşur gibi, enerjik ama abartısız. "Devrim" gibi reklam kelimeleri yok. 280 ile 440 karakter arası; 480 karakteri asla geçme.
+Türkçe, konuşur gibi, enerjik ama abartısız. "Devrim" gibi reklam kelimeleri yok. 220 ile 330 karakter arası (video 20-25 saniye); 400 karakteri asla geçme.
 Al/sat, tavsiye, tahmin, hedef, kazanç ya da kâr vaadi yok; geleceğe dair yorum yok. "al", "sat", "satın" kelimelerini hiçbir anlamda kullanma ("satın aldı" yerine "ödedi" de). "long", "short", "stop" deme.
 Yüzdeleri "yüzde 37" diye yaz, % işareti yok. Emoji, hashtag, bağlantı yok.
 Yalnızca seslendirme metnini döndür.`;
 
-const TUR = { ders: 'GRAFİĞİN SIRRI: ders gibi değil, bir sır verir gibi anlat; genel bilgi ver, kimseye ne yapacağını söyleme.', tuzak: 'TRADER TUZAĞI: yaygın bir hatayı anlat, suçlama, korkutma; ders çıkar.', ipucu: 'GOGİLİ İPUCU: kanca ve ilk cümleler konuyu anlatır, Gogili adı yalnız bağda geçer.' };
+const TUR = { ders: 'GRAFİK DERSİ: kuru ders gibi değil, bir sır verir gibi anlat; genel bilgi ver, kimseye ne yapacağını söyleme.', tuzak: 'TRADER TUZAĞI: yaygın bir hatayı anlat, suçlama, korkutma; ders çıkar.', ipucu: 'GOGİLİ İPUCU: kanca ve ilk cümleler konuyu anlatır, Gogili adı yalnız bağda geçer.' };
 
 export function storyUser(st) {
   const hook = st.fallback().split(/(?<=[.!?])\s+/)[0];
@@ -171,7 +174,7 @@ export function acceptStory(t, st) {
 
 export async function writeStory(st, key, models, fetchFn = fetch) {
   if (st.fixed) return { script: st.fallback(), by: 'kalıp', why: [] };   // sahneleri metne göre kurulmuş özel içerik: AI yeniden yazmaz
-  const r = await chat(key, models, STORY_SYS, storyUser(st), t => acceptStory(normScript(t), st), fetchFn, 0.8);
+  const r = await chat(key, models, STORY_SYS, storyUser(st), t => { const n = normScript(t); return n && n.length > 400 ? `çok uzun (${n.length} > 400, video 25 sn)` : acceptStory(n, st); }, fetchFn, 0.8);
   return r.text ? { script: normScript(r.text), by: r.by, why: r.why } : { script: st.fallback(), by: 'kalıp', why: r.why };
 }
 
@@ -187,7 +190,7 @@ const SEO = { pizza: 'Bitcoin Pizza Günü hikâyesi', genesis: 'Bitcoin ilk blo
   karapersembe: 'Kara Perşembe, bitcoin çöküşü', luna: 'LUNA ve UST çöküşü', ftx: 'FTX nasıl battı', etf: 'spot Bitcoin ETF nedir', halving: 'Bitcoin halving, yarılanma nedir',
   yuzbin: 'Bitcoin 100 bin dolar', destek: 'destek ve direnç nasıl çizilir', trend: 'trend çizgisi nasıl çizilir', likidasyon: 'likidasyon nedir',
   mum: 'mum grafik nasıl okunur', fomo: 'FOMO nedir', kaldirac: 'kaldıraç nedir, likidasyon nasıl olur', plan: 'işlemden çıkış planı',
-  ekran: 'fiyat alarmı nasıl kurulur', ciz: 'ücretsiz grafik çizim', sor: 'yapay zekâ ile grafik analizi', alarm: 'ücretsiz fiyat alarmı' };
+  ekran: 'fiyat alarmı nasıl kurulur', hacim: 'işlem hacmi nasıl okunur', fitil: 'mum fitili ne anlatır', fibo: 'Fibonacci düzeltmesi nasıl çizilir', kirilim: 'direnç kırılımı ve sahte kırılım', ciz: 'ücretsiz grafik çizim', sor: 'yapay zekâ ile grafik analizi', alarm: 'ücretsiz fiyat alarmı' };
 const ASK = { tarih: 'Bunu biliyor muydun? Yorumlara yaz.', ders: 'Sıradaki derste ne anlatalım? Yorumlara yaz.', tuzak: 'Sen de bu tuzağa düştün mü? Yorumlara yaz.',
   ipucu: 'Grafiğe ilk ne sorardın? Yorumlara yaz.', bugun: 'Sence bugün ne oldu? Yorumlara yaz.' };
 const tagsOf = (st, extra) => [...new Set([...(st.tags ?? '').split(/\s+/).filter(Boolean), ...extra])].slice(0, 5).join(' ');
