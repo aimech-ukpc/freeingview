@@ -87,9 +87,11 @@ export const STORIES = [
 ];
 
 /* Haftalık düzen (Türkiye günü). Tarih yıldönümü her günün önüne geçer. haber ve balina için güvenilir kaynak/veri gelince eklenir. */
-export const WEEK = ['ipucu', 'ders', 'tuzak', 'bugun', 'tarih', 'ders', 'bugun'];   // Paz, Pzt, Sal, Çar, Per, Cum, Cmt
+// 21 Aralık (Utku): çarşamba ve cumartesi "Bugün piyasa" yerine yapay zekâ odaklı "Grafikle konuş" serisi. Bugün piyasa artık yalnız elle seçilir.
+export const WEEK = ['ipucu', 'ders', 'tuzak', 'konus', 'tarih', 'ders', 'konus'];   // Paz, Pzt, Sal, Çar, Per, Cum, Cmt
 export const ALL = [...STORIES, ...SERI, ...OZEL];
 /* Ders sırası (21 Aralık): Utku'nun henüz paylaşmadığı yeni dersler önce gelir; trend kullanıldı, 21 Aralık'ta Fibonacci paylaşıldı. */
+const KONUS_SIRA = ['kcizgi', 'kema', 'khacim', 'kalarm'];
 const DERS_SIRA = ['kirilim', 'duvar', 'likidasyon', 'mum', 'destek', 'trend', 'fibo', 'hacim', 'fitil'];
 
 const trDay = iso => new Date(new Date(iso).getTime() + 3 * 3600e3);
@@ -106,6 +108,7 @@ export function storyFor(iso, forced) {
     return [y - 1, y, y + 1].some(yy => Math.abs(Date.UTC(yy, mm - 1, dd) - Date.UTC(y, d.getUTCMonth(), d.getUTCDate())) < 10 * 86400e3); };
   const bank = kind === 'tarih' ? STORIES.filter(s => !near(s)) : [...SERI, ...OZEL].filter(s => s.kind === kind);
   if (kind === 'ders') bank.sort((x, y) => DERS_SIRA.indexOf(x.id) - DERS_SIRA.indexOf(y.id));
+  if (kind === 'konus') bank.sort((x, y) => KONUS_SIRA.indexOf(x.id) - KONUS_SIRA.indexOf(y.id));
   // aynı tür haftada iki kez gelse de art arda aynı içerik gelmez: hafta × haftadaki sayı + o günün sırası
   const day = Math.floor(d.getTime() / 86400e3), week = Math.floor((day + 4) / 7), per = WEEK.filter(k => k === kind).length || 1;
   const occ = WEEK.slice(0, dow).filter(k => k === kind).length;
