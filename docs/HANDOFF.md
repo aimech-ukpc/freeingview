@@ -5,7 +5,7 @@
 
 ## 0. Son durum (21 Aralık 2026) — buradan başla
 
-**21 Ara — frekans askıda, yer likidasyon kaydına** (ürün sahibi kararı): saniyelik akış (`flow_1s`) verisi silindi, sunucuda `FLOW1S=0`; kod, tablo ve hesap tekniği duruyor (yeniden açmak: `FLOW1S=1`). Bu yüzden gece lab hesabı (`lab_daily`) de durdu; işlem bandı (TAPE) sürüyor. Likidasyon: Binance tümü + Bybit hacimce ilk 200 parite (`LIQ_BYBIT`), 100 $ altı yazılmaz, 30 gün saklanır. Ayrı deneme ekranı `likidasyon.html` (zaman çizelgesi + fiyat seviyesi haritası, `liq_view`; menüde bağlantı yok). Saklama kısaldı: `flow_1m` 3 gün, `big_trades` 7 gün, `flow_1h` 60 gün (`…20261221120000_likidasyon.sql`). Ücretsiz planda (500 MB) beklenen denge ~350 MB.
+**21 Ara — frekans askıda, yer likidasyon kaydına** (ürün sahibi kararı): saniyelik akış (`flow_1s`) verisi silindi, sunucuda `FLOW1S=0`; kod, tablo ve hesap tekniği duruyor (yeniden açmak: `FLOW1S=1`). Bu yüzden gece lab hesabı (`lab_daily`) de durdu; işlem bandı (TAPE) sürüyor. Likidasyon: Binance tümü + Bybit hacimce ilk 200 parite (`LIQ_BYBIT`), 100 $ altı yazılmaz, 30 gün saklanır. Ayrı deneme ekranı `likidasyon.html` (zaman çizelgesi + fiyat seviyesi haritası, `liq_view`); yan menüde Frekans'ın yerini aldı (`frekans.html` adresle açılır, menüde yok). Saklama kısaldı: `flow_1m` 3 gün, `big_trades` 7 gün, `flow_1h` 60 gün (`…20261221120000_likidasyon.sql`). Ücretsiz planda (500 MB) beklenen denge ~350 MB.
 
 
 **Marka:** ürün artık **Gogili**; alan adı **https://gogili.app** (`CNAME`, GitHub Pages `main`'den). Kodda `tfa` önekli anahtarlar (`tfaInds`, `__tfa`, `tfa-v52`…) bilerek değiştirilmedi.
@@ -67,9 +67,9 @@
 | `gizlilik.html`, `kosullar.html` | KVKK aydınlatma ve kullanım koşulları **taslakları**: `[köşeli]` alanlar boş, hukuk kontrolü bekliyor. Girişte koşullar onayı metni var |
 | `404.html`, `robots.txt`, `sitemap.xml`, `img/og.jpg` | Arama/paylaşım. `robots.txt` ancak kök alan adında etkili (github.io alt yolunda değil) |
 | `ai.html`, `yeni.html` | `app.html`'e yönlendirme |
-| `frekans.html` | Frekans/Fourier ekranı (deneysel; ana akışta bağlantı yok). Test kancası `?test=1` → `__fr` |
+| `frekans.html` | Frekans/Fourier ekranı (askıda; 21 Ara'dan beri menüde yok, adresle açılır). Test kancası `?test=1` → `__fr` |
 | `izleme.html` | Sunucu izleme: işlem bandı saat şeritleri (48 saat), kayıtlar, sunucu durumu. `/ozet` okur. `__iz` |
-| `likidasyon.html` | Likidasyon geçmişi (deneme, menüde yok): parite/tüm piyasa, 24 sa–30 gün, borsa seçimi; zaman çizelgesi, fiyat seviyesi haritası, en büyükler, son 24 saatin en çok likidasyon olan 30 paritesi. `liq_view` okur (anon); fiyat tarayıcıdan Binance/Bybit mumu. `__liq` |
+| `likidasyon.html` | Likidasyon geçmişi (deneme, yan menüde): parite/tüm piyasa, 24 sa–30 gün, borsa seçimi; zaman çizelgesi, fiyat seviyesi haritası, en büyükler, son 24 saatin en çok likidasyon olan 30 paritesi. `liq_view` okur (anon); fiyat tarayıcıdan Binance/Bybit mumu. `__liq` |
 | `lab.html` | Laboratuvar: akış süzgeci doğrulaması (karar + günlük IC), veri kalitesi, günlük spektral özet. `lab_daily` okur (anon) |
 | `arsiv/` | Eski sayfalar ve reddedilen denemeler (`arsiv/README.md`). Servis çalışanı kaydetmezler |
 

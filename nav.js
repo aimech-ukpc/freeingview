@@ -49,6 +49,7 @@ html.gnOpen,html.gnOpen body{overflow:hidden}
   const I = {
     x: '<path d="M5 5l10 10M15 5L5 15"/>',
     chart: '<path d="M3 16h14M5 13V8M8.5 13V5M12 13v-3M15.5 13V7"/>',
+    liq: '<path d="M3 10h14M5.5 10V6M9 10V3.5M11 10v4.5M14.5 10v6"/>',
     wave: '<path d="M2 10c1.5 0 1.5-5 3-5s1.5 10 3 10 1.5-10 3-10 1.5 10 3 10 1.5-5 3-5"/>',
     home: '<path d="M3 9.5L10 4l7 5.5M5 8.5V16h10V8.5"/>',
     admin: '<path d="M10 3l6 2.5v4c0 3.5-2.6 6-6 7.5-3.4-1.5-6-4-6-7.5v-4z"/>',
@@ -81,7 +82,7 @@ html.gnOpen,html.gnOpen body{overflow:hidden}
     const ub = nav.querySelector('.gnU'); ub.hidden = H.noAccount; if (!H.noAccount) ub.innerHTML = userHTML();
     nav.querySelector('.gnL').innerHTML =
       `<li><a href="app.html"${cur('app')}>${ic('chart')}Grafik</a></li>
-       <li><a href="frekans.html"${cur('frekans')}>${ic('wave')}Frekans<small>deneme</small></a></li>
+       <li><a href="likidasyon.html"${cur('likidasyon')}>${ic('liq')}Likidasyonlar<small>deneme</small></a></li>
        <li><a href="index.html"${cur('home')}>${ic('home')}Ana sayfa</a></li>
        ${u ? `<li><a href="hesap.html"${cur('hesap')}>${ic('user')}Hesabım</a></li>` : ''}
        ${u && u.admin ? `<li><a href="yonetim.html"${cur('yonetim')}>${ic('admin')}Yönetim</a></li>` : ''}

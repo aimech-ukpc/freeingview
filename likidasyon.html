@@ -56,9 +56,9 @@ td button{all:unset;cursor:pointer;color:var(--ink);font-weight:600;text-decorat
 @media (max-width:640px){.kpi{grid-template-columns:1fr 1fr}}
 </style>
 </head>
-<body>
+<body data-page="likidasyon">
 <div class="wrap">
-  <div class="top"><a href="app.html" aria-label="Uygulamaya dön"><svg viewBox="0 0 20 20"><path d="M12.5 4.5L7 10l5.5 5.5"/></svg></a><h1>Likidasyonlar</h1></div>
+  <header class="top"><button class="gnTrig" type="button" data-gnav aria-label="Gogili menüsü"><span class="gnMk"></span><span class="gnHint" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 5h10M3 8h10M3 11h10"/></svg></span></button><h1>Likidasyonlar</h1></header>
   <p class="lead">Binance ve Bybit vadelide zorla kapatılan pozisyonların kaydı, son 30 güne kadar. Long likidasyon: fiyat düşerken kapatılan alış pozisyonu; short likidasyon: fiyat yükselirken kapatılan satış pozisyonu.</p>
 
   <div class="bar">
@@ -99,6 +99,7 @@ td button{all:unset;cursor:pointer;color:var(--ink);font-weight:600;text-decorat
     <p>Bu sayfa ölçümdür; al/sat önerisi değildir. Geçmiş, geleceğin garantisi değildir.</p>
   </div>
 </div>
+<script src="nav.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id), C = window.TFA_CFG || {}, Q = new URLSearchParams(location.search);
