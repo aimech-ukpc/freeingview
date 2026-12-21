@@ -7,19 +7,23 @@
 /* 1) saniyelik akış */
 truncate public.flow_1s;
 
-/* 2) liq_log yeniden kurulur (sıkışık dosya; eski 4 dizin yerine 2) */
-create table public.liq_log_yeni (
-  ex text not null, sym text not null, t timestamptz not null,
-  side text not null check (side in ('long', 'short')), px numeric not null, usd numeric not null
-);
-insert into public.liq_log_yeni (ex, sym, t, side, px, usd)
-  select ex, sym, t, side, px, usd from public.liq_log where usd >= 100 and t >= now() - interval '30 days' order by sym, t;
-drop table public.liq_log;
-alter table public.liq_log_yeni rename to liq_log;
-create index liq_log_sym_t on public.liq_log (sym, t);
-create index liq_log_t on public.liq_log using brin (t);
-alter table public.liq_log enable row level security;
-revoke all on public.liq_log from anon, authenticated;
+/* 2) liq_log yeniden kurulur (sıkışık dosya; eski 4 dizin yerine 2). Yalnızca eski biçimdeyse (qty sütunu varsa). */
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'liq_log' and column_name = 'qty') then
+    create table public.liq_log_yeni (
+      ex text not null, sym text not null, t timestamptz not null,
+      side text not null check (side in ('long', 'short')), px numeric not null, usd numeric not null
+    );
+    insert into public.liq_log_yeni (ex, sym, t, side, px, usd)
+      select ex, sym, t, side, px, usd from public.liq_log where usd >= 100 and t >= now() - interval '30 days' order by sym, t;
+    drop table public.liq_log;
+    alter table public.liq_log_yeni rename to liq_log;
+    create index liq_log_sym_t on public.liq_log (sym, t);
+    create index liq_log_t on public.liq_log using brin (t);
+    alter table public.liq_log enable row level security;
+    revoke all on public.liq_log from anon, authenticated;
+  end if;
+end $$;
 
 /* yazma: likidasyon satırlarında 100 $ eşiği ve qty yok; geri kalanı aynı */
 create or replace function public.rec_write(p jsonb) returns jsonb
@@ -49,12 +53,10 @@ end $$;
 revoke all on function public.rec_write(jsonb) from public, anon, authenticated;
 grant execute on function public.rec_write(jsonb) to service_role;
 
-/* 3) saklama: hemen uygula, dosyaları sıkıştır (CLUSTER tabloyu yeniden yazar; birkaç saniye kilit, sunucu tamponu bekler) */
+/* 3) saklama: hemen uygula. Boşalan yer yeni kayıtlarla dolar (CLUSTER denendi, 2 dk sınırını aştı: 21 Ara) */
 delete from public.flow_1m where t < now() - interval '3 days';
 delete from public.big_trades where t < now() - interval '7 days';
 delete from public.flow_1h where t < now() - interval '60 days';
-cluster public.flow_1m using flow_1m_pkey;
-cluster public.big_trades using big_trades_sym_t;
 
 do $$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
