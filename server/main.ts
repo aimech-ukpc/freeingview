@@ -1,6 +1,7 @@
 // Gogili iş sunucusu: 7/24 akış alarmları, tarayıcı, günlük brifing. Ayrıntı: docs/sunucu-mimarisi.md
 // Ortam: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (zorunlu) · OPENROUTER_KEY, AI_MODEL (brifing) · DRY_RUN=1 (bildirim gönderilmez; kayıtlar yine yazılır) · PORT (sağlık, 8080)
 //        RECORD=1 (alış/satış + likidasyon + büyük işlem kaydı, docs/veri-kaydi.md) · REC_TOP (1 dk akış parite sayısı, 50) · REC_BIG (büyük işlem parite sayısı, 20)
+//        LIQ_BYBIT (RECORD=1 iken Bybit likidasyonu kaydedilen parite sayısı, hacme göre, 200; 0 kapalı. Binance'te tüm pariteler)
 //        NEWS=1 (haber/paylaşım takibi, docs/haber-modulu.md) · X_BEARER (X API jetonu; yoksa X kaynakları atlanır)
 //        FLOW1S=1 (saniyelik akış kaydı, akış süzgeci doğrulaması, docs/akis-suzgeci.md) · FLOW1S_SYMS (virgüllü, varsayılan 5 parite)
 //        TAPE=1 (tek tek işlem bandı, docs/arastirma-lab.md) · TAPE_SYMS (BTCUSDT,ETHUSDT) · TAPE_DIR (/data/tape) · TAPE_DAYS (30)
@@ -9,7 +10,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { makeVapid, sendPush, type Vapid } from '../supabase/functions/_shared/webpush.ts';
 import { BINANCE_ALL, BYBIT_LINEAR, parseBinance, parseBybit, parseBinanceOI, type Ev } from './events.ts';
 import { Engine, type Hit, type Rule } from './rules.ts';
-import { fetchMany, runScans, topSymbols, klines, binanceGet, openInterest, src, type Scan } from './scan.ts';
+import { fetchMany, runScans, topSymbols, bybitTop, klines, binanceGet, openInterest, src, type Scan } from './scan.ts';
 import { metrics, writeBrief } from './brief.ts';
 import { Recorder, parseKline, parseAggTrade, liqRow, restKline, klineUrls, aggUrl, SecFlow, parseTrade } from './recorder.ts';
 import { TapeWriter, parseAgg, denoFS, tapeSummary } from './tape.ts';
@@ -85,9 +86,9 @@ function stream(name: string, url: string, onMsg: (s: string) => void, onOpen?: 
   open(); return () => ws;
 }
 stream('binance', BINANCE_ALL, s => handle(parseBinance(s)));
-let bybitWs: () => WebSocket | null = () => null, bybitSubs = new Set<string>();
-function bybitResub() {   // Bybit'te yalnızca kuralı olan pariteler
-  const want = new Set(eng.symsFor('bybitl').flatMap(s => [`allLiquidation.${s}`, `tickers.${s}`])), ws = bybitWs();
+let bybitWs: () => WebSocket | null = () => null, bybitSubs = new Set<string>(), bybitLiq: string[] = [];
+function bybitResub() {   // kuralı olan pariteler (likidasyon + fiyat) ve likidasyon kaydı için hacimce ilk LIQ_BYBIT parite (yalnızca likidasyon)
+  const want = new Set([...eng.symsFor('bybitl').flatMap(s => [`allLiquidation.${s}`, `tickers.${s}`]), ...bybitLiq.map(s => `allLiquidation.${s}`)]), ws = bybitWs();
   if (!ws || ws.readyState !== 1) return;
   const add = [...want].filter(t => !bybitSubs.has(t)), del = [...bybitSubs].filter(t => !want.has(t));
   for (let i = 0; i < add.length; i += 10) ws.send(JSON.stringify({ op: 'subscribe', args: add.slice(i, i + 10) }));
@@ -155,6 +156,9 @@ if (env('RECORD') === '1') {
     log('kayıt başladı', top.length, 'parite');
   };
   startRec().catch(e => { stat.err = 'kayıt: ' + e; });
+  /* Bybit likidasyonları: Bybit'te toplu akış yok, parite başına abonelik. Liste 6 saatte bir yenilenir. */
+  const nLiq = +env('LIQ_BYBIT', '200'), liqList = async () => { if (nLiq <= 0) return; const l = await bybitTop(nLiq); if (l.length) { bybitLiq = l; stat.bybit_liq = l.length; bybitResub(); } };
+  liqList().catch(e => { stat.err = 'bybit liste: ' + e; }); setInterval(() => liqList().catch(e => { stat.err = 'bybit liste: ' + e; }), 6 * 3600e3);
   setInterval(() => startRec().catch(e => { stat.err = 'kayıt: ' + e; }), 24 * 3600e3);   // parite listesi günde bir
   setInterval(() => REC!.flush(), 5000);
 }
@@ -220,7 +224,7 @@ async function tapeHttp(req: Request, path: string): Promise<Response> {
     return new Response(data, { headers: { 'content-type': m[4] === 'json' ? 'application/json' : m[4] === 'csv' ? 'text/csv; charset=utf-8' : 'application/gzip' } }); }
   catch { return new Response('bulunamadı', { status: 404 }); }
 }
-/* ---------- laboratuvar (LAB, FLOW1S açıkken): biten her UTC günü için günlük hesaplar → lab_daily. Saatte bir bakılır. ---------- */
+/* ---------- laboratuvar (LAB, FLOW1S açıkken; 21 Ara'dan beri FLOW1S=0, frekans askıda: hesap çalışmaz, kod kalır): biten her UTC günü için günlük hesaplar → lab_daily. Saatte bir bakılır. ---------- */
 const LAB_V = 1, lab = { runs: 0, days: [] as string[], err: '', last: 0 };
 async function flowRows(sym: string, from: number, to: number): Promise<SecRow[]> {
   const out: SecRow[] = [];

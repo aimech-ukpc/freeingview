@@ -29,7 +29,19 @@ Agresif alış/satış Binance'in mum verisinden **kesin** gelir (işlem işlem 
 - Likidasyon: **tüm Binance Vadeli pariteleri** (akış zaten tüm piyasa) + Bybit'te listedeki pariteler.
 - Büyük işlem: ilk 20 parite; eşik parite başına dinamik (son 24 saatteki işlem büyüklüğünün en büyük %0,1'i, en az 100 bin $) ya da sabit tablo. İlk sürüm: BTC/ETH 250 bin $, diğerleri 100 bin $.
 
-## Hacim ve saklama (tahmin)
+## Hacim ve saklama
+
+**Güncel (21 Ara 2026, ölçülen):** ücretsiz plan (500 MB) içinde kalmak için saklama kısaltıldı (`…20261221120000_likidasyon.sql`):
+
+| Tablo | Ölçülen büyüme | Saklama | Denge |
+|---|---|---|---|
+| `liq_log` (Binance tümü + Bybit ilk 200, ≥100 $) | Binance ~22 bin satır/gün, satır ~120 B; Bybit henüz ölçülmedi | **30 gün** | ~100–200 MB |
+| `flow_1m` | ~18 MB/gün | **3 gün** | ~55 MB |
+| `big_trades` | ~6 MB/gün | **7 gün** | ~40 MB |
+| `flow_1h` | ~1 MB/gün | **60 gün** | ~60 MB |
+| `flow_1s` | — | askıda, boş | 0 |
+
+Eski tahmin (ilk tasarım):
 
 | Tablo | Günlük satır (tahmin) | Günlük boyut | Saklama |
 |---|---|---|---|
