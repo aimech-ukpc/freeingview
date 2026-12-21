@@ -10,6 +10,10 @@ export const KOZ_TAIL = 'Kendi grafiğinde sen de çiz: Gogili\'de çizim sını
    Her biri "Gogili", "çiz" ve "sınırsız ve ücretsiz" içerir; ardından KOZ_END gelir. */
 export const KOZ_END = 'Grafiğe Türkçe sor, yapay zekâ üstüne çizsin. gogili nokta app';
 export const LINK = {
+  kcizgi: 'Gogili\'de fikrini yaz, yapay zekâ grafiğe çizsin. Kendi çizgilerin de sınırsız ve ücretsiz; yeni üyelere ilk ay Pro hediye.',
+  kema: 'Gogili\'de fikrini yaz, yapay zekâ göstergeyi grafiğe çizsin. Kendi çizgilerin de sınırsız ve ücretsiz; yeni üyelere ilk ay Pro hediye.',
+  khacim: 'Gogili\'de fikrini yaz, yapay zekâ işaretleri grafiğe çizsin. Kendi çizgilerin de sınırsız ve ücretsiz; yeni üyelere ilk ay Pro hediye.',
+  kalarm: 'Gogili\'de fikrini yaz, yapay zekâ grafiğe çizsin. Çizim ve alarm sınırsız ve ücretsiz; yeni üyelere ilk ay Pro hediye.',
   destek: 'Bu seviyeleri Gogili\'de grafiğe istediğin kadar çizebilirsin; çizim sınırsız ve ücretsiz, limitine ulaştın uyarısı çıkmaz.',
   trend: 'Gogili\'de trend çizgisini dipten dibe çiz, beğenmezsen sil, yenisini çiz; çizim sınırsız ve ücretsiz.',
   likidasyon: 'Gogili bu zorla kapanışları borsanın ham verisinden hesaplayıp grafiğin üstünde gösterir; grafik ve çizim sınırsız ve ücretsiz.',
@@ -35,7 +39,7 @@ export const LINK = {
   alarm: 'Gogili\'de seviyeni çiz, alarmını kur; fiyat gelince telefonuna bildirim gelir. Çizim de alarm da sınırsız ve ücretsiz, limitine ulaştın uyarısı çıkmaz.',
 };
 
-export const KICKER = { ders: 'GRAFİK DERSİ', tuzak: 'TRADER TUZAĞI', ipucu: 'GOGİLİ İPUCU' };
+export const KICKER = { konus: 'GRAFİKLE KONUŞ', ders: 'GRAFİK DERSİ', tuzak: 'TRADER TUZAĞI', ipucu: 'GOGİLİ İPUCU' };
 
 /* ───── küçük çizim parçaları ───── */
 const phone = (x, y, w = 300, h = 540, inner = '') => `<g transform="translate(${x - w / 2} ${y - h / 2})"><rect width="${w}" height="${h}" rx="44" fill="#121A24" ${SW}/><rect x="18" y="56" width="${w - 36}" height="${h - 110}" rx="16" fill="#E9F6FA"/><rect x="${w / 2 - 40}" y="22" width="80" height="14" rx="7" fill="#2A3442"/>${inner}</g>`;
@@ -507,8 +511,83 @@ export const SERI = [
 ];
 
 
+/* ───── Grafikle konuş (21 Aralık, Utku: "AI fikri odak olmalı", giriş: "Grafikle konuş") ─────
+   Her bölüm: koyu uygulama ekranında grafik, Türkçe istek yazılır, yapay zekâ grafikte yapar, cevabını yazar. */
+const KC = AI_CANDLES.map(([x, o, c, h, l]) => [x, o + 30, c + 30, h + 30, l + 30]);
+const konusBase = (req, w) => `
+  <g${a('istek', 'rise')}>${panel(80, 180, 920, 520, '#0B0F14')}<circle cx="132" cy="226" r="18" fill="none" stroke="${CY}" stroke-width="7"/><circle cx="146" cy="212" r="5" fill="${GN}"/>${T(166, 238, 'BTC/USDT', 32, '#E6EDF3', 'start')}
+   ${KC.map(c => candle(...c)).join('')}</g>
+  <g${a('yazdim', 'slideR')}>${bubble(120, 100, w, req, 44, WH, INK, 'yazdim', .3)}</g>`;
+const aiSays = (sc, s, d = 1.4) => `<g${a(sc, 'rise', { d, t: .4 })}><g transform="translate(110 790)"><path d="M30 -52 H${s.length * 23 + 130} a28 28 0 0 1 28 28 V24 a28 28 0 0 1 -28 28 H30 L-14 64 L0 24 V-24 a28 28 0 0 1 30 -28 Z" fill="#121A24" ${SW}/><circle cx="54" cy="0" r="18" fill="none" stroke="${CY}" stroke-width="7"/><text${a(sc, 'type', { d: d + .2, t: .8 })} x="92" y="13" ${FONT} font-size="38" fill="#E6EDF3">${s}</text></g></g>`;
+const aiStamp = sc => `<g${a(sc, 'pop wobble', { d: .2 })}>${pill(840, 250, 'yapay zekâ çizdi', CY, 30)}</g>`;
+const tri = (x, y, col = YL) => `<path d="M${x} ${y} l-18 -30 h36 Z" fill="${col}" stroke="#0B0F14" stroke-width="4"/>`;
+
+const KCIZGI = () => { const lo = Math.max(...KC.map(c => c[4])) + 8, hi = Math.min(...KC.map(c => c[3])) - 8;
+  return `${konusBase('Destek ve dirençleri çiz', 560)}${aiStamp('cizdi')}
+  <g${a('cizdi', 'draw', { d: .2, t: .8 })}><path id="kcl" d="M110 ${lo} H970" stroke="${GN}" stroke-width="10" stroke-linecap="round" fill="none"/></g>${pencil('cizdi', 'kcl', .2, .8)}
+  <g${a('cizdi', 'draw', { d: .9, t: .8 })}><path d="M110 ${hi} H970" stroke="${RD}" stroke-width="10" stroke-linecap="round" fill="none"/></g>
+  <g${a('cizdi', 'pop', { d: 1.1 })}>${pill(200, lo - 44, 'destek', GN, 30)}</g><g${a('cizdi', 'pop', { d: 1.6 })}>${pill(200, hi + 44, 'direnç', RD, 30)}</g>
+  ${aiSays('cizdi', 'Fiyat bu seviyelerden döndü.', 2)}`; };
+
+const KEMA = () => { const A = [[150, 470], [330, 520], [510, 500], [690, 420], [870, 340]], B = [[150, 420], [330, 460], [510, 500], [690, 470], [870, 430]];
+  return `${konusBase('EMA 20, 50\'yi yukarı kesince işaretle', 760)}${aiStamp('cizdi')}
+  <g${a('cizdi', 'draw', { d: .2, t: 1 })}>${line(A, CY, 8)}</g><g${a('cizdi', 'draw', { d: .6, t: 1 })}>${line(B, YL, 8)}</g>
+  <g${a('cizdi', 'pop', { d: 1.2 })}>${pill(220, 380, 'EMA 20', CY, 28)}</g><g${a('cizdi', 'pop', { d: 1.4 })}>${pill(400, 380, 'EMA 50', YL, 28)}</g>
+  <g${a('isaret', 'pop wobble')}>${tri(520, 470)}<circle cx="520" cy="500" r="34" fill="none" stroke="${YL}" stroke-width="7"/></g>
+  ${aiSays('isaret', 'Kesişimleri işaretledim.', .6)}`; };
+
+const KHACIM = () => { const V = [30, 26, 34, 24, 28, 36, 30, 90, 32, 28, 26, 96, 40];
+  return `${konusBase('Hacim 2 katına çıkınca işaretle', 680)}${aiStamp('cizdi')}
+  ${KC.map(([x], i) => `<g${a('cizdi', 'grow', { d: .2 + i * .05, t: .3 })}><rect x="${x - 18}" y="${690 - V[i]}" width="36" height="${V[i]}" rx="5" fill="${V[i] > 60 ? YL : '#5B6472'}"/></g>`).join('')}
+  <g${a('cizdi', 'growx', { d: .9, t: .5 })}><path d="M110 ${690 - 62} H970" stroke="${GY}" stroke-width="4" stroke-dasharray="14 10"/></g>
+  <g${a('isaret', 'pop wobble')}>${[7, 11].map(i => tri(KC[i][0], KC[i][3] - 14)).join('')}</g>
+  <g${a('isaret', 'pop', { d: .3 })}>${pill(700, 600, '2× ortalama', YL, 28)}</g>
+  ${aiSays('isaret', 'Hacmin patladığı mumlar bunlar.', .6)}`; };
+
+const KALARM = () => { const yv = Math.min(...KC.map(c => c[3])) - 26;
+  return `${konusBase('Bitcoin 100 bine gelince haber ver', 760)}${aiStamp('cizdi')}
+  <g${a('cizdi', 'growx', { d: .2, t: .6 })}><path d="M110 ${yv} H970" stroke="${YL}" stroke-width="8" stroke-dasharray="24 14"/></g>
+  <g${a('cizdi', 'pop', { d: .6 })}>${pill(220, yv + 44, '100.000', YL, 30)}</g>
+  <g${a('cizdi', 'pop ring', { d: .9, o: `900 ${yv - 20}` })}>${bell(900, yv - 4, .8)}</g>
+  <g${a('bildirim', 'drop', { t: .6 })}><g transform="translate(540 790)">${panel(-420, -64, 840, 128)}<circle cx="-350" cy="0" r="30" fill="#121A24"/><circle cx="-350" cy="0" r="14" fill="none" stroke="${CY}" stroke-width="5"/>${T(-300, -10, 'Gogili', 36, INK, 'start')}${T(-300, 36, 'BTC 100.000 seviyesine geldi', 30, '#6B7584', 'start')}</g></g>`; };
+
 /* Özel içerikler: sahneleri metne göre kurulu, metin sabit (AI yeniden yazmaz). Pazar ipucu sırasına da girerler (Utku, 18 Aralık: "İkisi de sıraya"). */
 export const OZEL = [
+  { ...S('kcizgi', 'konus', 'Çizgileri o çizsin', KCIZGI, [
+    { id: 'istek', big: 'Grafikle konuş', small: 'Türkçe yaz, yeter' },
+    { id: 'yazdim', cue: /^grafiğe|^yazdım/, big: '"Destek ve dirençleri çiz"', small: 'tek cümle' },
+    { id: 'cizdi', cue: /^yapay|^buldu/, big: 'Yapay zekâ çizdi', small: 'fiyatın döndüğü seviyeler' }],
+  ['Gogili\'de grafiğe Türkçe yazılan isteği yapay zekâ okur ve grafiğin üstüne çizer: destek ve direnç seviyeleri, trend çizgisi, Fibonacci.', 'Destek ve direnç, fiyatın tekrar tekrar döndüğü seviyelerdir.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru, kart istenmez.'],
+  'Grafikle konuş. Artık çizgi çizmek için fikrini yazman yeterli. Grafiğe yazdım: destek ve dirençleri çiz. Yapay zekâ fiyatın tekrar tekrar döndüğü seviyeleri buldu ve grafiğe çizdi.',
+  '#yapayzeka #grafik #destekdirenç',
+  `${LINK.kcizgi} gogili nokta app`), kicker: 'GRAFİKLE KONUŞ', shots: 'ai', fixed: true },
+  { ...S('kema', 'konus', 'İndikatörü sen anlat', KEMA, [
+    { id: 'istek', big: 'Grafikle konuş', small: 'kod yok, formül yok' },
+    { id: 'yazdim', cue: /^grafiğe|^yazdım/, big: '"EMA 20, 50\'yi kesince işaretle"', small: 'bir cümle' },
+    { id: 'cizdi', cue: /^yapay|^ekledi|^iki/, big: 'İki ortalama eklendi', small: 'EMA 20 ve EMA 50' },
+    { id: 'isaret', cue: /^her|^kesişim|^işaret/, big: 'Kesişimler işaretli', small: 'yazdığın kurala göre' }],
+  ['Gogili\'de yapay zekâ, Türkçe anlatılan isteğe göre grafiğe gösterge ekler ve kurala uyan mumları işaretler; kod yazmak gerekmez.', 'EMA üssel hareketli ortalamadır; EMA 20 ile EMA 50 sık kullanılan iki ortalamadır.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru, kart istenmez.'],
+  'Grafikle konuş. Artık indikatör yazmak için fikrini anlatman yeterli. Grafiğe yazdım: EMA 20, EMA 50\'yi yukarı kestiğinde işaretle. Yapay zekâ iki ortalamayı ekledi, her kesişimin üstüne işaret koydu. Kod yok, formül yok.',
+  '#yapayzeka #indikatör #ema',
+  `${LINK.kema} gogili nokta app`), kicker: 'GRAFİKLE KONUŞ', shots: 'ai', fixed: true },
+  { ...S('khacim', 'konus', 'Formülü o kursun', KHACIM, [
+    { id: 'istek', big: 'Grafikle konuş', small: 'formülü sen yazma' },
+    { id: 'yazdim', cue: /^grafiğe|^yazdım/, big: '"Hacim 2 katına çıkınca işaretle"', small: 'bir cümle' },
+    { id: 'cizdi', cue: /^yapay|^formülü|^kurdu/, big: 'Formülü kendisi kurdu', small: 'hacim ve ortalaması' },
+    { id: 'isaret', cue: /^hacmin|^patla|^tek/, big: 'Hacim patlamaları', small: 'mum mum işaretli' }],
+  ['Gogili\'de yapay zekâ, Türkçe anlatılan koşulu formüle çevirir ve koşula uyan mumları grafikte işaretler.', 'Hacim, seçilen sürede el değiştiren miktardır; ortalamasının çok üstüne çıkması dikkat çeken bir harekettir.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru, kart istenmez.'],
+  'Grafikle konuş. Artık formül yazmak için ne istediğini söylemen yeterli. Grafiğe yazdım: hacim ortalamanın iki katına çıkınca işaretle. Yapay zekâ formülü kendisi kurdu, hacmin patladığı mumları tek tek işaretledi.',
+  '#yapayzeka #hacim #grafik',
+  `${LINK.khacim} gogili nokta app`), kicker: 'GRAFİKLE KONUŞ', shots: 'ai', fixed: true },
+  { ...S('kalarm', 'konus', 'Alarmı o kursun', KALARM, [
+    { id: 'istek', big: 'Grafikle konuş', small: 'menü yok, ayar yok' },
+    { id: 'yazdim', cue: /^grafiğe|^yazdım/, big: '"100 bine gelince haber ver"', small: 'bir cümle' },
+    { id: 'cizdi', cue: /^yapay|^seviyeyi|^kurdu/, big: 'Seviye çizildi, alarm kuruldu', small: 'yapay zekâ yaptı' },
+    { id: 'bildirim', cue: /^fiyat|^telefon|^bildirim/, big: 'Bildirim gelir', small: 'fiyat oraya gelince' }],
+  ['Gogili\'de yapay zekâ, Türkçe yazılan isteğe göre fiyat alarmı kurar ve seviyeyi grafiğe çizer; fiyat oraya gelince telefona bildirim gelir.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru, kart istenmez.'],
+  'Grafikle konuş. Artık alarm kurmak için ne istediğini yazman yeterli. Grafiğe yazdım: Bitcoin 100 bine gelince haber ver. Yapay zekâ seviyeyi grafiğe çizdi ve alarmı kurdu. Fiyat oraya gelince telefonuna bildirim gelir.',
+  '#yapayzeka #bitcoin #alarm',
+  `${LINK.kalarm} gogili nokta app`), kicker: 'GRAFİKLE KONUŞ', shots: 'ai', fixed: true },
   { ...S('asistan', 'ipucu', 'Grafiğe sordum, çizdi', ASISTAN, [
     { id: 'yazdim', big: 'Tek bir soru', small: 'grafiğe, Türkçe' },
     { id: 'cizdi', cue: /^cevab|^yazmad|^grafiğin/, big: 'Cevabı çizdi', small: 'grafiğin tam üstüne' },
