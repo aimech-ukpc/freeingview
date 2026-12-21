@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gogili · Likidasyonlar</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0f14">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="icons/favicon-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+/* Likidasyon geçmişi: iş sunucusunun kaydettiği zorla kapanan pozisyonlar (liq_log, 30 gün). Deneme sayfası; ana uygulamadan bağımsız. */
+:root{--bg:#0b0f14;--lift:#111821;--rule:#1d2733;--ink:#e6e8f2;--soft:#b9c2d0;--mute:#7d8a9b;--long:#19c37d;--short:#f0475a;--px:#9fb3c8;--cyan:#22d3ee;
+  --disp:Outfit,Inter,system-ui,sans-serif;--body:Inter,system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);-webkit-text-size-adjust:100%}
+.wrap{max-width:960px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;gap:12px}
+.top a{display:grid;place-items:center;width:36px;height:36px;margin-left:-8px;color:var(--soft);text-decoration:none;border-radius:50%}
+.top a svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1{margin:0;font:600 22px/1 var(--disp)}
+.lead{margin:6px 0 0;color:var(--mute);font-size:13.5px;max-width:68ch}
+h2{margin:28px 0 4px;font:600 17px/1.3 var(--disp)}
+.sub{margin:0 0 10px;color:var(--mute);font-size:13px;max-width:68ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 0}
+select,.seg button{height:36px;border-radius:10px;border:1px solid var(--rule);background:var(--lift);color:var(--ink);font:500 14px var(--body);padding:0 10px}
+select{min-width:150px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--soft);cursor:pointer;padding:0 12px}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed="true"]{background:#1b2735;color:var(--ink)}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.kpi div{padding:12px;border-radius:12px;background:var(--lift);border:1px solid var(--rule);min-width:0}
+.kpi small{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px}
+.kpi b{display:block;margin-top:2px;font:600 19px/1.2 var(--disp);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi span{color:var(--mute);font-size:12px}
+i.k{display:inline-block;width:10px;height:10px;border-radius:2px}i.k.l{background:var(--long)}i.k.s{background:var(--short)}i.k.p{background:var(--px);height:2px}
+.chart{position:relative;margin-top:8px;border-radius:12px;background:var(--lift);border:1px solid var(--rule);padding:8px 4px 4px}
+.chart canvas{display:block;width:100%;touch-action:pan-y}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:6px 4px 0;color:var(--soft);font-size:12.5px}.legend span{display:inline-flex;align-items:center;gap:6px}
+.tip{position:absolute;pointer-events:none;z-index:2;padding:8px 10px;border-radius:8px;background:#0b0f14ee;border:1px solid var(--rule);font-size:12.5px;line-height:1.45;white-space:nowrap;display:none;font-variant-numeric:tabular-nums}
+.tip b{font-weight:600}
+.tw{overflow-x:auto;margin:8px -16px 0;padding:0 16px}
+table{width:100%;min-width:max-content;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--mute);text-align:right;padding:6px 0 6px 14px;border-bottom:1px solid var(--rule);white-space:nowrap}
+td{text-align:right;padding:7px 0 7px 14px;border-bottom:1px solid rgba(29,39,51,.7);white-space:nowrap;color:var(--soft)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td b{color:var(--ink);font-weight:600}
+td button{all:unset;cursor:pointer;color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
+.L::before,.S::before{content:'';display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--long)}.S::before{background:var(--short)}.mute{color:var(--mute)}
+.empty{padding:16px;border-radius:12px;border:1px dashed var(--rule);color:var(--mute);font-size:13.5px;margin-top:12px}
+.note{margin-top:28px;color:var(--mute);font-size:12.5px;max-width:72ch}.note p{margin:6px 0}
+@media (max-width:640px){.kpi{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body data-page="likidasyon">
+<div class="wrap">
+  <header class="top"><button class="gnTrig" type="button" data-gnav aria-label="Gogili menüsü"><span class="gnMk"></span><span class="gnHint" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 5h10M3 8h10M3 11h10"/></svg></span></button><h1>Likidasyonlar</h1></header>
+  <p class="lead">Binance ve Bybit vadelide zorla kapatılan pozisyonların kaydı, son 30 güne kadar. Long likidasyon: fiyat düşerken kapatılan alış pozisyonu; short likidasyon: fiyat yükselirken kapatılan satış pozisyonu.</p>
+
+  <div class="bar">
+    <select id="sym" aria-label="Parite"></select>
+    <div class="seg" id="rng" role="group" aria-label="Süre"><button data-h="24">24 sa</button><button data-h="72">3 gün</button><button data-h="168">7 gün</button><button data-h="720">30 gün</button></div>
+    <div class="seg" id="exs" role="group" aria-label="Borsa"><button data-ex="">İki borsa</button><button data-ex="binancef">Binance</button><button data-ex="bybitl">Bybit</button></div>
+  </div>
+
+  <div class="kpi" id="kpi"></div>
+  <div id="msg"></div>
+
+  <section id="secPx">
+    <h2>Fiyat</h2>
+    <div class="chart"><canvas id="cPx" height="150" aria-label="Fiyat grafiği"></canvas><div class="tip" id="tPx"></div></div>
+  </section>
+
+  <h2>Zaman çizelgesi</h2>
+  <p class="sub" id="subT">Her çubuk bir zaman aralığındaki toplam. Yukarı: short likidasyon, aşağı: long likidasyon.</p>
+  <div class="chart"><canvas id="cT" height="220" aria-label="Likidasyon zaman çizelgesi"></canvas><div class="tip" id="tT"></div>
+    <div class="legend"><span><i class="k s"></i>Short likidasyon (yukarı)</span><span><i class="k l"></i>Long likidasyon (aşağı)</span></div></div>
+
+  <section id="secLv">
+    <h2>Fiyat seviyesi haritası</h2>
+    <p class="sub">Seçili sürede likidasyonların gerçekleştiği fiyatlar. Sol: long, sağ: short. Kesikli çizgi son fiyat.</p>
+    <div class="chart"><canvas id="cL" height="360" aria-label="Fiyat seviyesi haritası"></canvas><div class="tip" id="tL"></div>
+      <div class="legend"><span><i class="k l"></i>Long likidasyon (sol)</span><span><i class="k s"></i>Short likidasyon (sağ)</span></div></div>
+  </section>
+
+  <h2>En büyük likidasyonlar</h2>
+  <div class="tw"><table id="tBig"></table></div>
+
+  <h2>Son 24 saatte en çok likidasyon olan pariteler</h2>
+  <div class="tw"><table id="tTop"></table></div>
+
+  <div class="note">
+    <p>Kaynak: borsaların herkese açık likidasyon akışları, Gogili iş sunucusu kaydeder. Binance: tüm USDT ve coin vadeli pariteler. Bybit: 24 saatlik hacme göre ilk 200 USDT vadeli parite (21 Aralık'tan itibaren). 100 $ altı likidasyonlar kaydedilmez (toplam değerin yaklaşık binde 3'ü).</p>
+    <p>Binance her parite için saniyede en fazla bir likidasyon yayınlar; yoğun anlarda gerçek toplam burada görünenden yüksek olabilir. Kayıt kesintisinde (sunucu güncellemesi, bağlantı kopması) birkaç saniye eksik olabilir. Bybit fiyatı iflas fiyatıdır.</p>
+    <p>Bu sayfa ölçümdür; al/sat önerisi değildir. Geçmiş, geleceğin garantisi değildir.</p>
+  </div>
+</div>
+<script src="nav.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), C = window.TFA_CFG || {}, Q = new URLSearchParams(location.search);
+const st = {sym: (Q.get('sym') || 'BTCUSDT').toUpperCase().replace(/[^A-Z0-9]/g, ''), h: [24, 72, 168, 720].includes(+Q.get('h')) ? +Q.get('h') : 24, ex: ['binancef', 'bybitl'].includes(Q.get('ex')) ? Q.get('ex') : ''};
+if (Q.get('sym') === '') st.sym = '';
+const BUCKET = {24: 15, 72: 60, 168: 120, 720: 360}, KTF = {24: ['15m', 15], 72: ['1h', 60], 168: ['2h', 120], 720: ['6h', 360]};
+const EXN = {binancef: 'Binance', bybitl: 'Bybit'};
+const usd = v => { if (!Number.isFinite(v)) return '—'; const a = Math.abs(v);
+  return a >= 1e9 ? (v / 1e9).toLocaleString('tr-TR', {maximumFractionDigits: 2}) + ' Mr $' : a >= 1e6 ? (v / 1e6).toLocaleString('tr-TR', {maximumFractionDigits: 2}) + ' Mn $' : a >= 1e3 ? (v / 1e3).toLocaleString('tr-TR', {maximumFractionDigits: 1}) + ' B $' : Math.round(v).toLocaleString('tr-TR') + ' $'; };
+const pxf = v => !Number.isFinite(v) ? '—' : v.toLocaleString('tr-TR', {maximumSignificantDigits: v >= 1000 ? 7 : 5});
+const nf = v => Number.isFinite(v) ? v.toLocaleString('tr-TR') : '—';
+const TZ = 'Europe/Istanbul';
+const tFmt = (s, o) => new Intl.DateTimeFormat('tr-TR', {timeZone: TZ, ...o}).format(new Date(s * 1000));
+const when = s => tFmt(s, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+const base = s => s.replace(/USDT$/, '');
+let data = null, kl = [], reqN = 0;
+window.__liq = () => ({st, data, kl});
+
+/* ---------- denetimler ---------- */
+function pressed(){ for (const b of $('rng').children) b.setAttribute('aria-pressed', +b.dataset.h === st.h); for (const b of $('exs').children) b.setAttribute('aria-pressed', b.dataset.ex === st.ex); }
+function fillSel(top){
+  const syms = [...new Set(['BTCUSDT', 'ETHUSDT', 'SOLUSDT', ...(top || []).map(r => r[0]), st.sym].filter(Boolean))];
+  $('sym').innerHTML = `<option value="">Tüm piyasa</option>` + syms.map(s => `<option value="${s}">${base(s)}</option>`).join('');
+  $('sym').value = st.sym;
+}
+function go(){ const u = new URL(location.href); u.searchParams.set('sym', st.sym); u.searchParams.set('h', st.h); st.ex ? u.searchParams.set('ex', st.ex) : u.searchParams.delete('ex'); history.replaceState(null, '', u); pressed(); load(); }
+$('rng').onclick = e => { const b = e.target.closest('button'); if (b){ st.h = +b.dataset.h; go(); } };
+$('exs').onclick = e => { const b = e.target.closest('button'); if (b){ st.ex = b.dataset.ex; go(); } };
+$('sym').onchange = () => { st.sym = $('sym').value; go(); };
+$('tTop').onclick = e => { const b = e.target.closest('button[data-s]'); if (b){ st.sym = b.dataset.s; fillSel(data && data.top); go(); scrollTo({top: 0, behavior: 'smooth'}); } };
+
+/* ---------- veri ---------- */
+async function rpc(){
+  const r = await fetch(C.supabaseUrl + '/rest/v1/rpc/liq_view', {method: 'POST', headers: {apikey: C.supabaseKey, Authorization: 'Bearer ' + C.supabaseKey, 'Content-Type': 'application/json'},
+    body: JSON.stringify({p_sym: st.sym || null, p_hours: st.h, p_ex: st.ex || null, p_bucket_min: BUCKET[st.h], p_bins: 48})});
+  if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
+}
+/* fiyat: tarayıcıdan borsa mumları (Binance vadeli; olmazsa Bybit) */
+async function klines(sym, h){
+  const [tf, m] = KTF[h], n = Math.ceil(h * 60 / m) + 1, from = Date.now() - h * 3600e3;
+  try { const r = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${sym}&interval=${tf}&startTime=${from}&limit=${Math.min(n, 1500)}`);
+    if (r.ok){ const j = await r.json(); if (Array.isArray(j) && j.length) return j.map(k => [k[0] / 1000, +k[2], +k[3], +k[4]]); } } catch {}
+  try { const iv = {'15m': '15', '1h': '60', '2h': '120', '6h': '360'}[tf], r = await fetch(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${sym}&interval=${iv}&start=${from}&limit=${Math.min(n, 1000)}`);
+    if (r.ok){ const j = await r.json(), L = j && j.result && j.result.list; if (L && L.length) return L.map(k => [+k[0] / 1000, +k[2], +k[3], +k[4]]).reverse(); } } catch {}
+  return [];
+}
+async function load(){
+  if (!C.supabaseUrl){ $('msg').innerHTML = '<div class="empty">Bağlantı ayarı yok.</div>'; return; }
+  const my = ++reqN; $('msg').innerHTML = ''; document.body.style.cursor = 'progress';
+  const kp = st.sym ? klines(st.sym, st.h) : Promise.resolve([]);
+  try { const d = await rpc(); if (my !== reqN) return; if (d.error) throw new Error(d.error); data = d; }
+  catch(e){ if (my !== reqN) return; data = null; $('msg').innerHTML = `<div class="empty">Kayıtlar alınamadı (${e.message || e}). Sayfayı yenilemeyi dene.</div>`; document.body.style.cursor = ''; return; }
+  kl = await kp; if (my !== reqN) return; document.body.style.cursor = '';
+  render();
+}
+
+/* ---------- çizim ---------- */
+function canvas(id){ const c = $(id), r = c.getBoundingClientRect(), d = devicePixelRatio || 1, H = +c.getAttribute('height');
+  c.style.height = H + 'px'; c.width = Math.round(r.width * d); c.height = Math.round(H * d); const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.font = '11px Inter,system-ui,sans-serif'; return {g, W: r.width, H}; }
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const nice = v => { if (!(v > 0)) return 1; const p = 10 ** Math.floor(Math.log10(v)), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
+function rr(g, x, y, w, h, up){ const r = Math.min(4, w / 2, Math.abs(h)); if (h <= 0) return; g.beginPath();   // veri ucu yuvarlak, taban düz
+  if (up){ g.moveTo(x, y + h); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h); }
+  else { g.moveTo(x, y); g.lineTo(x, y + h - r); g.quadraticCurveTo(x, y + h, x + r, y + h); g.lineTo(x + w - r, y + h); g.quadraticCurveTo(x + w, y + h, x + w, y + h - r); g.lineTo(x + w, y); }
+  g.closePath(); g.fill(); }
+const PAD = {l: 8, r: 64};   // sağda eksen yazıları (fiyat paneliyle hizalı)
+function xOf(W, t){ return PAD.l + (t - data.from) / (data.to - data.from) * (W - PAD.l - PAD.r); }
+function tAxis(g, W, y){ g.fillStyle = css('--mute'); g.textAlign = 'center'; const span = data.to - data.from, step = span <= 86400 ? 4 * 3600 : span <= 3 * 86400 ? 12 * 3600 : span <= 7 * 86400 ? 86400 : 5 * 86400;
+  const off = 3 * 3600; for (let t = Math.ceil((data.from + off) / step) * step - off; t < data.to; t += step){ const x = xOf(W, t); if (x < 30 || x > W - PAD.r - 20) continue;
+    g.fillText(step < 86400 ? tFmt(t, {hour: '2-digit', minute: '2-digit'}) : tFmt(t, {day: 'numeric', month: 'short'}), x, y); } }
+
+function buckets(){ const m = new Map(), b = data.bucket_min * 60;
+  for (const [t, ex, l, s, n] of data.series){ const o = m.get(t) || {t, l: 0, s: 0, n: 0, by: {}}; o.l += l; o.s += s; o.n += n; o.by[ex] = {l, s, n}; m.set(t, o); }
+  return {list: [...m.values()].sort((a, b) => a.t - b.t), b}; }
+
+function drawT(){
+  const {g, W, H} = canvas('cT'), {list, b} = buckets(), top = 8, bot = H - 22, mid = (top + bot) / 2;
+  const mx = nice(Math.max(1, ...list.map(o => Math.max(o.l, o.s)))), k = (mid - top) / mx;
+  g.strokeStyle = css('--rule'); g.lineWidth = 1; g.fillStyle = css('--mute'); g.textAlign = 'left';
+  for (const v of [mx, mx / 2]){ for (const y of [mid - v * k, mid + v * k]){ g.beginPath(); g.moveTo(PAD.l, Math.round(y) + .5); g.lineTo(W - PAD.r, Math.round(y) + .5); g.globalAlpha = .5; g.stroke(); g.globalAlpha = 1; g.fillText(usd(v), W - PAD.r + 6, y + 4); } }
+  const bw = Math.max(1, (W - PAD.l - PAD.r) * b / (data.to - data.from) - 2);
+  for (const o of list){ const x = xOf(W, o.t) + 1;
+    g.fillStyle = css('--short'); rr(g, x, mid - 1 - o.s * k, bw, o.s * k, true);
+    g.fillStyle = css('--long'); rr(g, x, mid + 1, bw, o.l * k, false); }
+  g.strokeStyle = css('--soft'); g.beginPath(); g.moveTo(PAD.l, mid + .5); g.lineTo(W - PAD.r, mid + .5); g.stroke();
+  tAxis(g, W, H - 6);
+  hoverT.list = list; hoverT.b = b; hoverT.W = W;
+}
+const hoverT = {list: [], b: 0, W: 0};
+$('cT').onpointermove = e => { const c = $('cT'), r = c.getBoundingClientRect(), x = e.clientX - r.left, tip = $('tT'); if (!data){ tip.style.display = 'none'; return; }
+  const t = data.from + (x - PAD.l) / (hoverT.W - PAD.l - PAD.r) * (data.to - data.from), o = hoverT.list.find(o => t >= o.t && t < o.t + hoverT.b);
+  if (!o){ tip.style.display = 'none'; return; }
+  const ex = Object.entries(o.by).map(([e, v]) => `<br><span class="mute">${EXN[e]}: ${usd(v.l)} / ${usd(v.s)}</span>`).join('');
+  tip.innerHTML = `<b>${when(o.t)} – ${tFmt(o.t + hoverT.b, {hour: '2-digit', minute: '2-digit'})}</b><br><i class="k s"></i> Short ${usd(o.s)}<br><i class="k l"></i> Long ${usd(o.l)}<br><span class="mute">${nf(o.n)} olay</span>${Object.keys(o.by).length > 1 ? ex : ''}`;
+  place(tip, x, 20, r.width); };
+$('cT').onpointerleave = () => $('tT').style.display = 'none';
+function place(tip, x, y, W){ tip.style.display = 'block'; const w = tip.offsetWidth; tip.style.left = Math.max(4, Math.min(W - w - 4, x + 12 > W - w - 4 ? x - w - 12 : x + 12)) + 'px'; tip.style.top = y + 'px'; }
+
+function drawPx(){
+  const {g, W, H} = canvas('cPx'), top = 8, bot = H - 22; if (!kl.length) return;
+  const lo = Math.min(...kl.map(k => k[2])), hi = Math.max(...kl.map(k => k[1])), y = v => bot - (v - lo) / (hi - lo || 1) * (bot - top);
+  g.fillStyle = css('--mute'); g.textAlign = 'left'; g.strokeStyle = css('--rule');
+  for (const v of [lo, (lo + hi) / 2, hi]){ g.globalAlpha = .5; g.beginPath(); g.moveTo(PAD.l, Math.round(y(v)) + .5); g.lineTo(W - PAD.r, Math.round(y(v)) + .5); g.stroke(); g.globalAlpha = 1; g.fillText(pxf(v), W - PAD.r + 6, y(v) + 4); }
+  const m = KTF[st.h][1] * 60; g.strokeStyle = css('--px'); g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath();
+  kl.forEach((k, i) => { const x = xOf(W, k[0] + m / 2); i ? g.lineTo(x, y(k[3])) : g.moveTo(x, y(k[3])); }); g.stroke();
+  tAxis(g, W, H - 6);
+}
+$('cPx').onpointermove = e => { const r = $('cPx').getBoundingClientRect(), x = e.clientX - r.left, tip = $('tPx'); if (!data || !kl.length){ tip.style.display = 'none'; return; }
+  const t = data.from + (x - PAD.l) / (r.width - PAD.l - PAD.r) * (data.to - data.from), m = KTF[st.h][1] * 60, k = kl.find(k => t >= k[0] && t < k[0] + m);
+  if (!k){ tip.style.display = 'none'; return; } tip.innerHTML = `<b>${when(k[0])}</b><br>Kapanış ${pxf(k[3])}<br><span class="mute">Yüksek ${pxf(k[1])} · Düşük ${pxf(k[2])}</span>`; place(tip, x, 10, r.width); };
+$('cPx').onpointerleave = () => $('tPx').style.display = 'none';
+
+function drawL(){
+  const {g, W, H} = canvas('cL'), Lv = data.levels; if (!Lv) return;
+  const n = Lv.bins, step = (Lv.hi - Lv.lo) / n, rows = new Map(Lv.rows.map(r => [r[0], r])), top = 6, bot = H - 6, rowH = (bot - top) / n, axisW = 74, cx = (W - axisW) / 2;
+  const mx = Math.max(1, ...Lv.rows.map(r => Math.max(r[1], r[2]))), k = (cx - 8) / mx, yOf = p => bot - (p - Lv.lo) / (Lv.hi - Lv.lo) * (bot - top);
+  for (let i = 1; i <= n; i++){ const r = rows.get(i); if (!r) continue; const y = bot - i * rowH + 1, h = Math.max(1, rowH - 2);
+    g.fillStyle = css('--long'); if (r[1] > 0){ const w = Math.max(1, r[1] * k); g.fillRect(cx - 1 - w, y, w, h); }
+    g.fillStyle = css('--short'); if (r[2] > 0){ const w = Math.max(1, r[2] * k); g.fillRect(cx + 1, y, w, h); } }
+  g.strokeStyle = css('--soft'); g.beginPath(); g.moveTo(cx + .5, top); g.lineTo(cx + .5, bot); g.stroke();
+  g.fillStyle = css('--mute'); g.textAlign = 'left'; const ts = nice((Lv.hi - Lv.lo) / 6);
+  const last = kl.length ? kl[kl.length - 1][3] : null;
+  for (let p = Math.ceil(Lv.lo / ts) * ts; p <= Lv.hi; p += ts) if (!last || Math.abs(yOf(p) - yOf(last)) > 16) g.fillText(pxf(p), W - axisW + 8, yOf(p) + 4);
+  if (last && last >= Lv.lo && last <= Lv.hi){ const y = Math.round(yOf(last)) + .5; g.strokeStyle = css('--ink'); g.setLineDash([4, 4]); g.beginPath(); g.moveTo(0, y); g.lineTo(W - axisW, y); g.stroke(); g.setLineDash([]);
+    g.fillStyle = css('--ink'); g.fillText(pxf(last), W - axisW + 8, y - 6); }
+  hoverL.k = {n, step, rows, top, bot, rowH, Lv};
+}
+const hoverL = {k: null};
+$('cL').onpointermove = e => { const r = $('cL').getBoundingClientRect(), y = e.clientY - r.top, tip = $('tL'), K = hoverL.k; if (!K){ tip.style.display = 'none'; return; }
+  const i = Math.floor((K.bot - y) / K.rowH) + 1, row = K.rows.get(i); if (!row){ tip.style.display = 'none'; return; }
+  const a = K.Lv.lo + (i - 1) * K.step, b = a + K.step;
+  tip.innerHTML = `<b>${pxf(a)} – ${pxf(b)}</b><br><i class="k l"></i> Long ${usd(row[1])}<br><i class="k s"></i> Short ${usd(row[2])}<br><span class="mute">${nf(row[3])} olay</span>`; place(tip, e.clientX - r.left, Math.max(4, y - 40), r.width); };
+$('cL').onpointerleave = () => $('tL').style.display = 'none';
+
+function render(){
+  fillSel(data.top);
+  const L = data.series.reduce((a, r) => a + r[2], 0), S = data.series.reduce((a, r) => a + r[3], 0), N = data.series.reduce((a, r) => a + r[4], 0), big = data.big[0];
+  const span = {24: 'son 24 saat', 72: 'son 3 gün', 168: 'son 7 gün', 720: 'son 30 gün'}[st.h], who = (st.sym ? base(st.sym) : 'Tüm piyasa') + (st.ex ? ' · ' + EXN[st.ex] : '');
+  $('kpi').innerHTML = `<div><small><i class="k l"></i>Long likidasyon</small><b>${usd(L)}</b><span>${who}, ${span}</span></div>
+    <div><small><i class="k s"></i>Short likidasyon</small><b>${usd(S)}</b><span>${L + S > 0 ? `toplamın %${Math.round(S / (L + S) * 100)}'i` : '—'}</span></div>
+    <div><small>Olay sayısı</small><b>${nf(N)}</b><span>100 $ ve üstü</span></div>
+    <div><small>En büyük tek likidasyon</small><b>${big ? usd(big[5]) : '—'}</b><span>${big ? `${base(big[2])} ${big[3] === 'long' ? 'long' : 'short'} · ${EXN[big[1]]}` : '—'}</span></div>`;
+  const has = data.series.length > 0;
+  $('msg').innerHTML = has ? '' : `<div class="empty">Bu seçimde kayıtlı likidasyon yok.${st.ex === 'bybitl' ? ' Bybit kaydı 21 Aralık\'ta başladı.' : ''}</div>`;
+  $('subT').textContent = `Her çubuk ${data.bucket_min >= 60 ? data.bucket_min / 60 + ' saatlik' : data.bucket_min + ' dakikalık'} toplam (Türkiye saati). Yukarı: short likidasyon, aşağı: long likidasyon.`;
+  $('secPx').hidden = !st.sym || !kl.length; $('secLv').hidden = !st.sym || !data.levels;
+  drawT(); if (!$('secPx').hidden) drawPx(); if (!$('secLv').hidden) drawL();
+  $('tBig').innerHTML = `<tr><th>Zaman</th><th>Parite</th><th>Borsa</th><th>Yön</th><th>Fiyat</th><th>Tutar</th></tr>` + (data.big.length ? data.big.map(([t, ex, s, side, px, u]) =>
+    `<tr><td>${when(t)}</td><td><b>${base(s)}</b></td><td>${EXN[ex]}</td><td class="${side === 'long' ? 'L' : 'S'}">${side === 'long' ? 'Long' : 'Short'}</td><td>${pxf(+px)}</td><td><b>${usd(u)}</b></td></tr>`).join('') : '<tr><td colspan="6" class="mute">Kayıt yok</td></tr>');
+  $('tTop').innerHTML = `<tr><th>Parite</th><th>Long</th><th>Short</th><th>Toplam</th><th>Olay</th></tr>` + data.top.map(([s, l, sh, n]) =>
+    `<tr><td><button data-s="${s}">${base(s)}</button></td><td class="L">${usd(l)}</td><td class="S">${usd(sh)}</td><td><b>${usd(l + sh)}</b></td><td>${nf(n)}</td></tr>`).join('');
+}
+for (const id of ['cT', 'cPx', 'cL']) $(id).onpointerdown = $(id).onpointermove;   // telefonda dokununca da
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => data && render(), 150); });
+pressed(); fillSel([]); load();
+}
+</script>
+</body>
+</html>

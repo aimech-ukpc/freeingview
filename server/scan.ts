@@ -76,6 +76,10 @@ async function bybitKlines(sym: string, tf: string, limit: number): Promise<Bar[
   const iv = BYBIT_TF[tf]; if (!iv) throw new Error(tf + ': Bybit aralığı yok');
   return parseBybitKlines((await bybitGet(`/v5/market/kline?category=linear&symbol=${sym}&interval=${iv}&limit=${Math.min(limit, 1000)}`)).list);
 }
+/* Bybit USDT vadeli: 24 saatlik işlem hacmine göre ilk n (likidasyon kaydı için). Vadeli (tarihli) kontratlar ve USDC hariç. */
+export const pickBybitTop = (list: { symbol: string; turnover24h: string }[], n: number) =>
+  pickTop((list ?? []).map(t => ({ s: t.symbol, q: +t.turnover24h || 0 })), n);
+export async function bybitTop(n: number): Promise<string[]> { return pickBybitTop((await bybitGet('/v5/market/tickers?category=linear')).list, n); }
 /* açık pozisyon (OI), son 2 × 5 dk; Binance biçiminde (eskiden yeniye, sumOpenInterest) */
 export async function openInterest(sym: string): Promise<{ sumOpenInterest: string; timestamp: number }[]> {
   const r = await binanceGet(`/futures/data/openInterestHist?symbol=${sym}&period=5m&limit=2`, 8000);

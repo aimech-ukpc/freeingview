@@ -35,7 +35,7 @@ Deno.test('brifing ölçümleri: 24s değişim, eğilim, en yakın dönüş nokt
 });
 
 /* ---- Binance REST bölge engeli (451) → yedek kaynaklar ---- */
-import { pickTop, parseBybitKlines, parseBybitOI, klines, openInterest, binanceRestOk, src } from './scan.ts';
+import { pickTop, pickBybitTop, parseBybitKlines, parseBybitOI, klines, openInterest, binanceRestOk, src } from './scan.ts';
 
 Deno.test('pickTop: yalnızca USDT pariteleri, hacme göre', () => {
   assertEquals(pickTop([{ s: 'ETHUSDT', q: 5 }, { s: 'BTCUSDT', q: 9 }, { s: 'BTCUSDC', q: 99 }, { s: 'XYZUSDT_260327', q: 50 }, { s: 'SOLUSDT', q: 1 }], 2), ['BTCUSDT', 'ETHUSDT']);
@@ -62,4 +62,9 @@ Deno.test('451 gelince Binance bir saat denenmez, mum ve OI Bybit\'ten gelir', a
     assertEquals(calls.filter(u => u.includes('binance')).length, 1);
     assertEquals((await openInterest('BTCUSDT')).map(x => x.sumOpenInterest), ['100', '200']);
   } finally { globalThis.fetch = real; src.blocked_at = 0; src.binance_rest = 'deneniyor'; }
+});
+Deno.test('pickBybitTop: Bybit listesi, USDT sürekli vadeli, hacme göre; tarihli ve USDC hariç', () => {
+  const list = [{ symbol: 'ETHUSDT', turnover24h: '5' }, { symbol: 'BTCUSDT', turnover24h: '9' }, { symbol: 'BTCPERP', turnover24h: '99' }, { symbol: 'BTCUSDT-26DEC26', turnover24h: '50' }, { symbol: 'SOLUSDT', turnover24h: '' }];
+  assertEquals(pickBybitTop(list, 3), ['BTCUSDT', 'ETHUSDT', 'SOLUSDT']);
+  assertEquals(pickBybitTop(undefined as any, 3), []);
 });

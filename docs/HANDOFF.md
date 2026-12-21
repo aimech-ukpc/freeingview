@@ -3,7 +3,10 @@
 > Bu projeyi başka bir oturumun ya da geliştiricinin kaldığı yerden sürdürmesi için. **Son güncelleme: 17 Aralık 2026.** Yeni oturum önce §0'ı okusun.
 > Önce oku: ürün için `docs/tfa-urun-ozeti.md`, lansman durumu için `docs/lansman.md`, Pro sunucusu için `docs/sunucu-mimarisi.md`, alış/satış ve likidasyon kaydı için `docs/veri-kaydi.md`, haber/paylaşım takibi için `docs/haber-modulu.md` (askıda), Fourier akış süzgeci için `docs/akis-suzgeci.md`, araştırma laboratuvarı (iç araç, işlem bandı) için `docs/arastirma-lab.md`.
 
-## 0. Son durum (17 Aralık 2026) — buradan başla
+## 0. Son durum (21 Aralık 2026) — buradan başla
+
+**21 Ara — frekans askıda, yer likidasyon kaydına** (ürün sahibi kararı): saniyelik akış (`flow_1s`) verisi silindi, sunucuda `FLOW1S=0`; kod, tablo ve hesap tekniği duruyor (yeniden açmak: `FLOW1S=1`). Bu yüzden gece lab hesabı (`lab_daily`) de durdu; işlem bandı (TAPE) sürüyor. Likidasyon: Binance tümü + Bybit hacimce ilk 200 parite (`LIQ_BYBIT`), 100 $ altı yazılmaz, 30 gün saklanır. Ayrı deneme ekranı `likidasyon.html` (zaman çizelgesi + fiyat seviyesi haritası, `liq_view`); yan menüde Frekans'ın yerini aldı (`frekans.html` adresle açılır, menüde yok). Saklama kısaldı: `flow_1m` 3 gün, `big_trades` 7 gün, `flow_1h` 60 gün (`…20261221120000_likidasyon.sql`). Ücretsiz planda (500 MB) beklenen denge ~350 MB.
+
 
 **Marka:** ürün artık **Gogili**; alan adı **https://gogili.app** (`CNAME`, GitHub Pages `main`'den). Kodda `tfa` önekli anahtarlar (`tfaInds`, `__tfa`, `tfa-v52`…) bilerek değiştirilmedi.
 
@@ -64,8 +67,9 @@
 | `gizlilik.html`, `kosullar.html` | KVKK aydınlatma ve kullanım koşulları **taslakları**: `[köşeli]` alanlar boş, hukuk kontrolü bekliyor. Girişte koşullar onayı metni var |
 | `404.html`, `robots.txt`, `sitemap.xml`, `img/og.jpg` | Arama/paylaşım. `robots.txt` ancak kök alan adında etkili (github.io alt yolunda değil) |
 | `ai.html`, `yeni.html` | `app.html`'e yönlendirme |
-| `frekans.html` | Frekans/Fourier ekranı (deneysel; ana akışta bağlantı yok). Test kancası `?test=1` → `__fr` |
+| `frekans.html` | Frekans/Fourier ekranı (askıda; 21 Ara'dan beri menüde yok, adresle açılır). Test kancası `?test=1` → `__fr` |
 | `izleme.html` | Sunucu izleme: işlem bandı saat şeritleri (48 saat), kayıtlar, sunucu durumu. `/ozet` okur. `__iz` |
+| `likidasyon.html` | Likidasyon geçmişi (deneme, yan menüde): parite/tüm piyasa, 24 sa–30 gün, borsa seçimi; zaman çizelgesi, fiyat seviyesi haritası, en büyükler, son 24 saatin en çok likidasyon olan 30 paritesi. `liq_view` okur (anon); fiyat tarayıcıdan Binance/Bybit mumu. `__liq` |
 | `lab.html` | Laboratuvar: akış süzgeci doğrulaması (karar + günlük IC), veri kalitesi, günlük spektral özet. `lab_daily` okur (anon) |
 | `arsiv/` | Eski sayfalar ve reddedilen denemeler (`arsiv/README.md`). Servis çalışanı kaydetmezler |
 
@@ -97,6 +101,7 @@
 | `…20261214120000_akis_saniye.sql` | **Saniyelik akış kaydı** (akış süzgeci doğrulaması): `flow_1s` (parite + dakika başına 60'lık diziler: alış $, satış $, işlem sayısı, fiyat; yalnızca service_role), `flow1s_write(jsonb)`, 14 gün saklama (`tfa-flow1s-clean`). Boş; iş sunucusu `FLOW1S=1` ile yazar |
 | `…20261215120000_frekans_okuma.sql` | **Frekans okuma kapısı**: `flow1s_recent(p_sym, p_min)` — tek paritenin en fazla son 20 dk saniyelik akışı (alış $, satış $, işlem sayısı; fiyat yok), girişsiz de çağrılabilir. `flow_1s` tablosu kapalı kalır. `frekans.html` açılışta bunu okur |
 | `…20261216120000_lab.sql` | **Laboratuvar:** `lab_daily` (day, sym, kind ∈ quality/flow_ic/spectral/lag, data jsonb, version); herkes okur, yalnızca sunucu yazar |
+| `…20261221120000_likidasyon.sql` | **Frekans askıda, likidasyon kaydı (21 Ara):** `flow_1s` boşaltıldı; `liq_log` yeniden kuruldu (id/qty yok, 100 $ altı yok, 30 gün, dizin `(sym,t)` + BRIN `t`); `rec_write` buna göre; saklama `flow_1m` 3 g, `big_trades` 7 g, `flow_1h` 60 g (CLUSTER ile dosyalar sıkıştırıldı); okuma `liq_view(p_sym, p_hours≤720, p_ex, p_bucket_min, p_bins)` → jsonb (series, levels, big, top), girişsiz |
 | `…20261220120000_guvenlik_3.sql` | **Güvenlik taraması (20 Ara):** hediye Pro için e-posta sadeleştirme (`email_norm`: +etiket, Gmail noktaları) ve tek kullanımlık alan adı engeli (`email_disposable`); `alerts-run` yalnızca `x-cron-key` ile (anahtar `app_kv.cron_key`, `tfa-alerts` zamanlayıcısı gönderir); yazma kuralı olmayan 14 tabloda anon/authenticated yazma yetkisi geri alındı |
 | `…20261207200000_olcum.sql` | `events` (anonim ölçüm), `track_event` (ad listesi, `open` günde bir, dakikada 3000 genel sınır), `admin_metrics`, 180 gün temizlik |
 | `supabase/functions/ai/index.ts` | AI aracı: kullanıcı doğrulama → hız sınırları (kullanıcı 6/dk, genel 60/dk; hak düşmeden önce) → kota → model zinciri (her hatada sıradaki; JSON modu reddedilirse düz) → 45 sn zaman aşımı, hata olursa hak iadesi. `fix:true` takip turu: son normal soru 120 sn içinde ve ondan sonra ≤1 takip varsa ücretsiz |

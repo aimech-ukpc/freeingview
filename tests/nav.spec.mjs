@@ -22,7 +22,7 @@ test('logo yan menüyü açar; giriş düğmesi üst çubukta değil; Esc ve per
   await expect(nav).toBeVisible();
   await expect(app.locator('header .brand')).toHaveAttribute('aria-expanded', 'true');
   await expect(nav.locator('a[aria-current=page]')).toHaveText('Grafik');
-  for (const h of ['app.html', 'frekans.html', 'index.html']) await expect(nav.locator(`.gnL a[href="${h}"]`)).toHaveCount(1);
+  for (const h of ['app.html', 'likidasyon.html', 'index.html']) await expect(nav.locator(`.gnL a[href="${h}"]`)).toHaveCount(1);
   await expect(nav.locator('[data-a=fb]')).toHaveCount(1);
   await app.waitForTimeout(300); await shot(app, 'menu');
   expect(await noOverflow(app)).toBe(true);
@@ -72,7 +72,7 @@ test('girişli: menüde e-posta, AI hakkı, Hesabım, Yönetim ve çıkış', as
   await expect(page.locator('#accSheet')).toBeVisible();
 });
 
-for (const [p, name, cur] of [['/frekans.html', 'frekans', 'Frekans'], ['/hesap.html', 'hesap', null], ['/yonetim.html', 'yonetim', null]]) {
+for (const [p, name, cur] of [['/likidasyon.html', 'likidasyon', 'Likidasyonlar'], ['/hesap.html', 'hesap', null], ['/yonetim.html', 'yonetim', null]]) {
   test(`${name} sayfasında da aynı menü`, async ({ page }) => {
     await page.route(/^https?:\/\/(?!127)/, r => r.abort());
     await page.addInitScript(() => { window.WebSocket = class { constructor(){ this.readyState = 0; } send(){} close(){} }; });

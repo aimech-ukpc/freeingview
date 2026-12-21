@@ -9,8 +9,8 @@ primary_region = "fra"          # Frankfurt: Binance ABD IP'lerini engelliyor
 [env]
   SUPABASE_URL = "https://txzokjwyouzwyomntxse.supabase.co"
   DRY_RUN = "1"      # ilk aşama: Pro bildirimleri gönderilmez (canlıda doğrulanınca 0)
-  RECORD = "1"       # 1 dk alış/satış, likidasyon, büyük işlem kaydı (docs/veri-kaydi.md)
-  FLOW1S = "1"       # saniyelik akış kaydı, akış süzgeci doğrulaması (docs/akis-suzgeci.md)
+  RECORD = "1"       # 1 dk alış/satış, likidasyon (Binance tümü + Bybit ilk 200), büyük işlem kaydı (docs/veri-kaydi.md)
+  FLOW1S = "0"       # saniyelik akış kaydı askıda (21 Ara; kod ve hesap kalır, docs/akis-suzgeci.md)
   NEWS = "0"         # haber modülü askıda
   TAPE = "1"         # tek tek işlem bandı (BTC, ETH) → /data/tape, 30 gün (docs/arastirma-lab.md)
 
