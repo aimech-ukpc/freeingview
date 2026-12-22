@@ -559,7 +559,7 @@ const KALARM = () => { const yv = Math.min(...KC.map(c => c[3])) - 26;
 export const OZEL = [
   { ...S('kcizgi', 'konus', 'Çizgileri o çizsin', KCIZGI, [
     { id: 'istek', big: 'Grafikle konuş', small: 'Türkçe yaz, yeter' },
-    { id: 'yazdim', cue: /^grafiğe|^yazdım/, big: '"Destek ve dirençleri çiz"', small: 'tek cümle' },
+    { id: 'yazdim', cue: /^grafiğe|^yazdım/, big: 'Tek cümle yazdım', small: 'grafiğe, Türkçe' },
     { id: 'cizdi', cue: /^yapay|^buldu/, big: 'Yapay zekâ çizdi', small: 'fiyatın döndüğü seviyeler' }],
   ['Gogili\'de grafiğe Türkçe yazılan isteği yapay zekâ okur ve grafiğin üstüne çizer: destek ve direnç seviyeleri, trend çizgisi, Fibonacci.', 'Destek ve direnç, fiyatın tekrar tekrar döndüğü seviyelerdir.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru, kart istenmez.'],
   'Grafikle konuş. Artık çizgi çizmek için fikrini yazman yeterli. Grafiğe yazdım: destek ve dirençleri çiz. Yapay zekâ fiyatın tekrar tekrar döndüğü seviyeleri buldu ve grafiğe çizdi.',
@@ -567,7 +567,7 @@ export const OZEL = [
   `${LINK.kcizgi} gogili nokta app`), kicker: 'GRAFİKLE KONUŞ', shots: 'ai', fixed: true },
   { ...S('kema', 'konus', 'İndikatörü sen anlat', KEMA, [
     { id: 'istek', big: 'Grafikle konuş', small: 'kod yok, formül yok' },
-    { id: 'yazdim', cue: /^grafiğe|^yazdım/, big: '"EMA 20, 50\'yi kesince işaretle"', small: 'bir cümle' },
+    { id: 'yazdim', cue: /^grafiğe|^yazdım/, big: 'Tek cümle yazdım', small: 'grafiğe, Türkçe' },
     { id: 'cizdi', cue: /^yapay|^ekledi|^iki/, big: 'İki ortalama eklendi', small: 'EMA 20 ve EMA 50' },
     { id: 'isaret', cue: /^her|^kesişim|^işaret/, big: 'Kesişimler işaretli', small: 'yazdığın kurala göre' }],
   ['Gogili\'de yapay zekâ, Türkçe anlatılan isteğe göre grafiğe gösterge ekler ve kurala uyan mumları işaretler; kod yazmak gerekmez.', 'EMA üssel hareketli ortalamadır; EMA 20 ile EMA 50 sık kullanılan iki ortalamadır.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru, kart istenmez.'],
@@ -576,7 +576,7 @@ export const OZEL = [
   `${LINK.kema} gogili nokta app`), kicker: 'GRAFİKLE KONUŞ', shots: 'ai', fixed: true },
   { ...S('khacim', 'konus', 'Formülü o kursun', KHACIM, [
     { id: 'istek', big: 'Grafikle konuş', small: 'formülü sen yazma' },
-    { id: 'yazdim', cue: /^grafiğe|^yazdım/, big: '"Hacim 2 katına çıkınca işaretle"', small: 'bir cümle' },
+    { id: 'yazdim', cue: /^grafiğe|^yazdım/, big: 'Tek cümle yazdım', small: 'grafiğe, Türkçe' },
     { id: 'cizdi', cue: /^yapay|^formülü|^kurdu/, big: 'Formülü kendisi kurdu', small: 'hacim ve ortalaması' },
     { id: 'isaret', cue: /^hacmin|^patla|^tek/, big: 'Hacim patlamaları', small: 'mum mum işaretli' }],
   ['Gogili\'de yapay zekâ, Türkçe anlatılan koşulu formüle çevirir ve koşula uyan mumları grafikte işaretler.', 'Hacim, seçilen sürede el değiştiren miktardır; ortalamasının çok üstüne çıkması dikkat çeken bir harekettir.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru, kart istenmez.'],
@@ -585,7 +585,7 @@ export const OZEL = [
   `${LINK.khacim} gogili nokta app`), kicker: 'GRAFİKLE KONUŞ', shots: 'ai', fixed: true },
   { ...S('kalarm', 'konus', 'Alarmı o kursun', KALARM, [
     { id: 'istek', big: 'Grafikle konuş', small: 'menü yok, ayar yok' },
-    { id: 'yazdim', cue: /^grafiğe|^yazdım/, big: '"100 bine gelince haber ver"', small: 'bir cümle' },
+    { id: 'yazdim', cue: /^grafiğe|^yazdım/, big: 'Tek cümle yazdım', small: 'grafiğe, Türkçe' },
     { id: 'cizdi', cue: /^yapay|^seviyeyi|^kurdu/, big: 'Seviye çizildi, alarm kuruldu', small: 'yapay zekâ yaptı' },
     { id: 'bildirim', cue: /^fiyat|^telefon|^bildirim/, big: 'Bildirim gelir', small: 'fiyat oraya gelince' }],
   ['Gogili\'de yapay zekâ, Türkçe yazılan isteğe göre fiyat alarmı kurar ve seviyeyi grafiğe çizer; fiyat oraya gelince telefona bildirim gelir.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru, kart istenmez.'],
