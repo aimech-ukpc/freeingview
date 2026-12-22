@@ -549,7 +549,7 @@ const KHACIM = () => { const V = [30, 26, 34, 24, 28, 36, 30, 90, 32, 28, 26, 96
   ${aiSays('isaret', 'Hacmin patladığı mumlar bunlar.', .6)}`; };
 
 const KALARM = () => { const yv = Math.min(...KC.map(c => c[3])) - 26;
-  return `${konusBase('Bitcoin 100 bine gelince haber ver', 760)}${aiStamp('cizdi')}
+  return `${konusBase('Bitcoin 100 bine gelince haber ver', 760)}
   <g${a('cizdi', 'growx', { d: .2, t: .6 })}><path d="M110 ${yv} H970" stroke="${YL}" stroke-width="8" stroke-dasharray="24 14"/></g>
   <g${a('cizdi', 'pop', { d: .6 })}>${pill(220, yv + 44, '100.000', YL, 30)}</g>
   <g${a('cizdi', 'pop ring', { d: .9, o: `900 ${yv - 20}` })}>${bell(900, yv - 4, .8)}</g>
@@ -586,7 +586,7 @@ export const OZEL = [
   { ...S('kalarm', 'konus', 'Alarmı o kursun', KALARM, [
     { id: 'istek', big: 'Grafikle konuş', small: 'menü yok, ayar yok' },
     { id: 'yazdim', cue: /^grafiğe|^yazdım/, big: 'Tek cümle yazdım', small: 'grafiğe, Türkçe' },
-    { id: 'cizdi', cue: /^yapay|^seviyeyi|^kurdu/, big: 'Seviye çizildi, alarm kuruldu', small: 'yapay zekâ yaptı' },
+    { id: 'cizdi', cue: /^yapay|^seviyeyi|^kurdu/, big: 'Alarm kuruldu', small: 'seviye de çizildi' },
     { id: 'bildirim', cue: /^fiyat|^telefon|^bildirim/, big: 'Bildirim gelir', small: 'fiyat oraya gelince' }],
   ['Gogili\'de yapay zekâ, Türkçe yazılan isteğe göre fiyat alarmı kurar ve seviyeyi grafiğe çizer; fiyat oraya gelince telefona bildirim gelir.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru, kart istenmez.'],
   'Grafikle konuş. Artık alarm kurmak için ne istediğini yazman yeterli. Grafiğe yazdım: Bitcoin 100 bine gelince haber ver. Yapay zekâ seviyeyi grafiğe çizdi ve alarmı kurdu. Fiyat oraya gelince telefonuna bildirim gelir.',
