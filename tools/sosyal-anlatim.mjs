@@ -422,9 +422,10 @@ body{width:1080px;height:1920px;background:radial-gradient(circle at 50% 40%,#F8
 #hd{position:absolute;left:0;right:0;top:170px;height:160px;text-align:center}
 #hd .h{position:absolute;left:0;right:0;top:0}
 #hd .k{display:inline-block;border:4px solid ${INK};border-radius:999px;padding:6px 26px;font-family:Outfit,Inter,sans-serif;font-weight:700;font-size:30px;letter-spacing:4px}
-#hd .t{margin-top:16px;font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:62px;letter-spacing:-1px;white-space:nowrap}
+#hd .t{display:none;margin-top:16px;font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:62px;letter-spacing:-1px;white-space:nowrap}
 #hk{position:absolute;left:50px;right:50px;top:150px;text-align:center;font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:104px;line-height:1.12;letter-spacing:-2px}
-#hk .hw{display:inline-block;opacity:0}
+#hk span{background:none!important;padding:0!important}
+#hk .hw{display:inline-block;opacity:0;margin:0 .1em;padding:0 .12em;background:linear-gradient(transparent 58%,#F5B301AA 58%,#F5B301AA 92%,transparent 92%)}
 #hk span{background:linear-gradient(transparent 58%,#F5B301AA 58%,#F5B301AA 92%,transparent 92%);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 12px}
 #big{position:absolute;left:40px;right:40px;top:350px;text-align:center}
 #big .b{display:inline-block;white-space:nowrap;font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:104px;line-height:1.05;letter-spacing:-3px;padding:0 18px;background:linear-gradient(transparent 58%,#F5B30188 58%,#F5B30188 92%,transparent 92%)}
@@ -527,7 +528,7 @@ function start(SC, AT, CH, U, END, HK = -1, HWT = []) {
     const hk = $('hk'), ho = hk ? 1 - ease(t, HK, HK + .3) : 0;
     if (hk) { let hf = 104; hk.style.fontSize = hf + 'px'; while (hk.scrollHeight > 360 && hf > 60) { hf -= 4; hk.style.fontSize = hf + 'px'; }
       hk.style.opacity = ho; hk.style.transform = 'scale(' + (1 + .05 * cl(t / Math.max(HK, .1))) + ')';
-      HWT.forEach((a, i) => { const w = $('hw' + i), p = cl((t - a) / .22), s = t < a ? 1.6 : 1 + .6 * (1 - p) ** 3; w.style.opacity = cl(p * 3); w.style.transform = 'scale(' + s + ')'; }); }
+      HWT.forEach((a, i) => { const w = $('hw' + i), p = cl((t - a) / .22), s = t < a ? 1.2 : 1 + .2 * (1 - p) ** 3; w.style.opacity = cl(p * 3); w.style.transform = 'scale(' + s + ')'; }); }
     /* kanca bitene kadar logo ve başlık yok: ilk saniye reklam ya da ders gibi görünmesin */
     const hh = hk ? ease(t, HK, HK + .4) : 1; $('wm').style.opacity = hh; $('hd').style.opacity = hh;
     const bg = $('big'); bg.style.opacity = se * (1 - ho); bg.style.transform = 'translateY(' + (1 - se) * 26 + 'px)';
