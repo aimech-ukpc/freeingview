@@ -143,15 +143,19 @@ const PLAN = () => `
   <g${a('cikis', 'pop', { d: .6 })}>${pill(250, 500, 'çıkış', RD, 38)}</g>
   <g${a('cikis', 'pop', { d: .9 })}>${pill(760, 100, 'girmeden önce', CY, 38)}</g>`;
 
+/* 22 Aralık (Utku: "çizimler biraz anlamsız ve kaotik"): her sahnede tek fikir, önceki sahne çekilir */
 const EKRAN = () => `
-  <g${a('telefon', 'rise')}>${phone(300, 400, 320, 600, line([[40, 360], [100, 300], [150, 330], [210, 240], [270, 270]], GN, 8))}</g>
-  ${[...Array(9)].map((_, i) => `<path${a('telefon', 'pop', { d: .3 + i * .15 })} d="M${560 + i * 48 + (i === 4 || i === 8 ? -200 : 0)} ${i === 4 || i === 8 ? 230 : 170} ${i === 4 || i === 8 ? `l196 -110` : 'v110'}" stroke="${INK}" stroke-width="12" stroke-linecap="round"/>`).join('')}
-  <g${a('yorgun', 'pop', { out: 'alarm' })}>${clockFace(760, 520, 150)}</g>
-  ${hand('yorgun', 760, 520, 90, 12, false)}${hand('yorgun', 760, 520, 120, 8, true)}
-  ${dash('alarm', 500, 1000, 460, YL, { out: 'kapat' })}
-  <g${a('alarm', 'pop ring', { d: .4, o: '760 560', out: 'kapat' })}>${bell(760, 590, 2)}</g>
-  <g${a('kapat', 'fade', { t: .6 })}><rect x="158" y="156" width="284" height="490" rx="16" fill="#121A24"/></g>
-  <g${a('kapat', 'pop float', { d: .5 })}>${T(780, 400, 'z', 120, GY)}${T(870, 320, 'z', 90, GY)}${T(930, 250, 'z', 64, GY)}</g>`;
+  <g${a('telefon', 'rise')}>${phone(330, 410, 340, 640, `${line([[40, 380], [100, 320], [150, 350], [210, 260], [270, 290]], GN, 8)}<g${a('kapat', 'fade', { t: .5 })}><rect x="18" y="56" width="304" height="530" rx="16" fill="#121A24"/></g>`)}</g>
+  <g${a('telefon', 'pop wobble', { d: .5, out: 'yorgun' })}><circle cx="480" cy="120" r="58" fill="${RD}" ${SW}/>${T(480, 140, '47', 58, WH)}</g>
+  <g${a('telefon', 'pop', { d: .9, out: 'yorgun' })}>${pill(780, 300, 'bugün 47 kez', WH, 40)}</g>
+  <g${a('yorgun', 'pop', { out: 'alarm' })}>${clockFace(780, 400, 170)}</g>
+  <g${a('yorgun', 'fade', { out: 'alarm' })}>${hand('yorgun', 780, 400, 100, 12, false)}${hand('yorgun', 780, 400, 135, 8, true)}</g>
+  <g${a('yorgun', 'pop', { d: .5, out: 'alarm' })}>${pill(780, 660, 'dakika dakika', YL, 40)}</g>
+  <g${a('alarm', 'growx', { t: .5, out: 'kapat' })}><path d="M178 360 H482" stroke="${YL}" stroke-width="8" stroke-dasharray="20 12"/></g>
+  <g${a('alarm', 'pop ring', { d: .4, o: '780 420' })}>${bell(780, 430, 2.4)}</g>
+  <g${a('alarm', 'pop', { d: .8, out: 'kapat' })}>${pill(780, 660, 'seviyene alarm', YL, 40)}</g>
+  <g${a('kapat', 'pop float', { d: .5 })}>${T(330, 360, 'z', 120, GY)}${T(410, 280, 'z', 90, GY)}${T(470, 210, 'z', 64, GY)}</g>
+  <g${a('kapat', 'pop', { d: .8 })}>${pill(780, 660, 'gelince haber verir', GN, 40)}</g>`;
 
 /* ───── Gogili ipucu (kanca ve hikâye ürün adı geçmeden; ürün Gogili bölümünde) ───── */
 const CIZ = () => `
