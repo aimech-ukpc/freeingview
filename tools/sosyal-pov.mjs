@@ -14,11 +14,11 @@ const wordmark = (await readFile(new URL('img/gogili-wordmark.svg', root), 'utf8
 await mkdir(OUT, { recursive: true });
 
 // grafik: 14 mum, yatay bant içinde gidip gelen fiyat (destek ~ alt, direnç ~ üst)
-const C = [], N = 14, X0 = 70, DX = 58;
-let p = 430; for (let i = 0; i < N; i++) { const o = p, c = 300 + 150 * (0.5 + 0.45 * Math.sin(i * 1.3 + 0.6)) + (i % 3) * 6;
-  C.push({ x: X0 + i * DX, o, c, h: Math.min(o, c) - 14 - (i % 4) * 5, l: Math.max(o, c) + 14 + (i % 3) * 6 }); p = c; }
+const C = [], N = 12, X0 = 90, DX = 70;
+let p = 330; for (let i = 0; i < N; i++) { const o = p, c = 150 + 360 * (0.5 + 0.42 * Math.sin(i * 1.25 + 0.6)) + (i % 3) * 10;
+  C.push({ x: X0 + i * DX, o, c, h: Math.min(o, c) - 26 - (i % 4) * 8, l: Math.max(o, c) + 26 + (i % 3) * 10 }); p = c; }
 const SUP = Math.max(...C.map(k => k.l)) + 6, RES = Math.min(...C.map(k => k.h)) - 6;
-const candles = C.map(k => `<line x1="${k.x}" x2="${k.x}" y1="${k.h}" y2="${k.l}" stroke="${k.c < k.o ? '#19C37D' : '#F0475A'}" stroke-width="4"/><rect x="${k.x - 15}" y="${Math.min(k.o, k.c)}" width="30" height="${Math.max(6, Math.abs(k.c - k.o))}" rx="4" fill="${k.c < k.o ? '#19C37D' : '#F0475A'}"/>`).join('');
+const candles = C.map(k => `<line x1="${k.x}" x2="${k.x}" y1="${k.h}" y2="${k.l}" stroke="${k.c < k.o ? '#19C37D' : '#F0475A'}" stroke-width="6"/><rect x="${k.x - 22}" y="${Math.min(k.o, k.c)}" width="44" height="${Math.max(6, Math.abs(k.c - k.o))}" rx="4" fill="${k.c < k.o ? '#19C37D' : '#F0475A'}"/>`).join('');
 
 const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Inter:wght@500;700&display=block">
@@ -46,7 +46,7 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <div id="glow"></div>
 <div id="top"><div id="t1"><span class="cap">POV: gece 3, grafiğe <b>“destek nerede?”</b> yazdın</span></div>
 <div id="t2"><span class="cap">ve o an…</span></div>
-<div id="t3"><span class="cap">2 saattir elle çizdiğin çizgiler:</span></div></div>
+<div id="t3"><span class="cap">ben 2 saattir elle çiziyordum:</span></div></div>
 <div id="phone"><div class="hd"><svg width="44" height="44" viewBox="0 0 44 44"><circle cx="20" cy="24" r="14" fill="none" stroke="#22D3EE" stroke-width="6"/><circle cx="34" cy="10" r="5" fill="#19C37D"/></svg>BTC/USDT · 4s</div><div class="tm">03:00</div>
 <svg id="chart" width="780" height="700" viewBox="0 0 900 700">${candles}
 <g id="manual" opacity="0"><path d="M60 ${RES + 40} L300 ${RES - 30} L520 ${RES + 70} L840 ${RES - 10}" stroke="#8B98A9" stroke-width="5" fill="none" stroke-dasharray="10 12"/><path d="M60 ${SUP - 60} L420 ${SUP + 20} L840 ${SUP - 90}" stroke="#8B98A9" stroke-width="5" fill="none" stroke-dasharray="10 12"/><path d="M80 ${RES + 140} L820 ${SUP - 160}" stroke="#8B98A9" stroke-width="5" fill="none" stroke-dasharray="10 12"/></g>
@@ -56,7 +56,6 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <rect x="60" y="${RES - 68}" width="170" height="54" rx="27" fill="#F0475A"/><text x="145" y="${RES - 30}" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="32" fill="#0B0F14">direnç</text></g></svg>
 <div id="ai">Fiyat bu iki seviyeden defalarca döndü. Çizdim.</div>
 <div id="ask"><span id="q"></span><span id="cur"></span></div></div>
-<div id="react"><span class="cap">ben bunu 2 saattir elle çiziyordum</span></div>
 <div id="flash"></div>
 <div id="end">${wordmark}<div class="tag">Grafiğe Türkçe sor, yapay zekâ çizsin.</div><div class="free">Çizim sınırsız ve ücretsiz</div><div class="url">gogili.app</div><div class="note">${DISCLAIMER}</div></div>
 <script>
@@ -74,7 +73,7 @@ window.frame=t=>{
   $('lbl').style.opacity=ease(t,3.3,3.6); $('ai').style.opacity=ease(t,3.6,3.9); $('ai').style.transform='translateY('+(1-ease(t,3.6,3.9))*30+'px)';
   // 4.6–7.2: elle çizilmiş dağınık çizgiler + tepki
   $('t3').style.opacity=t>=4.6&&t<7.3?1:0; $('manual').setAttribute('opacity',t>=4.6&&t<7.3?1:0);
-  $('react').style.opacity=t>=5.2&&t<7.3?1:0; $('react').style.transform='rotate('+(t>=5.2&&t<5.6?Math.sin(t*60)*3:-2)+'deg) scale('+(0.8+0.2*ease(t,5.2,5.4))+')';
+  $('t3').style.transform='rotate('+(t>=4.6&&t<5.0?Math.sin(t*60)*2:-1.5)+'deg)'; if(t>=4.6){$('ai').style.opacity=1-ease(t,4.6,4.9);}
   // 7.3–9: kapanış
   $('end').style.opacity=ease(t,7.3,7.6);
 };
