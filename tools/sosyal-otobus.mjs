@@ -16,23 +16,23 @@ const sec = f => +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'form
 
 // 1) Seslendirme: satır satır (ekran yazısı ile söylenen aynı; okunuş için ayrı yazım)
 const LINES = [
-  { id: 'l1', say: 'Sabah otobüsü. Grafik açık, çizgiler hazır.', show: 'Sabah otobüsü. Grafik açık.' },
+  { id: 'l1', say: 'Sabah otobüsü. Grafik açık.', show: 'Sabah otobüsü. Grafik açık.' },
   { id: 'l2', say: 'Bir çizgi daha... Limitine ulaştın.', show: 'Bir çizgi daha… “Limitine ulaştın.”' },
   { id: 'l3', say: 'Fiyat geldi, geçti. O hâlâ çizemedi.', show: 'Fiyat geldi, geçti. O hâlâ çizemedi.' },
   { id: 'l4', say: 'Yan koltukta biri, tek cümle yazdı: Yükselen trendi çiz, kesişime alarm kur.', show: 'Yan koltukta biri tek cümle yazdı.' },
-  { id: 'l5', say: 'Sonra telefonu kapattı, müziğine döndü.', show: 'Sonra telefonu kapattı, müziğine döndü.' },
-  { id: 'l6', say: 'Gogili. Çizim sınırsız ve ücretsiz. gogili nokta app', show: 'Çizim sınırsız ve ücretsiz' },
+  { id: 'l5', say: 'Telefonu kapattı, müziğine döndü.', show: 'Telefonu kapattı, müziğine döndü.' },
+  { id: 'l6', say: 'Gogili. Çizim sınırsız ve ücretsiz.', show: 'Çizim sınırsız ve ücretsiz' },
 ];
 const KEY = env('OPENROUTER_KEY'), model = env('TTS_MODEL', 'elevenlabs/eleven-v4-turbo'), voice = env('TTS_VOICE', 'george');
-const GAP = 0.35; let t = 0.25;
+const GAP = 0.2; let t = 0.25;
 for (const L of LINES) {
   let v = await tts(KEY, L.say, { model, voice });
   if (!v.audio) v = await tts(KEY, L.say, { model, voice });
   if (!v.audio) throw new Error('Seslendirme üretilemedi: ' + v.why);
   L.f = `${OUT}/${L.id}.mp3`; await writeFile(L.f, v.audio); L.d = sec(L.f); L.at = t; t += L.d + GAP;
-  if (L.id === 'l3') t += 0.2;   // sinirli bekleyiş
+  if (L.id === 'l3') t += 0.1;   // sinirli bekleyiş
 }
-const DUR = Math.ceil(t + 0.9);
+const DUR = Math.ceil(t + 1.2);
 const T = Object.fromEntries(LINES.map(L => [L.id, { at: +L.at.toFixed(2), d: +L.d.toFixed(2) }]));
 console.log('Zaman çizelgesi:', JSON.stringify(T), 'süre', DUR);
 
@@ -73,19 +73,19 @@ const candles = (n, x0, dx, f, w = 24) => [...Array(n)].map((_, i) => { const o 
   return `<line x1="${x}" x2="${x}" y1="${top - 18}" y2="${top + h + 18}" stroke="${up ? '#19C37D' : '#F0475A'}" stroke-width="5"/><rect x="${x - w / 2}" y="${top}" width="${w}" height="${h}" rx="4" fill="${up ? '#19C37D' : '#F0475A'}"/>`; }).join('');
 // telefon ekranı: 560×920, sol üst (0,0)
 const SA = `<rect width="560" height="920" fill="#151A22"/><text x="30" y="64" font-family="Outfit" font-weight="700" font-size="32" fill="#C9D1DB">BTC/USDT · 4s</text>
-  <g>${candles(10, 60, 48, i => 520 - 18 * Math.sin(i * 1.1) - i * 6)}</g>
-  <path id="aL1" d="M30 600 L530 470" stroke="#FFB020" stroke-width="6" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
-  <path id="aL2" d="M30 380 H530" stroke="#4EA1FF" stroke-width="6" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
-  <path id="aL3" d="M30 560 H300" stroke="#C77DFF" stroke-width="6" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
-  <g id="aUp" opacity="0"><path d="M500 470 L520 330 L540 200" stroke="#19C37D" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M30 300 H530" stroke="#8B98A9" stroke-width="4" stroke-dasharray="12 10"/><rect x="380" y="170" width="160" height="50" rx="10" fill="#19C37D"/><text x="460" y="205" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="28" fill="#0B0F14">fiyat ↑</text></g>
+  <g>${candles(10, 60, 48, i => 600 - 70 * Math.sin(i * 1.1) - i * 10, 30)}</g>
+  <path id="aL1" d="M30 700 L530 520" stroke="#FFB020" stroke-width="6" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+  <path id="aL2" d="M30 400 H530" stroke="#4EA1FF" stroke-width="6" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+  <path id="aL3" d="M30 640 H300" stroke="#C77DFF" stroke-width="6" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+  <g id="aUp" opacity="0"><path d="M500 520 L520 340 L540 190" stroke="#19C37D" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M30 300 H530" stroke="#8B98A9" stroke-width="4" stroke-dasharray="12 10"/><rect x="380" y="170" width="160" height="50" rx="10" fill="#19C37D"/><text x="460" y="205" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="28" fill="#0B0F14">fiyat ↑</text></g>
   <g id="aLim" opacity="0"><rect x="0" y="0" width="560" height="920" fill="#000" opacity=".55"/><rect x="40" y="300" width="480" height="300" rx="26" fill="#fff"/><circle cx="280" cy="360" r="34" fill="#F0475A"/><text x="280" y="374" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="40" fill="#fff">!</text>
     <text x="280" y="440" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="40" fill="#0B0F14">Limitine ulaştın</text><text x="280" y="485" text-anchor="middle" font-family="Inter" font-size="24" fill="#5B6472">Daha fazla çizim için planını yükselt</text>
     <rect x="120" y="515" width="320" height="60" rx="30" fill="#4EA1FF"/><text x="280" y="554" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="28" fill="#fff">Planı yükselt</text></g>`;
 const Q1 = 'Yükselen trendi çiz,', Q2 = 'kesişime alarm kur';
 const SB = `<rect width="560" height="920" fill="#0B0F14"/><circle cx="50" cy="52" r="16" fill="none" stroke="#22D3EE" stroke-width="6"/><circle cx="64" cy="38" r="5" fill="#19C37D"/><text x="82" y="64" font-family="Outfit" font-weight="700" font-size="32" fill="#E6EDF3">gogili · BTC/USDT</text>
-  <g>${candles(10, 60, 48, i => 620 - i * 32 + 22 * Math.sin(i * 1.7))}</g>
-  <path id="bTr" d="M40 700 L540 330" stroke="#22D3EE" stroke-width="9" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
-  <g id="bBell" opacity="0" transform="translate(470 360)"><circle r="40" fill="#F5B301"/><path d="M-16 10 Q-16 -22 0 -22 Q16 -22 16 10 Z M-22 10 H22 M-6 18 H6" stroke="#0B0F14" stroke-width="5" fill="#0B0F14"/></g>
+  <g>${candles(10, 60, 48, i => 690 - i * 40 + 30 * Math.sin(i * 1.7), 30)}</g>
+  <path id="bTr" d="M40 740 L540 300" stroke="#22D3EE" stroke-width="9" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+  <g id="bBell" opacity="0" transform="translate(470 330)"><circle r="40" fill="#F5B301"/><path d="M-16 10 Q-16 -22 0 -22 Q16 -22 16 10 Z M-22 10 H22 M-6 18 H6" stroke="#0B0F14" stroke-width="5" fill="#0B0F14"/></g>
   <g id="bToast" opacity="0"><rect x="30" y="100" width="500" height="80" rx="20" fill="#19C37D"/><text x="280" y="150" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="30" fill="#0B0F14">Kesişim alarmı kuruldu</text></g>
   <rect x="24" y="760" width="512" height="130" rx="30" fill="#121A24" stroke="#22D3EE" stroke-width="3"/>
   <text font-family="Inter" font-weight="600" font-size="32" fill="#E6EDF3"><tspan id="bq1" x="50" y="815"></tspan><tspan id="bq2" x="50" y="860"></tspan></text>`;
@@ -144,7 +144,7 @@ window.frame=t=>{
   $('PB').setAttribute('opacity',ease(t,pb0,pb0+.3)*(1-ease(t,pb1,pb1+.3)));
   const n=Math.round(cl((t-tq)/(tq1-tq))*(Q1.length+Q2.length)); $('bq1').textContent=Q1.slice(0,n); $('bq2').textContent=n>Q1.length?Q2.slice(0,n-Q1.length):'';
   $('bTr').style.strokeDashoffset=1-ease(t,tq1-.1,tq1+.45);
-  $('bBell').setAttribute('opacity',ease(t,tq1+.35,tq1+.55)); $('bBell').setAttribute('transform','translate(470 360) rotate('+(t>tq1+.35&&t<tq1+.9?Math.sin(t*40)*14:0)+')');
+  $('bBell').setAttribute('opacity',ease(t,tq1+.35,tq1+.55)); $('bBell').setAttribute('transform','translate(470 330) rotate('+(t>tq1+.35&&t<tq1+.9?Math.sin(t*40)*14:0)+')');
   $('bToast').setAttribute('opacity',ease(t,tq1+.5,tq1+.7));
   $('dim').setAttribute('opacity',.55*Math.max(Number($('PA').getAttribute('opacity')),Number($('PB').getAttribute('opacity'))));
   // B: telefonu bırakır, keyif
