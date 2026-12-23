@@ -25,7 +25,7 @@ const LINES = [   // 23 Aralık (Utku: "daha yakalayıcı bir giriş"): sona yak
   { id: 'l7', say: 'Gogili. Çizim sınırsız ve ücretsiz.', show: '' },
 ];
 const KEY = env('OPENROUTER_KEY'), model = env('TTS_MODEL', 'elevenlabs/eleven-v4-turbo'), voice = env('TTS_VOICE', 'george');
-const GAP = 0.15; let t = 0.25;
+const GAP = 0.15; let t = 0.1;
 for (const L of LINES) {
   let v = await tts(KEY, L.say, { model, voice });
   if (!v.audio) v = await tts(KEY, L.say, { model, voice });
@@ -147,7 +147,7 @@ window.frame=t=>{
   const [fx,fy,sc]=cam(t), shake=angryShake?Math.sin(t*80)*8:0;
   $('world').setAttribute('transform','translate('+(540+shake)+' 1000) scale('+sc+') translate('+(-fx)+' '+(-fy)+')');
   $('city').setAttribute('transform','translate('+(-(t*140)%2720)+' 380)');
-  ${JSON.stringify(LINES.slice(0, 6).map(L => L.id))}.forEach(k=>{const on=t>=s(k)-.05&&t<e(k)+.25||(k==='l6'&&t>=s(k)-.05&&t<s('l7')-.1);const el=$('c'+k);el.style.display=on?'inline-block':'none';el.style.opacity=on?1:0;
+  ${JSON.stringify(LINES.slice(0, 6).map(L => L.id))}.forEach(k=>{const on=(k==='l1'&&t<e(k)+.25)||t>=s(k)-.05&&t<e(k)+.25||(k==='l6'&&t>=s(k)-.05&&t<s('l7')-.1);const el=$('c'+k);el.style.display=on?'inline-block':'none';el.style.opacity=on?1:0;
     el.style.transform=on?'scale('+(1+0.12*(1-ease(t,s(k)-.05,s(k)+.15)))+')':'';});
   // A telefonu: kanca (0 → l2) ve l3 başı → l3 sonu
   const hook=t<s('l2')-.12, pa0=s('l3')+.1, inA=hook||(t>=pa0&&t<pa1);
@@ -163,7 +163,7 @@ window.frame=t=>{
   $('steam').setAttribute('opacity',t>pa1?(.6+.4*Math.sin(t*12)):0);
   $('Ah').setAttribute('transform',angryShake?'translate('+Math.sin(t*70)*6+' 0)':'');
   // B telefonu: l4
-  const pb0=s('l4')+.3, pb1=e('l4')+.8, tq=s('l4')+T.l4.d*.42, tq1=e('l4')-.1;
+  const pb0=s('l4')+.3, pb1=e('l4')+.3, tq=s('l4')+T.l4.d*.42, tq1=e('l4')-.1;
   $('PB').setAttribute('opacity',ease(t,pb0,pb0+.25)*(1-ease(t,pb1,pb1+.25)));
   const n=Math.round(cl((t-tq)/(tq1-tq))*(Q1.length+Q2.length)); $('bq1').textContent=Q1.slice(0,n); $('bq2').textContent=n>Q1.length?Q2.slice(0,n-Q1.length):'';
   $('bTr').style.strokeDashoffset=1-ease(t,tq1-.1,tq1+.4);
