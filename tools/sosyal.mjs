@@ -17,6 +17,7 @@ import { themeFor, writeScript, promoCaption, promoHtml, promoDur, tts, adHtml, 
 import { capture, serve } from './sosyal-cekim.mjs';
 import { storyFor, resolveStory, writeStory, storyCaption, platformCaptions, storyDur, storySplit, storyIntro, STORIES } from './sosyal-hikaye.mjs';
 import { hasDrawn, drawnHtml } from './sosyal-anlatim.mjs';
+import { KONUS } from './sosyal-ab-bolum.mjs';
 import { basename } from 'node:path';
 
 const env = (k, d = '') => process.env[k] || d;
@@ -92,9 +93,11 @@ await mkdir(OUT, { recursive: true });
 const MOD = env('MOD', 'hikaye') === 'tanitim' ? 'tanitim' : 'hikaye';
 const pick = MOD === 'hikaye' ? storyFor(data.at, env('HIKAYE')) : null;
 // "A mı B mi?" serisi (Salı ve Pazar): kendi üreticisi var, video ve açıklamayı o üretir ve gönderir
-if (pick?.kind === 'ab') {
-  console.log(`Seri: A mı B mi? · ${pick.bolum}`);
-  const r = spawnSync('node', ['tools/sosyal-ab.mjs'], { stdio: 'inherit', env: { ...process.env, BOLUM: pick.bolum, OUT } });
+// "Grafikle konuş" bölümünün karakterli sürümü varsa (KONUS) o çalışır (23 Aralık, Utku: diğer türler de bu tasarım dilinde)
+if (pick?.kind === 'ab' || (pick?.kind === 'konus' && KONUS[pick.id])) {
+  const bolum = pick.bolum ?? pick.id;
+  console.log(`Seri: ${pick.kind === 'ab' ? 'A mı B mi?' : 'Grafikle konuş'} · ${bolum}`);
+  const r = spawnSync('node', ['tools/sosyal-ab.mjs'], { stdio: 'inherit', env: { ...process.env, BOLUM: bolum, OUT } });
   process.exit(r.status ?? 1);
 }
 const story = pick ? resolveStory(pick, data.items) : null;
