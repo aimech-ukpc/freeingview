@@ -14,6 +14,9 @@ export const LINK = {
   kema: 'Gogili\'de fikrini yaz, yapay zekâ göstergeyi grafiğe çizsin. Kendi çizgilerin de sınırsız ve ücretsiz; yeni üyelere ilk ay Pro hediye.',
   khacim: 'Gogili\'de fikrini yaz, yapay zekâ işaretleri grafiğe çizsin. Kendi çizgilerin de sınırsız ve ücretsiz; yeni üyelere ilk ay Pro hediye.',
   kalarm: 'Gogili\'de fikrini yaz, yapay zekâ grafiğe çizsin. Çizim ve alarm sınırsız ve ücretsiz; yeni üyelere ilk ay Pro hediye.',
+  sdestek: 'Gogili sana ne yapacağını söylemez; grafiği çizer ve ölçer. Kendi çizgilerin de sınırsız ve ücretsiz; yeni üyelere ilk ay Pro hediye, günde 50 soru, kart istenmez.',
+  srsi: 'Gogili sana ne yapacağını söylemez; göstergeyi çizer, sen öğrenirsin. Kendi çizgilerin de sınırsız ve ücretsiz; yeni üyelere ilk ay Pro hediye, günde 50 soru, kart istenmez.',
+  shacim: 'Gogili sana ne yapacağını söylemez; grafiği çizer ve ölçer. Kendi çizgilerin de sınırsız ve ücretsiz; yeni üyelere ilk ay Pro hediye, günde 50 soru, kart istenmez.',
   destek: 'Bu seviyeleri Gogili\'de grafiğe istediğin kadar çizebilirsin; çizim sınırsız ve ücretsiz, limitine ulaştın uyarısı çıkmaz.',
   trend: 'Gogili\'de trend çizgisini dipten dibe çiz, beğenmezsen sil, yenisini çiz; çizim sınırsız ve ücretsiz.',
   likidasyon: 'Gogili bu zorla kapanışları borsanın ham verisinden hesaplayıp grafiğin üstünde gösterir; grafik ve çizim sınırsız ve ücretsiz.',
@@ -39,7 +42,7 @@ export const LINK = {
   alarm: 'Gogili\'de seviyeni çiz, alarmını kur; fiyat gelince telefonuna bildirim gelir. Çizim de alarm da sınırsız ve ücretsiz, limitine ulaştın uyarısı çıkmaz.',
 };
 
-export const KICKER = { konus: 'GRAFİKLE KONUŞ', ders: 'GRAFİK DERSİ', tuzak: 'TRADER TUZAĞI', ipucu: 'GOGİLİ İPUCU' };
+export const KICKER = { konus: 'GRAFİKLE KONUŞ', stitch: 'GRAFİKLE KONUŞ', ders: 'GRAFİK DERSİ', tuzak: 'TRADER TUZAĞI', ipucu: 'GOGİLİ İPUCU' };
 
 /* ───── küçük çizim parçaları ───── */
 const phone = (x, y, w = 300, h = 540, inner = '') => `<g transform="translate(${x - w / 2} ${y - h / 2})"><rect width="${w}" height="${h}" rx="44" fill="#121A24" ${SW}/><rect x="18" y="56" width="${w - 36}" height="${h - 110}" rx="16" fill="#E9F6FA"/><rect x="${w / 2 - 40}" y="22" width="80" height="14" rx="7" fill="#2A3442"/>${inner}</g>`;
@@ -518,8 +521,8 @@ export const SERI = [
 /* ───── Grafikle konuş (21 Aralık, Utku: "AI fikri odak olmalı", giriş: "Grafikle konuş") ─────
    Her bölüm: koyu uygulama ekranında grafik, Türkçe istek yazılır, yapay zekâ grafikte yapar, cevabını yazar. */
 const KC = AI_CANDLES.map(([x, o, c, h, l]) => [x, o + 30, c + 30, h + 30, l + 30]);
-const konusBase = (req, w) => `
-  <g${a('istek', 'rise')}>${panel(80, 180, 920, 520, '#0B0F14')}<circle cx="132" cy="226" r="18" fill="none" stroke="${CY}" stroke-width="7"/><circle cx="146" cy="212" r="5" fill="${GN}"/>${T(166, 238, 'BTC/USDT', 32, '#E6EDF3', 'start')}
+const konusBase = (req, w, sym = 'BTC/USDT') => `
+  <g${a('istek', 'rise')}>${panel(80, 180, 920, 520, '#0B0F14')}<circle cx="132" cy="226" r="18" fill="none" stroke="${CY}" stroke-width="7"/><circle cx="146" cy="212" r="5" fill="${GN}"/>${T(166, 238, sym, 32, '#E6EDF3', 'start')}
    ${KC.map(c => candle(...c)).join('')}</g>
   <g${a('yazdim', 'slideR')}>${bubble(120, 100, w, req, 44, WH, INK, 'yazdim', .3)}</g>`;
 const aiSays = (sc, s, d = 1.4) => `<g${a(sc, 'rise', { d, t: .4 })}><g transform="translate(110 790)"><path d="M30 -52 H${s.length * 23 + 130} a28 28 0 0 1 28 28 V24 a28 28 0 0 1 -28 28 H30 L-14 64 L0 24 V-24 a28 28 0 0 1 30 -28 Z" fill="#121A24" ${SW}/><circle cx="54" cy="0" r="18" fill="none" stroke="${CY}" stroke-width="7"/><text${a(sc, 'type', { d: d + .2, t: .8 })} x="92" y="13" ${FONT} font-size="38" fill="#E6EDF3">${s}</text></g></g>`;
@@ -554,6 +557,32 @@ const KALARM = () => { const yv = Math.min(...KC.map(c => c[3])) - 26;
   <g${a('cizdi', 'pop', { d: .6 })}>${pill(220, yv + 44, '100.000', YL, 30)}</g>
   <g${a('cizdi', 'pop ring', { d: .9, o: `900 ${yv - 20}` })}>${bell(900, yv - 4, .8)}</g>
   <g${a('bildirim', 'drop', { t: .6 })}><g transform="translate(540 790)">${panel(-420, -64, 840, 128)}<circle cx="-350" cy="0" r="30" fill="#121A24"/><circle cx="-350" cy="0" r="14" fill="none" stroke="${CY}" stroke-width="5"/>${T(-300, -10, 'Gogili', 36, INK, 'start')}${T(-300, 36, 'BTC 100.000 seviyesine geldi', 30, '#6B7584', 'start')}</g></g>`; };
+
+/* ───── Stitch (23 Aralık, Utku: "Hazırla") ─────
+   Türk kripto içerik üreticilerinin videolarına stitch ile eklenecek Gogili kısmı. Günlük sıraya girmez (WEEK'te "stitch" yok); yalnız elle seçilir. */
+const SDESTEK = () => { const lo = Math.max(...KC.map(c => c[4])) + 8, hi = Math.min(...KC.map(c => c[3])) - 8;
+  return `${konusBase('BTC 4 saatlikte destek ve direnci çiz', 880)}
+  <g${a('cizdi', 'draw', { d: .2, t: .8 })}><path id="sdl" d="M110 ${lo} H970" stroke="${GN}" stroke-width="10" stroke-linecap="round" fill="none"/></g>${pencil('cizdi', 'sdl', .2, .8)}
+  <g${a('cizdi', 'draw', { d: .9, t: .8 })}><path d="M110 ${hi} H970" stroke="${RD}" stroke-width="10" stroke-linecap="round" fill="none"/></g>
+  <g${a('cizdi', 'pop', { d: 1.1 })}>${pill(200, lo - 44, 'destek', GN, 30)}</g><g${a('cizdi', 'pop', { d: 1.6 })}>${pill(200, hi + 44, 'direnç', RD, 30)}</g>
+  ${aiSays('cizdi', 'Seviyeleri çizdim ve yazdım.', 2)}`; };
+
+const SRSI = () => { const R = [[150, 640], [210, 618], [270, 596], [330, 612], [390, 640], [450, 626], [510, 604], [570, 628], [630, 656], [690, 640], [750, 612], [810, 632], [870, 666]];
+  return `${konusBase('BTC günlükte RSI ekle, 70 ve 30 çiz', 840)}
+  <g${a('cizdi', 'rise', { t: .4 })}><rect x="100" y="592" width="880" height="96" rx="10" fill="#121A24"/></g>
+  <g${a('cizdi', 'growx', { d: .3, t: .5 })}><path d="M110 604 H970" stroke="${RD}" stroke-width="4" stroke-dasharray="14 10"/></g>
+  <g${a('cizdi', 'growx', { d: .5, t: .5 })}><path d="M110 676 H970" stroke="${GN}" stroke-width="4" stroke-dasharray="14 10"/></g>
+  <g${a('cizdi', 'draw', { d: .8, t: 1 })}>${line(R, YL, 7)}</g>
+  <g${a('cizdi', 'pop', { d: 1.3 })}>${pill(930, 604, '70', RD, 26)}</g><g${a('cizdi', 'pop', { d: 1.5 })}>${pill(930, 676, '30', GN, 26)}</g>
+  <g${a('cizdi', 'pop', { d: 1.7 })}>${pill(190, 560, 'RSI 14', YL, 26)}</g>
+  ${aiSays('cizdi', 'RSI eklendi, 70 ve 30 çizili.', 2)}`; };
+
+const SHACIM = () => { const V = [30, 26, 70, 24, 28, 36, 30, 90, 32, 64, 26, 96, 78], top = new Set(V.map((v, i) => [v, i]).sort((x, y) => y[0] - x[0]).slice(0, 5).map(x => x[1]));
+  return `${konusBase('ETH\'de en hacimli 5 günü işaretle', 800, 'ETH/USDT')}
+  ${KC.map(([x], i) => `<g${a('cizdi', 'grow', { d: .2 + i * .05, t: .3 })}><rect x="${x - 18}" y="${690 - V[i]}" width="36" height="${V[i]}" rx="5" fill="${top.has(i) ? YL : '#5B6472'}"/></g>`).join('')}
+  <g${a('isaret', 'pop wobble')}>${[...top].map(i => tri(KC[i][0], KC[i][3] - 14)).join('')}</g>
+  <g${a('isaret', 'pop', { d: .3 })}>${pill(820, 250, 'en hacimli 5 gün', YL, 28)}</g>
+  ${aiSays('isaret', 'O 5 gün işaretli.', .6)}`; };
 
 /* Özel içerikler: sahneleri metne göre kurulu, metin sabit (AI yeniden yazmaz). Pazar ipucu sırasına da girerler (Utku, 18 Aralık: "İkisi de sıraya"). */
 export const OZEL = [
@@ -592,6 +621,31 @@ export const OZEL = [
   'Grafikle konuş. Artık alarm kurmak için ne istediğini yazman yeterli. Grafiğe yazdım: Bitcoin 100 bine gelince haber ver. Yapay zekâ seviyeyi grafiğe çizdi ve alarmı kurdu. Fiyat oraya gelince telefonuna bildirim gelir.',
   '#yapayzeka #bitcoin #alarm',
   `${LINK.kalarm} gogili nokta app`), kicker: 'GRAFİKLE KONUŞ', shots: 'ai', fixed: true },
+  { ...S('sdestek', 'stitch', 'Seviyeleri o çizsin', SDESTEK, [
+    { id: 'istek', big: 'Birkaç saniyede', small: 'elle dakikalar sürer' },
+    { id: 'yazdim', cue: /^grafiğe|^yazdım/, big: 'Tek cümle yazdım', small: 'grafiğe, Türkçe' },
+    { id: 'cizdi', cue: /^yapay/, big: 'Yapay zekâ çizdi', small: 'seviyeler üstünde yazılı' }],
+  ['Gogili\'de grafiğe Türkçe yazılan isteği yapay zekâ okur ve grafiğin üstüne çizer: destek ve direnç seviyeleri, trend çizgisi.', 'Destek ve direnç, fiyatın tekrar tekrar döndüğü seviyelerdir.', 'Gogili kimseye ne yapacağını söylemez; grafiği çizer ve ölçer.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru, kart istenmez.'],
+  'Bu çizgileri sen de birkaç saniyede çizebilirsin. Elle çizmek dakikalar sürer. Grafiğe tek cümle yazdım: BTC 4 saatlikte destek ve direnci çiz. Yapay zekâ seviyeleri buldu, grafiğe çizdi ve üstüne yazdı.',
+  '#yapayzeka #grafik #destekdirenç',
+  `${LINK.sdestek} gogili nokta app`), kicker: 'GRAFİKLE KONUŞ', shots: 'ai', fixed: true },
+  { ...S('srsi', 'stitch', 'Öğrendiğini grafiğe sor', SRSI, [
+    { id: 'istek', big: 'Grafiğe sor', small: 'Türkçe, formül yok' },
+    { id: 'yazdim', cue: /^grafiğe|^yazdım/, big: 'Tek cümle yazdım', small: 'grafiğe, Türkçe' },
+    { id: 'cizdi', cue: /^yapay/, big: 'RSI eklendi', small: '70 ve 30 çizili' }],
+  ['Gogili\'de yapay zekâ, Türkçe anlatılan isteğe göre grafiğe gösterge ekler; kod ya da formül yazmak gerekmez.', 'RSI, fiyat hareketinin gücünü 0 ile 100 arasında gösteren bir göstergedir; 70 ve 30 sık kullanılan iki eşiktir.', 'Gogili kimseye ne yapacağını söylemez; göstergeyi çizer.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru, kart istenmez.'],
+  'Öğrendiğini hemen grafiğe sor. Türkçe yaz, formül yok, menü yok. Grafiğe yazdım: BTC günlükte RSI ekle, 70 ve 30 çizgilerini göster. Yapay zekâ göstergeyi ekledi, iki çizgiyi de çizdi. Sen sadece bak ve öğren.',
+  '#yapayzeka #rsi #grafik',
+  `${LINK.srsi} gogili nokta app`), kicker: 'GRAFİKLE KONUŞ', shots: 'ai', fixed: true },
+  { ...S('shacim', 'stitch', 'Kendi grafiğine sor', SHACIM, [
+    { id: 'istek', big: 'Kopyalama', small: 'kendi grafiğine sor' },
+    { id: 'yazdim', cue: /^grafiğe|^yazdım/, big: 'Tek cümle yazdım', small: 'grafiğe, Türkçe' },
+    { id: 'cizdi', cue: /^yapay/, big: 'Hacmi gün gün ölçtü', small: 'yapay zekâ' },
+    { id: 'isaret', cue: /^o\b|^işaret/, big: 'En hacimli 5 gün', small: 'kararı sen verirsin' }],
+  ['Gogili\'de yapay zekâ, Türkçe anlatılan koşulu ölçer ve koşula uyan mumları grafikte işaretler.', 'Hacim, seçilen sürede el değiştiren miktardır.', 'Gogili kimseye ne yapacağını söylemez; grafiği çizer ve ölçer, kararı kullanıcı verir.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru, kart istenmez.'],
+  'Kopyalama. Kendi grafiğine sor. Grafiğe yazdım: ETH\'de en hacimli 5 günü işaretle. Yapay zekâ hacmi gün gün ölçtü. O 5 günü grafikte tek tek işaretledi. Kararı sen verirsin.',
+  '#yapayzeka #hacim #ethereum',
+  `${LINK.shacim} gogili nokta app`), kicker: 'GRAFİKLE KONUŞ', shots: 'ai', fixed: true },
   { ...S('asistan', 'ipucu', 'Grafiğe sordum, çizdi', ASISTAN, [
     { id: 'yazdim', big: 'Tek bir soru', small: 'grafiğe, Türkçe' },
     { id: 'cizdi', cue: /^cevab|^yazmad|^grafiğin/, big: 'Cevabı çizdi', small: 'grafiğin tam üstüne' },
