@@ -7,17 +7,17 @@ import { once } from 'node:events';
 import { chromium } from '@playwright/test';
 import { audioArgs, PROMO, tts } from './sosyal-tanitim.mjs';
 import { DISCLAIMER } from './sosyal-lib.mjs';
-import { AB, AB_SON } from './sosyal-ab-bolum.mjs';
+import { AB, AB_SON, KONUS } from './sosyal-ab-bolum.mjs';
 
 const env = (k, d = '') => process.env[k] || d;
-const OUT = env('OUT', 'sosyal-cikti'), root = new URL('..', import.meta.url), BOLUM = env('BOLUM', 'kafe'), EP = AB[BOLUM];
+const OUT = env('OUT', 'sosyal-cikti'), root = new URL('..', import.meta.url), BOLUM = env('BOLUM', 'kafe'), EP = AB[BOLUM] ?? KONUS[BOLUM], SOLO = !!EP?.solo;
 if (!EP) throw new Error('Bilinmeyen bölüm: ' + BOLUM);
 const wordmark = (await readFile(new URL('img/gogili-wordmark.svg', root), 'utf8')).replace(/<\?xml[^>]*>/, '');
 await mkdir(OUT, { recursive: true });
 const sec = f => +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim();
 
 // 1) Seslendirme
-const LINES = [...EP.lines, AB_SON].map(([say, show], i) => ({ id: 'l' + (i + 1), say, show }));
+const LINES = [...EP.lines, EP.son ?? AB_SON].map(([say, show], i) => ({ id: 'l' + (i + 1), say, show }));
 const KEY = env('OPENROUTER_KEY'), model = env('TTS_MODEL', 'elevenlabs/eleven-v4-turbo'), voice = env('TTS_VOICE', 'george');
 const GAP = 0.15; let t = 0.1;
 for (const L of LINES) {
@@ -25,7 +25,7 @@ for (const L of LINES) {
   if (!v.audio) v = await tts(KEY, L.say, { model, voice });
   if (!v.audio) throw new Error('Seslendirme üretilemedi: ' + v.why);
   L.f = `${OUT}/${L.id}.mp3`; await writeFile(L.f, v.audio); L.d = sec(L.f); L.at = t; t += L.d + GAP;
-  if (L.id === 'l3') t += 0.5; if (L.id === 'l6') t += 0.5;
+  if (!SOLO && L.id === 'l3') t += 0.5; if (L.id === (SOLO ? 'l5' : 'l6')) t += 0.5; if (SOLO && L.id === 'l3') t += 0.3;
 }
 const DUR = Math.ceil(t + 1.2);
 const T = Object.fromEntries(LINES.map(L => [L.id, { at: +L.at.toFixed(2), d: +L.d.toFixed(2) }]));
@@ -41,8 +41,8 @@ const buzz = a => `0.22*sgn(sin(2*PI*140*t))*${bt(a, a + .4)}*exp(-4*(t-${a.toFi
 const whoosh = a => `0.25*(2*random(0)-1)*${bt(a, a + .35)}*sin(PI*(t-${a.toFixed(2)})/0.35)`;
 const pop = a => `0.45*sin(2*PI*(700+900*(t-${a.toFixed(2)}))*t)*${bt(a, a + .1)}*exp(-30*(t-${a.toFixed(2)}))`;
 const ding = a => `0.32*(sin(2*PI*1318*t)+0.6*sin(2*PI*1760*t))*${bt(a, a + 1)}*exp(-4.5*(t-${a.toFixed(2)}))`;
-const tq = S('l4') + T.l4.d * .42, tq1 = E('l4') - .1;
-const SFX = [buzz(0.02), whoosh(S('l2') - .12), pop(S('l2') + .35), pop(S('l2') + .6), buzz(S('l3') + T.l3.d * .3), whoosh(S('l4') - .2),
+const TL = SOLO ? 'l2' : 'l4', tq = S(TL) + T[TL].d * .42, tq1 = E(TL) - .1;
+const SFX = SOLO ? [whoosh(0.02), pop(0.3), whoosh(S('l2') - .2), `0.18*(2*random(1)-1)*${bt(tq, tq1)}*lt(mod(t,0.085),0.012)`, ding(tq1 + .35), ding(S('l4') + T.l4.d * .5), whoosh(S('l5') - .15), pop(S('l5') + .25)].join('+') : [buzz(0.02), whoosh(S('l2') - .12), pop(S('l2') + .35), pop(S('l2') + .6), buzz(S('l3') + T.l3.d * .3), whoosh(S('l4') - .2),
   `0.18*(2*random(1)-1)*${bt(tq, tq1)}*lt(mod(t,0.085),0.012)`, ding(tq1 + .35), whoosh(S('l6') - .15), pop(S('l6') + .25), pop(S('l6') + .45)].join('+');
 const sfx = `${OUT}/efekt.wav`;
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', `aevalsrc='${SFX}':s=44100:d=${DUR}`, '-ac', '2', sfx]);
@@ -112,6 +112,8 @@ const BSCREEN = {
     res: `<rect x="20" y="560" width="520" height="170" rx="12" fill="#121A24"/><path class="dr" d="M30 590 H530" stroke="#F0475A" stroke-width="4" stroke-dasharray="1" pathLength="1" stroke-dashoffset="1"/><path class="dr" d="M30 700 H530" stroke="#19C37D" stroke-width="4" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
       <path class="dr" d="M40 660 L90 630 L140 600 L190 625 L240 660 L290 690 L340 670 L390 640 L440 610 L490 640 L530 665" fill="none" stroke="#F5B301" stroke-width="6" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
       <g class="fd">${pill(470, 566, 60, '70', '#F0475A', 22)}${pill(470, 676, 60, '30', '#19C37D', 22)}${pill(30, 520, 120, 'RSI 14', '#F5B301', 22)}</g>` },
+  alarmEth: { base: `${HEAD('ETH/USDT · 1s', 1)}<g>${candles(10, 60, 48, i => 620 - 30 * Math.sin(i * 1.1) - i * 14, 30)}</g>`,
+    res: `<path class="dr" d="M30 330 H530" stroke="#F5B301" stroke-width="7" stroke-dasharray="1" pathLength="1" stroke-dashoffset="1"/><g class="fd">${pill(40, 345, 150, '4.000', '#F5B301', 26)}</g>` },
   alarm: { base: `${HEAD('BTC/USDT · 1d', 1)}<g>${candles(10, 60, 48, i => 600 - 40 * Math.sin(i * 0.9) - i * 8, 30)}</g>`,
     res: `<path class="dr" d="M30 300 H530" stroke="#F5B301" stroke-width="7" stroke-dasharray="1" pathLength="1" stroke-dashoffset="1"/><g class="fd">${pill(40, 315, 170, '100.000', '#F5B301', 26)}</g>` },
   hacim: { base: `${HEAD('ETH/USDT · 1s', 1)}<g>${candles(10, 60, 48, i => 480 - 50 * Math.sin(i * 1.2) - i * 4, 30)}</g>${VOL.map((v, i) => `<rect x="${60 + i * 48 - 15}" y="${740 - v * 1.6}" width="30" height="${v * 1.6}" rx="4" fill="${v > 60 ? '#5B6472' : '#5B6472'}"/>`).join('')}`,
@@ -121,7 +123,7 @@ const BSCREEN = {
     res: `<path class="dr" d="M30 640 H530" stroke="#19C37D" stroke-width="9" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><path class="dr" d="M30 360 H530" stroke="#F0475A" stroke-width="9" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
       <g class="fd">${pill(40, 650, 130, 'destek', '#19C37D', 24)}${pill(40, 300, 130, 'direnç', '#F0475A', 24)}</g>` },
 };
-const SA = ASCREEN[EP.a], SB = BSCREEN[EP.b];
+const SA = ASCREEN[EP.a ?? 'limit'], SB = BSCREEN[EP.b];
 const phoneA = `${SA.base}<g id="aPain" opacity="0">${SA.pain}</g><g id="aAfter" opacity="0">${SA.after}</g>`;
 const phoneB = `<rect width="560" height="920" fill="#0B0F14"/>${SB.base}<g id="bRes">${SB.res}</g>
   <g id="bBell" opacity="0" transform="translate(470 230)"><circle r="40" fill="#F5B301"/><path d="M-16 10 Q-16 -22 0 -22 Q16 -22 16 10 Z M-22 10 H22 M-6 18 H6" stroke="#0B0F14" stroke-width="5" fill="#0B0F14"/></g>
@@ -163,6 +165,13 @@ const YER = {
     front: `<rect x="-60" y="1270" width="1200" height="44" rx="10" fill="#FFFFFF" stroke="#1B2430" stroke-width="6"/><path d="M-60 1314 ${[...Array(13)].map((_, i) => `q50 40 100 0`).join(' ')}" fill="#FFFFFF" stroke="#1B2430" stroke-width="5"/>
       <g transform="translate(540 1170)"><rect x="-60" y="40" width="120" height="60" fill="#FFF3F7" stroke="#1B2430" stroke-width="5"/><rect x="-40" y="0" width="80" height="44" fill="#FFF3F7" stroke="#1B2430" stroke-width="5"/><circle cx="0" cy="-8" r="10" fill="#F0475A"/></g>`, seat: '#C8A2C8' },
 };
+YER.mutfak = { back: `<rect x="-400" y="380" width="1880" height="1200" fill="#F4EDE1"/>${[...Array(30)].map((_, i) => `<rect x="${-200 + (i % 15) * 100}" y="${900 + Math.floor(i / 15) * 100}" width="96" height="96" fill="#E3EEF2" stroke="#C9D6DC" stroke-width="3"/>`).join('')}
+    ${[-120, 200, 760, 1080].map(x => `<rect x="${x}" y="400" width="260" height="200" rx="10" fill="#9FC6B5" stroke="#1B2430" stroke-width="6"/><circle cx="${x + 230}" cy="500" r="8" fill="#1B2430"/>`).join('')}
+    <rect x="410" y="420" width="260" height="220" rx="10" fill="#CDE7EF" stroke="#6B4F3A" stroke-width="12"/><path d="M470 640 q20 -70 40 -90 q10 40 -10 90 Z" fill="#3FA37C"/><rect x="455" y="620" width="70" height="40" fill="#C8553D"/>
+    <rect x="-400" y="1420" width="1880" height="200" fill="#B7A48C"/>`,
+  front: `<rect x="-60" y="1270" width="1200" height="60" rx="10" fill="#E9EEF5" stroke="#1B2430" stroke-width="6"/><rect x="560" y="1230" width="260" height="40" rx="8" fill="#2C3E50"/>
+    <ellipse cx="690" cy="1222" rx="110" ry="22" fill="#5B6472" stroke="#1B2430" stroke-width="6"/><rect x="790" y="1210" width="120" height="16" rx="8" fill="#1B2430"/>
+    <g id="panSt">${[0, 1, 2].map(i => `<path d="M${650 + i * 40} 1200 q-14 -25 0 -50 q14 -25 0 -50" fill="none" stroke="#8B98A9" stroke-width="6" stroke-linecap="round"/>`).join('')}</g>`, seat: '#C8553D' };
 const Y = YER[EP.yer];
 
 const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
@@ -174,10 +183,10 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 #end{position:absolute;inset:0;background:radial-gradient(circle at 50% 38%,#122033,#0B0F14 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding:0 80px 200px;text-align:center;opacity:0;z-index:4}
 #end svg{height:150px;width:auto}#end .tag{font-weight:700;font-size:58px;color:#E6EDF3}#end .free{font-weight:800;font-size:60px;color:#19C37D}#end .url{font-weight:800;font-size:84px;color:#22D3EE}#end .note{color:#8B98A9;font-size:30px;font-family:Inter}
 </style></head><body>
-<div id="cap">${LINES.slice(0, 6).map(L => `<span id="c${L.id}">${L.show}</span>`).join('')}</div>
+<div id="cap">${LINES.slice(0, SOLO ? 5 : 6).map(L => `<span id="c${L.id}">${L.show}</span>`).join('')}</div>
 <svg width="1080" height="1920" viewBox="0 0 1080 1920" style="position:absolute;inset:0">
  <g id="world">${Y.back}
-  <g transform="translate(0 390)">${person('A', 290, { seat: Y.seat, shirt: '#E2574C', hair: '#3A2A20', phones: true, glow: '#7FB7FF' })}${person('B', 800, { seat: Y.seat, shirt: '#3FA37C', hair: '#F5B301', beanie: true, glow: '#22D3EE' })}</g>
+  <g transform="translate(0 390)">${SOLO ? person('B', 420, { seat: Y.seat, shirt: '#3FA37C', hair: '#F5B301', beanie: true, glow: '#22D3EE' }) : person('A', 290, { seat: Y.seat, shirt: '#E2574C', hair: '#3A2A20', phones: true, glow: '#7FB7FF' }) + person('B', 800, { seat: Y.seat, shirt: '#3FA37C', hair: '#F5B301', beanie: true, glow: '#22D3EE' })}</g>
   ${Y.front}
   <g id="steam" opacity="0" transform="translate(290 390)"><path d="M-60 470 q-10 -30 10 -50 M0 455 q-10 -30 10 -50 M60 470 q-10 -30 10 -50" stroke="#F0475A" stroke-width="9" fill="none" stroke-linecap="round"/></g>
   <g id="pA" transform="translate(290 800)" opacity="0"><g id="pAs"><circle r="54" fill="#E2574C" stroke="#1B2430" stroke-width="7"/><text y="22" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="64" fill="#fff">A</text></g></g>
@@ -186,7 +195,9 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
  </g>
  <rect id="dim" x="0" y="0" width="1080" height="1920" fill="#0B0F14" opacity="0"/>
  <rect id="red" x="0" y="0" width="1080" height="1920" fill="#F0475A" opacity="0"/>
- ${phoneBig('PA', phoneA)}${phoneBig('PB', phoneB)}
+ ${SOLO ? '' : phoneBig('PA', phoneA)}${phoneBig('PB', phoneB)}
+ <g id="notif" opacity="0"><rect x="70" y="470" width="940" height="170" rx="36" fill="#fff" stroke="#1B2430" stroke-width="6"/><circle cx="160" cy="555" r="44" fill="#121A24"/><circle cx="156" cy="560" r="20" fill="none" stroke="#22D3EE" stroke-width="7"/><circle cx="172" cy="544" r="6" fill="#19C37D"/>
+  <text x="230" y="540" font-family="Outfit" font-weight="800" font-size="40" fill="#0B0F14">Gogili</text><text x="230" y="595" font-family="Inter" font-weight="600" font-size="34" fill="#5B6472">${EP.notif ?? ''}</text></g>
 </svg>
 <div id="end">${wordmark}<div class="tag">Grafiğe Türkçe yaz, yapay zekâ çizsin.</div><div class="free">Çizim sınırsız ve ücretsiz</div><div class="url">gogili.app</div><div class="note">${DISCLAIMER}</div></div>
 <script>
@@ -199,6 +210,25 @@ const cam=(t)=>{
   let c=K[0].slice(1); for(const k of K.slice(1)) if(t>=k[0]){const p=ease(t,k[0],k[0]+.5); c=c.map((v,j)=>v+(k[j+1]-v)*p);}
   for(const a of [s('l2')-.12,s('l6')-.15]) if(t>=a&&t<a+.6) c[2]*=1+0.22*(1-ease(t,a,a+.45));
   return c; };
+const SOLOF=t=>{
+  const sc0=t<.5?1.3-0.3*ease(t,0,.45):1.0, fx=420, fy=1010;
+  $('world').setAttribute('transform','translate(540 1000) scale('+(1.25*sc0)+') translate('+(-fx)+' '+(-fy)+')');
+  ${JSON.stringify(LINES.slice(0, 5).map(L => L.id))}.forEach(k=>{const on=(k==='l1'&&t<e(k)+.25)||t>=s(k)-.05&&t<e(k)+.25||(k==='l5'&&t>=s(k)-.05&&t<s('l6')-.1);const el=$('c'+k);el.style.display=on?'inline-block':'none';el.style.opacity=on?1:0;
+    el.style.transform=on?'scale('+(1+0.12*(1-ease(t,s(k)-.05,s(k)+.15)))+')':'';});
+  if($('panSt')) $('panSt').setAttribute('transform','translate(0 '+(-((t*30)%30))+')');
+  const pb0=s('l2')-.1, pb1=e('l3')+.3, tq=s('l2')+T.l2.d*.42, tq1=e('l2')-.1;
+  $('PB').setAttribute('opacity',ease(t,pb0,pb0+.25)*(1-ease(t,pb1,pb1+.25)));
+  const n=Math.round(cl((t-tq)/(tq1-tq))*(Q1.length+Q2.length)); $('bq1').textContent=Q1.slice(0,n); $('bq2').textContent=n>Q1.length?Q2.slice(0,n-Q1.length):'';
+  $$('#bRes .dr').forEach((p,i)=>p.style.strokeDashoffset=1-ease(t,tq1-.1+i*.12,tq1+.35+i*.12));
+  $$('#bRes .fd').forEach(g=>g.setAttribute('opacity',ease(t,tq1+.2,tq1+.45)));
+  set('bBell',ease(t,tq1+.35,tq1+.5)); $('bBell').setAttribute('transform','translate(470 230) rotate('+(t>tq1+.35&&t<tq1+1?Math.sin(t*40)*16:0)+')');
+  set('bToast',ease(t,tq1+.5,tq1+.65));
+  $('dim').setAttribute('opacity',.55*Number($('PB').getAttribute('opacity')));
+  const back=t>=s('l4'), nt=s('l4')+T.l4.d*.5; set('Bp',back&&t<nt?0:1); set('Bx',back&&t<nt?1:0);
+  set('BeN',back?0:1); set('BeH',back?1:0); $('Bh').setAttribute('transform',back?'rotate('+(Math.sin(t*6)*4)+' 0 640)':'');
+  $('notif').setAttribute('opacity',t>=nt&&t<s('l5')?1:0); $('notif').setAttribute('transform','translate(0 '+(-(1-ease(t,nt,nt+.3))*160)+')');
+  $('end').style.opacity=ease(t,s('l6')-.15,s('l6')+.2);
+};
 window.frame=t=>{
   const pa1=s('l3')+T.l3.d*.78, angryShake=t>pa1&&t<pa1+.6, mid=s('l3')+T.l3.d*.48;
   const [fx,fy,sc]=cam(t), shake=angryShake?Math.sin(t*80)*8:0;
@@ -241,6 +271,7 @@ window.frame=t=>{
   $('pAs').setAttribute('transform','scale('+big*Math.max(.01,pk(t,a0))+')'); $('pBs').setAttribute('transform','scale('+big*Math.max(.01,pk(t,b0))+')');
   $('end').style.opacity=ease(t,s('l7')-.15,s('l7')+.2);
 };
+if(${SOLO}) window.frame=SOLOF;
 window.frame(0);
 </script></body></html>`;
 await writeFile(`${OUT}/sahne.html`, html);
@@ -260,7 +291,7 @@ try {
 console.log(`Video: ${mp4}, ${DUR} sn`);
 
 // önizleme panosu
-const L = k => T[k], ts = [0.15, 0.9, L('l2').at + .7, L('l3').at + L('l3').d * .3, L('l3').at + L('l3').d * .65, L('l3').at + L('l3').d + .3, L('l4').at + L('l4').d * .6, L('l4').at + L('l4').d + .5, L('l5').at + L('l5').d * .8, L('l6').at + .8, L('l7').at + .8].map(x => +x.toFixed(2));
+const L = k => T[k], ts = SOLO ? [0.15, 1.2, L('l2').at + .4, L('l2').at + L('l2').d * .8, L('l3').at + .5, L('l3').at + L('l3').d, L('l4').at + .4, L('l4').at + L('l4').d * .8, L('l5').at + .6, L('l6').at + .8].map(x => +x.toFixed(2)) : [0.15, 0.9, L('l2').at + .7, L('l3').at + L('l3').d * .3, L('l3').at + L('l3').d * .65, L('l3').at + L('l3').d + .3, L('l4').at + L('l4').d * .6, L('l4').at + L('l4').d + .5, L('l5').at + L('l5').d * .8, L('l6').at + .8, L('l7').at + .8].map(x => +x.toFixed(2));
 const W = 220, cells = ts.map((x, i) => { const f = `${OUT}/k${i}.jpg`; execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(x), '-i', mp4, '-frames:v', '1', '-vf', `scale=${W}:-2`, f]); return f; });
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...cells.flatMap(f => ['-i', f]), '-filter_complex', cells.map((_, i) => `[${i}]`).join('') + `hstack=inputs=${cells.length}`, '-frames:v', '1', '-q:v', '5', `${OUT}/pano.jpg`]);
 const pb = (await readFile(`${OUT}/pano.jpg`)).toString('base64');
@@ -268,7 +299,7 @@ console.log('PANO-BASLA'); for (let i = 0; i < pb.length; i += 4000) console.log
 
 // açıklama ve gönderim
 const tt = [EP.tt, 'Gogili\'de grafiğe Türkçe yaz, yapay zekâ çizsin. Çizim sınırsız ve ücretsiz; yeni üyelere ilk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.', EP.ask, DISCLAIMER, '', EP.tags].join('\n');
-await writeFile(`${OUT}/metin-tiktok.txt`, tt); await writeFile(`${OUT}/veri.json`, JSON.stringify({ seri: 'ab', bolum: BOLUM, dur: DUR, T }, null, 1)); console.log('\nTikTok:\n' + tt);
+await writeFile(`${OUT}/metin-tiktok.txt`, tt); await writeFile(`${OUT}/veri.json`, JSON.stringify({ seri: SOLO ? 'konus' : 'ab', bolum: BOLUM, dur: DUR, T }, null, 1)); console.log('\nTikTok:\n' + tt);
 async function tg(method, chat, fields = {}, file) {
   const fd = new FormData(); fd.set('chat_id', chat); for (const [k, v] of Object.entries(fields)) fd.set(k, String(v));
   if (file) fd.set(file.field, new Blob([file.data], { type: file.type }), file.name);
@@ -281,7 +312,7 @@ if (env('SEND') !== '1') console.log('Gönderim kapalı (SEND=1 değil): yalnız
 else if (env('SADECE_OZEL') !== '1') console.log('::warning::Seri yalnız özel sohbete gider; gönderilmedi.');
 else if (!me || !env('TG_BOT_TOKEN')) console.log('::warning::TG_BOT_TOKEN ve TG_OZEL_CHAT_ID yok; gönderilmedi.');
 else {
-  await tg('sendVideo', me, { caption: `A mı B mi? · ${BOLUM} (${DUR} sn). Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
+  await tg('sendVideo', me, { caption: `${SOLO ? 'Grafikle konuş' : 'A mı B mi?'} · ${BOLUM} (${DUR} sn). Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
     { field: 'video', data: await readFile(mp4), type: 'video/mp4', name: `gogili-${BOLUM}.mp4` });
   await tg('sendMessage', me, { text: tt });
   console.log('Seri videosu ve TikTok açıklaması özel sohbete gönderildi.');

@@ -44,3 +44,17 @@ export const AB = {
     tt: 'Düğünde bile grafik mi? Aynı düğün, iki misafir.', ask: 'Sen hangi masadasın, A mı B mi? Yorumlara yaz.', tags: '#kripto #yapayzeka #düğün #grafik #trader' },
 };
 export const AB_SON = ['Gogili. Çizim sınırsız ve ücretsiz.', ''];
+
+/* "Grafikle konuş" karakterli (23 Aralık, Utku: "Diğer konular için de tasarım dili bu olsun", ilk tür "Grafikle konuş").
+   Tek karakter (B, sarı bereli) gündelik bir yerde; kurgu: kanca → grafiğe tek cümle yazar → yapay zekâ yapar → hayatına döner (sonuç gelir) → "Sen grafiğe ne yazardın?" → Gogili.
+   Kimlik konus sırasındaki içerikle aynı (kalarm...), böylece günlük akışta o gün bu üretici çalışır. */
+export const KONUS = {
+  kalarm: { solo: true, yer: 'mutfak', b: 'alarmEth', q: ['ETH 4.000\'e gelince', 'haber ver'], toast: 'Alarm kuruldu: 4.000', notif: 'ETH 4.000 seviyesine geldi', lines: [
+    ['Ocakta yemek, ekranda grafik. İkisine birden bakılmaz.', 'Ocakta yemek, ekranda grafik. <b>İkisine birden</b> bakılmaz.'],
+    ['Grafiğe tek cümle yazdı: Ethereum dört bine gelince haber ver.', 'Grafiğe <b>tek cümle</b> yazdı.'],
+    ['Yapay zekâ seviyeyi grafiğe çizdi, alarmı kurdu.', 'Yapay zekâ <b>çizdi, alarmı kurdu.</b>'],
+    ['O yemeğine döndü. Fiyat gelince telefon haber verdi.', 'O yemeğine döndü. <b>Telefon haber verdi.</b>'],
+    ['Sen grafiğe ne yazardın?', 'Sen grafiğe <b>ne yazardın?</b>']],
+    son: ['Grafikle konuş. Gogili. Çizim sınırsız ve ücretsiz.', ''],
+    tt: 'Ocakta yemek, ekranda grafik. Grafikle konuş: tek cümle yaz, yapay zekâ alarmı kursun.', ask: 'Sen grafiğe ne yazardın? Yorumlara yaz.', tags: '#yapayzeka #kripto #alarm #grafik #mutfak' },
+};
