@@ -28,7 +28,7 @@ on:
       mod:
         description: "İçerik"
         type: choice
-        options: [hikaye, tanitim]
+        options: [hikaye, tanitim, pov]
         default: hikaye
       hikaye:
         description: "Hikâye (boşsa güne göre): pizza, genesis, hodl, mtgox, karapersembe, luna, ftx, etf, halving, yuzbin, bugun"
@@ -79,7 +79,7 @@ jobs:
         run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - name: Video ve metin
         if: steps.once.outputs.atla != '1'
-        run: node tools/sosyal.mjs
+        run: node tools/${{ inputs.mod == 'pov' && 'sosyal-pov.mjs' || 'sosyal.mjs' }}
         env:
           OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
