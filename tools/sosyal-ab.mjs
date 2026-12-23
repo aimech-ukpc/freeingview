@@ -155,7 +155,7 @@ const YER = {
       <ellipse cx="-22" cy="668" rx="7" ry="9" fill="#1B2430"/><ellipse cx="22" cy="668" rx="7" ry="9" fill="#1B2430"/><path d="M-18 700 H18" stroke="#1B2430" stroke-width="6"/></g>
     <rect x="-400" y="1420" width="1880" height="200" fill="#9AA3AE"/>`,
     front: `<rect x="-60" y="1270" width="1200" height="44" rx="10" fill="#6B4F3A" stroke="#1B2430" stroke-width="6"/>
-      <g id="boss" opacity="0"><path d="M610 860 q60 -60 120 -20 l-30 40 Z" fill="#fff" stroke="#1B2430" stroke-width="5"/><rect x="600" y="780" width="200" height="90" rx="24" fill="#fff" stroke="#1B2430" stroke-width="5"/><text x="700" y="840" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="48" fill="#F0475A">Ali?!</text></g>`, seat: '#2C3E50' },
+      <g id="boss" opacity="0"><path d="M520 860 l20 40 l20 -40 Z" fill="#fff" stroke="#1B2430" stroke-width="5"/><rect x="440" y="770" width="200" height="92" rx="24" fill="#fff" stroke="#1B2430" stroke-width="5"/><text x="540" y="832" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="48" fill="#F0475A">Ali?!</text></g>`, seat: '#2C3E50' },
   dugun: { back: `<rect x="-400" y="380" width="1880" height="1200" fill="#F3D9E4"/>${[...Array(14)].map((_, i) => `<circle cx="${-40 + i * 90}" cy="${470 + 30 * Math.sin(i)}" r="12" fill="${['#F5B301', '#F0475A', '#4EA1FF', '#19C37D'][i % 4]}"/>`).join('')}
     <path d="M-60 470 ${[...Array(14)].map((_, i) => `L${-40 + i * 90} ${470 + 30 * Math.sin(i)}`).join(' ')}" fill="none" stroke="#5B6472" stroke-width="3"/>
     ${[...Array(12)].map((_, i) => `<path d="M${-20 + i * 100} 540 l50 0 l-25 45 Z" fill="${['#C8553D', '#F5B301', '#3FA37C'][i % 3]}"/>`).join('')}
@@ -216,7 +216,7 @@ window.frame=t=>{
   const ang=t>=pa0; set('AeN',ang?0:1); set('AeA',ang?1:0);
   set('steam',t>pa1?(.6+.4*Math.sin(t*12)):0);
   $('Ah').setAttribute('transform',angryShake?'translate('+Math.sin(t*70)*6+' 0)':'');
-  set('boss',t>=mid&&t<s('l5')?1:0);
+  set('boss',t>=mid&&t<s('l4')?1:0);
   // B telefonu
   const pb0=s('l4')+.3, pb1=e('l4')+.3, tq=s('l4')+T.l4.d*.42, tq1=e('l4')-.1;
   $('PB').setAttribute('opacity',ease(t,pb0,pb0+.25)*(1-ease(t,pb1,pb1+.25)));
