@@ -42,7 +42,7 @@ const whoosh = a => `0.25*(2*random(0)-1)*${bt(a, a + .35)}*sin(PI*(t-${a.toFixe
 const pop = a => `0.45*sin(2*PI*(700+900*(t-${a.toFixed(2)}))*t)*${bt(a, a + .1)}*exp(-30*(t-${a.toFixed(2)}))`;
 const ding = a => `0.32*(sin(2*PI*1318*t)+0.6*sin(2*PI*1760*t))*${bt(a, a + 1)}*exp(-4.5*(t-${a.toFixed(2)}))`;
 const TL = SOLO ? 'l2' : 'l4', tq = S(TL) + T[TL].d * .42, tq1 = E(TL) - .1;
-const SFX = SOLO ? [whoosh(0.02), pop(0.3), whoosh(S('l2') - .2), `0.18*(2*random(1)-1)*${bt(tq, tq1)}*lt(mod(t,0.085),0.012)`, ding(tq1 + .35), ding(S('l4') + T.l4.d * .5), whoosh(S('l5') - .15), pop(S('l5') + .25)].join('+') : [buzz(0.02), whoosh(S('l2') - .12), pop(S('l2') + .35), pop(S('l2') + .6), buzz(S('l3') + T.l3.d * .3), whoosh(S('l4') - .2),
+const SFX = SOLO ? [buzz(0.02), pop(0.3), whoosh(S('l2') - .2), `0.18*(2*random(1)-1)*${bt(tq, tq1)}*lt(mod(t,0.085),0.012)`, ding(tq1 + .35), ding(S('l4') + T.l4.d * .5), whoosh(S('l5') - .15), pop(S('l5') + .25)].join('+') : [buzz(0.02), whoosh(S('l2') - .12), pop(S('l2') + .35), pop(S('l2') + .6), buzz(S('l3') + T.l3.d * .3), whoosh(S('l4') - .2),
   `0.18*(2*random(1)-1)*${bt(tq, tq1)}*lt(mod(t,0.085),0.012)`, ding(tq1 + .35), whoosh(S('l6') - .15), pop(S('l6') + .25), pop(S('l6') + .45)].join('+');
 const sfx = `${OUT}/efekt.wav`;
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', `aevalsrc='${SFX}':s=44100:d=${DUR}`, '-ac', '2', sfx]);
@@ -171,6 +171,7 @@ YER.mutfak = { back: `<rect x="-400" y="380" width="1880" height="1200" fill="#F
     <rect x="-400" y="1420" width="1880" height="200" fill="#B7A48C"/>`,
   front: `<rect x="-60" y="1270" width="1200" height="60" rx="10" fill="#E9EEF5" stroke="#1B2430" stroke-width="6"/><rect x="560" y="1230" width="260" height="40" rx="8" fill="#2C3E50"/>
     <ellipse cx="690" cy="1222" rx="110" ry="22" fill="#5B6472" stroke="#1B2430" stroke-width="6"/><rect x="790" y="1210" width="120" height="16" rx="8" fill="#1B2430"/>
+    <g id="panSm">${[0, 1, 2, 3].map(i => `<circle cx="${640 + i * 34}" cy="${1170 - (i % 2) * 30}" r="${30 + i * 6}" fill="#4A4F57" opacity=".75"/>`).join('')}</g>
     <g id="panSt">${[0, 1, 2].map(i => `<path d="M${650 + i * 40} 1200 q-14 -25 0 -50 q14 -25 0 -50" fill="none" stroke="#8B98A9" stroke-width="6" stroke-linecap="round"/>`).join('')}</g>`, seat: '#C8553D' };
 const Y = YER[EP.yer];
 
@@ -224,8 +225,11 @@ const SOLOF=t=>{
   set('bBell',ease(t,tq1+.35,tq1+.5)); $('bBell').setAttribute('transform','translate(470 230) rotate('+(t>tq1+.35&&t<tq1+1?Math.sin(t*40)*16:0)+')');
   set('bToast',ease(t,tq1+.5,tq1+.65));
   $('dim').setAttribute('opacity',.55*Number($('PB').getAttribute('opacity')));
-  const back=t>=s('l4'), nt=s('l4')+T.l4.d*.5; set('Bp',back&&t<nt?0:1); set('Bx',back&&t<nt?1:0);
-  set('BeN',back?0:1); set('BeH',back?1:0); $('Bh').setAttribute('transform',back?'rotate('+(Math.sin(t*6)*4)+' 0 640)':'');
+  const back=t>=s('l4'), nt=s('l4')+T.l4.d*.5, hook=t<s('l2')-.1; set('Bp',back?0:1); set('Bx',back?1:0);
+  set('BeA',hook?1:0); set('BeN',!hook&&!back?1:0); set('BeH',back?1:0);
+  set('panSm',hook?.8+.2*Math.sin(t*9):0); set('panSt',back?1:0);
+  $('red').setAttribute('opacity',t<.6?0.4*(1-t/.6):0);
+  $('Bh').setAttribute('transform',hook?'translate('+Math.sin(t*60)*4+' 0)':''); if(back) $('Bh').setAttribute('transform','rotate('+(Math.sin(t*6)*4)+' 0 640)');
   $('notif').setAttribute('opacity',t>=nt&&t<s('l5')?1:0); $('notif').setAttribute('transform','translate(0 '+(-(1-ease(t,nt,nt+.3))*160)+')');
   $('end').style.opacity=ease(t,s('l6')-.15,s('l6')+.2);
 };
