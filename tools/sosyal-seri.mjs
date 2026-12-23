@@ -622,11 +622,11 @@ export const OZEL = [
   '#yapayzeka #bitcoin #alarm',
   `${LINK.kalarm} gogili nokta app`), kicker: 'GRAFİKLE KONUŞ', shots: 'ai', fixed: true },
   { ...S('sdestek', 'stitch', 'Seviyeleri o çizsin', SDESTEK, [
-    { id: 'istek', big: 'Birkaç saniyede', small: 'elle dakikalar sürer' },
+    { id: 'istek', big: 'Elle dakikalar sürer', small: 'yazarak saniyeler' },
     { id: 'yazdim', cue: /^grafiğe|^yazdım/, big: 'Tek cümle yazdım', small: 'grafiğe, Türkçe' },
     { id: 'cizdi', cue: /^yapay/, big: 'Yapay zekâ çizdi', small: 'seviyeler üstünde yazılı' }],
   ['Gogili\'de grafiğe Türkçe yazılan isteği yapay zekâ okur ve grafiğin üstüne çizer: destek ve direnç seviyeleri, trend çizgisi.', 'Destek ve direnç, fiyatın tekrar tekrar döndüğü seviyelerdir.', 'Gogili kimseye ne yapacağını söylemez; grafiği çizer ve ölçer.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru, kart istenmez.'],
-  'Bu çizgileri sen de birkaç saniyede çizebilirsin. Elle çizmek dakikalar sürer. Grafiğe tek cümle yazdım: BTC 4 saatlikte destek ve direnci çiz. Yapay zekâ seviyeleri buldu, grafiğe çizdi ve üstüne yazdı.',
+  'Bu çizgileri saniyeler içinde çiz. Elle çizmek dakikalar sürer. Grafiğe tek cümle yazdım: BTC 4 saatlikte destek ve direnci çiz. Yapay zekâ seviyeleri buldu, grafiğe çizdi ve üstüne yazdı.',
   '#yapayzeka #grafik #destekdirenç',
   `${LINK.sdestek} gogili nokta app`), kicker: 'GRAFİKLE KONUŞ', shots: 'ai', fixed: true },
   { ...S('srsi', 'stitch', 'Öğrendiğini grafiğe sor', SRSI, [
