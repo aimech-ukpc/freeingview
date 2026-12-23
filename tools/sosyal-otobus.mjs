@@ -15,22 +15,23 @@ await mkdir(OUT, { recursive: true });
 const sec = f => +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim();
 
 // 1) Seslendirme: satır satır (ekran yazısı ile söylenen aynı; okunuş için ayrı yazım)
-const LINES = [
-  { id: 'l1', say: 'Sabah otobüsü. Grafik açık.', show: 'Sabah otobüsü. Grafik açık.' },
-  { id: 'l2', say: 'Bir çizgi daha... Limitine ulaştın.', show: 'Bir çizgi daha… “Limitine ulaştın.”' },
-  { id: 'l3', say: 'Fiyat geldi, geçti. O hâlâ çizemedi.', show: 'Fiyat geldi, geçti. O hâlâ çizemedi.' },
-  { id: 'l4', say: 'Yan koltukta biri, tek cümle yazdı: Yükselen trendi çiz, kesişime alarm kur.', show: 'Yan koltukta biri tek cümle yazdı.' },
-  { id: 'l5', say: 'Telefonu kapattı, müziğine döndü.', show: 'Telefonu kapattı, müziğine döndü.' },
-  { id: 'l6', say: 'Gogili. Çizim sınırsız ve ücretsiz.', show: 'Çizim sınırsız ve ücretsiz' },
+const LINES = [   // 23 Aralık (Utku: "daha yakalayıcı bir giriş"): sona yakın acı an başta (bilinen uyarı), sonra hikâye, sonda yoruma çağıran soru
+  { id: 'l1', say: 'Bu uyarıyı tanıyor musun?', show: 'Bu <b>uyarıyı</b> tanıyor musun?' },
+  { id: 'l2', say: 'Aynı otobüs, iki yolcu.', show: 'Aynı otobüs. <b>İki yolcu.</b>' },
+  { id: 'l3', say: 'Biri çizerken limite takıldı. Fiyat geldi, geçti.', show: 'Biri çizerken <b>limite takıldı.</b>' },
+  { id: 'l4', say: 'Öteki, tek cümle yazdı: Yükselen trendi çiz, kesişime alarm kur.', show: 'Öteki <b>tek cümle</b> yazdı.' },
+  { id: 'l5', say: 'Sonra telefonu kapattı, müziğine döndü.', show: 'Telefonu kapattı. <b>Müziğine döndü.</b>' },
+  { id: 'l6', say: 'Sen hangi koltuktasın?', show: 'Sen hangi koltuktasın? <b>A</b> mı, <b>B</b> mi?' },
+  { id: 'l7', say: 'Gogili. Çizim sınırsız ve ücretsiz.', show: '' },
 ];
 const KEY = env('OPENROUTER_KEY'), model = env('TTS_MODEL', 'elevenlabs/eleven-v4-turbo'), voice = env('TTS_VOICE', 'george');
-const GAP = 0.2; let t = 0.25;
+const GAP = 0.15; let t = 0.25;
 for (const L of LINES) {
   let v = await tts(KEY, L.say, { model, voice });
   if (!v.audio) v = await tts(KEY, L.say, { model, voice });
   if (!v.audio) throw new Error('Seslendirme üretilemedi: ' + v.why);
   L.f = `${OUT}/${L.id}.mp3`; await writeFile(L.f, v.audio); L.d = sec(L.f); L.at = t; t += L.d + GAP;
-  if (L.id === 'l3') t += 0.1;   // sinirli bekleyiş
+  if (L.id === 'l3') t += 0.5; if (L.id === 'l6') t += 0.5;   // sinir anı ve soruya düşünme payı   // sinirli bekleyiş
 }
 const DUR = Math.ceil(t + 1.2);
 const T = Object.fromEntries(LINES.map(L => [L.id, { at: +L.at.toFixed(2), d: +L.d.toFixed(2) }]));
@@ -41,7 +42,18 @@ const music = `${OUT}/muzik.wav`, voiceWav = `${OUT}/ses.wav`, audio = `${OUT}/s
 execFileSync('ffmpeg', audioArgs(DUR, null, music, { music: 0.18 }));
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...LINES.flatMap(L => ['-i', L.f]), '-filter_complex',
   LINES.map((L, i) => `[${i}]adelay=${Math.round(L.at * 1000)}:all=1[a${i}]`).join(';') + ';' + LINES.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${LINES.length}:normalize=0,apad,atrim=0:${DUR}`, '-ac', '2', '-ar', '44100', voiceWav]);
-execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', music, '-i', voiceWav, '-filter_complex', '[0][1]amix=inputs=2:normalize=0,atrim=0:' + DUR, '-ac', '2', audio]);
+// efektler: hata vızıltısı, geçiş hışırtısı, A/B balon sesi, yazma tıkırtısı, alarm zili (hepsi üretilmiş, telifsiz)
+const S = k => T[k].at, E = k => T[k].at + T[k].d, bt = (a, b) => `between(t,${a.toFixed(2)},${b.toFixed(2)})`;
+const buzz = a => `0.22*sgn(sin(2*PI*140*t))*${bt(a, a + .4)}*exp(-4*(t-${a.toFixed(2)}))`;
+const whoosh = a => `0.25*(2*random(0)-1)*${bt(a, a + .35)}*sin(PI*(t-${a.toFixed(2)})/0.35)`;
+const pop = a => `0.45*sin(2*PI*(700+900*(t-${a.toFixed(2)}))*t)*${bt(a, a + .1)}*exp(-30*(t-${a.toFixed(2)}))`;
+const ding = a => `0.32*(sin(2*PI*1318*t)+0.6*sin(2*PI*1760*t))*${bt(a, a + 1)}*exp(-4.5*(t-${a.toFixed(2)}))`;
+const tq = S('l4') + T.l4.d * .42, tq1 = E('l4') - .1;
+const SFX = [buzz(0.02), whoosh(S('l2') - .12), pop(S('l2') + .35), pop(S('l2') + .6), buzz(S('l3') + T.l3.d * .3), whoosh(S('l4') - .2),
+  `0.18*(2*random(1)-1)*${bt(tq, tq1)}*lt(mod(t,0.085),0.012)`, ding(tq1 + .35), whoosh(S('l6') - .15), pop(S('l6') + .25), pop(S('l6') + .45)].join('+');
+const sfx = `${OUT}/efekt.wav`;
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', `aevalsrc='${SFX}':s=44100:d=${DUR}`, '-ac', '2', sfx]);
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', music, '-i', voiceWav, '-i', sfx, '-filter_complex', '[0][1][2]amix=inputs=3:normalize=0,alimiter=limit=0.95,atrim=0:' + DUR, '-ac', '2', audio]);
 
 // 2) Sahne: otobüs içi, iki yolcu (A: kulaklıklı, limit; B: Gogili), telefon yakın çekimleri
 const SKIN = '#E8B98F', INK = '#1B2430';
@@ -96,11 +108,12 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Inter:wght@400;600&display=block">
 <style>*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#F3EBDD;position:relative;font-family:Outfit,Inter,sans-serif}
 #cap{position:absolute;left:50px;right:50px;top:140px;text-align:center;z-index:3}
-#cap span{display:inline-block;background:#fff;color:#0B0F14;font-weight:800;font-size:66px;line-height:1.18;padding:16px 30px;border-radius:24px;box-shadow:0 8px 0 #0B0F1422;opacity:0}
+#cap b{background:#F5B301;border-radius:12px;padding:0 10px}
+#cap span{display:inline-block;background:#fff;color:#0B0F14;font-weight:800;font-size:72px;line-height:1.18;padding:16px 30px;border-radius:24px;box-shadow:0 8px 0 #0B0F1422;opacity:0}
 #end{position:absolute;inset:0;background:radial-gradient(circle at 50% 38%,#122033,#0B0F14 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding:0 80px 200px;text-align:center;opacity:0;z-index:4}
 #end svg{height:150px;width:auto}#end .tag{font-weight:700;font-size:58px;color:#E6EDF3}#end .free{font-weight:800;font-size:60px;color:#19C37D}#end .url{font-weight:800;font-size:84px;color:#22D3EE}#end .note{color:#8B98A9;font-size:30px;font-family:Inter}
 </style></head><body>
-<div id="cap">${LINES.slice(0, 5).map(L => `<span id="c${L.id}">${L.show}</span>`).join('')}</div>
+<div id="cap">${LINES.slice(0, 6).map(L => `<span id="c${L.id}">${L.show}</span>`).join('')}</div>
 <svg width="1080" height="1920" viewBox="0 0 1080 1920" style="position:absolute;inset:0">
  <g id="world">
   <rect x="-400" y="380" width="1880" height="1200" fill="#E7DCC8"/>
@@ -111,49 +124,64 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
   <rect x="525" y="380" width="30" height="1060" fill="#F5B301" stroke="#1B2430" stroke-width="5"/>
   <g transform="translate(0 390)">${person('A', 290, { seat: '#2F6FB5', shirt: '#E2574C', hair: '#3A2A20', phones: true, glow: '#7FB7FF' })}${person('B', 800, { seat: '#2F6FB5', shirt: '#3FA37C', hair: '#F5B301', beanie: true, glow: '#22D3EE' })}</g>
   <g id="steam" opacity="0" transform="translate(290 390)"><path d="M-60 470 q-10 -30 10 -50 M0 455 q-10 -30 10 -50 M60 470 q-10 -30 10 -50" stroke="#F0475A" stroke-width="9" fill="none" stroke-linecap="round"/></g>
+  <g id="pA" transform="translate(290 800)" opacity="0"><g id="pAs"><circle r="54" fill="#E2574C" stroke="#1B2430" stroke-width="7"/><text y="22" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="64" fill="#fff">A</text></g></g>
+  <g id="pB" transform="translate(800 800)" opacity="0"><g id="pBs"><circle r="54" fill="#3FA37C" stroke="#1B2430" stroke-width="7"/><text y="22" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="64" fill="#fff">B</text></g></g>
   <g id="notes" transform="translate(800 390)" opacity="0"><text id="n1" x="90" y="470" font-size="70" fill="#1B2430">♪</text><text id="n2" x="-140" y="440" font-size="60" fill="#1B2430">♫</text></g>
  </g>
  <rect id="dim" x="0" y="0" width="1080" height="1920" fill="#0B0F14" opacity="0"/>
+ <rect id="red" x="0" y="0" width="1080" height="1920" fill="#F0475A" opacity="0"/>
  ${phoneBig('PA', SA)}${phoneBig('PB', SB)}
 </svg>
 <div id="end">${wordmark}<div class="tag">Grafiğe Türkçe yaz, yapay zekâ çizsin.</div><div class="free">Çizim sınırsız ve ücretsiz</div><div class="url">gogili.app</div><div class="note">${DISCLAIMER}</div></div>
 <script>
 const T=${JSON.stringify(T)},$=i=>document.getElementById(i),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=(t,a,b)=>{const p=cl((t-a)/(b-a));return p<.5?4*p*p*p:1-(-2*p+2)**3/2;};
 const s=k=>T[k].at,e=k=>T[k].at+T[k].d, Q1=${JSON.stringify(Q1)}, Q2=${JSON.stringify(Q2)};
-const cam=(t)=>{ // [başlangıç, fx, fy, ölçek]: her geçiş 0,7 sn
-  const K=[[0,540,1000,1.0],[s('l1')+T.l1.d*.35,330,1010,1.45],[s('l4')-.1,780,1010,1.45],[s('l5')+T.l5.d*.6,560,1000,1.1]];
-  let c=K[0].slice(1); for(const k of K.slice(1)) if(t>=k[0]){const p=ease(t,k[0],k[0]+.7); c=c.map((v,j)=>v+(k[j+1]-v)*p);} return c; };
+const pk=(t,a)=>t>=a?1+0.55*Math.exp(-9*(t-a))*Math.sin(16*(t-a)):0;   // balon zıplaması
+const cam=(t)=>{ // [başlangıç, fx, fy, ölçek]: her geçiş 0,5 sn
+  const K=[[0,330,1010,1.45],[s('l2')-.12,540,1000,1.0],[s('l3')-.1,330,1010,1.45],[s('l4')-.15,780,1010,1.45],[s('l5')+T.l5.d*.55,560,1000,1.1],[s('l6')-.15,540,1000,1.0]];
+  let c=K[0].slice(1); for(const k of K.slice(1)) if(t>=k[0]){const p=ease(t,k[0],k[0]+.5); c=c.map((v,j)=>v+(k[j+1]-v)*p);}
+  for(const a of [s('l2')-.12,s('l6')-.15]) if(t>=a&&t<a+.6) c[2]*=1+0.22*(1-ease(t,a,a+.45));   // giriş vuruşu
+  return c; };
 window.frame=t=>{
-  const [fx,fy,sc]=cam(t), shake=(t>s('l3')+T.l3.d*.45&&t<s('l3')+T.l3.d*.45+.5)?Math.sin(t*80)*8:0;
+  const pa1=s('l3')+T.l3.d*.78, angryShake=t>pa1&&t<pa1+.6;
+  const [fx,fy,sc]=cam(t), shake=angryShake?Math.sin(t*80)*8:0;
   $('world').setAttribute('transform','translate('+(540+shake)+' 1000) scale('+sc+') translate('+(-fx)+' '+(-fy)+')');
   $('city').setAttribute('transform','translate('+(-(t*140)%2720)+' 380)');
-  // yazılar
-  ${JSON.stringify(LINES.slice(0, 5).map(L => L.id))}.forEach(k=>{const el=$('c'+k);el.style.opacity=t>=s(k)-.05&&t<e(k)+.3?1:0;el.style.display=t>=s(k)-.05&&t<e(k)+.3?'inline-block':'none';});
-  // A: telefon yakın çekim l1 sonu → l3 ortası
-  const pa0=s('l1')+T.l1.d*.55, pa1=s('l3')+T.l3.d*.45;
-  $('PA').setAttribute('opacity',ease(t,pa0,pa0+.3)*(1-ease(t,pa1,pa1+.3)));
-  ['aL1','aL2','aL3'].forEach((k,i)=>$(k).style.strokeDashoffset=1-ease(t,pa0+.3+i*.45,pa0+.65+i*.45));
-  $('aLim').setAttribute('opacity',t>s('l2')+T.l2.d*.5&&t<s('l3')?1:0);
-  $('aUp').setAttribute('opacity',t>=s('l3')?ease(t,s('l3'),s('l3')+.4):0);
-  // A yüzü: l2 sonundan itibaren sinirli
-  const ang=t>s('l2')+T.l2.d*.5; $('AeN').setAttribute('opacity',ang?0:1);$('AeA').setAttribute('opacity',ang?1:0);
-  $('steam').setAttribute('opacity',t>pa1&&t<e('l5')+1?(.6+.4*Math.sin(t*12)):0);
-  $('Ah').setAttribute('transform',t>pa1&&t<pa1+.6?'translate('+Math.sin(t*70)*6+' 0)':'');
-  // B: telefon yakın çekim l4
-  const pb0=s('l4')+.4, pb1=e('l4')+.9, tq=s('l4')+T.l4.d*.42, tq1=e('l4')-.1;
-  $('PB').setAttribute('opacity',ease(t,pb0,pb0+.3)*(1-ease(t,pb1,pb1+.3)));
+  ${JSON.stringify(LINES.slice(0, 6).map(L => L.id))}.forEach(k=>{const on=t>=s(k)-.05&&t<e(k)+.25||(k==='l6'&&t>=s(k)-.05&&t<s('l7')-.1);const el=$('c'+k);el.style.display=on?'inline-block':'none';el.style.opacity=on?1:0;
+    el.style.transform=on?'scale('+(1+0.12*(1-ease(t,s(k)-.05,s(k)+.15)))+')':'';});
+  // A telefonu: kanca (0 → l2) ve l3 başı → l3 sonu
+  const hook=t<s('l2')-.12, pa0=s('l3')+.1, inA=hook||(t>=pa0&&t<pa1);
+  $('PA').setAttribute('opacity',hook?1:inA?ease(t,pa0,pa0+.25):(t>=pa1&&t<pa1+.25?1-ease(t,pa1,pa1+.25):0));
+  const k=hook?1+0.2*(1-ease(t,0,.25)):1, sx=t<.45?Math.sin(t*90)*14*(1-t/.45):0;
+  $('PA').setAttribute('transform','translate('+(540+sx)+' 1130) scale('+k+') translate(-540 -1130)');
+  ['aL1','aL2','aL3'].forEach(q=>$(q).style.strokeDashoffset=0);
+  $('aLim').setAttribute('opacity',hook||(t>=pa0&&t<s('l3')+T.l3.d*.48)?1:0);
+  $('aUp').setAttribute('opacity',t>=s('l3')+T.l3.d*.48&&!hook?ease(t,s('l3')+T.l3.d*.48,s('l3')+T.l3.d*.48+.3):0);
+  $('red').setAttribute('opacity',Math.max(t<.5?0.4*(1-t/.5):0, t>=s('l3')+T.l3.d*.3&&t<s('l3')+T.l3.d*.3+.4?0.3*(1-(t-s('l3')-T.l3.d*.3)/.4):0));
+  // A yüzü: limitten sonra sinirli
+  const ang=t>=pa0; $('AeN').setAttribute('opacity',ang?0:1);$('AeA').setAttribute('opacity',ang?1:0);
+  $('steam').setAttribute('opacity',t>pa1?(.6+.4*Math.sin(t*12)):0);
+  $('Ah').setAttribute('transform',angryShake?'translate('+Math.sin(t*70)*6+' 0)':'');
+  // B telefonu: l4
+  const pb0=s('l4')+.3, pb1=e('l4')+.8, tq=s('l4')+T.l4.d*.42, tq1=e('l4')-.1;
+  $('PB').setAttribute('opacity',ease(t,pb0,pb0+.25)*(1-ease(t,pb1,pb1+.25)));
   const n=Math.round(cl((t-tq)/(tq1-tq))*(Q1.length+Q2.length)); $('bq1').textContent=Q1.slice(0,n); $('bq2').textContent=n>Q1.length?Q2.slice(0,n-Q1.length):'';
-  $('bTr').style.strokeDashoffset=1-ease(t,tq1-.1,tq1+.45);
-  $('bBell').setAttribute('opacity',ease(t,tq1+.35,tq1+.55)); $('bBell').setAttribute('transform','translate(470 330) rotate('+(t>tq1+.35&&t<tq1+.9?Math.sin(t*40)*14:0)+')');
-  $('bToast').setAttribute('opacity',ease(t,tq1+.5,tq1+.7));
+  $('bTr').style.strokeDashoffset=1-ease(t,tq1-.1,tq1+.4);
+  $('bBell').setAttribute('opacity',ease(t,tq1+.35,tq1+.5)); $('bBell').setAttribute('transform','translate(470 330) rotate('+(t>tq1+.35&&t<tq1+1?Math.sin(t*40)*16:0)+')');
+  $('bToast').setAttribute('opacity',ease(t,tq1+.5,tq1+.65));
   $('dim').setAttribute('opacity',.55*Math.max(Number($('PA').getAttribute('opacity')),Number($('PB').getAttribute('opacity'))));
-  // B: telefonu bırakır, keyif
-  const chill=t>=s('l5')+T.l5.d*.35; $('Bp').setAttribute('opacity',chill?0:1); $('Bx').setAttribute('opacity',chill?1:0);
+  // B keyif
+  const chill=t>=s('l5')+T.l5.d*.3; $('Bp').setAttribute('opacity',chill?0:1); $('Bx').setAttribute('opacity',chill?1:0);
   $('BeN').setAttribute('opacity',chill?0:1); $('BeH').setAttribute('opacity',chill?1:0);
   $('Bh').setAttribute('transform',chill?'rotate('+(Math.sin(t*6)*4)+' 0 640)':'');
   $('notes').setAttribute('opacity',chill?1:0); $('n1').setAttribute('y',470-((t*60)%60)); $('n2').setAttribute('y',440-((t*50+20)%60));
+  // A / B balonları: tanıtımda ve sonda soru
+  const lab=(t>=s('l2')+.35&&t<s('l3')-.1)||(t>=s('l6')+.25&&t<s('l7')-.1);
+  $('pA').setAttribute('opacity',lab?1:0); $('pB').setAttribute('opacity',lab?1:0);
+  const a0=t>=s('l6')?s('l6')+.25:s('l2')+.35, b0=t>=s('l6')?s('l6')+.45:s('l2')+.6, big=t>=s('l6')?1.5:1;
+  $('pAs').setAttribute('transform','scale('+big*Math.max(.01,pk(t,a0))+')'); $('pBs').setAttribute('transform','scale('+big*Math.max(.01,pk(t,b0))+')');
   // kapanış
-  $('end').style.opacity=ease(t,s('l6')-.15,s('l6')+.25);
+  $('end').style.opacity=ease(t,s('l7')-.15,s('l7')+.2);
 };
 window.frame(0);
 </script></body></html>`;
@@ -174,16 +202,15 @@ try {
 console.log(`Video: ${mp4}, ${DUR} sn`);
 
 // önizleme panosu
-const L = k => T[k], ts = [0.3, L('l1').at + L('l1').d * .8, L('l2').at + L('l2').d * .3, L('l2').at + L('l2').d * .9, L('l3').at + L('l3').d * .3, L('l3').at + L('l3').d * .8,
-  L('l4').at + L('l4').d * .3, L('l4').at + L('l4').d * .75, L('l4').at + L('l4').d + .6, L('l5').at + L('l5').d * .7, L('l6').at + .8].map(x => +x.toFixed(2));
+const L = k => T[k], ts = [0.15, 0.9, L('l2').at + .7, L('l3').at + L('l3').d * .3, L('l3').at + L('l3').d * .65, L('l3').at + L('l3').d + .3, L('l4').at + L('l4').d * .6, L('l4').at + L('l4').d + .5, L('l5').at + L('l5').d * .8, L('l6').at + .8, L('l7').at + .8].map(x => +x.toFixed(2));
 const W = 220, cells = ts.map((x, i) => { const f = `${OUT}/k${i}.jpg`; execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(x), '-i', mp4, '-frames:v', '1', '-vf', `scale=${W}:-2`, f]); return f; });
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...cells.flatMap(f => ['-i', f]), '-filter_complex', cells.map((_, i) => `[${i}]`).join('') + `hstack=inputs=${cells.length}`, '-frames:v', '1', '-q:v', '5', `${OUT}/pano.jpg`]);
 const pb = (await readFile(`${OUT}/pano.jpg`)).toString('base64');
 console.log('PANO-BASLA'); for (let i = 0; i < pb.length; i += 4000) console.log('P:' + pb.slice(i, i + 4000)); console.log('PANO-BITTI');
 
 // açıklama ve gönderim
-const tt = ['Aynı otobüs, iki farklı sabah.', 'Gogili\'de grafiğe Türkçe yaz, yapay zekâ çizsin. Çizim sınırsız ve ücretsiz; yeni üyelere ilk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.',
-  'Sen hangi koltuktasın? Yorumlara yaz.', DISCLAIMER, '', '#kripto #yapayzeka #trader #grafik #otobüs'].join('\n');
+const tt = ['Bu uyarıyı tanıyor musun? Aynı otobüs, iki yolcu.', 'Gogili\'de grafiğe Türkçe yaz, yapay zekâ çizsin. Çizim sınırsız ve ücretsiz; yeni üyelere ilk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.',
+  'Sen hangi koltuktasın, A mı B mi? Yorumlara yaz.', DISCLAIMER, '', '#kripto #yapayzeka #trader #grafik #otobüs'].join('\n');
 await writeFile(`${OUT}/metin-tiktok.txt`, tt); console.log('\nTikTok:\n' + tt);
 async function tg(method, chat, fields = {}, file) {
   const fd = new FormData(); fd.set('chat_id', chat); for (const [k, v] of Object.entries(fields)) fd.set(k, String(v));
