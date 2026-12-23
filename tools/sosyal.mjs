@@ -9,7 +9,7 @@
 //        SADECE_OZEL=1: kanala gönderme, yalnızca özel sohbet (deneme).
 // Sunucuya ulaşılamazsa örnek veriyle "ÖRNEK VERİ" damgalı içerik üretir ve hiçbir yere göndermez.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import { chromium } from '@playwright/test';
 import { cardHtml, texts, writeBody } from './sosyal-lib.mjs';
@@ -90,7 +90,14 @@ await mkdir(OUT, { recursive: true });
 
 // 1) Konu ve seslendirme metni
 const MOD = env('MOD', 'hikaye') === 'tanitim' ? 'tanitim' : 'hikaye';
-const story = MOD === 'hikaye' ? resolveStory(storyFor(data.at, env('HIKAYE')), data.items) : null;
+const pick = MOD === 'hikaye' ? storyFor(data.at, env('HIKAYE')) : null;
+// "A mı B mi?" serisi (Salı ve Pazar): kendi üreticisi var, video ve açıklamayı o üretir ve gönderir
+if (pick?.kind === 'ab') {
+  console.log(`Seri: A mı B mi? · ${pick.bolum}`);
+  const r = spawnSync('node', ['tools/sosyal-ab.mjs'], { stdio: 'inherit', env: { ...process.env, BOLUM: pick.bolum, OUT } });
+  process.exit(r.status ?? 1);
+}
+const story = pick ? resolveStory(pick, data.items) : null;
 const theme = story ? story.shots : themeFor(data.at, env('TEMA'));
 const { script, by, why: sWhy } = story ? await writeStory(story, KEY, MODELS) : await writeScript(theme, data.items, data.at, KEY, MODELS);
 why('Seslendirme metni', sWhy);

@@ -28,10 +28,10 @@ on:
       mod:
         description: "İçerik"
         type: choice
-        options: [hikaye, tanitim]
+        options: [hikaye, tanitim, ab]
         default: hikaye
       hikaye:
-        description: "Hikâye (boşsa güne göre): pizza, genesis, hodl, mtgox, karapersembe, luna, ftx, etf, halving, yuzbin, bugun"
+        description: "Hikâye (boşsa güne göre; mod=ab ise bölüm: kafe, gece, ofis, dugun, otobus; hikâyede ab-kafe gibi): pizza, genesis, hodl, mtgox, karapersembe, luna, ftx, etf, halving, yuzbin, bugun"
         type: string
         default: ''
       tema:
@@ -79,7 +79,7 @@ jobs:
         run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - name: Video ve metin
         if: steps.once.outputs.atla != '1'
-        run: node tools/sosyal.mjs
+        run: node tools/${{ inputs.mod == 'ab' && 'sosyal-ab.mjs' || 'sosyal.mjs' }}
         env:
           OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
@@ -88,6 +88,7 @@ jobs:
           TEMA: ${{ inputs.tema }}
           MOD: ${{ inputs.mod }}
           HIKAYE: ${{ inputs.hikaye }}
+          BOLUM: ${{ inputs.hikaye }}
           TTS_VOICE: ${{ vars.TTS_VOICE }}
           TTS_MODEL: ${{ vars.TTS_MODEL }}
           SADECE_OZEL: ${{ (github.event_name != 'workflow_dispatch' || inputs.sadece_ozel) && '1' || '0' }}
