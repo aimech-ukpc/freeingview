@@ -88,7 +88,15 @@ export const STORIES = [
 
 /* Haftalık düzen (Türkiye günü). Tarih yıldönümü her günün önüne geçer. haber ve balina için güvenilir kaynak/veri gelince eklenir. */
 // 21 Aralık (Utku): çarşamba ve cumartesi "Bugün piyasa" yerine yapay zekâ odaklı "Grafikle konuş" serisi. Bugün piyasa artık yalnız elle seçilir.
-export const WEEK = ['ipucu', 'ders', 'tuzak', 'konus', 'tarih', 'ders', 'konus'];   // Paz, Pzt, Sal, Çar, Per, Cum, Cmt
+// 23 Aralık (Utku: "Seri yapalım", "Salı ve Pazar"): Pazar ipucu ve Salı tuzak yerine "A mı B mi?" çizgi karakter serisi (tools/sosyal-ab.mjs). ipucu ve tuzak artık yalnız elle seçilir.
+export const WEEK = ['ab', 'ders', 'ab', 'konus', 'tarih', 'ders', 'konus'];   // Paz, Pzt, Sal, Çar, Per, Cum, Cmt
+/* Seri sırası: 27 Aralık Pazar kafe ile başlar. otobus "kesişime alarm kur" dediği için özellik gelene kadar sırada yok (elle: ab-otobus). */
+export const AB_SIRA = ['kafe', 'gece', 'ofis', 'dugun'];
+export function abFor(iso) {
+  const d = trDay(iso), days = Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(2026, 11, 27)) / 86400e3);
+  const i = Math.floor(days / 7) * 2 + (d.getUTCDay() === 2 ? 1 : 0), b = AB_SIRA[((i % AB_SIRA.length) + AB_SIRA.length) % AB_SIRA.length];
+  return { id: 'ab-' + b, kind: 'ab', bolum: b };
+}
 export const ALL = [...STORIES, ...SERI, ...OZEL];
 /* Ders sırası (21 Aralık): Utku'nun henüz paylaşmadığı yeni dersler önce gelir; trend kullanıldı, 21 Aralık'ta Fibonacci paylaşıldı. */
 const KONUS_SIRA = ['kcizgi', 'kema', 'khacim', 'kalarm'];
@@ -98,11 +106,13 @@ const trDay = iso => new Date(new Date(iso).getTime() + 3 * 3600e3);
 /* Günün içeriği: HIKAYE ile elle seçilir (id, "bugun" ya da tür adı); yıldönümü varsa o; yoksa günün türünden sıradaki */
 export function storyFor(iso, forced) {
   if (forced === 'bugun') return { id: 'bugun' };
+  if (/^ab-[a-z]+$/.test(forced ?? '')) return { id: forced, kind: 'ab', bolum: forced.slice(3) };
   const f = ALL.find(s => s.id === forced); if (f) return f;
   const d = trDay(iso), md = `${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
   if (!forced) { const yd = STORIES.find(s => s.md === md); if (yd) return yd; }
   const dow = d.getUTCDay(), kind = WEEK.includes(forced) ? forced : WEEK[dow];
   if (kind === 'bugun') return { id: 'bugun' };
+  if (kind === 'ab') return abFor(iso);
   // tarih sırasında yıldönümüne 10 günden yakın olan hikâye gelmez: o hikâye kendi gününde gelir, iki kez gelmesin (17-18 Aralık'ta HODL iki kez geldi)
   const near = s => { const [mm, dd] = s.md.split('-').map(Number), y = d.getUTCFullYear();
     return [y - 1, y, y + 1].some(yy => Math.abs(Date.UTC(yy, mm - 1, dd) - Date.UTC(y, d.getUTCMonth(), d.getUTCDate())) < 10 * 86400e3); };
