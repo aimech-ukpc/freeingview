@@ -17,7 +17,8 @@ export const YAKIN = {
       ['Grafiğe tek cümle yazdım: trendi çiz.', '<b>Tek cümle</b> yazdım.'],
       ['Yapay zekâ tek çizgi çizdi.', 'Yapay zekâ <b>tek çizgi</b> çizdi.'],
       ['Ben de uyudum.', 'Ben de <b>uyudum.</b>'],
-      ['Gogili.', '']],
+      ['Yarın gece iki. Takip et.', '']],
+    gece: 1, sonraki: 'RSI formülü',
     yaz: 'Trendi çiz', toast: 'Trend çizildi',
     tt: 'Gece 3\'te grafiğe 14 çizgi çizen tek ben miyim?', ask: 'Sen kaçıncı çizgidesin? Yorumlara yaz.',
     tags: '#keşfet #keşfetteyiz #fyp #viral #kripto' },
@@ -114,7 +115,7 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 #cap b{background:#F5B301;border-radius:12px;padding:0 10px}
 #cap span{display:none;background:#fff;color:#0B0F14;font-weight:800;font-size:74px;line-height:1.18;padding:16px 30px;border-radius:24px;box-shadow:0 8px 0 #0B0F1444}
 #end{position:absolute;inset:0;background:radial-gradient(circle at 50% 38%,#122033,#0B0F14 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding:0 80px 200px;text-align:center;opacity:0;z-index:4}
-#end svg{height:150px;width:auto}#end .tag{font-weight:700;font-size:58px;color:#E6EDF3}#end .free{font-weight:800;font-size:60px;color:#19C37D}#end .url{font-weight:800;font-size:84px;color:#22D3EE}#end .note{color:#8B98A9;font-size:30px;font-family:Inter}
+#end svg{height:130px;width:auto}#end .ep{font-weight:900;font-size:64px;color:#F5B301}#end .nx{font-weight:800;font-size:56px;color:#E6EDF3}#end .fl{font-weight:900;font-size:60px;color:#0B0F14;background:#22D3EE;border-radius:40px;padding:10px 44px}#end .tag{font-weight:700;font-size:58px;color:#E6EDF3}#end .free{font-weight:800;font-size:60px;color:#19C37D}#end .url{font-weight:800;font-size:84px;color:#22D3EE}#end .note{color:#8B98A9;font-size:30px;font-family:Inter}
 </style></head><body>
 <div id="cap">${LINES.slice(0, 5).map(L => `<span id="c${L.id}">${L.show}</span>`).join('')}</div>
 <svg width="1080" height="1920" viewBox="0 0 1080 1920" style="position:absolute;inset:0">
@@ -137,7 +138,7 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
  </g>
  <rect id="dark" width="1080" height="1920" fill="#05070A" opacity="0"/>
 </svg>
-<div id="end">${wordmark}<div class="tag">Grafiğe Türkçe yaz, yapay zekâ çizsin.</div><div class="free">Çizim sınırsız ve ücretsiz</div><div class="url">gogili.app</div><div class="note">${DISCLAIMER}</div></div>
+<div id="end"><div class="ep">Uykusuz gece ${EP.gece}/14</div><div class="nx">Yarın gece ${EP.gece + 1}: ${EP.sonraki}</div><div class="fl">Takip et</div>${wordmark}<div class="tag">Grafiğe Türkçe yaz, yapay zekâ çizsin.</div><div class="url">gogili.app</div><div class="note">${DISCLAIMER}</div></div>
 <script>
 const T=${JSON.stringify(T)},MS=${JSON.stringify(MESS)},Q=${JSON.stringify(EP.yaz)},$=i=>document.getElementById(i),$$=q=>[...document.querySelectorAll(q)],cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=(t,a,b)=>{const p=cl((t-a)/(b-a));return p<.5?4*p*p*p:1-(-2*p+2)**3/2;};
 const s=k=>T[k].at,e=k=>T[k].at+T[k].d,talk=t=>['l1','l2','l3','l4','l5'].some(k=>t>=s(k)&&t<e(k)-.05);
@@ -202,7 +203,7 @@ const pb = (await readFile(`${OUT}/pano.jpg`)).toString('base64');
 console.log('PANO-BASLA', JSON.stringify(ts)); for (let i = 0; i < pb.length; i += 4000) console.log('P:' + pb.slice(i, i + 4000)); console.log('PANO-BITTI');
 
 // açıklama ve gönderim
-const tt = [EP.tt, 'Grafikle konuş: Gogili\'de grafiğe Türkçe yaz, yapay zekâ çizsin. Çizim sınırsız ve ücretsiz; yeni üyelere ilk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.', EP.ask, DISCLAIMER, '', EP.tags].join('\n');
+const tt = [`${EP.tt} Uykusuz gece ${EP.gece}/14`, 'Devamı yarın gece, takip et.', 'Grafiğe Türkçe yaz, yapay zekâ çizsin: Gogili. Çizim ücretsiz, link profilde.', EP.ask, DISCLAIMER, '', EP.tags].join('\n');
 await writeFile(`${OUT}/metin-tiktok.txt`, tt); await writeFile(`${OUT}/veri.json`, JSON.stringify({ seri: 'yakin', bolum: BOLUM, dur: REAL, T }, null, 1)); console.log('\nTikTok:\n' + tt);
 async function tg(method, chat, fields = {}, file) {
   const fd = new FormData(); fd.set('chat_id', chat); for (const [k, v] of Object.entries(fields)) fd.set(k, String(v));
@@ -215,7 +216,7 @@ if (env('SEND') !== '1') console.log('Gönderim kapalı (SEND=1 değil): yalnız
 else if (env('SADECE_OZEL') !== '1') console.log('::warning::Örnek yalnız özel sohbete gider; gönderilmedi.');
 else if (!me || !env('TG_BOT_TOKEN')) console.log('::warning::TG_BOT_TOKEN ve TG_OZEL_CHAT_ID yok; gönderilmedi.');
 else {
-  await tg('sendVideo', me, { caption: `Örnek · Gece 3 girişi (${REAL.toFixed(0)} sn). Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
+  await tg('sendVideo', me, { caption: `Uykusuz gece ${EP.gece}/14 (${REAL.toFixed(0)} sn). Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
     { field: 'video', data: await readFile(mp4), type: 'video/mp4', name: `gogili-${BOLUM}.mp4` });
   await tg('sendMessage', me, { text: tt });
   console.log('Yakın plan örneği ve TikTok açıklaması özel sohbete gönderildi.');
