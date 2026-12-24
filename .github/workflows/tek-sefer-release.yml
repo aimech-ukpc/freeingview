@@ -1,0 +1,30 @@
+name: Tek seferlik release (24 Aralık videosu)
+on:
+  push:
+    branches: [gecici/release-20261224]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sosyal-cikti
+          run-id: 51522827354
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: cikti
+      - name: Kontrol
+        run: |
+          ls -la cikti
+          ffprobe -v error -show_entries format=duration,size -of compact cikti/video.mp4
+          sha256sum cikti/video.mp4
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp cikti/video.mp4 gogili-2026-12-24.mp4
+          gh release create video-2026-12-24 gogili-2026-12-24.mp4 \
+            --repo ${{ github.repository }} --target main --latest=false \
+            --title "Gogili video 24 Aralık 2026" --notes "Günlük video, TikTok paylaşımı için."
