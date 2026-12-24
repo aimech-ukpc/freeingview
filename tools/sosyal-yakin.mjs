@@ -14,11 +14,11 @@ export const YAKIN = {
     lines: [
       ['Saat üç. On dördüncü çizgiyi çiziyorum.', 'Saat 3. <b>On dördüncü</b> çizgi.', 'fisilti'],
       ['Hangisi doğruydu, artık bilmiyorum.', 'Hangisi doğruydu? <b>Bilmiyorum.</b>', 'fisilti'],
-      ['Sonra grafiğe tek cümle yazdım: yükselen trendi çiz.', 'Grafiğe <b>tek cümle</b> yazdım.'],
-      ['Yapay zekâ karmaşayı sildi, tek çizgi çizdi.', 'Yapay zekâ <b>tek çizgi</b> çizdi.'],
+      ['Grafiğe tek cümle yazdım: trendi çiz.', '<b>Tek cümle</b> yazdım.'],
+      ['Yapay zekâ tek çizgi çizdi.', 'Yapay zekâ <b>tek çizgi</b> çizdi.'],
       ['Ben de uyudum.', 'Ben de <b>uyudum.</b>'],
-      ['Grafikle konuş. Gogili.', '']],
-    yaz: 'Yükselen trendi çiz', toast: 'Trend çizildi',
+      ['Gogili.', '']],
+    yaz: 'Trendi çiz', toast: 'Trend çizildi',
     tt: 'Gece 3\'te grafiğe 14 çizgi çizen tek ben miyim?', ask: 'Sen kaçıncı çizgidesin? Yorumlara yaz.',
     tags: '#keşfet #keşfetteyiz #fyp #viral #kripto' },
 };
@@ -38,7 +38,7 @@ const LINES = EP.lines.map(([say, show, kind], i) => ({ id: 'l' + (i + 1), say, 
 const KEY = env('OPENROUTER_KEY'), model = env('TTS_MODEL', 'elevenlabs/eleven-v4-turbo'), voice = env('TTS_VOICE', 'george');
 const say = async (text, f) => { let v = await tts(KEY, text, { model, voice }); if (!v.audio) v = await tts(KEY, text, { model, voice });
   if (!v.audio) throw new Error('Seslendirme üretilemedi: ' + v.why); await writeFile(f, v.audio); return sec(f); };
-const PAD = { l2: 0.15, l4: 0.3, l5: 0.25 };
+const PAD = { l2: 0.1, l4: 0.2, l5: 0.15 };
 let t = 0.05;
 for (const L of LINES) {
   L.f = `${OUT}/${L.id}.mp3`;
@@ -59,7 +59,8 @@ const music = `${OUT}/muzik.wav`, voiceWav = `${OUT}/ses.wav`, sfx = `${OUT}/efe
 execFileSync('ffmpeg', audioArgs(Math.ceil(DUR), null, music, { music: 0.1 }));
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...LINES.flatMap(L => ['-i', L.f]), '-filter_complex',
   LINES.map((L, i) => `[${i}]${L.kind === 'fisilti' ? 'volume=1.35,' : ''}adelay=${Math.round(L.at * 1000)}:all=1[a${i}]`).join(';') + ';' + LINES.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${LINES.length}:normalize=0,apad,atrim=0:${DUR}`, '-ac', '2', '-ar', '44100', voiceWav]);
-const MESS = [0.0, 0.25, 0.55, 0.9, 1.25, 1.6, 2.0, 2.4, 2.8, 3.3, 3.8, 4.3].map(x => x * Math.min(1, (E('l2') - .2) / 4.3));  // yeni çizgilerin başladığı anlar
+// yeni çizgilerin başladığı anlar: 5'i ilk cümlede (sayaç 9'dan 14'e), 7'si ikinci cümlede
+const MESS = [...[0, .15, .35, .6, .85].map(x => x * T.l1.d * .94), ...[0, 1, 2, 3, 4, 5, 6].map(i => S('l2') + i * (T.l2.d - .2) / 6)];
 const tq = S('l3') + T.l3.d * .45, tq1 = E('l3') - .05, tx = S('l4') + .15, tline = S('l4') + T.l4.d * .35;
 const scribble = a => `0.10*(2*random(2)-1)*${bt(a, a + .3)}*(0.5+0.5*sin(2*PI*23*t))`;
 const tick = `0.10*sin(2*PI*2200*t)*lt(mod(t,1),0.012)*${bt(0, S('l3'))}`;
@@ -127,7 +128,7 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
    <g id="mess">${mess}</g>
    <g id="cnt"><g id="cntS">${pill(-110, -30, 220, 'çizgi: <tspan id="cn">14</tspan>', '#F0475A', 32, '#fff')}</g></g>
    <path id="trend" d="M150 842 L955 505" stroke="#22D3EE" stroke-width="12" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
-   <g id="toast" opacity="0">${pill(340, 420, 400, '${EP.toast}', '#19C37D', 34)}</g>
+   <g id="toast" opacity="0">${pill(340, 420, 400, EP.toast, '#19C37D', 34)}</g>
    <g id="bar" opacity="0"><rect x="130" y="870" width="820" height="66" rx="33" fill="#121A24" stroke="#22D3EE" stroke-width="4"/><circle cx="168" cy="903" r="14" fill="none" stroke="#22D3EE" stroke-width="5"/><circle cx="178" cy="893" r="4" fill="#19C37D"/>
     <text x="200" y="915" font-family="Inter" font-weight="600" font-size="34" fill="#E6EDF3"><tspan id="bq"></tspan><tspan id="cur" fill="#22D3EE">|</tspan></text></g>
    <rect id="off" x="97" y="327" width="886" height="626" rx="20" fill="#05070A" opacity="0"/></g>
@@ -150,7 +151,7 @@ window.frame=t=>{
     el.style.transform=on?'scale('+(1+0.1*(1-ease(t,Math.max(0,s(k)-.05),s(k)+.15)))+')':'';});
   // çizgiler: ilk 6'sı hazır, kalanlar konuşma boyunca eklenir; sayaç artar
   const L=$$('#mess .ms'); let n=6; L.forEach((p,i)=>{ if(i<6){p.style.strokeDashoffset=0;return;} const a=MS[i-6]; const v=1-ease(t,a,a+.3); p.style.strokeDashoffset=v; if(t>=a) n++; });
-  $('cn').textContent=String(12+MS.filter(a=>a<=t).length);
+  $('cn').textContent=String(9+MS.filter(a=>a<=t).length);
   const lastA=Math.max(...MS.filter(a=>a<=t),-9), pop=t-lastA<.25?1+0.25*(1-(t-lastA)/.25):1;
   $('cnt').setAttribute('transform','translate(830 450) scale('+pop+')');
   const gone=ease(t,tx,tx+.35); $('mess').setAttribute('opacity',1-gone); $('cnt').setAttribute('opacity',1-gone);
@@ -162,8 +163,8 @@ window.frame=t=>{
   $('trend').style.strokeDashoffset=1-ease(t,tl,tl+.5); $('toast').setAttribute('opacity',ease(t,tl+.45,tl+.65)*(1-ease(t,s('l5'),s('l5')+.2)));
   // yüz: yorgun → telaşlı → rahat → uyku
   const sleep=ease(t,s('l5')+.15,s('l5')+.6), relief=ease(t,tl+.3,tl+.7), stress=ease(t,s('l2'),s('l2')+.3)*(1-relief);
-  const lid=(0.52+0.1*stress)*(1-relief)+0.18*relief, blink=(t%3.1>2.95)?1:0, ld=Math.max(lid,blink,sleep);
-  $$('.lid').forEach(r=>r.setAttribute('y',-50-(1-ld)*48)); $$('.lidl').forEach(p=>p.setAttribute('transform','translate(0 '+(-50+ld*50-(1-ld)*2)+')'));
+  const lid=(0.42+0.12*stress)*(1-relief)+0.05*relief, blink=(t%3.1>2.95)?1:0, ld=Math.max(lid,blink,sleep);
+  const lb=-42+ld*84; $$('.lid').forEach(r=>r.setAttribute('y',lb-100)); $$('.lidl').forEach(p=>p.setAttribute('transform','translate(0 '+lb+')'));
   const lx=t<tq?Math.sin(t*1.3)*4:-14+14*relief, ly=t>=tq&&t<tl?6:0; $$('.iris').forEach(g=>g.setAttribute('transform','translate('+lx+' '+ly+') scale('+(1-0.15*stress)+')'));
   $('br').setAttribute('d',stress>.1?'M-160 -60 L-50 -85 M50 -85 L160 -60':relief>.5?'M-160 -90 Q-105 -110 -50 -95 M50 -95 Q105 -110 160 -90':'M-160 -70 L-50 -55 M50 -55 L160 -70');
   const tk=talk(t)&&sleep<.5, ry=tk?7+16*Math.abs(Math.sin(t*17)):6;
