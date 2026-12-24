@@ -18,7 +18,7 @@ jobs:
       - name: Kontrol
         run: |
           ls -la cikti
-          ffprobe -v error -show_entries format=duration,size -of compact cikti/video.mp4
+          python3 -c "import struct;d=open('cikti/video.mp4','rb').read();i=d.find(b'mvhd');v=d[i+4];o=i+8+(16 if v else 8);ts,du=struct.unpack('>IQ' if v else '>II',d[o:o+(12 if v else 8)]);print('sure_sn',round(du/ts,2))"
           sha256sum cikti/video.mp4
       - name: Release
         env:
