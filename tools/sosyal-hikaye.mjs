@@ -91,7 +91,7 @@ export const STORIES = [
 // 23 Aralık (Utku: "Seri yapalım", "Salı ve Pazar"): Pazar ipucu ve Salı tuzak yerine "A mı B mi?" çizgi karakter serisi (tools/sosyal-ab.mjs). ipucu ve tuzak artık yalnız elle seçilir.
 export const WEEK = ['ab', 'ders', 'ab', 'konus', 'tarih', 'ders', 'konus'];   // Paz, Pzt, Sal, Çar, Per, Cum, Cmt
 /* Seri sırası: 27 Aralık Pazar kafe ile başlar. otobus "kesişime alarm kur" dediği için özellik gelene kadar sırada yok (elle: ab-otobus). */
-export const AB_SIRA = ['kafe', 'gece', 'ofis', 'dugun'];
+export const AB_SIRA = ['kafe', 'dugun', 'ofis', 'gece'];   // 24 Ara (Utku "Birleştir"): akşam Gece 3 Günlüğü ile aynı gün iki gece sahnesi olmasın diye gece 5 Ocak'a
 export function abFor(iso) {
   const d = trDay(iso), days = Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(2026, 11, 27)) / 86400e3);
   const i = Math.floor(days / 7) * 2 + (d.getUTCDay() === 2 ? 1 : 0), b = AB_SIRA[((i % AB_SIRA.length) + AB_SIRA.length) % AB_SIRA.length];
