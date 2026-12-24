@@ -7,9 +7,11 @@ import { once } from 'node:events';
 import { chromium } from '@playwright/test';
 import { audioArgs, PROMO, tts } from './sosyal-tanitim.mjs';
 import { DISCLAIMER } from './sosyal-lib.mjs';
+import { YAKIN, main as yakinPlan } from './sosyal-yakin.mjs';
 import { AB, AB_SON } from './sosyal-ab-bolum.mjs';
 
 const env = (k, d = '') => process.env[k] || d;
+if (YAKIN[env('BOLUM')]) { await yakinPlan(); process.exit(0); }   // 24 Aralık: yakın plan örnekleri (gece3)
 const OUT = env('OUT', 'sosyal-cikti'), root = new URL('..', import.meta.url), BOLUM = env('BOLUM', 'kafe'), EP = AB[BOLUM];
 if (!EP) throw new Error('Bilinmeyen bölüm: ' + BOLUM);
 const wordmark = (await readFile(new URL('img/gogili-wordmark.svg', root), 'utf8')).replace(/<\?xml[^>]*>/, '');
