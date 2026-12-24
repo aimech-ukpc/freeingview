@@ -412,7 +412,8 @@ export function drawnHtml(st, script, voiceSec, dur, until, { wordmarkSvg = '', 
   const hw = words.find(w => /[.!?]$/.test(w.w)), hookText = hw ? script.slice(0, script.indexOf(hw.w, script.indexOf(words[0]?.w ?? '')) + hw.w.length).trim() : '';
   const HK = hookText && hookText.length <= 90 && hw.e < until - 1 ? hw.e + 0.15 : -1;
   // 21 Aralık (Utku: "seyircinin baştan yakalamasını sağlamak lazım"): ilk 3 saniyede logo ve başlık yok; kanca kelime kelime sesle birlikte düşer
-  const HW = HK > 0 ? words.slice(0, words.indexOf(hw) + 1).map((w, i) => ({ w: w.w, t: i ? w.t - .05 : 0 })) : [];
+  // 24 Aralık (TikTok verisi: izleyicinin yarısı ilk 1-2 saniyede gidiyor): kanca ilk karede tam ekranda, kelimeler aynı anda vurarak düşer
+  const HW = HK > 0 ? words.slice(0, words.indexOf(hw) + 1).map(w => ({ w: w.w, t: 0 })) : [];
   const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 ${fonts ? '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;600&display=block">' : ''}
 <style>

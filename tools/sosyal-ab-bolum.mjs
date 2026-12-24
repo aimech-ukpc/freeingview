@@ -35,13 +35,13 @@ export const AB = {
     ['Sen hangi sandalyedesin?', 'Sen hangi sandalyedesin? <b>A</b> mı, <b>B</b> mi?']],
     tt: 'Toplantıda gizlice grafiğe bakan sen misin? Aynı toplantı, iki kişi.', ask: 'Sen hangi sandalyedesin, A mı B mi? Yorumlara yaz.', tags: '#kripto #yapayzeka #hacim #grafik #ofis' },
   dugun: { yer: 'dugun', a: 'limit', b: 'destek', relax: 'halay', q: ['Destek ve', 'direnci çiz'], toast: 'Seviyeler çizildi', lines: [
-    ['Düğünde bile grafik mi?', 'Düğünde bile <b>grafik</b> mi?'],
+    ['Düğünde bile grafiğe mi bakıyorsun?', 'Düğünde bile <b>grafiğe</b> mi bakıyorsun?'],
     ['Aynı düğün, iki misafir.', 'Aynı düğün. <b>İki misafir.</b>'],
     ['Biri köşede çizgi çekti, limite takıldı.', 'Biri köşede <b>limite takıldı.</b>'],
     ['Öteki, tek cümle yazdı: Destek ve direnci çiz.', 'Öteki <b>tek cümle</b> yazdı.'],
     ['Sonra telefonu cebine koydu, halaya kalktı.', 'Telefonu cebine koydu. <b>Halaya kalktı.</b>'],
     ['Sen hangi masadasın?', 'Sen hangi masadasın? <b>A</b> mı, <b>B</b> mi?']],
-    tt: 'Düğünde bile grafik mi? Aynı düğün, iki misafir.', ask: 'Sen hangi masadasın, A mı B mi? Yorumlara yaz.', tags: '#kripto #yapayzeka #düğün #grafik #trader' },
+    tt: 'Düğünde bile grafiğe mi bakıyorsun? Aynı düğün, iki misafir.', ask: 'Sen hangi masadasın, A mı B mi? Yorumlara yaz.', tags: '#kripto #yapayzeka #düğün #grafik #trader' },
 };
 export const AB_SON = ['Gogili. Çizim sınırsız ve ücretsiz.', ''];
 
@@ -50,11 +50,11 @@ export const AB_SON = ['Gogili. Çizim sınırsız ve ücretsiz.', ''];
    Kimlik konus sırasındaki içerikle aynı (kalarm...), böylece günlük akışta o gün bu üretici çalışır. */
 export const KONUS = {
   kalarm: { solo: true, yer: 'mutfak', b: 'alarmEth', q: ['ETH 4.000\'e gelince', 'haber ver'], toast: 'Alarm kuruldu: 4.000', notif: 'ETH 4.000 seviyesine geldi', lines: [
-    ['Ocakta yemek, ekranda grafik. İkisine birden bakılmaz.', 'Ocakta yemek, ekranda grafik. <b>İkisine birden</b> bakılmaz.'],
+    ['Tava yanıyor, sen hâlâ grafiğe mi bakıyorsun?', 'Tava yanıyor, sen hâlâ <b>grafiğe</b> mi bakıyorsun?'],
     ['Grafiğe tek cümle yazdı: Ethereum dört bine gelince haber ver.', 'Grafiğe <b>tek cümle</b> yazdı.'],
     ['Yapay zekâ seviyeyi grafiğe çizdi, alarmı kurdu.', 'Yapay zekâ <b>çizdi, alarmı kurdu.</b>'],
     ['O yemeğine döndü. Fiyat gelince telefon haber verdi.', 'O yemeğine döndü. <b>Telefon haber verdi.</b>'],
     ['Sen grafiğe ne yazardın?', 'Sen grafiğe <b>ne yazardın?</b>']],
     son: ['Grafikle konuş. Gogili. Çizim sınırsız ve ücretsiz.', ''],
-    tt: 'Ocakta yemek, ekranda grafik. Grafikle konuş: tek cümle yaz, yapay zekâ alarmı kursun.', ask: 'Sen grafiğe ne yazardın? Yorumlara yaz.', tags: '#yapayzeka #kripto #alarm #grafik #mutfak' },
+    tt: 'Tava yanıyor, sen hâlâ grafiğe mi bakıyorsun? Grafikle konuş: tek cümle yaz, yapay zekâ alarmı kursun.', ask: 'Sen grafiğe ne yazardın? Yorumlara yaz.', tags: '#yapayzeka #kripto #alarm #grafik #mutfak' },
 };

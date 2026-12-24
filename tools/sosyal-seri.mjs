@@ -423,7 +423,7 @@ export const SERI = [
     { id: 'yuksek', cue: /^yüksek|^katılım/, big: 'Yüksek hacim', small: 'daha çok katılım' },
     { id: 'tek', opt: true, cue: /^tek|^birlikte|^yön/, big: 'Fiyatla birlikte oku', small: 'hacim tek başına yön söylemez' }],
   ['Hacim, seçilen süre içinde el değiştiren toplam miktarı gösterir.', 'Grafikte genellikle mumların altında çubuklarla çizilir.', 'Yüksek hacimle gelen bir fiyat hareketi, düşük hacimli bir harekete göre daha fazla katılımla gerçekleşmiştir.', 'Hacim tek başına yön söylemez; fiyat hareketiyle birlikte okunur.'],
-  'Fiyat yükseliyor ama arkasında kimse olmayabilir. Hacim, seçtiğin sürede el değiştiren miktardır; grafikte mumların altındaki çubuklar. Yüksek hacimle gelen hareket, düşük hacimli olana göre daha çok katılım demektir. Hacim tek başına yön söylemez, fiyatla birlikte okunur.',
+  'Bu yükselişin arkasında kimse var mı, hiç baktın mı? Hacim, seçtiğin sürede el değiştiren miktardır; grafikte mumların altındaki çubuklar. Yüksek hacimle gelen hareket, düşük hacimli olana göre daha çok katılım demektir. Hacim tek başına yön söylemez, fiyatla birlikte okunur.',
   '#grafik #hacim #teknikanaliz'),
   S('fitil', 'ders', 'Fitil ne anlatır', FITIL, [
     { id: 'mum', big: 'Asıl hikâye fitilde', small: 'gövdeye değil, uca bak' },
@@ -431,7 +431,7 @@ export const SERI = [
     { id: 'ust', cue: /^üst|^itil/, big: 'Uzun üst fitil', small: 'yükseliş geri itildi' },
     { id: 'zaman', opt: true, cue: /^zaman|^dakika|^günlük/, big: 'Zaman dilimi önemli', small: '1 dakika, 1 günle aynı değil' }],
   ['Uzun alt fitil, fiyatın o süre içinde aşağı inip geri toparlandığını gösterir.', 'Uzun üst fitil, fiyatın yükselip geri itildiğini gösterir.', 'Fitilin ağırlığı zaman dilimine göre değişir: bir dakikalık mumdaki fitil, günlük mumdaki fitille aynı anlamı taşımaz.'],
-  'Bu mumun asıl hikâyesi gövdede değil, fitilinde. Uzun alt fitil, fiyatın o süre içinde aşağı inip geri toparlandığını gösterir. Uzun üst fitil, yükselişin geri itildiğini anlatır. Zaman dilimi de önemli: bir dakikalık mumdaki fitil, günlük mumdakiyle aynı ağırlıkta değil.',
+  'Mumda hâlâ sadece gövdeye mi bakıyorsun? Bu mumun asıl hikâyesi gövdede değil, fitilinde. Uzun alt fitil, fiyatın o süre içinde aşağı inip geri toparlandığını gösterir. Uzun üst fitil, yükselişin geri itildiğini anlatır. Zaman dilimi de önemli: bir dakikalık mumdaki fitil, günlük mumdakiyle aynı ağırlıkta değil.',
   '#mumgrafik #fitil #teknikanaliz'),
   S('fibo', 'ders', 'Fibonacci düzeltmesi', FIBO, [
     { id: 'hareket', big: 'Aynı üç oran', small: 'binlerce göz aynı yerde' },
@@ -447,7 +447,7 @@ export const SERI = [
     { id: 'kapanis', cue: /^kapan|^mumun|^bekler/, big: 'Kapanışa bak', small: 'mum seviyenin üstünde kapandı mı?' },
     { id: 'sahte', opt: true, cue: /^sahte|^dönerse|^altına/, big: 'Sahte kırılım', small: 'geçip geri döner' }],
   ['Direnç kırılımı, fiyatın direnç seviyesinin üstüne çıkmasıdır.', 'Birçok trader, kırılımı mumun seviyenin üstünde kapanmasıyla değerlendirir.', 'Fiyat seviyeyi geçip kısa sürede yeniden altına dönerse buna sahte kırılım denir; sık görülür.'],
-  'Kırılım gibi görünen her yükseliş gerçek değildir. Direnç kırılımı, fiyatın direnç seviyesinin üstüne çıkmasıdır. Birçok trader mumun seviyenin üstünde kapanmasını bekler. Fiyat seviyeyi geçip hemen altına dönerse buna sahte kırılım denir ve sık görülür.',
+  'Her kırılımı gerçek mi sanıyorsun? Kırılım gibi görünen her yükseliş gerçek değildir. Direnç kırılımı, fiyatın direnç seviyesinin üstüne çıkmasıdır. Birçok trader mumun seviyenin üstünde kapanmasını bekler. Fiyat seviyeyi geçip hemen altına dönerse buna sahte kırılım denir ve sık görülür.',
   '#kırılım #direnç #teknikanaliz'),
   S('fomo', 'tuzak', 'FOMO', FOMO, [
     { id: 'roket', big: 'Herkes konuşuyor', small: 'tam o an dur' },
@@ -562,7 +562,7 @@ export const OZEL = [
     { id: 'yazdim', cue: /^grafiğe|^yazdım/, big: 'Tek cümle yazdım', small: 'grafiğe, Türkçe' },
     { id: 'cizdi', cue: /^yapay|^buldu/, big: 'Yapay zekâ çizdi', small: 'fiyatın döndüğü seviyeler' }],
   ['Gogili\'de grafiğe Türkçe yazılan isteği yapay zekâ okur ve grafiğin üstüne çizer: destek ve direnç seviyeleri, trend çizgisi, Fibonacci.', 'Destek ve direnç, fiyatın tekrar tekrar döndüğü seviyelerdir.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru, kart istenmez.'],
-  'Grafikle konuş. Artık çizgi çizmek için fikrini yazman yeterli. Grafiğe yazdım: destek ve dirençleri çiz. Yapay zekâ fiyatın tekrar tekrar döndüğü seviyeleri buldu ve grafiğe çizdi.',
+  'Destek ve direnci hâlâ elle mi çiziyorsun? Artık çizgi çizmek için fikrini yazman yeterli. Grafiğe yazdım: destek ve dirençleri çiz. Yapay zekâ fiyatın tekrar tekrar döndüğü seviyeleri buldu ve grafiğe çizdi.',
   '#yapayzeka #grafik #destekdirenç',
   `${LINK.kcizgi} gogili nokta app`), kicker: 'GRAFİKLE KONUŞ', shots: 'ai', fixed: true },
   { ...S('kema', 'konus', 'İndikatörü sen anlat', KEMA, [
@@ -571,7 +571,7 @@ export const OZEL = [
     { id: 'cizdi', cue: /^yapay|^ekledi|^iki/, big: 'İki ortalama eklendi', small: 'EMA 20 ve EMA 50' },
     { id: 'isaret', cue: /^her|^kesişim|^işaret/, big: 'Kesişimler işaretli', small: 'yazdığın kurala göre' }],
   ['Gogili\'de yapay zekâ, Türkçe anlatılan isteğe göre grafiğe gösterge ekler ve kurala uyan mumları işaretler; kod yazmak gerekmez.', 'EMA üssel hareketli ortalamadır; EMA 20 ile EMA 50 sık kullanılan iki ortalamadır.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru, kart istenmez.'],
-  'Grafikle konuş. Artık indikatör yazmak için fikrini anlatman yeterli. Grafiğe yazdım: EMA 20, EMA 50\'yi yukarı kestiğinde işaretle. Yapay zekâ iki ortalamayı ekledi, her kesişimin üstüne işaret koydu. Kod yok, formül yok.',
+  'İndikatör için hâlâ kod mu yazıyorsun? Artık indikatör yazmak için fikrini anlatman yeterli. Grafiğe yazdım: EMA 20, EMA 50\'yi yukarı kestiğinde işaretle. Yapay zekâ iki ortalamayı ekledi, her kesişimin üstüne işaret koydu. Kod yok, formül yok.',
   '#yapayzeka #indikatör #ema',
   `${LINK.kema} gogili nokta app`), kicker: 'GRAFİKLE KONUŞ', shots: 'ai', fixed: true },
   { ...S('khacim', 'konus', 'Formülü o kursun', KHACIM, [
@@ -580,7 +580,7 @@ export const OZEL = [
     { id: 'cizdi', cue: /^yapay|^formülü|^kurdu/, big: 'Formülü kendisi kurdu', small: 'hacim ve ortalaması' },
     { id: 'isaret', cue: /^hacmin|^patla|^tek/, big: 'Hacim patlamaları', small: 'mum mum işaretli' }],
   ['Gogili\'de yapay zekâ, Türkçe anlatılan koşulu formüle çevirir ve koşula uyan mumları grafikte işaretler.', 'Hacim, seçilen sürede el değiştiren miktardır; ortalamasının çok üstüne çıkması dikkat çeken bir harekettir.', 'Yeni üyelere ilk ay Pro hediyedir: yapay zekâya günde 50 soru, kart istenmez.'],
-  'Grafikle konuş. Artık formül yazmak için ne istediğini söylemen yeterli. Grafiğe yazdım: hacim ortalamanın iki katına çıkınca işaretle. Yapay zekâ formülü kendisi kurdu, hacmin patladığı mumları tek tek işaretledi.',
+  'Hacim patlamasını hâlâ gözle mi arıyorsun? Artık formül yazmak için ne istediğini söylemen yeterli. Grafiğe yazdım: hacim ortalamanın iki katına çıkınca işaretle. Yapay zekâ formülü kendisi kurdu, hacmin patladığı mumları tek tek işaretledi.',
   '#yapayzeka #hacim #grafik',
   `${LINK.khacim} gogili nokta app`), kicker: 'GRAFİKLE KONUŞ', shots: 'ai', fixed: true },
   { ...S('kalarm', 'konus', 'Alarmı o kursun', KALARM, [
