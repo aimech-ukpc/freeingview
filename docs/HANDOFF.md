@@ -27,6 +27,7 @@
 - Başka oturumlar da `main`'e sık itiyor: itmeden önce `git fetch` + `git merge origin/main`.
 - Bilinen kararsız test: "BtcTurk › aktarıcı çalışmazsa…" (eski, ilgisiz).
 - Bu bulut ortamında izinli: `gogili-worker.fly.dev` (sunucu), GitHub API, Supabase MCP (`execute_sql` ile canlı kontrol). `gogili.app` ve borsalar izinli değil.
+- **`GET /sicak?ek=AUSDT,…`** (25 Ara, `server/sicak.ts`): son 24 saatte aralığı %20'yi aşan Binance Vadeli paritelerin saatlik mum, açık pozisyon, uzun/kısa, alıcı/satıcı ve fonlama verisi. Yalnız okunur, yalnız istek gelince çalışır, parite başına saatte bir çeker (saatte en çok 90 parite), 429/418'de 10 dk durur. Durumu `/health` → `sicak`.
 
 ## 1. Hızlı bakış
 

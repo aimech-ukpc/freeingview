@@ -13,6 +13,7 @@ import { Engine, type Hit, type Rule } from './rules.ts';
 import { fetchMany, runScans, topSymbols, bybitTop, klines, binanceGet, openInterest, src, type Scan } from './scan.ts';
 import { metrics, writeBrief } from './brief.ts';
 import { Recorder, parseKline, parseAggTrade, liqRow, restKline, klineUrls, aggUrl, SecFlow, parseTrade } from './recorder.ts';
+import { Sicak, ekListe } from './sicak.ts';
 import { TapeWriter, parseAgg, denoFS, tapeSummary } from './tape.ts';
 import { daySeries, quality, welchDay, slopeFit, entropyFlatness, fano, rhythms, leadLag, flowIC, DAY } from './lab.ts';
 import type { SecRow } from './recorder.ts';
@@ -280,6 +281,9 @@ function kartData(): Promise<string> {
   return p;
 }
 
+/* ---------- hareketli paritelerin saatlik verisi: /sicak?ek=AUSDT,BUSDT (herkese açık piyasa ölçümü). Yalnız istek gelince çalışır. ---------- */
+const sicak = new Sicak(binanceGet);
+
 /* ---------- sağlık: /health (barındırma bunu yoklar) ---------- */
 /* İzleme özeti (herkese açık, veri içermez): sunucu, kayıtlar ve işlem bandının saat saat kalitesi. 15 sn önbellek. */
 let ozetMem: { t: number; body: unknown } | null = null;
@@ -298,8 +302,10 @@ Deno.serve({ port: +env('PORT', '8080') }, req => {
   if (path === '/ozet') return ozet();
   if (path === '/kart') return kartData().then(b => new Response(b, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=300', 'access-control-allow-origin': '*' } }),
     e => Response.json({ error: String(e).slice(0, 200) }, { status: 502 }));
+  if (path === '/sicak') return sicak.oku(ekListe(new URL(req.url).searchParams.get('ek'))).then(b => Response.json(b, { headers: { 'cache-control': 'no-store' } }),
+    e => Response.json({ error: String(e).slice(0, 200) }, { status: 503 }));
   if (path !== '/health') return new Response('Gogili iş sunucusu', { status: 200 });
   const fresh = Object.values(stat.ws as Record<string, number>).some(t => Date.now() - t < 60e3);
-  return Response.json({ ok: fresh, dry: DRY, mem: mem(), crash, up_min: Math.round((Date.now() - stat.started) / 60e3), ...stat, data: src, rec: REC ? { buffered: REC.size, ...REC.stat } : null, news: NEWS ? news : null, flow1s: SEC ? { ...sec, pending: SEC.out.length } : null, tape: TAPE ? { syms: tapeSyms, ...TAPE.stat } : null }, { status: fresh ? 200 : 503 });
+  return Response.json({ ok: fresh, dry: DRY, mem: mem(), crash, up_min: Math.round((Date.now() - stat.started) / 60e3), ...stat, data: src, rec: REC ? { buffered: REC.size, ...REC.stat } : null, news: NEWS ? news : null, flow1s: SEC ? { ...sec, pending: SEC.out.length } : null, sicak: sicak.stat, tape: TAPE ? { syms: tapeSyms, ...TAPE.stat } : null }, { status: fresh ? 200 : 503 });
 });
 log('Gogili iş sunucusu başladı', DRY ? '(deneme: push yok)' : '');
