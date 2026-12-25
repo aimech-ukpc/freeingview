@@ -35,6 +35,19 @@ export const YAKIN = {
     yaz: "RSI ekle, 70 ve 30'u göster", toast: 'RSI eklendi',
     tt: 'RSI formülünü gece 3\'te elle yazan tek ben miyim?', ask: 'Sen kaçıncı kahvede pes ettin? Yorumlara yaz.',
     tags: '#keşfet #keşfetteyiz #fyp #viral #trend' },
+  // 25 Ara, kısa ders denemesi (Utku: "Bu dersleri bi deneyelim"): trend çizgisi dersi Gece 3 tarzında, ~17 sn
+  dtrend: {
+    lines: [
+      ['Saat üç. Trend çizgisi nereden çizilir?', 'Trend çizgisi <b>nereden</b> çizilir?', 'fisilti'],
+      ['Yükselen trend diplerden çizilir. En az iki dip.', 'Yükselen trend <b>diplerden</b> çizilir.', 'fisilti'],
+      ['Grafiğe yazdım: dipleri birleştir.', '<b>Tek cümle</b> yazdım.'],
+      ['Yapay zekâ dipleri buldu, çizgiyi çekti.', 'Yapay zekâ <b>dipleri</b> buldu.'],
+      ['Kural basit: dipten dibe.', 'Kural: <b>dipten dibe.</b>'],
+      ['Yarın yeni ders. Takip et.', '']],
+    ders: true, dipler: true, uyku: false, son1: 'Grafik dersi', son2: 'Her gün kısa bir ders',
+    yaz: 'Dipleri birleştir', toast: 'Trend çizildi',
+    tt: 'Trend çizgisi nereden çizilir? 17 saniyede grafik dersi', ask: 'Sıradaki derste ne anlatalım? Yorumlara yaz.',
+    tags: '#keşfet #keşfetteyiz #fyp #viral #kripto' },
 };
 
 const env = (k, d = '') => process.env[k] || d;
@@ -91,6 +104,13 @@ const SKIN = '#E8B98F', INK = '#1B2430';
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const CH = { x0: 130, x1: 950, y0: 420, y1: 860 };
 const cy = i => 800 - i * 19 + 34 * Math.sin(i * 1.7);
+const lowY = i => { const o = cy(i), c = cy(i + 1) + (i % 3 === 1 ? 22 : -10); return Math.min(o, c) + Math.max(10, Math.abs(c - o)) + 16; };
+const LOWS = [...Array(16)].map((_, i) => [CH.x0 + 20 + i * 51, lowY(i)]);
+const DIP = (() => { if (!EP.dipler) return null;  // en uzun alt zarf kenarı, tüm fitillerin altında kalan çizgi
+  let best = null; for (let a = 0; a < 16; a++) for (let b = a + 3; b < 16; b++) { const [x1, y1] = LOWS[a], [x2, y2] = LOWS[b], m = (y2 - y1) / (x2 - x1);
+    if (LOWS.every(([x, y]) => y <= y1 + m * (x - x1) + 0.5) && (!best || b - a > best.b - best.a)) best = { a, b, m, x1, y1 }; }
+  const f = x => best.y1 + best.m * (x - best.x1), on = LOWS.filter(([x, y]) => f(x) - y < 7);
+  return { d: `M150 ${f(150).toFixed(0)} L955 ${f(955).toFixed(0)}`, on }; })();
 const candles = [...Array(16)].map((_, i) => { const x = CH.x0 + 20 + i * 51, o = cy(i), c = cy(i + 1) + (i % 3 === 1 ? 22 : -10), up = c < o, top = Math.min(o, c), h = Math.max(10, Math.abs(c - o));
   return `<line x1="${x}" x2="${x}" y1="${top - 16}" y2="${top + h + 16}" stroke="${up ? '#19C37D' : '#F0475A'}" stroke-width="4"/><rect x="${x - 13}" y="${top}" width="26" height="${h}" rx="3" fill="${up ? '#19C37D' : '#F0475A'}"/>`; }).join('');
 const COLS = ['#FFB020', '#4EA1FF', '#C77DFF', '#F0475A', '#F5B301', '#FFFFFF', '#FF7AB6', '#9BE15D'];
@@ -154,7 +174,8 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
    <g id="mess">${KOD ? codeMess : mess}</g>
    <g id="cnt"><g id="cntS">${pill(-110, -30, 220, `${EP.sayac ?? 'çizgi'}: <tspan id="cn">14</tspan>`, '#F0475A', 32, '#fff')}</g></g>
    ${KOD ? `<path id="trend" d="M${rsiPts.map(p => p.map(v => v.toFixed(0)).join(' ')).join(' L')}" fill="none" stroke="#F5B301" stroke-width="7" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`
-     : `<path id="trend" d="M150 842 L955 505" stroke="#22D3EE" stroke-width="12" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`}
+     : `<path id="trend" d="${DIP ? DIP.d : 'M150 842 L955 505'}" stroke="#22D3EE" stroke-width="12" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`}
+   ${DIP ? `<g id="dips" opacity="0">${DIP.on.map(([x, y], i) => `<circle cx="${x}" cy="${y + 4}" r="20" fill="none" stroke="#F5B301" stroke-width="7"/>${pill(x - 50, y + 30, 100, 'dip ' + (i + 1), '#F5B301', 22)}`).join('')}</g>` : ''}
    <g id="toast" opacity="0">${pill(340, 420, 400, EP.toast, '#19C37D', 34)}</g>
    <g id="bar" opacity="0"><rect x="130" y="870" width="820" height="66" rx="33" fill="#121A24" stroke="#22D3EE" stroke-width="4"/><circle cx="168" cy="903" r="14" fill="none" stroke="#22D3EE" stroke-width="5"/><circle cx="178" cy="893" r="4" fill="#19C37D"/>
     <text x="200" y="915" font-family="Inter" font-weight="600" font-size="34" fill="#E6EDF3"><tspan id="bq"></tspan><tspan id="cur" fill="#22D3EE">|</tspan></text></g>
@@ -166,7 +187,7 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
  </g>
  <rect id="dark" width="1080" height="1920" fill="#05070A" opacity="0"/>
 </svg>
-<div id="end"><div class="ep">Uykusuz gece ${EP.gece}/14</div><div class="nx">Yarın gece ${EP.gece + 1}: ${EP.sonraki}</div><div class="fl">Takip et</div>${wordmark}<div class="tag">Grafiğe Türkçe yaz, yapay zekâ çizsin.</div><div class="url">gogili.app</div><div class="note">${DISCLAIMER}</div></div>
+<div id="end"><div class="ep">${EP.son1 ?? `Uykusuz gece ${EP.gece}/14`}</div><div class="nx">${EP.son2 ?? `Yarın gece ${EP.gece + 1}: ${EP.sonraki}`}</div><div class="fl">Takip et</div>${wordmark}<div class="tag">Grafiğe Türkçe yaz, yapay zekâ çizsin.</div><div class="url">gogili.app</div><div class="note">${DISCLAIMER}</div></div>
 <script>
 const KOD=${KOD},KUPA=${KUPA},T=${JSON.stringify(T)},MS=${JSON.stringify(MESS)},Q=${JSON.stringify(EP.yaz)},$=i=>document.getElementById(i),$$=q=>[...document.querySelectorAll(q)],cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=(t,a,b)=>{const p=cl((t-a)/(b-a));return p<.5?4*p*p*p:1-(-2*p+2)**3/2;};
 const s=k=>T[k].at,e=k=>T[k].at+T[k].d,talk=t=>['l1','l2','l3','l4','l5'].some(k=>t>=s(k)&&t<e(k)-.05);
@@ -189,9 +210,9 @@ window.frame=t=>{
   // yazma çubuğu ve sonuç
   $('bar').setAttribute('opacity',ease(t,s('l3')+.1,s('l3')+.35)*(1-ease(t,e('l4')+.1,e('l4')+.4)));
   $('bq').textContent=Q.slice(0,Math.round(cl((t-tq)/(tq1-tq))*Q.length)); $('cur').setAttribute('opacity',Math.floor(t*3)%2?0:1);
-  $('trend').style.strokeDashoffset=1-ease(t,tl,tl+.5); $('toast').setAttribute('opacity',ease(t,tl+.45,tl+.65)*(1-ease(t,s('l5'),s('l5')+.2)));
+  $('trend').style.strokeDashoffset=1-ease(t,tl,tl+.5); if($('dips')) $('dips').setAttribute('opacity',ease(t,tl+.4,tl+.7)); $('toast').setAttribute('opacity',ease(t,tl+.45,tl+.65)*(1-ease(t,s('l5'),s('l5')+.2)));
   // yüz: yorgun → telaşlı → rahat → uyku
-  const sleep=ease(t,s('l5')+.15,s('l5')+.6), relief=ease(t,tl+.3,tl+.7), stress=ease(t,s('l2'),s('l2')+.3)*(1-relief);
+  const sleep=${EP.uyku === false ? 0 : 1}*ease(t,s('l5')+.15,s('l5')+.6), relief=ease(t,tl+.3,tl+.7), stress=ease(t,s('l2'),s('l2')+.3)*(1-relief);
   const shock=KUPA?1-ease(t,.9,1.3):0, lid=((0.42+0.12*stress)*(1-relief)+0.05*relief)*(1-shock)+0.02*shock, blink=(t%3.1>2.95)?1:0, ld=Math.max(lid,blink,sleep);
   const lb=-42+ld*84; $$('.lid').forEach(r=>r.setAttribute('y',lb-100)); $$('.lidl').forEach(p=>p.setAttribute('transform','translate(0 '+lb+')'));
   const lx=t<tq?Math.sin(t*1.3)*4:-14+14*relief, ly=t>=tq&&t<tl?6:0; $$('.iris').forEach(g=>g.setAttribute('transform','translate('+lx+' '+ly+') scale('+(1-0.15*stress)+')'));
@@ -234,7 +255,7 @@ const pb = (await readFile(`${OUT}/pano.jpg`)).toString('base64');
 console.log('PANO-BASLA', JSON.stringify(ts)); for (let i = 0; i < pb.length; i += 4000) console.log('P:' + pb.slice(i, i + 4000)); console.log('PANO-BITTI');
 
 // açıklama ve gönderim
-const tt = [`${EP.tt} Uykusuz gece ${EP.gece}/14`, 'Devamı yarın gece, takip et.', 'Grafiğe Türkçe yaz, yapay zekâ çizsin: Gogili. Çizim ücretsiz, link profilde.', EP.ask, DISCLAIMER, '', EP.tags].join('\n');
+const tt = [EP.ders ? EP.tt : `${EP.tt} Uykusuz gece ${EP.gece}/14`, EP.ders ? 'Her gün kısa bir grafik dersi için takip et.' : 'Devamı yarın gece, takip et.', 'Grafiğe Türkçe yaz, yapay zekâ çizsin: Gogili. Çizim ücretsiz, link profilde.', EP.ask, DISCLAIMER, '', EP.tags].join('\n');
 await writeFile(`${OUT}/metin-tiktok.txt`, tt); await writeFile(`${OUT}/veri.json`, JSON.stringify({ seri: 'yakin', bolum: BOLUM, dur: REAL, T }, null, 1)); console.log('\nTikTok:\n' + tt);
 async function tg(method, chat, fields = {}, file) {
   const fd = new FormData(); fd.set('chat_id', chat); for (const [k, v] of Object.entries(fields)) fd.set(k, String(v));
@@ -247,7 +268,7 @@ if (env('SEND') !== '1') console.log('Gönderim kapalı (SEND=1 değil): yalnız
 else if (env('SADECE_OZEL') !== '1') console.log('::warning::Örnek yalnız özel sohbete gider; gönderilmedi.');
 else if (!me || !env('TG_BOT_TOKEN')) console.log('::warning::TG_BOT_TOKEN ve TG_OZEL_CHAT_ID yok; gönderilmedi.');
 else {
-  await tg('sendVideo', me, { caption: `Uykusuz gece ${EP.gece}/14 (${REAL.toFixed(0)} sn). Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
+  await tg('sendVideo', me, { caption: `${EP.ders ? 'Kısa ders örneği' : `Uykusuz gece ${EP.gece}/14`} (${REAL.toFixed(0)} sn). Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
     { field: 'video', data: await readFile(mp4), type: 'video/mp4', name: `gogili-${BOLUM}.mp4` });
   await tg('sendMessage', me, { text: tt });
   console.log('Yakın plan örneği ve TikTok açıklaması özel sohbete gönderildi.');
