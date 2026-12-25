@@ -100,6 +100,7 @@ input,textarea,select,#aiOutIn,.accBox p{-webkit-user-select:text;user-select:te
 #layMenu[hidden]{display:none}
 #layMenu button{height:auto;min-height:48px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:6px 12px;text-align:left}
 #layMenu button b{font-weight:600}
+#isBtn[hidden]{display:none!important}
 #layMenu button span{font-size:12px;color:var(--mute)}
 #layMenu button.on span{color:#c9d6f2}
 #layMenu button:disabled{opacity:.4}
@@ -588,7 +589,7 @@ header .brand{flex:none;display:flex;align-items:center;gap:3px;height:40px;padd
   <h4>Alt panel</h4>
   <button id="dlBtn"><b>Baskı</b><span>Delta paneli, CVD; hacim çubuğu alış/satış payına bölünür</span></button>
   <button id="oiBtn"><b>Pozisyon</b><span>Açık pozisyon, fonlama, long/short oranı (Binance Futures, Bybit Perp)</span></button>
-  <button id="isBtn"><b>Isınma</b><span>Sert yükselişte hacim, ivme ve para akışı ne kadar aşırılaştı (0–100); 1 saatlik grafikte</span></button>
+  <button id="isBtn" hidden><b>Isınma</b><span>Sert yükselişte hacim, ivme ve para akışı ne kadar aşırılaştı (0–100); 1 saatlik grafikte</span></button>
   <button id="xrBtn"><b>Röntgen</b><span>Büyük işlem, likidasyon, olaylar, nabız</span></button>
   <h4>Özet</h4>
   <button id="rgBtn"><b>Durum halkaları</b><span>Alıcı gücü · pozisyon · hız; dokun: açıklama</span></button>
@@ -1826,7 +1827,7 @@ function htfHTML(){
    seri:  close open high low volume hl2 delta imb cvd  ·  sayı
    fonksiyon: ema(src,n) sma(src,n) rsi(src,n) atr(n) stdev(src,n) highest(src,n) lowest(src,n) change(src,n) roc(src,n)
               bbup(n,k) bblo(n,k) macd(f,s) macds(f,s,g) macdh(f,s,g) add(a,b) sub(a,b) mul(a,b) div(a,b) abs(a) prev(src,n)
-              wma(src,n) vwap() obv() stoch(n,d) stochd(n,d) cci(n) mfi(n) isinma()
+              wma(src,n) vwap() obv() stoch(n,d) stochd(n,d) cci(n) mfi(n)
    tek argüman sayıysa kaynak close kabul edilir: ema(20) = ema(close,20) */
 let inds = []; try { inds = JSON.parse(localStorage.getItem('tfaInds') || '[]'); } catch(e){ inds = []; }
 const saveInds = () => { try { localStorage.setItem('tfaInds', JSON.stringify(inds)); } catch(e){} syncPush(); };
@@ -1834,7 +1835,39 @@ let indOut = [];   // hesaplanmış: [{spec, plots:[{arr,..}], marks:[{i,..}], e
 const IND_COL = ['#ff7ad9','#4cc9f0','#ffd166','#67e8f9','#7ee787','#ff9f43'];
 /* motor expr.js'te (sunucu tarayıcısı da aynı dosyayı kullanır) */
 const XP = TFAExpr.create(() => ({bars, hasD, dlt, imb, cvd}));
-const parseExpr = XP.parseExpr, evalSeries = XP.evalSeries, evalNode = XP.evalNode;
+const parseExpr = XP.parseExpr, evalNode = XP.evalNode;
+/* Isınma (0–100): hacim, EMA20'ye uzaklık, MACD farkı ve para akışının, 1 saatlik mumda fiyatı 2 katına çıkmış
+   geçmiş yükselişlerdeki (320 olay) yüzdelik sıralarının ortalaması. Tablolar: %0, %5 … %100 dilim sınırları. */
+const ISI = {
+  h: [-.352,1.029,1.296,1.68,2.024,2.311,2.746,3.12,3.421,3.674,3.861,4.037,4.312,4.53,4.74,5.081,5.313,5.621,6.088,6.45,7.613],
+  e: [6.921,10.72,13.681,15.786,17.663,19.437,21.02,22.479,24.103,26.549,27.839,29.376,31.838,34.015,37.042,40.395,46.13,51.035,55.785,75.2,142.203],
+  m: [-.64,.449,.675,.919,1.154,1.288,1.512,1.692,1.816,1.975,2.13,2.249,2.475,2.707,2.947,3.157,3.448,3.704,4.163,4.522,18.147],
+  p: [22.66,62.11,66.841,72.352,74.693,77.434,79.359,81.326,83.583,84.864,85.984,87.929,89.239,91.668,93.872,95.244,97.032,98.123,99.182,99.647,100]};
+const sira = (T, x) => { if (x <= T[0]) return 0; for (let k = 1; k < T.length; k++) if (x < T[k]) return 5 * (k - 1 + (x - T[k-1]) / (T[k] - T[k-1])); return 100; };
+function isinma(bars){
+  const n = bars.length, o = Array(n).fill(null); if (n < 2) return o;
+  let adim = Infinity; for (let i = Math.max(1, n - 20); i < n; i++) adim = Math.min(adim, bars[i].time - bars[i-1].time);
+  if (adim !== 3600) throw new Error('Isınma yalnızca 1 saatlik grafikte hesaplanır');
+  const c = bars.map(b => b.close), tp = bars.map(b => (b.high + b.low + b.close) / 3), q = bars.map((b, i) => b.volume * tp[i]);   // q: yaklaşık USDT hacmi
+  const e20 = TFAExpr.ema(c, 20), a = TFAExpr.ema(c, 12), b = TFAExpr.ema(c, 26), md = a.map((x, i) => x == null || b[i] == null ? null : x - b[i]), sg = TFAExpr.ema(md, 9);
+  const W = [], yer = x => { let l = 0, r = W.length; while (l < r){ const k = l + r >> 1; W[k] < x ? l = k + 1 : r = k; } return l; };   // önceki 168 saatin sıralı hacmi
+  for (let i = 0; i < n; i++){
+    if (i){ W.splice(yer(q[i-1]), 0, q[i-1]); if (W.length > 168) W.splice(yer(q[i-169]), 1); }
+    if (W.length < 100 || sg[i] == null) continue;
+    const L = W.length, med = L % 2 ? W[L >> 1] : (W[L/2 - 1] + W[L/2]) / 2; if (!(med > 0)) continue;
+    let up = 0, dn = 0; for (let j = i - 13; j <= i; j++){ const f = tp[j] * q[j]; if (tp[j] > tp[j-1]) up += f; else if (tp[j] < tp[j-1]) dn += f; }
+    const h = (q[i] + q[i-1] + q[i-2] + q[i-3]) / (4 * med);
+    o[i] = (sira(ISI.h, Math.log(Math.max(h, 1e-3))) + sira(ISI.e, 100 * (c[i] / e20[i] - 1)) + sira(ISI.m, 100 * (md[i] - sg[i]) / c[i]) + sira(ISI.p, up + dn ? 100 * up / (up + dn) : 50)) / 4;
+  }
+  return o;
+}
+/* Isınma yalnızca yöneticide: ADM hesaptan gelir (accLoadProfile), açılışta son bilinen hâli kullanılır. Bu bir görünürlük ayarıdır, güvenlik sınırı değil. */
+let ADM = false; try { ADM = localStorage.getItem('tfaAdm') === '1'; } catch(e){}
+const evalSeries = (x, cache) => { if (!ADM || String(x).replace(/\s+/g, '').toLowerCase() !== 'isinma()') return XP.evalSeries(x, cache);
+  if (!cache.has('isinma()')) cache.set('isinma()', isinma(bars)); return cache.get('isinma()'); };
+const setAdm = v => { if (v === ADM) return; ADM = v; try { v ? localStorage.setItem('tfaAdm', '1') : localStorage.removeItem('tfaAdm'); } catch(e){}
+  if (bars.length){ calc(); layout(); clampView(); dirty(true); } renderIndChips(); };
+const ISI_AI = '\n  isinma(): Isınma, 0–100, pane osc, seviyeler [25,75], yalnızca 1 saatlik grafik (önce tf 1h). Sert yükselen coinde hacim, EMA20\'ye uzaklık, MACD farkı ve para akışının ne kadar aşırılaştığını ölçer; dönüşü ya da kalan yükselişi söylemez.';
 const CMP = {'>':(a,b) => a > b, '<':(a,b) => a < b, '>=':(a,b) => a >= b, '<=':(a,b) => a <= b};
 function calcInds(){
   indOut = []; if (!bars.length) return; const cache = new Map(), n = bars.length;
@@ -1884,7 +1917,7 @@ function renderIndChips(){
   const el = $('lgI'); if (!el) return; el.hidden = !inds.length;
   const html = inds.map((sp, k) => { const r = indOut[k], err = r && r.err; return `<button class="ich${err ? ' err' : ''}" data-k="${k}" title="${err ? esc(err) : 'Kaldır'}">${esc(sp.title || sp.id || 'Gösterge')}${err ? ' ⚠' : ''} <i>✕</i></button>`; }).join('');
   if (el.innerHTML !== html) el.innerHTML = html;
-  $('isBtn').classList.toggle('on', inds.some(x => x.id === 'isinma'));
+  $('isBtn').hidden = !ADM; $('isBtn').classList.toggle('on', inds.some(x => x.id === 'isinma'));
 }
 const esc = t => String(t).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
@@ -1965,9 +1998,8 @@ GÖSTERGE spec
 - pane: "price" (fiyatın üstüne) ya da "osc" (alttaki gösterge paneli). style: line | hist
 - marks: when içindeki koşulların hepsi sağlanan mumlara üçgen koyar. op: > < >= <= cross_up cross_down. b sayı ya da ifade olabilir; k çarpan (b*k). fwd: uygulama işaretlerden fwd mum sonra fiyatın kaç kez yükseldiğini sayar ve kullanıcıya gösterir (varsayılan 10).
 - İfade dili: seriler close open high low volume hl2 delta imb cvd (delta/imb/cvd: agresif alıcı−satıcı; yalnızca Binance).
-  Fonksiyonlar: ema(src,n) sma(src,n) wma(src,n) rsi(src,n) atr(n) stdev(src,n) highest(src,n) lowest(src,n) change(src,n) roc(src,n) prev(src,n) bbup(n,k) bblo(n,k) bbmid(n) macd(f,s) macds(f,s,g) macdh(f,s,g) vwap() obv() stoch(n,d) stochd(n,d) cci(n) mfi(n) isinma() add(a,b) sub(a,b) mul(a,b) div(a,b) abs(a)
+  Fonksiyonlar: ema(src,n) sma(src,n) wma(src,n) rsi(src,n) atr(n) stdev(src,n) highest(src,n) lowest(src,n) change(src,n) roc(src,n) prev(src,n) bbup(n,k) bblo(n,k) bbmid(n) macd(f,s) macds(f,s,g) macdh(f,s,g) vwap() obv() stoch(n,d) stochd(n,d) cci(n) mfi(n) add(a,b) sub(a,b) mul(a,b) div(a,b) abs(a)
   vwap(): günlük (UTC) VWAP, pane price. obv(), cci(20), mfi(14), stoch(14,3) ve stochd(14,3): pane osc. Stokastik seviyeleri [20,80], MFI [20,80], CCI [-100,100].
-  isinma(): Isınma, 0–100, pane osc, seviyeler [25,75], yalnızca 1 saatlik grafik (önce tf 1h). Sert yükselen coinde hacim, EMA20'ye uzaklık, MACD farkı ve para akışının ne kadar aşırılaştığını ölçer; dönüşü ya da kalan yükselişi söylemez.
   Tek sayı verilirse kaynak close'tur: ema(50) = ema(close,50).
 ÖRNEKLER
 "RSI ekle" → {"reply":"RSI 14 alttaki panele eklendi.","actions":[{"do":"indicator","spec":{"id":"rsi14","title":"RSI 14","plots":[{"expr":"rsi(14)","pane":"osc","name":"RSI 14"}],"levels":[30,70]}}]}
@@ -1985,7 +2017,7 @@ const histSave = () => { try { localStorage.setItem('aiHist', JSON.stringify(AI.
 const OFFTOPIC = /yalnızca grafik ve piyasa ölçümleri konusunda/;
 try { AI.key = localStorage.getItem('tfaAIkey') || ''; AI.model = localStorage.getItem('tfaAImodel') || AI.model; } catch(e){}
 async function askAI(q, fix){
-  const msgs = [{role: 'system', content: AI_SYS}, ...AI.hist.slice(-6), {role: 'user', content: fix ? q : `EKRAN ÖZETİ\n${screenCtx()}\n\nKULLANICI: ${q}`}];
+  const msgs = [{role: 'system', content: ADM ? AI_SYS + ISI_AI : AI_SYS}, ...AI.hist.slice(-6), {role: 'user', content: fix ? q : `EKRAN ÖZETİ\n${screenCtx()}\n\nKULLANICI: ${q}`}];
   let txt = '', model = AI.model;
   if (sb){
     const { data: { session } } = await sb.auth.getSession(); if (!session){ const e = new Error('Giriş yapman gerekiyor.'); e.login = true; throw e; }
@@ -3020,7 +3052,7 @@ function drawAIO(c){
 }
 
 /* testler için salt okunur kanca (yalnızca ?test=1 ile) */
-if (/[?&]test=1/.test(location.search)) window.__tfa = {bars: () => bars.length, aio: () => aio.map(o => ({...o})), inds: () => indOut.map(r => ({id: r.spec.id, err: r.err, marks: r.marks.length, stat: r.stat})), S: () => ({...S}), drawings: () => drawings.length, alerts: () => AL.list.map(a => ({...a})), depth: () => ({snaps: hm.snaps.length, strip: hmStrip && {x0: hmStrip.x0, w: hmStrip.w}, live: lbLive(), ex: hm.lb && hm.lb.ex, book: p => hm.lb ? [hm.lb.b.get(p) ?? null, hm.lb.a.get(p) ?? null] : null}), tlp: () => tlp && {v: tlpVal(), err: tlp.err}, iv: () => iv && {b: iv.b, err: iv.err, exps: iv.exps && iv.exps.length, now: ivNow()}, wh: () => wh && {coin: wh.coin, err: wh.err, cand: wh.cand.size, top: whTop().map(x => ({L: x.L, val: x.val, liq: x.liq}))}, poz: () => poz && {ready: poz.ready, err: poz.err, oi: poz.oi.length, ls: poz.ls.length, fund: poz.fund, live: poz.live.length}};
+if (/[?&]test=1/.test(location.search)) window.__tfa = {bars: () => bars.length, isinma, aio: () => aio.map(o => ({...o})), inds: () => indOut.map(r => ({id: r.spec.id, err: r.err, marks: r.marks.length, stat: r.stat})), S: () => ({...S}), drawings: () => drawings.length, alerts: () => AL.list.map(a => ({...a})), depth: () => ({snaps: hm.snaps.length, strip: hmStrip && {x0: hmStrip.x0, w: hmStrip.w}, live: lbLive(), ex: hm.lb && hm.lb.ex, book: p => hm.lb ? [hm.lb.b.get(p) ?? null, hm.lb.a.get(p) ?? null] : null}), tlp: () => tlp && {v: tlpVal(), err: tlp.err}, iv: () => iv && {b: iv.b, err: iv.err, exps: iv.exps && iv.exps.length, now: ivNow()}, wh: () => wh && {coin: wh.coin, err: wh.err, cand: wh.cand.size, top: whTop().map(x => ({L: x.L, val: x.val, liq: x.liq}))}, poz: () => poz && {ready: poz.ready, err: poz.err, oi: poz.oi.length, ls: poz.ls.length, fund: poz.fund, live: poz.live.length}};
 /* ---------- Çizim araçları: noktalar {t: yerel zaman sn, p: fiyat}; sembol başına saklanır (ana sayfayla ortak) ----------
    Türler (k): t trend, ray ışın, ext uzatılmış çizgi, h yatay seviye, hr yatay ışın, v dikey çizgi, r bölge, ch paralel kanal (w: fiyat farkı),
    fib Fibonacci düzeltmesi, m ölçüm, txt not (tx), au/ad yukarı/aşağı ok. Stil (isteğe bağlı): st {c: renk, w: 1|2|3, d: 0 düz|1 kesik|2 noktalı} */
@@ -3436,10 +3468,10 @@ function accUI(){
       <div class="accRow"><a class="accLink" href="hesap.html">Hesap ayarları</a>${p.is_admin ? '<a class="accLink" href="yonetim.html">Yönetim paneli</a>' : ''}<button id="accOut">Çıkış yap</button></div>`;
   }
 }
-async function accLoadProfile(){ if (!sb || !ACC.user) return; const { data } = await sb.from('profiles').select('plan,ai_used,pro_until,pro_trial,is_admin').eq('id', ACC.user.id).maybeSingle(); ACC.prof = data; accUI(); }
+async function accLoadProfile(){ if (!sb || !ACC.user) return; const { data } = await sb.from('profiles').select('plan,ai_used,pro_until,pro_trial,is_admin').eq('id', ACC.user.id).maybeSingle(); ACC.prof = data; if (data) setAdm(!!data.is_admin); accUI(); }
 if (sb){
   sb.auth.onAuthStateChange((ev, session) => {
-    ACC.user = session ? session.user : null; ACC.token = session ? session.access_token : null; accUI();
+    ACC.user = session ? session.user : null; ACC.token = session ? session.access_token : null; if (!session) setAdm(false); accUI();
     if (ACC.user && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) setTimeout(() => { accLoadProfile(); syncPull(); }, 0);
     if (ACC.user && ev === 'SIGNED_IN') track('login');
   });
