@@ -39,9 +39,9 @@ export const YAKIN = {
   dtrend: {
     lines: [
       ['Saat üç. Trend çizgisi nereden çizilir?', 'Trend çizgisi <b>nereden</b> çizilir?', 'fisilti'],
-      ['Yükselen trend diplerden çizilir. En az iki dip.', 'Yükselen trend <b>diplerden</b> çizilir.', 'fisilti'],
+      ['Yükselen trend diplerden çizilir.', 'Yükselen trend <b>diplerden</b> çizilir.', 'fisilti'],
       ['Grafiğe yazdım: dipleri birleştir.', '<b>Tek cümle</b> yazdım.'],
-      ['Yapay zekâ dipleri buldu, çizgiyi çekti.', 'Yapay zekâ <b>dipleri</b> buldu.'],
+      ['Yapay zekâ dipleri birleştirdi.', 'Yapay zekâ <b>dipleri</b> buldu.'],
       ['Kural basit: dipten dibe.', 'Kural: <b>dipten dibe.</b>'],
       ['Yarın yeni ders. Takip et.', '']],
     ders: true, dipler: true, uyku: false, son1: 'Grafik dersi', son2: 'Her gün kısa bir ders',
@@ -109,7 +109,7 @@ const LOWS = [...Array(16)].map((_, i) => [CH.x0 + 20 + i * 51, lowY(i)]);
 const DIP = (() => { if (!EP.dipler) return null;  // en uzun alt zarf kenarı, tüm fitillerin altında kalan çizgi
   let best = null; for (let a = 0; a < 16; a++) for (let b = a + 3; b < 16; b++) { const [x1, y1] = LOWS[a], [x2, y2] = LOWS[b], m = (y2 - y1) / (x2 - x1);
     if (LOWS.every(([x, y]) => y <= y1 + m * (x - x1) + 0.5) && (!best || b - a > best.b - best.a)) best = { a, b, m, x1, y1 }; }
-  const f = x => best.y1 + best.m * (x - best.x1), on = LOWS.filter(([x, y]) => f(x) - y < 7);
+  const f = x => best.y1 + best.m * (x - best.x1), on0 = LOWS.filter(([x, y]) => f(x) - y < 7), on = on0.length > 3 ? [on0[0], on0[Math.floor(on0.length / 2)], on0.at(-1)] : on0;
   return { d: `M150 ${f(150).toFixed(0)} L955 ${f(955).toFixed(0)}`, on }; })();
 const candles = [...Array(16)].map((_, i) => { const x = CH.x0 + 20 + i * 51, o = cy(i), c = cy(i + 1) + (i % 3 === 1 ? 22 : -10), up = c < o, top = Math.min(o, c), h = Math.max(10, Math.abs(c - o));
   return `<line x1="${x}" x2="${x}" y1="${top - 16}" y2="${top + h + 16}" stroke="${up ? '#19C37D' : '#F0475A'}" stroke-width="4"/><rect x="${x - 13}" y="${top}" width="26" height="${h}" rx="3" fill="${up ? '#19C37D' : '#F0475A'}"/>`; }).join('');
