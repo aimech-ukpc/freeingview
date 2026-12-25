@@ -4,7 +4,7 @@
 export type Get = (path: string) => Promise<Response | null>;
 export type Coin = { k: number[][]; p: (number | null)[][]; f: number[][] };
 const H = 3600e3, M5 = 300e3;
-export const SINIR = { oran: 1.2, aday: 40, ek: 30, saatlik: 90, mum: 96, kal: 8 * 24 * H };
+export const SINIR = { oran: 1.2, aday: 40, ek: 30, saatlik: 90, mum: 96, kal: 8 * 24 * H, dakikaCoin: 12, dakikalik: 40 };
 
 export const adaylar = (rows: { symbol: string; highPrice: string; lowPrice: string }[]) =>
   rows.filter(r => /^[A-Z0-9]{2,24}USDT$/.test(r.symbol) && +r.lowPrice > 0 && +r.highPrice / +r.lowPrice >= SINIR.oran)
@@ -44,6 +44,22 @@ export class Sicak {
     for (const [yol, alan] of SERI) seri.push(new Map((await this.json(`/futures/data/${yol}?symbol=${sym}&period=5m&limit=500`) as any[]).map(x => [+x.timestamp, +x[alan]])));
     const f = (await this.json(`/fapi/v1/fundingRate?symbol=${sym}&limit=50`) as any[]).map(x => [+x.fundingTime, +x.fundingRate]);
     return { k, p: saatlik(seri, now), f };
+  }
+  /* /dakika: istenen paritelerin son 60 dakikalık mumu (oluşan dahil) [açılış ms, o, h, l, c, hacim $]; parite başına 45 sn bellek, dakikada en çok 40 istek */
+  private dk = new Map<string, { t: number; k: number[][] }>();
+  private dkSayac = { dk: -1, n: 0 };
+  dakika(syms: string[]): Promise<{ at: number; coin: Record<string, number[][]> }> { const p = this.dkIs.then(() => this.dakikaTopla(syms.slice(0, SINIR.dakikaCoin))); this.dkIs = p.catch(() => {}); return p; }
+  private dkIs: Promise<unknown> = Promise.resolve();
+  private async dakikaTopla(syms: string[]) {
+    const now = this.saat(), m = Math.floor(now / 60e3), coin: Record<string, number[][]> = {}; if (this.dkSayac.dk !== m) this.dkSayac = { dk: m, n: 0 };
+    for (const [s, b] of this.dk) if (now - b.t > 45e3) this.dk.delete(s);
+    await Promise.all(syms.map(async s => {
+      if (!this.dk.has(s)) { if (this.dkSayac.n >= SINIR.dakikalik) return; this.dkSayac.n++;
+        try { this.dk.set(s, { t: now, k: (await this.json(`/fapi/v1/klines?symbol=${s}&interval=1m&limit=60`) as any[]).map(k => [+k[0], +k[1], +k[2], +k[3], +k[4], +k[7]]) }); }
+        catch (e) { this.stat.hata++; this.stat.err = `${s}: ${String(e).slice(0, 120)}`; return; } }
+      coin[s] = this.dk.get(s)!.k;
+    }));
+    return { at: now, coin };
   }
   /* istekler sıraya girer: aynı anda gelen çağrılar Binance'e iki kez gitmez */
   oku(ek: string[]): Promise<{ at: number; coin: Record<string, Coin> }> { const p = this.is.then(() => this.topla(ek)); this.is = p.catch(() => {}); return p; }

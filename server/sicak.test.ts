@@ -27,3 +27,10 @@ Deno.test('hız sınırında 10 dk istek atılmaz; REST kapalıysa hata döner',
   const log: string[] = [], S = new Sicak(sahte(log, 429), () => N); assertEquals((await S.oku([])).coin, {}); const n = log.length; await S.oku([]); assertEquals(log.length, n);
   await assertRejects(() => new Sicak(() => Promise.resolve(null), () => N).oku([]));
 });
+Deno.test('dakika: 45 sn bellek, parite ve istek sınırı, hatalı parite atlanır', async () => {
+  let t = N; const log: string[] = [], S = new Sicak(p => { log.push(p); return Promise.resolve(p.includes('KOTUUSDT') ? yan({}, 400) : yan([[t, '1', '2', '1', '1.5', 9, 0, '50', 4, 9, 20]])); }, () => t);
+  const d = await S.dakika(['AAUSDT', 'KOTUUSDT']); assertEquals(d.coin, { AAUSDT: [[t, 1, 2, 1, 1.5, 50]] }); await S.dakika(['AAUSDT']); assertEquals(log.length, 2);
+  t += 46e3; await S.dakika(['AAUSDT']); assertEquals(log.length, 3);
+  const cok = [...Array(60)].map((_, i) => `B${i}BUSDT`); t += 60e3; const n = log.length; assertEquals(Object.keys((await S.dakika(cok)).coin).length, SINIR.dakikaCoin);
+  for (let i = 1; i < 5; i++) await S.dakika(cok.slice(i * 12)); assertEquals(log.length - n, SINIR.dakikalik);
+});

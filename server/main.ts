@@ -281,7 +281,7 @@ function kartData(): Promise<string> {
   return p;
 }
 
-/* ---------- hareketli paritelerin saatlik verisi: /sicak?ek=AUSDT,BUSDT (herkese açık piyasa ölçümü). Yalnız istek gelince çalışır. ---------- */
+/* ---------- hareketli paritelerin saatlik verisi: /sicak?ek=AUSDT,BUSDT; dakikalık mum: /dakika?s=AUSDT,BUSDT (herkese açık piyasa ölçümü). Yalnız istek gelince çalışır. ---------- */
 const sicak = new Sicak(binanceGet);
 
 /* ---------- sağlık: /health (barındırma bunu yoklar) ---------- */
@@ -302,6 +302,7 @@ Deno.serve({ port: +env('PORT', '8080') }, req => {
   if (path === '/ozet') return ozet();
   if (path === '/kart') return kartData().then(b => new Response(b, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=300', 'access-control-allow-origin': '*' } }),
     e => Response.json({ error: String(e).slice(0, 200) }, { status: 502 }));
+  if (path === '/dakika') return sicak.dakika(ekListe(new URL(req.url).searchParams.get('s'))).then(b => Response.json(b, { headers: { 'cache-control': 'no-store' } }));
   if (path === '/sicak') return sicak.oku(ekListe(new URL(req.url).searchParams.get('ek'))).then(b => Response.json(b, { headers: { 'cache-control': 'no-store' } }),
     e => Response.json({ error: String(e).slice(0, 200) }, { status: 503 }));
   if (path !== '/health') return new Response('Gogili iş sunucusu', { status: 200 });
