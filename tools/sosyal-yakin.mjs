@@ -25,10 +25,10 @@ export const YAKIN = {
   // 25 Ara, bölüm 2: deneme değişkeni giriş = eylem (ilk karede kupa devriliyor); ekran = elle yazılan RSI kodu
   gece3b: {
     lines: [
-      ['Beşinci kahve de devrildi. Hâlâ RSI formülü yazıyorum.', 'Beşinci kahve. Hâlâ <b>RSI formülü.</b>', 'fisilti'],
-      ['Satır dokuzda hata var, diyor. Hangi parantez?', 'Hata: <b>satır 9.</b> Hangi parantez?', 'fisilti'],
-      ['Grafiğe tek cümle yazdım: RSI ekle, yetmiş ve otuzu göster.', '<b>Tek cümle</b> yazdım.'],
-      ['Yapay zekâ çizdi. Tek satır kod yok.', 'Yapay zekâ çizdi. <b>Kod yok.</b>'],
+      ['Beşinci kahve de devrildi. Hâlâ RSI yazıyorum.', '5. kahve. Hâlâ <b>RSI formülü.</b>', 'fisilti'],
+      ['Satır dokuzda hata. Hangi parantez?', 'Hata: <b>satır 9.</b> Hangi parantez?', 'fisilti'],
+      ['Grafiğe tek cümle yazdım: RSI ekle.', '<b>Tek cümle</b> yazdım.'],
+      ['Yapay zekâ çizdi. Kod yok.', 'Yapay zekâ çizdi. <b>Kod yok.</b>'],
       ['Ben de uyudum.', 'Ben de <b>uyudum.</b>'],
       ['Yarın gece üç. Takip et.', '']],
     gece: 2, sonraki: 'Fiyat alarmı', ekran: 'kod', acilis: 'kupa', sayac: 'hata', kupa: 'x5',
@@ -131,7 +131,7 @@ const face = `<g id="body"><path d="M-430 640 Q-400 360 -150 330 L150 330 Q400 3
   <path id="sw" d="M200 -120 q-16 26 0 38 q16 -12 0 -38 Z" fill="#9AD6F0" stroke="${INK}" stroke-width="4"/>
  </g>
  <g id="mug" transform="translate(-330 470)"><rect x="-70" y="-120" width="140" height="160" rx="18" fill="#F0F0F0" stroke="${INK}" stroke-width="7"/><path d="M70 -90 q50 0 50 40 q0 40 -50 40" fill="none" stroke="${INK}" stroke-width="10"/>
-  <text x="0" y="-25" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="44" fill="#F0475A">${EP.kupa ?? 'x4'}</text><circle cx="-10" cy="60" r="70" fill="${SKIN}" stroke="${INK}" stroke-width="7"/></g>`;
+  <text x="0" y="-25" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="44" fill="#F0475A">${EP.kupa ?? 'x4'}</text><circle class="hand" opacity="${KUPA ? 0 : 1}" cx="-10" cy="60" r="70" fill="${SKIN}" stroke="${INK}" stroke-width="7"/></g>`;
 
 const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Inter:wght@400;600&display=block">
@@ -160,7 +160,7 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
     <text x="200" y="915" font-family="Inter" font-weight="600" font-size="34" fill="#E6EDF3"><tspan id="bq"></tspan><tspan id="cur" fill="#22D3EE">|</tspan></text></g>
    <rect id="off" x="97" y="327" width="886" height="626" rx="20" fill="#05070A" opacity="0"/></g>
   <g id="me" transform="translate(540 1330)">${face}</g>
-  <g id="spill" opacity="${KUPA ? 1 : 0}"><ellipse id="pud" cx="240" cy="1880" rx="0" ry="0" fill="#6B3E1E" stroke="${INK}" stroke-width="5"/></g>
+  <g id="spill" opacity="${KUPA ? 1 : 0}"><ellipse id="pud" cx="300" cy="1790" rx="0" ry="0" fill="#6B3E1E" stroke="${INK}" stroke-width="5"/></g>
   ${KUPA ? `<g id="drops">${[[-60, -40], [10, -80], [70, -30], [-20, -110]].map(([x, y], i) => `<circle class="dr" data-x="${x}" data-y="${y}" r="${14 - i * 2}" fill="#6B3E1E"/>`).join('')}</g>` : ''}
   <g id="zz" opacity="0"><text x="760" y="1040" font-family="Outfit" font-weight="900" font-size="90" fill="#F7F1D0">Z</text><text x="850" y="960" font-family="Outfit" font-weight="900" font-size="64" fill="#F7F1D0">z</text><text x="920" y="900" font-family="Outfit" font-weight="900" font-size="46" fill="#F7F1D0">z</text></g>
  </g>
@@ -200,9 +200,9 @@ window.frame=t=>{
   $('mo').setAttribute('ry',relief>.5&&!tk?0:ry); $('mo').setAttribute('rx',tk?28+6*Math.abs(Math.sin(t*11)):30); $('sm').setAttribute('opacity',relief>.5&&!tk?1:0);
   $('sw').setAttribute('opacity',stress*(1-relief)); $('sw').setAttribute('transform','translate(0 '+((t*60)%80)+')');
   $('head').setAttribute('transform','rotate('+(sleep*14+(1-relief)*Math.sin(t*2)*2)+' 0 300)');
-  if(KUPA){const r=-15+110*ease(t,.05,.5), dy=90*ease(t,.1,.5); $('mug').setAttribute('transform','translate('+(-330-40*ease(t,.1,.5))+' '+(470+dy)+') rotate('+r+')');
+  if(KUPA){const r=-25+120*ease(t,0,.5), p=ease(t,0,.5); $('mug').setAttribute('transform','translate('+(-250-30*p)+' '+(250+150*p)+') rotate('+r+')');
     $('pud').setAttribute('rx',170*ease(t,.38,.9)); $('pud').setAttribute('ry',38*ease(t,.38,.9));
-    $$('#drops .dr').forEach(c=>{const p=cl((t-.38)/.6), x=+c.dataset.x, y=+c.dataset.y; c.setAttribute('cx',150+x*p*2); c.setAttribute('cy',1840+y*Math.sin(Math.PI*p)*1.4); c.setAttribute('opacity',p>0&&p<1?1:0);});}
+    $$('#drops .dr').forEach(c=>{const p=cl((t-.38)/.6), x=+c.dataset.x, y=+c.dataset.y; c.setAttribute('cx',300+x*p*2.2); c.setAttribute('cy',1740+y*Math.sin(Math.PI*p)*1.8); c.setAttribute('opacity',p>0&&p<1?1:0);});}
   else $('mug').setAttribute('transform','translate(-330 '+(470-120*ease(t,s('l2')+.2,s('l2')+.6)*(1-ease(t,e('l2'),e('l2')+.3)))+')');
   $('off').setAttribute('opacity',sleep*.9); $('dark').setAttribute('opacity',sleep*.45); $('zz').setAttribute('opacity',sleep); $('zz').setAttribute('transform','translate(0 '+(-sleep*20-((t*30)%20))+')');
   $('end').style.opacity=ease(t,s('l6')-.12,s('l6')+.15);
