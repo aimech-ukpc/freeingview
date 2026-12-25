@@ -22,6 +22,19 @@ export const YAKIN = {
     yaz: 'Trendi çiz', toast: 'Trend çizildi',
     tt: 'Gece 3\'te grafiğe 14 çizgi çizen tek ben miyim?', ask: 'Sen kaçıncı çizgidesin? Yorumlara yaz.',
     tags: '#keşfet #keşfetteyiz #fyp #viral #kripto' },
+  // 25 Ara, bölüm 2: deneme değişkeni giriş = eylem (ilk karede kupa devriliyor); ekran = elle yazılan RSI kodu
+  gece3b: {
+    lines: [
+      ['Beşinci kahve de devrildi. Hâlâ RSI formülü yazıyorum.', 'Beşinci kahve. Hâlâ <b>RSI formülü.</b>', 'fisilti'],
+      ['Satır dokuzda hata var, diyor. Hangi parantez?', 'Hata: <b>satır 9.</b> Hangi parantez?', 'fisilti'],
+      ['Grafiğe tek cümle yazdım: RSI ekle, yetmiş ve otuzu göster.', '<b>Tek cümle</b> yazdım.'],
+      ['Yapay zekâ çizdi. Tek satır kod yok.', 'Yapay zekâ çizdi. <b>Kod yok.</b>'],
+      ['Ben de uyudum.', 'Ben de <b>uyudum.</b>'],
+      ['Yarın gece üç. Takip et.', '']],
+    gece: 2, sonraki: 'Fiyat alarmı', ekran: 'kod', acilis: 'kupa', sayac: 'hata', kupa: 'x5',
+    yaz: "RSI ekle, 70 ve 30'u göster", toast: 'RSI eklendi',
+    tt: 'RSI formülünü gece 3\'te elle yazan tek ben miyim?', ask: 'Sen kaçıncı kahvede pes ettin? Yorumlara yaz.',
+    tags: '#keşfet #keşfetteyiz #fyp #viral #trend' },
 };
 
 const env = (k, d = '') => process.env[k] || d;
@@ -68,7 +81,8 @@ const tick = `0.10*sin(2*PI*2200*t)*lt(mod(t,1),0.012)*${bt(0, S('l3'))}`;
 const typing = `0.16*(2*random(1)-1)*${bt(tq, tq1)}*lt(mod(t,0.085),0.012)`;
 const whoosh = a => `0.25*(2*random(0)-1)*${bt(a, a + .4)}*sin(PI*(t-${a.toFixed(2)})/0.4)`;
 const ding = a => `0.3*(sin(2*PI*1318*t)+0.6*sin(2*PI*1760*t))*${bt(a, a + 1)}*exp(-4.5*(t-${a.toFixed(2)}))`;
-const SFX = [tick, ...MESS.slice(5).map(scribble), typing, whoosh(tx - .05), ding(tline + .45), ding(S('l6') + .1)].join('+');
+const crash = `0.5*(2*random(3)-1)*${bt(0.38, 0.9)}*exp(-7*(t-0.38))+0.4*sin(2*PI*90*t)*${bt(0.38, 0.7)}*exp(-12*(t-0.38))`;
+const SFX = [tick, ...(EP.acilis === 'kupa' ? [crash] : []), ...MESS.slice(5).map(scribble), typing, whoosh(tx - .05), ding(tline + .45), ding(S('l6') + .1)].join('+');
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', `aevalsrc='${SFX}':s=44100:d=${DUR}`, '-ac', '2', sfx]);
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', music, '-i', voiceWav, '-i', sfx, '-filter_complex', '[0][1][2]amix=inputs=3:normalize=0,alimiter=limit=0.95,atrim=0:' + DUR, '-ac', '2', audio]);
 
@@ -85,6 +99,17 @@ const mess = [...Array(6 + MESS.length)].map((_, i) => { const k = i % 3, c = CO
   return `<path class="ms" d="M${xa.toFixed(0)} ${y1.toFixed(0)} L${xb.toFixed(0)} ${y2.toFixed(0)}" stroke="${c}" stroke-width="${4 + (i % 3)}" ${i % 4 === 3 ? 'stroke-dasharray="14 10"' : ''} pathLength="1" fill="none"/>`; }).join('');
 const pill = (x, y, w, s, col, fs = 30, fg = '#0B0F14') => `<rect x="${x}" y="${y}" width="${w}" height="${fs * 1.8}" rx="${fs * .9}" fill="${col}"/><text x="${x + w / 2}" y="${y + fs * 1.25}" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="${fs}" fill="${fg}">${s}</text>`;
 
+const KOD = EP.ekran === 'kod', KUPA = EP.acilis === 'kupa';
+const CODE = ['// RSI hesabı', 'let yuk = 0, dus = 0;', 'for (i = 1; i <= 14; i++) {', '  fark = kapanis[i] - kapanis[i-1]', '  if (fark > 0) yuk += fark', '  else dus -= fark', '}', 'rs = (yuk/14) / (dus/14)', 'rsi = 100 - 100 / (1 + rs'];
+const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const wave = (x, y, w) => `M${x} ${y} ` + [...Array(Math.round(w / 16))].map((_, i) => `q4 ${i % 2 ? 7 : -7} 8 0 t8 0`).join(' ');
+const codeMess = CODE.map((l, i) => `<text x="130" y="${440 + i * 46}" font-family="JetBrains Mono,monospace" font-size="29" fill="${i ? '#C9D1DB' : '#6B7584'}">${esc(l)}</text>`).join('')
+  + [...Array(6 + 12)].map((_, k) => { const i = 1 + (k * 5) % 8, x = 140 + (k % 3) * 150, w = 120 + (k * 37) % 160; return `<path class="ms" d="${wave(x, 450 + i * 46, w)}" stroke="#F0475A" stroke-width="4" fill="none" pathLength="1"/>`; }).join('')
+  + `<g id="errp" opacity="0"><rect x="300" y="730" width="640" height="76" rx="18" fill="#F0475A"/><text x="620" y="780" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="34" fill="#fff">Hata: satır 9, ")" eksik</text></g>`;
+const rsiPts = [...Array(17)].map((_, i) => [CH.x0 + 10 + i * 51, 760 - 55 * Math.sin(i * .8) - i * 2.5]);
+const after = `<g id="after" opacity="0"><g transform="translate(0 122) scale(1 .62)">${''}CANDLES</g>
+  <rect x="120" y="650" width="840" height="190" rx="12" fill="#121A24"/><path d="M130 685 H950" stroke="#F0475A" stroke-width="4" stroke-dasharray="12 10"/><path d="M130 805 H950" stroke="#19C37D" stroke-width="4" stroke-dasharray="12 10"/>
+  ${pill(880, 650, 66, '70', '#F0475A', 22)}${pill(880, 790, 66, '30', '#19C37D', 22)}${pill(140, 600, 130, 'RSI 14', '#F5B301', 24)}</g>`;
 const face = `<g id="body"><path d="M-430 640 Q-400 360 -150 330 L150 330 Q400 360 430 640 Z" fill="#3B4656" stroke="${INK}" stroke-width="8"/>
   <path d="M-150 330 Q0 420 150 330" fill="none" stroke="#2A3340" stroke-width="10"/><path d="M-60 380 L-70 560 M60 380 L70 560" stroke="#C9D1DB" stroke-width="8" stroke-linecap="round"/></g>
  <ellipse cx="0" cy="-40" rx="330" ry="360" fill="#2E3846" stroke="${INK}" stroke-width="8"/>
@@ -106,7 +131,7 @@ const face = `<g id="body"><path d="M-430 640 Q-400 360 -150 330 L150 330 Q400 3
   <path id="sw" d="M200 -120 q-16 26 0 38 q16 -12 0 -38 Z" fill="#9AD6F0" stroke="${INK}" stroke-width="4"/>
  </g>
  <g id="mug" transform="translate(-330 470)"><rect x="-70" y="-120" width="140" height="160" rx="18" fill="#F0F0F0" stroke="${INK}" stroke-width="7"/><path d="M70 -90 q50 0 50 40 q0 40 -50 40" fill="none" stroke="${INK}" stroke-width="10"/>
-  <text x="0" y="-25" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="44" fill="#F0475A">x4</text><circle cx="-10" cy="60" r="70" fill="${SKIN}" stroke="${INK}" stroke-width="7"/></g>`;
+  <text x="0" y="-25" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="44" fill="#F0475A">${EP.kupa ?? 'x4'}</text><circle cx="-10" cy="60" r="70" fill="${SKIN}" stroke="${INK}" stroke-width="7"/></g>`;
 
 const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Inter:wght@400;600&display=block">
@@ -125,22 +150,25 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
   <g id="mon"><rect x="90" y="320" width="900" height="640" rx="26" fill="#0B0F14" stroke="#2A3442" stroke-width="14"/>
    <text x="130" y="385" font-family="Outfit" font-weight="700" font-size="30" fill="#C9D1DB">BTC/USDT · 4s</text>
    <text id="clk" x="950" y="390" text-anchor="end" font-family="Outfit" font-weight="900" font-size="54" fill="#F0475A">03:00</text>
-   <g>${candles}</g>
-   <g id="mess">${mess}</g>
-   <g id="cnt"><g id="cntS">${pill(-110, -30, 220, 'çizgi: <tspan id="cn">14</tspan>', '#F0475A', 32, '#fff')}</g></g>
-   <path id="trend" d="M150 842 L955 505" stroke="#22D3EE" stroke-width="12" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+   ${KOD ? after.replace('CANDLES', candles) : `<g>${candles}</g>`}
+   <g id="mess">${KOD ? codeMess : mess}</g>
+   <g id="cnt"><g id="cntS">${pill(-110, -30, 220, `${EP.sayac ?? 'çizgi'}: <tspan id="cn">14</tspan>`, '#F0475A', 32, '#fff')}</g></g>
+   ${KOD ? `<path id="trend" d="M${rsiPts.map(p => p.map(v => v.toFixed(0)).join(' ')).join(' L')}" fill="none" stroke="#F5B301" stroke-width="7" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`
+     : `<path id="trend" d="M150 842 L955 505" stroke="#22D3EE" stroke-width="12" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`}
    <g id="toast" opacity="0">${pill(340, 420, 400, EP.toast, '#19C37D', 34)}</g>
    <g id="bar" opacity="0"><rect x="130" y="870" width="820" height="66" rx="33" fill="#121A24" stroke="#22D3EE" stroke-width="4"/><circle cx="168" cy="903" r="14" fill="none" stroke="#22D3EE" stroke-width="5"/><circle cx="178" cy="893" r="4" fill="#19C37D"/>
     <text x="200" y="915" font-family="Inter" font-weight="600" font-size="34" fill="#E6EDF3"><tspan id="bq"></tspan><tspan id="cur" fill="#22D3EE">|</tspan></text></g>
    <rect id="off" x="97" y="327" width="886" height="626" rx="20" fill="#05070A" opacity="0"/></g>
   <g id="me" transform="translate(540 1330)">${face}</g>
+  <g id="spill" opacity="${KUPA ? 1 : 0}"><ellipse id="pud" cx="240" cy="1880" rx="0" ry="0" fill="#6B3E1E" stroke="${INK}" stroke-width="5"/></g>
+  ${KUPA ? `<g id="drops">${[[-60, -40], [10, -80], [70, -30], [-20, -110]].map(([x, y], i) => `<circle class="dr" data-x="${x}" data-y="${y}" r="${14 - i * 2}" fill="#6B3E1E"/>`).join('')}</g>` : ''}
   <g id="zz" opacity="0"><text x="760" y="1040" font-family="Outfit" font-weight="900" font-size="90" fill="#F7F1D0">Z</text><text x="850" y="960" font-family="Outfit" font-weight="900" font-size="64" fill="#F7F1D0">z</text><text x="920" y="900" font-family="Outfit" font-weight="900" font-size="46" fill="#F7F1D0">z</text></g>
  </g>
  <rect id="dark" width="1080" height="1920" fill="#05070A" opacity="0"/>
 </svg>
 <div id="end"><div class="ep">Uykusuz gece ${EP.gece}/14</div><div class="nx">Yarın gece ${EP.gece + 1}: ${EP.sonraki}</div><div class="fl">Takip et</div>${wordmark}<div class="tag">Grafiğe Türkçe yaz, yapay zekâ çizsin.</div><div class="url">gogili.app</div><div class="note">${DISCLAIMER}</div></div>
 <script>
-const T=${JSON.stringify(T)},MS=${JSON.stringify(MESS)},Q=${JSON.stringify(EP.yaz)},$=i=>document.getElementById(i),$$=q=>[...document.querySelectorAll(q)],cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=(t,a,b)=>{const p=cl((t-a)/(b-a));return p<.5?4*p*p*p:1-(-2*p+2)**3/2;};
+const KOD=${KOD},KUPA=${KUPA},T=${JSON.stringify(T)},MS=${JSON.stringify(MESS)},Q=${JSON.stringify(EP.yaz)},$=i=>document.getElementById(i),$$=q=>[...document.querySelectorAll(q)],cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=(t,a,b)=>{const p=cl((t-a)/(b-a));return p<.5?4*p*p*p:1-(-2*p+2)**3/2;};
 const s=k=>T[k].at,e=k=>T[k].at+T[k].d,talk=t=>['l1','l2','l3','l4','l5'].some(k=>t>=s(k)&&t<e(k)-.05);
 const tq=${tq.toFixed(2)},tq1=${tq1.toFixed(2)},tx=${tx.toFixed(2)},tl=${tline.toFixed(2)};
 window.frame=t=>{
@@ -155,7 +183,7 @@ window.frame=t=>{
   $('cn').textContent=String(9+MS.filter(a=>a<=t).length);
   const lastA=Math.max(...MS.filter(a=>a<=t),-9), pop=t-lastA<.25?1+0.25*(1-(t-lastA)/.25):1;
   $('cnt').setAttribute('transform','translate(830 450) scale('+pop+')');
-  const gone=ease(t,tx,tx+.35); $('mess').setAttribute('opacity',1-gone); $('cnt').setAttribute('opacity',1-gone);
+  const gone=ease(t,tx,tx+.35); if($('after')) $('after').setAttribute('opacity',gone); if($('errp')) $('errp').setAttribute('opacity',t>=s('l2')&&t<tx?1:0); $('mess').setAttribute('opacity',1-gone); $('cnt').setAttribute('opacity',1-gone);
   $('mess').setAttribute('transform', t<tx?'translate('+(Math.sin(t*40)*(t>s('l2')?3:0))+' 0)':'');
   $('clk').setAttribute('opacity', t<s('l3')&&Math.floor(t*2)%2?0.55:1);
   // yazma çubuğu ve sonuç
@@ -164,15 +192,18 @@ window.frame=t=>{
   $('trend').style.strokeDashoffset=1-ease(t,tl,tl+.5); $('toast').setAttribute('opacity',ease(t,tl+.45,tl+.65)*(1-ease(t,s('l5'),s('l5')+.2)));
   // yüz: yorgun → telaşlı → rahat → uyku
   const sleep=ease(t,s('l5')+.15,s('l5')+.6), relief=ease(t,tl+.3,tl+.7), stress=ease(t,s('l2'),s('l2')+.3)*(1-relief);
-  const lid=(0.42+0.12*stress)*(1-relief)+0.05*relief, blink=(t%3.1>2.95)?1:0, ld=Math.max(lid,blink,sleep);
+  const shock=KUPA?1-ease(t,.9,1.3):0, lid=((0.42+0.12*stress)*(1-relief)+0.05*relief)*(1-shock)+0.02*shock, blink=(t%3.1>2.95)?1:0, ld=Math.max(lid,blink,sleep);
   const lb=-42+ld*84; $$('.lid').forEach(r=>r.setAttribute('y',lb-100)); $$('.lidl').forEach(p=>p.setAttribute('transform','translate(0 '+lb+')'));
   const lx=t<tq?Math.sin(t*1.3)*4:-14+14*relief, ly=t>=tq&&t<tl?6:0; $$('.iris').forEach(g=>g.setAttribute('transform','translate('+lx+' '+ly+') scale('+(1-0.15*stress)+')'));
-  $('br').setAttribute('d',stress>.1?'M-160 -60 L-50 -85 M50 -85 L160 -60':relief>.5?'M-160 -90 Q-105 -110 -50 -95 M50 -95 Q105 -110 160 -90':'M-160 -70 L-50 -55 M50 -55 L160 -70');
+  $('br').setAttribute('d',shock>.5?'M-160 -95 Q-105 -125 -50 -105 M50 -105 Q105 -125 160 -95':stress>.1?'M-160 -60 L-50 -85 M50 -85 L160 -60':relief>.5?'M-160 -90 Q-105 -110 -50 -95 M50 -95 Q105 -110 160 -90':'M-160 -70 L-50 -55 M50 -55 L160 -70');
   const tk=talk(t)&&sleep<.5, ry=tk?7+16*Math.abs(Math.sin(t*17)):6;
   $('mo').setAttribute('ry',relief>.5&&!tk?0:ry); $('mo').setAttribute('rx',tk?28+6*Math.abs(Math.sin(t*11)):30); $('sm').setAttribute('opacity',relief>.5&&!tk?1:0);
   $('sw').setAttribute('opacity',stress*(1-relief)); $('sw').setAttribute('transform','translate(0 '+((t*60)%80)+')');
   $('head').setAttribute('transform','rotate('+(sleep*14+(1-relief)*Math.sin(t*2)*2)+' 0 300)');
-  $('mug').setAttribute('transform','translate(-330 '+(470-120*ease(t,s('l2')+.2,s('l2')+.6)*(1-ease(t,e('l2'),e('l2')+.3)))+')');
+  if(KUPA){const r=-15+110*ease(t,.05,.5), dy=90*ease(t,.1,.5); $('mug').setAttribute('transform','translate('+(-330-40*ease(t,.1,.5))+' '+(470+dy)+') rotate('+r+')');
+    $('pud').setAttribute('rx',170*ease(t,.38,.9)); $('pud').setAttribute('ry',38*ease(t,.38,.9));
+    $$('#drops .dr').forEach(c=>{const p=cl((t-.38)/.6), x=+c.dataset.x, y=+c.dataset.y; c.setAttribute('cx',150+x*p*2); c.setAttribute('cy',1840+y*Math.sin(Math.PI*p)*1.4); c.setAttribute('opacity',p>0&&p<1?1:0);});}
+  else $('mug').setAttribute('transform','translate(-330 '+(470-120*ease(t,s('l2')+.2,s('l2')+.6)*(1-ease(t,e('l2'),e('l2')+.3)))+')');
   $('off').setAttribute('opacity',sleep*.9); $('dark').setAttribute('opacity',sleep*.45); $('zz').setAttribute('opacity',sleep); $('zz').setAttribute('transform','translate(0 '+(-sleep*20-((t*30)%20))+')');
   $('end').style.opacity=ease(t,s('l6')-.12,s('l6')+.15);
 };
