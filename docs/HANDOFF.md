@@ -8,6 +8,8 @@
 **21 Ara — frekans askıda, yer likidasyon kaydına** (ürün sahibi kararı): saniyelik akış (`flow_1s`) verisi silindi, sunucuda `FLOW1S=0`; kod, tablo ve hesap tekniği duruyor (yeniden açmak: `FLOW1S=1`). Bu yüzden gece lab hesabı (`lab_daily`) de durdu; işlem bandı (TAPE) sürüyor. Likidasyon: Binance tümü + Bybit hacimce ilk 200 parite (`LIQ_BYBIT`), 100 $ altı yazılmaz, 30 gün saklanır. Ayrı deneme ekranı `likidasyon.html` (zaman çizelgesi + fiyat seviyesi haritası, `liq_view`); yan menüde Frekans'ın yerini aldı (`frekans.html` adresle açılır, menüde yok). Saklama kısaldı: `flow_1m` 3 gün, `big_trades` 7 gün, `flow_1h` 60 gün (`…20261221120000_likidasyon.sql`). Ücretsiz planda (500 MB) beklenen denge ~350 MB.
 
 
+**25 Ara — Isınma göstergesi** (ürün sahibi kararı): gösterge dilinde `isinma()` (0–100), Katman menüsünde düğme (`#isBtn`). 4 saatlik hacim ÷ önceki 168 saatin ortancası, EMA20'ye uzaklık, MACD farkı ve MFI'nın yüzdelik ortalaması; tablolar (`ISI`, `expr.js`) fiyatı 2 katına çıkmış 320 geçmiş yükselişten. **Yalnızca 1 saatlikte** çalışır (diğer dilimde hata verir). Geçmişte yüksek değer tepeye daha az süre kalmasıyla birlikteydi; kalan yükselişi ayırmıyor ve yeni olaylarda henüz doğrulanmadı. Metinde sinyal/tahmin dili kullanma.
+
 **Marka:** ürün artık **Gogili**; alan adı **https://gogili.app** (`CNAME`, GitHub Pages `main`'den). Kodda `tfa` önekli anahtarlar (`tfaInds`, `__tfa`, `tfa-v52`…) bilerek değiştirilmedi.
 
 **Son iki haftada eklenenler (hepsi canlıda):**

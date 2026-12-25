@@ -588,6 +588,7 @@ header .brand{flex:none;display:flex;align-items:center;gap:3px;height:40px;padd
   <h4>Alt panel</h4>
   <button id="dlBtn"><b>Baskı</b><span>Delta paneli, CVD; hacim çubuğu alış/satış payına bölünür</span></button>
   <button id="oiBtn"><b>Pozisyon</b><span>Açık pozisyon, fonlama, long/short oranı (Binance Futures, Bybit Perp)</span></button>
+  <button id="isBtn"><b>Isınma</b><span>Sert yükselişte hacim, ivme ve para akışı ne kadar aşırılaştı (0–100); 1 saatlik grafikte</span></button>
   <button id="xrBtn"><b>Röntgen</b><span>Büyük işlem, likidasyon, olaylar, nabız</span></button>
   <h4>Özet</h4>
   <button id="rgBtn"><b>Durum halkaları</b><span>Alıcı gücü · pozisyon · hız; dokun: açıklama</span></button>
@@ -1825,7 +1826,7 @@ function htfHTML(){
    seri:  close open high low volume hl2 delta imb cvd  ·  sayı
    fonksiyon: ema(src,n) sma(src,n) rsi(src,n) atr(n) stdev(src,n) highest(src,n) lowest(src,n) change(src,n) roc(src,n)
               bbup(n,k) bblo(n,k) macd(f,s) macds(f,s,g) macdh(f,s,g) add(a,b) sub(a,b) mul(a,b) div(a,b) abs(a) prev(src,n)
-              wma(src,n) vwap() obv() stoch(n,d) stochd(n,d) cci(n) mfi(n)
+              wma(src,n) vwap() obv() stoch(n,d) stochd(n,d) cci(n) mfi(n) isinma()
    tek argüman sayıysa kaynak close kabul edilir: ema(20) = ema(close,20) */
 let inds = []; try { inds = JSON.parse(localStorage.getItem('tfaInds') || '[]'); } catch(e){ inds = []; }
 const saveInds = () => { try { localStorage.setItem('tfaInds', JSON.stringify(inds)); } catch(e){} syncPush(); };
@@ -1883,6 +1884,7 @@ function renderIndChips(){
   const el = $('lgI'); if (!el) return; el.hidden = !inds.length;
   const html = inds.map((sp, k) => { const r = indOut[k], err = r && r.err; return `<button class="ich${err ? ' err' : ''}" data-k="${k}" title="${err ? esc(err) : 'Kaldır'}">${esc(sp.title || sp.id || 'Gösterge')}${err ? ' ⚠' : ''} <i>✕</i></button>`; }).join('');
   if (el.innerHTML !== html) el.innerHTML = html;
+  $('isBtn').classList.toggle('on', inds.some(x => x.id === 'isinma'));
 }
 const esc = t => String(t).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
@@ -1963,8 +1965,9 @@ GÖSTERGE spec
 - pane: "price" (fiyatın üstüne) ya da "osc" (alttaki gösterge paneli). style: line | hist
 - marks: when içindeki koşulların hepsi sağlanan mumlara üçgen koyar. op: > < >= <= cross_up cross_down. b sayı ya da ifade olabilir; k çarpan (b*k). fwd: uygulama işaretlerden fwd mum sonra fiyatın kaç kez yükseldiğini sayar ve kullanıcıya gösterir (varsayılan 10).
 - İfade dili: seriler close open high low volume hl2 delta imb cvd (delta/imb/cvd: agresif alıcı−satıcı; yalnızca Binance).
-  Fonksiyonlar: ema(src,n) sma(src,n) wma(src,n) rsi(src,n) atr(n) stdev(src,n) highest(src,n) lowest(src,n) change(src,n) roc(src,n) prev(src,n) bbup(n,k) bblo(n,k) bbmid(n) macd(f,s) macds(f,s,g) macdh(f,s,g) vwap() obv() stoch(n,d) stochd(n,d) cci(n) mfi(n) add(a,b) sub(a,b) mul(a,b) div(a,b) abs(a)
+  Fonksiyonlar: ema(src,n) sma(src,n) wma(src,n) rsi(src,n) atr(n) stdev(src,n) highest(src,n) lowest(src,n) change(src,n) roc(src,n) prev(src,n) bbup(n,k) bblo(n,k) bbmid(n) macd(f,s) macds(f,s,g) macdh(f,s,g) vwap() obv() stoch(n,d) stochd(n,d) cci(n) mfi(n) isinma() add(a,b) sub(a,b) mul(a,b) div(a,b) abs(a)
   vwap(): günlük (UTC) VWAP, pane price. obv(), cci(20), mfi(14), stoch(14,3) ve stochd(14,3): pane osc. Stokastik seviyeleri [20,80], MFI [20,80], CCI [-100,100].
+  isinma(): Isınma, 0–100, pane osc, seviyeler [25,75], yalnızca 1 saatlik grafik (önce tf 1h). Sert yükselen coinde hacim, EMA20'ye uzaklık, MACD farkı ve para akışının ne kadar aşırılaştığını ölçer; dönüşü ya da kalan yükselişi söylemez.
   Tek sayı verilirse kaynak close'tur: ema(50) = ema(close,50).
 ÖRNEKLER
 "RSI ekle" → {"reply":"RSI 14 alttaki panele eklendi.","actions":[{"do":"indicator","spec":{"id":"rsi14","title":"RSI 14","plots":[{"expr":"rsi(14)","pane":"osc","name":"RSI 14"}],"levels":[30,70]}}]}
@@ -3296,6 +3299,10 @@ $('prBtn').onclick = () => { S.pr = !S.pr; save(); marks(); fit(); };
 $('fitBtn').onclick = fit;
 $('xrBtn').onclick = () => { S.xr = !S.xr; save(); marks(); layout(); clampView(); if (bars.length) flStart(gen); renderFeed(); dirty(true); };
 $('oiBtn').onclick = () => { S.oi = !S.oi; save(); marks(); if (S.oi) pozStart(gen); else { pozReset(); layout(); clampView(); dirty(true); } };
+/* Isınma bir göstergedir (tfaInds); düğme onu ekler/kaldırır. Yalnızca 1 saatlikte ölçüldü, açılınca o dilime geçer */
+$('isBtn').onclick = () => { const k = inds.findIndex(x => x.id === 'isinma');
+  if (k >= 0) inds.splice(k, 1); else { inds.push({id: 'isinma', title: 'Isınma', plots: [{expr: 'isinma()', pane: 'osc', color: '#ff9f43', name: 'Isınma', width: 2}], levels: [25, 75]}); S.tab = 'ind'; }
+  saveInds(); save(); if (k < 0 && S.tf !== '1h'){ $('tf').value = '1h'; $('tf').onchange(); } else if (bars.length){ calc(); layout(); clampView(); dirty(true); } };
 $('whBtn').onclick = () => { S.wh = !S.wh; save(); marks(); if (S.wh) whStart(gen); else whReset(); dirty(true); };
 $('cnBtn').onclick = () => { S.cn = !S.cn; save(); marks(); fit(); if (S.cn) ivStart(gen); else ivReset(); };
 $('cnH').onclick = e => { const h = +e.target.dataset.h; if (!h) return; S.cnH = h; save(); marks(); if (bars.length){ calc(); fit(); } };
