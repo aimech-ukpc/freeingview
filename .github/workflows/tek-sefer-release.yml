@@ -1,0 +1,30 @@
+name: Tek seferlik release (26 Aralık sabah videosu)
+on:
+  push:
+    branches: [gecici/release-20261226-sabah]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sosyal-cikti
+          run-id: 51906481045
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: cikti
+      - name: Kontrol
+        run: |
+          ls -la cikti
+          python3 -c "import struct;d=open('cikti/video.mp4','rb').read();i=d.find(b'mvhd');v=d[i+4];o=i+8+(16 if v else 8);ts,du=struct.unpack('>IQ' if v else '>II',d[o:o+(12 if v else 8)]);print('sure_sn',round(du/ts,2))"
+          sha256sum cikti/video.mp4
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp cikti/video.mp4 gogili-2026-12-26.mp4
+          gh release create video-2026-12-26-sabah gogili-2026-12-26.mp4 \
+            --repo ${{ github.repository }} --target main --latest=false \
+            --title "Gogili video 26 Aralık 2026 sabah" --notes "Günlük video, TikTok paylaşımı için."
