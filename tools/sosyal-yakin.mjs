@@ -38,13 +38,13 @@ export const YAKIN = {
   // 26 Ara, bölüm 3: deneme değişkeni giriş = önce sonuç (ilk karede uyuyan yüz + alarm bildirimi, sonra "3 saat önce"); ekran = fiyat alarmı
   gece3c: {
     lines: [
-      ['Dün gece deliksiz uyudum. Alarm beni uyandırdı.', 'Dün gece <b>deliksiz</b> uyudum.', 'fisilti'],
-      ['Üç saat önce: fiyatı on dördüncü kez yeniliyordum.', '3 saat önce: <b>14. yenileme.</b>', 'fisilti'],
+      ['Dün gece deliksiz uyudum.', 'Dün gece <b>deliksiz</b> uyudum.', 'fisilti'],
+      ['Üç saat önce: on dördüncü yenileme.', '3 saat önce: <b>14. yenileme.</b>', 'fisilti'],
       ['Grafiğe yazdım: dört bine gelince haber ver.', '<b>Tek cümle</b> yazdım.'],
       ['Yapay zekâ seviyeyi çizdi, alarmı kurdu.', 'Yapay zekâ <b>alarmı kurdu.</b>'],
       ['Ben de uyudum.', 'Ben de <b>uyudum.</b>'],
       ['Yarın gece dört. Takip et.', '']],
-    gece: 3, sonraki: 'Hacim patlaması', ekran: 'alarm', acilis: 'once', sayac: 'yenile', sembol: 'ETH/USDT · 4s',
+    gece: 3, sonraki: 'Hacim patlaması', ekran: 'alarm', acilis: 'once', sayac: 'yenile', sayacBas: 2, sembol: 'ETH/USDT · 4s',
     yaz: "ETH 4.000'e gelince haber ver", toast: 'Alarm kuruldu: 4.000', notif: 'ETH 4.000 seviyesine geldi',
     tt: 'Fiyatı gece 3\'te 14 kez yenileyen tek ben miyim?', ask: 'Sen gece kaç kez fiyata bakıyorsun? Yorumlara yaz.',
     tags: '#keşfet #keşfetteyiz #fyp #viral #kripto' },
@@ -202,8 +202,8 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
   <g id="zz" opacity="0"><text x="760" y="1040" font-family="Outfit" font-weight="900" font-size="90" fill="#F7F1D0">Z</text><text x="850" y="960" font-family="Outfit" font-weight="900" font-size="64" fill="#F7F1D0">z</text><text x="920" y="900" font-family="Outfit" font-weight="900" font-size="46" fill="#F7F1D0">z</text></g>
  </g>
  <rect id="dark" width="1080" height="1920" fill="#05070A" opacity="0"/>
- ${ONCE ? `<g id="notif" opacity="0"><rect x="70" y="300" width="940" height="170" rx="36" fill="#fff" stroke="#1B2430" stroke-width="6"/><circle cx="160" cy="385" r="44" fill="#121A24"/><circle cx="156" cy="390" r="20" fill="none" stroke="#22D3EE" stroke-width="7"/><circle cx="172" cy="374" r="6" fill="#19C37D"/>
-  <text x="230" y="370" font-family="Outfit" font-weight="800" font-size="40" fill="#0B0F14">Gogili</text><text x="230" y="425" font-family="Inter" font-weight="600" font-size="34" fill="#5B6472">${EP.notif}</text></g>
+ ${ONCE ? `<g id="notif" opacity="0"><g transform="translate(0 260)"><rect x="70" y="300" width="940" height="170" rx="36" fill="#fff" stroke="#1B2430" stroke-width="6"/><circle cx="160" cy="385" r="44" fill="#121A24"/><circle cx="156" cy="390" r="20" fill="none" stroke="#22D3EE" stroke-width="7"/><circle cx="172" cy="374" r="6" fill="#19C37D"/>
+  <text x="230" y="370" font-family="Outfit" font-weight="800" font-size="40" fill="#0B0F14">Gogili</text><text x="230" y="425" font-family="Inter" font-weight="600" font-size="34" fill="#5B6472">${EP.notif}</text></g></g>
  <rect id="flash" width="1080" height="1920" fill="#CDE7EF" opacity="0"/>
  <g id="rw" opacity="0">${pill(290, 900, 500, '⏪ 3 saat önce', '#F5B301', 48)}</g>` : ''}
 </svg>
@@ -221,7 +221,7 @@ const core=t=>{
     el.style.transform=on?'scale('+(1+0.1*(1-ease(t,Math.max(0,s(k)-.05),s(k)+.15)))+')':'';});
   // çizgiler: ilk 6'sı hazır, kalanlar konuşma boyunca eklenir; sayaç artar
   const L=$$('#mess .ms'); let n=6; L.forEach((p,i)=>{ if(i<6){p.style.strokeDashoffset=0;p.style.opacity=1;return;} const a=MS[i-6]; const v=1-ease(t,a,a+.3); if(p.tagName==='text') p.style.opacity=1-v; else p.style.strokeDashoffset=v; if(t>=a) n++; });
-  $('cn').textContent=String(9+MS.filter(a=>a<=t).length);
+  $('cn').textContent=String(${EP.sayacBas ?? 9}+MS.filter(a=>a<=t).length);
   const lastA=Math.max(...MS.filter(a=>a<=t),-9), pop=t-lastA<.25?1+0.25*(1-(t-lastA)/.25):1;
   $('cnt').setAttribute('transform','translate(830 450) scale('+pop+')');
   const gone=ease(t,tx,tx+.35); if($('after')) $('after').setAttribute('opacity',gone); if($('errp')) $('errp').setAttribute('opacity',t>=s('l2')&&t<tx?1:0); $('mess').setAttribute('opacity',1-gone); $('cnt').setAttribute('opacity',1-gone);
