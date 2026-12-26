@@ -35,6 +35,19 @@ export const YAKIN = {
     yaz: "RSI ekle, 70 ve 30'u göster", toast: 'RSI eklendi',
     tt: 'RSI formülünü gece 3\'te elle yazan tek ben miyim?', ask: 'Sen kaçıncı kahvede pes ettin? Yorumlara yaz.',
     tags: '#keşfet #keşfetteyiz #fyp #viral #trend' },
+  // 26 Ara, bölüm 3: deneme değişkeni giriş = önce sonuç (ilk karede uyuyan yüz + alarm bildirimi, sonra "3 saat önce"); ekran = fiyat alarmı
+  gece3c: {
+    lines: [
+      ['Dün gece deliksiz uyudum. Alarm beni uyandırdı.', 'Dün gece <b>deliksiz</b> uyudum.', 'fisilti'],
+      ['Üç saat önce: fiyatı on dördüncü kez yeniliyordum.', '3 saat önce: <b>14. yenileme.</b>', 'fisilti'],
+      ['Grafiğe yazdım: dört bine gelince haber ver.', '<b>Tek cümle</b> yazdım.'],
+      ['Yapay zekâ seviyeyi çizdi, alarmı kurdu.', 'Yapay zekâ <b>alarmı kurdu.</b>'],
+      ['Ben de uyudum.', 'Ben de <b>uyudum.</b>'],
+      ['Yarın gece dört. Takip et.', '']],
+    gece: 3, sonraki: 'Hacim patlaması', ekran: 'alarm', acilis: 'once', sayac: 'yenile', sembol: 'ETH/USDT · 4s',
+    yaz: "ETH 4.000'e gelince haber ver", toast: 'Alarm kuruldu: 4.000', notif: 'ETH 4.000 seviyesine geldi',
+    tt: 'Fiyatı gece 3\'te 14 kez yenileyen tek ben miyim?', ask: 'Sen gece kaç kez fiyata bakıyorsun? Yorumlara yaz.',
+    tags: '#keşfet #keşfetteyiz #fyp #viral #kripto' },
   // 25 Ara, kısa ders denemesi (Utku: "Bu dersleri bi deneyelim"): trend çizgisi dersi Gece 3 tarzında, ~17 sn
   dtrend: {
     lines: [
@@ -87,7 +100,7 @@ execFileSync('ffmpeg', audioArgs(Math.ceil(DUR), null, music, { music: 0.1 }));
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...LINES.flatMap(L => ['-i', L.f]), '-filter_complex',
   LINES.map((L, i) => `[${i}]${L.kind === 'fisilti' ? 'volume=1.35,' : ''}adelay=${Math.round(L.at * 1000)}:all=1[a${i}]`).join(';') + ';' + LINES.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${LINES.length}:normalize=0,apad,atrim=0:${DUR}`, '-ac', '2', '-ar', '44100', voiceWav]);
 // yeni çizgilerin başladığı anlar: 5'i ilk cümlede (sayaç 9'dan 14'e), 7'si ikinci cümlede
-const MESS = [...[0, .15, .35, .6, .85].map(x => x * T.l1.d * .94), ...[0, 1, 2, 3, 4, 5, 6].map(i => S('l2') + i * (T.l2.d - .2) / 6)];
+const MESS = EP.acilis === 'once' ? [...Array(12)].map((_, i) => S('l2') + .1 + i * (T.l2.d - .3) / 11) : [...[0, .15, .35, .6, .85].map(x => x * T.l1.d * .94), ...[0, 1, 2, 3, 4, 5, 6].map(i => S('l2') + i * (T.l2.d - .2) / 6)];
 const tq = S('l3') + T.l3.d * .45, tq1 = E('l3') - .05, tx = S('l4') + .15, tline = S('l4') + T.l4.d * .35;
 const scribble = a => `0.10*(2*random(2)-1)*${bt(a, a + .3)}*(0.5+0.5*sin(2*PI*23*t))`;
 const tick = `0.10*sin(2*PI*2200*t)*lt(mod(t,1),0.012)*${bt(0, S('l3'))}`;
@@ -95,7 +108,7 @@ const typing = `0.16*(2*random(1)-1)*${bt(tq, tq1)}*lt(mod(t,0.085),0.012)`;
 const whoosh = a => `0.25*(2*random(0)-1)*${bt(a, a + .4)}*sin(PI*(t-${a.toFixed(2)})/0.4)`;
 const ding = a => `0.3*(sin(2*PI*1318*t)+0.6*sin(2*PI*1760*t))*${bt(a, a + 1)}*exp(-4.5*(t-${a.toFixed(2)}))`;
 const crash = `0.5*(2*random(3)-1)*${bt(0.38, 0.9)}*exp(-7*(t-0.38))+0.4*sin(2*PI*90*t)*${bt(0.38, 0.7)}*exp(-12*(t-0.38))`;
-const SFX = [tick, ...(EP.acilis === 'kupa' ? [crash] : []), ...MESS.slice(5).map(scribble), typing, whoosh(tx - .05), ding(tline + .45), ding(S('l6') + .1)].join('+');
+const SFX = [tick, ...(EP.acilis === 'kupa' ? [crash] : []), ...(EP.acilis === 'once' ? [ding(0.85), whoosh(S('l2') - .25)] : []), ...MESS.slice(5).map(scribble), typing, whoosh(tx - .05), ding(tline + .45), ding(S('l6') + .1)].join('+');
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', `aevalsrc='${SFX}':s=44100:d=${DUR}`, '-ac', '2', sfx]);
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', music, '-i', voiceWav, '-i', sfx, '-filter_complex', '[0][1][2]amix=inputs=3:normalize=0,alimiter=limit=0.95,atrim=0:' + DUR, '-ac', '2', audio]);
 
@@ -119,7 +132,8 @@ const mess = [...Array(6 + MESS.length)].map((_, i) => { const k = i % 3, c = CO
   return `<path class="ms" d="M${xa.toFixed(0)} ${y1.toFixed(0)} L${xb.toFixed(0)} ${y2.toFixed(0)}" stroke="${c}" stroke-width="${4 + (i % 3)}" ${i % 4 === 3 ? 'stroke-dasharray="14 10"' : ''} pathLength="1" fill="none"/>`; }).join('');
 const pill = (x, y, w, s, col, fs = 30, fg = '#0B0F14') => `<rect x="${x}" y="${y}" width="${w}" height="${fs * 1.8}" rx="${fs * .9}" fill="${col}"/><text x="${x + w / 2}" y="${y + fs * 1.25}" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="${fs}" fill="${fg}">${s}</text>`;
 
-const KOD = EP.ekran === 'kod', KUPA = EP.acilis === 'kupa';
+const KOD = EP.ekran === 'kod', KUPA = EP.acilis === 'kupa', ALARM = EP.ekran === 'alarm', ONCE = EP.acilis === 'once';
+const alarmMess = [...Array(18)].map((_, k) => `<text class="ms" x="${170 + (k * 137) % 760}" y="${470 + (k * 89) % 360}" font-family="Outfit" font-weight="900" font-size="60" fill="#F0475A">↻</text>`).join('');
 const CODE = ['// RSI hesabı', 'let yuk = 0, dus = 0;', 'for (i = 1; i <= 14; i++) {', '  fark = kapanis[i] - kapanis[i-1]', '  if (fark > 0) yuk += fark', '  else dus -= fark', '}', 'rs = (yuk/14) / (dus/14)', 'rsi = 100 - 100 / (1 + rs'];
 const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const wave = (x, y, w) => `M${x} ${y} ` + [...Array(Math.round(w / 16))].map((_, i) => `q4 ${i % 2 ? 7 : -7} 8 0 t8 0`).join(' ');
@@ -168,12 +182,14 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
  <g id="world">
   <rect width="1080" height="1920" fill="#141B2B"/><circle cx="1010" cy="250" r="44" fill="#F7F1D0" opacity=".85"/>${[[60, 220], [940, 140], [700, 200], [180, 300]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#F7F1D0"/>`).join('')}
   <g id="mon"><rect x="90" y="320" width="900" height="640" rx="26" fill="#0B0F14" stroke="#2A3442" stroke-width="14"/>
-   <text x="130" y="385" font-family="Outfit" font-weight="700" font-size="30" fill="#C9D1DB">BTC/USDT · 4s</text>
+   <text x="130" y="385" font-family="Outfit" font-weight="700" font-size="30" fill="#C9D1DB">${EP.sembol ?? 'BTC/USDT · 4s'}</text>
    <text id="clk" x="950" y="390" text-anchor="end" font-family="Outfit" font-weight="900" font-size="54" fill="#F0475A">03:00</text>
    ${KOD ? after.replace('CANDLES', candles) : `<g>${candles}</g>`}
-   <g id="mess">${KOD ? codeMess : mess}</g>
+   <g id="mess">${KOD ? codeMess : ALARM ? alarmMess : mess}</g>
+   ${ALARM ? `<g id="after" opacity="0">${pill(140, 400, 150, '4.000', '#F5B301', 28)}<g transform="translate(900 450)"><circle r="34" fill="#F5B301"/><path d="M-14 8 Q-14 -18 0 -18 Q14 -18 14 8 Z M-19 8 H19 M-5 15 H5" stroke="#0B0F14" stroke-width="5" fill="#0B0F14"/></g></g>` : ''}
    <g id="cnt"><g id="cntS">${pill(-110, -30, 220, `${EP.sayac ?? 'çizgi'}: <tspan id="cn">14</tspan>`, '#F0475A', 32, '#fff')}</g></g>
    ${KOD ? `<path id="trend" d="M${rsiPts.map(p => p.map(v => v.toFixed(0)).join(' ')).join(' L')}" fill="none" stroke="#F5B301" stroke-width="7" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`
+     : ALARM ? `<path id="trend" d="M150 450 L955 450" stroke="#F5B301" stroke-width="7" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`
      : `<path id="trend" d="${DIP ? DIP.d : 'M150 842 L955 505'}" stroke="#22D3EE" stroke-width="12" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`}
    ${DIP ? `<g id="dips" opacity="0">${DIP.on.map(([x, y], i) => `<circle cx="${x}" cy="${y + 4}" r="20" fill="none" stroke="#F5B301" stroke-width="7"/>${pill(x - 50, y + 30, 100, 'dip ' + (i + 1), '#F5B301', 22)}`).join('')}</g>` : ''}
    <g id="toast" opacity="0">${pill(340, 420, 400, EP.toast, '#19C37D', 34)}</g>
@@ -186,13 +202,17 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
   <g id="zz" opacity="0"><text x="760" y="1040" font-family="Outfit" font-weight="900" font-size="90" fill="#F7F1D0">Z</text><text x="850" y="960" font-family="Outfit" font-weight="900" font-size="64" fill="#F7F1D0">z</text><text x="920" y="900" font-family="Outfit" font-weight="900" font-size="46" fill="#F7F1D0">z</text></g>
  </g>
  <rect id="dark" width="1080" height="1920" fill="#05070A" opacity="0"/>
+ ${ONCE ? `<g id="notif" opacity="0"><rect x="70" y="300" width="940" height="170" rx="36" fill="#fff" stroke="#1B2430" stroke-width="6"/><circle cx="160" cy="385" r="44" fill="#121A24"/><circle cx="156" cy="390" r="20" fill="none" stroke="#22D3EE" stroke-width="7"/><circle cx="172" cy="374" r="6" fill="#19C37D"/>
+  <text x="230" y="370" font-family="Outfit" font-weight="800" font-size="40" fill="#0B0F14">Gogili</text><text x="230" y="425" font-family="Inter" font-weight="600" font-size="34" fill="#5B6472">${EP.notif}</text></g>
+ <rect id="flash" width="1080" height="1920" fill="#CDE7EF" opacity="0"/>
+ <g id="rw" opacity="0">${pill(290, 900, 500, '⏪ 3 saat önce', '#F5B301', 48)}</g>` : ''}
 </svg>
 <div id="end"><div class="ep">${EP.son1 ?? `Uykusuz gece ${EP.gece}/14`}</div><div class="nx">${EP.son2 ?? `Yarın gece ${EP.gece + 1}: ${EP.sonraki}`}</div><div class="fl">Takip et</div>${wordmark}<div class="tag">Grafiğe Türkçe yaz, yapay zekâ çizsin.</div><div class="url">gogili.app</div><div class="note">${DISCLAIMER}</div></div>
 <script>
 const KOD=${KOD},KUPA=${KUPA},T=${JSON.stringify(T)},MS=${JSON.stringify(MESS)},Q=${JSON.stringify(EP.yaz)},$=i=>document.getElementById(i),$$=q=>[...document.querySelectorAll(q)],cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=(t,a,b)=>{const p=cl((t-a)/(b-a));return p<.5?4*p*p*p:1-(-2*p+2)**3/2;};
 const s=k=>T[k].at,e=k=>T[k].at+T[k].d,talk=t=>['l1','l2','l3','l4','l5'].some(k=>t>=s(k)&&t<e(k)-.05);
 const tq=${tq.toFixed(2)},tq1=${tq1.toFixed(2)},tx=${tx.toFixed(2)},tl=${tline.toFixed(2)};
-window.frame=t=>{
+const core=t=>{
   // kamera: ilk karede yakın, hafif el kamerası titremesi; uykuda geri çekilir
   const z=1.12-0.08*ease(t,0,.6)+0.06*ease(t,s('l2'),e('l2'))-0.1*ease(t,s('l4'),s('l4')+.6)-0.04*ease(t,s('l5'),e('l5'));
   const hx=t<s('l4')?Math.sin(t*7.3)*5+Math.sin(t*13.1)*3:0, hy=t<s('l4')?Math.cos(t*6.1)*4:0;
@@ -200,7 +220,7 @@ window.frame=t=>{
   ['l1','l2','l3','l4','l5'].forEach(k=>{const on=(k==='l1'&&t<e(k)+.2)||(t>=s(k)-.05&&t<e(k)+.2&&!(k==='l5'&&t>=s('l6')-.1));const el=$('c'+k);el.style.display=on?'inline-block':'none';
     el.style.transform=on?'scale('+(1+0.1*(1-ease(t,Math.max(0,s(k)-.05),s(k)+.15)))+')':'';});
   // çizgiler: ilk 6'sı hazır, kalanlar konuşma boyunca eklenir; sayaç artar
-  const L=$$('#mess .ms'); let n=6; L.forEach((p,i)=>{ if(i<6){p.style.strokeDashoffset=0;return;} const a=MS[i-6]; const v=1-ease(t,a,a+.3); p.style.strokeDashoffset=v; if(t>=a) n++; });
+  const L=$$('#mess .ms'); let n=6; L.forEach((p,i)=>{ if(i<6){p.style.strokeDashoffset=0;p.style.opacity=1;return;} const a=MS[i-6]; const v=1-ease(t,a,a+.3); if(p.tagName==='text') p.style.opacity=1-v; else p.style.strokeDashoffset=v; if(t>=a) n++; });
   $('cn').textContent=String(9+MS.filter(a=>a<=t).length);
   const lastA=Math.max(...MS.filter(a=>a<=t),-9), pop=t-lastA<.25?1+0.25*(1-(t-lastA)/.25):1;
   $('cnt').setAttribute('transform','translate(830 450) scale('+pop+')');
@@ -227,6 +247,15 @@ window.frame=t=>{
   else $('mug').setAttribute('transform','translate(-330 '+(470-120*ease(t,s('l2')+.2,s('l2')+.6)*(1-ease(t,e('l2'),e('l2')+.3)))+')');
   $('off').setAttribute('opacity',sleep*.9); $('dark').setAttribute('opacity',sleep*.45); $('zz').setAttribute('opacity',sleep); $('zz').setAttribute('transform','translate(0 '+(-sleep*20-((t*30)%20))+')');
   $('end').style.opacity=ease(t,s('l6')-.12,s('l6')+.15);
+};
+const ONCE=${ONCE}, TF=${(S('l5') + .6).toFixed(2)};
+window.frame=t=>{ const fw=ONCE&&t<s('l2')-.12; core(fw?TF:t);
+  if(!ONCE) return;
+  if(fw){ ['l2','l3','l4','l5'].forEach(k=>$('c'+k).style.display='none'); const c=$('cl1'); c.style.display='inline-block'; c.style.transform='scale('+(1+0.1*(1-ease(t,0,.15)))+')';
+    $('dark').setAttribute('opacity',.12); $('off').setAttribute('opacity',.45); $('zz').setAttribute('opacity',1); $('end').style.opacity=0; }
+  const nt=ease(t,.75,1.0); $('notif').setAttribute('opacity',fw?nt:0); $('notif').setAttribute('transform','translate(0 '+(-(1-nt)*140)+')');
+  const r0=s('l2')-.12, on=t>=r0-.1&&t<r0+.9; $('rw').setAttribute('opacity',on?1:0); $('flash').setAttribute('opacity',.75*cl(1-Math.abs(t-r0)/.3));
+  if(on) $('world').setAttribute('transform', $('world').getAttribute('transform')+' translate('+(Math.sin(t*90)*10*(1-cl((t-r0)/.9)))+' 0)');
 };
 window.frame(0);
 </script></body></html>`;
