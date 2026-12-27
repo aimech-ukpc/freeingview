@@ -57,7 +57,7 @@ export const YAKIN = {
       ['Yapay zekâ üçünü işaretledi.', 'Yapay zekâ <b>üçünü</b> işaretledi.'],
       ['Ben de uyudum.', 'Ben de <b>uyudum.</b>'],
       ['Yarın gece beş. Takip et.', '']],
-    gece: 4, sonraki: 'Destek ve direnç', ekran: 'hacim', acilis: 'rakam', sayac: 'mum', sayacBas: 247, sembol: 'BTC/USDT · 1s',
+    gece: 4, sonraki: 'Destek ve direnç', ekran: 'hacim', acilis: 'rakam', sayac: 'mum', sayacBas: 246, sembol: 'BTC/USDT · 1s',
     yaz: 'Hacim patlamalarını işaretle', toast: '3 hacim patlaması',
     tt: 'Gece 3\'te 247 mum sayan tek ben miyim?', ask: 'Sen en son kaç mum saydın? Yorumlara yaz.',
     tags: '#keşfet #keşfetteyiz #fyp #viral #kripto' },
@@ -269,7 +269,7 @@ const core=t=>{
 };
 const RAKAM=${RAKAM}, ONCE=${ONCE}, TF=${(S('l5') + .6).toFixed(2)};
 window.frame=t=>{ const fw=ONCE&&t<s('l2')-.12; core(fw?TF:t);
-  if(RAKAM){ const p=ease(t,0,.8), k=t<.8?1.15-0.15*p:1+0.12*Math.max(0,1-(t-.8)/.25); $('bigN').textContent=String(Math.round(200+47*p));
+  if(RAKAM){ const k=1+0.25*(1-ease(t,0,.3))+0.04*Math.sin(t*9);
     $('big').setAttribute('opacity',1-ease(t,s('l2')-.2,s('l2')+.2)); $('big').setAttribute('transform','translate(540 700) scale('+k+') translate(-540 -700)'); }
   if(!ONCE) return;
   if(fw){ ['l2','l3','l4','l5'].forEach(k=>$('c'+k).style.display='none'); const c=$('cl1'); c.style.display='inline-block'; c.style.transform='scale('+(1+0.1*(1-ease(t,0,.15)))+')';
