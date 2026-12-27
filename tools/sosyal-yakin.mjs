@@ -61,6 +61,19 @@ export const YAKIN = {
     yaz: 'Hacim patlamalarını işaretle', toast: '3 hacim patlaması',
     tt: 'Gece 3\'te 247 mum sayan tek ben miyim?', ask: 'Sen en son kaç mum saydın? Yorumlara yaz.',
     tags: '#keşfet #keşfetteyiz #fyp #viral #kripto' },
+  // 27 Ara, Utku: "Kısa kalıba geçir" → 28 Aralık fitil dersi kısa kalıpta (~17 sn). Olay ilk karede: uzun fitil parlıyor.
+  dfitil: {
+    lines: [
+      ['Saat üç. Bu uzun fitil ne anlatıyor?', 'Bu <b>uzun fitil</b> ne anlatıyor?', 'fisilti'],
+      ['Fiyat oraya kadar indi, sonra geri döndü.', 'Fiyat <b>indi</b>, geri <b>döndü.</b>', 'fisilti'],
+      ['Grafiğe yazdım: fitilin ucuna çizgi çek.', '<b>Tek cümle</b> yazdım.'],
+      ['Yapay zekâ seviyeyi çizdi.', 'Yapay zekâ <b>seviyeyi</b> çizdi.'],
+      ['Kural basit: uzun fitil, dönülen yer.', 'Uzun fitil: <b>dönülen yer.</b>'],
+      ['Yarın yeni video. Takip et.', '']],
+    ders: true, fitil: 10, temiz: true, uyku: false, son1: 'Grafik dersi', son2: 'Her gün yeni bir video',
+    yaz: 'Fitilin ucuna çizgi çek', toast: 'Seviye çizildi',
+    tt: 'Bu uzun fitil ne anlatıyor? 17 saniyede grafik dersi', ask: 'Sıradaki derste ne anlatalım? Yorumlara yaz.',
+    tags: '#keşfet #keşfetteyiz #fyp #viral #kripto' },
   // 25 Ara, kısa ders denemesi (Utku: "Bu dersleri bi deneyelim"): trend çizgisi dersi Gece 3 tarzında, ~17 sn
   dtrend: {
     lines: [
@@ -70,7 +83,7 @@ export const YAKIN = {
       ['Yapay zekâ dipleri birleştirdi.', 'Yapay zekâ <b>dipleri</b> buldu.'],
       ['Kural basit: dipten dibe.', 'Kural: <b>dipten dibe.</b>'],
       ['Yarın yeni ders. Takip et.', '']],
-    ders: true, dipler: true, uyku: false, son1: 'Grafik dersi', son2: 'Her gün kısa bir ders',
+    ders: true, dipler: true, uyku: false, son1: 'Grafik dersi', son2: 'Her gün yeni bir video',
     yaz: 'Dipleri birleştir', toast: 'Trend çizildi',
     tt: 'Trend çizgisi nereden çizilir? 17 saniyede grafik dersi', ask: 'Sıradaki derste ne anlatalım? Yorumlara yaz.',
     tags: '#keşfet #keşfetteyiz #fyp #viral #kripto' },
@@ -137,8 +150,10 @@ const DIP = (() => { if (!EP.dipler) return null;  // en uzun alt zarf kenarı, 
     if (LOWS.every(([x, y]) => y <= y1 + m * (x - x1) + 0.5) && (!best || b - a > best.b - best.a)) best = { a, b, m, x1, y1 }; }
   const f = x => best.y1 + best.m * (x - best.x1), on0 = LOWS.filter(([x, y]) => f(x) - y < 7), on = on0.length > 3 ? [on0[0], on0[Math.floor(on0.length / 2)], on0.at(-1)] : on0;
   return { d: `M150 ${f(150).toFixed(0)} L955 ${f(955).toFixed(0)}`, on }; })();
+const FI = EP.fitil ?? -1, FIT = (() => { if (FI < 0) return null; const o = cy(FI), c = cy(FI + 1) + (FI % 3 === 1 ? 22 : -10), top = Math.min(o, c), h = Math.max(10, Math.abs(c - o));
+  return { x: CH.x0 + 20 + FI * 51, y: Math.min(845, top + h + 16 + 170) }; })();
 const candles = [...Array(16)].map((_, i) => { const x = CH.x0 + 20 + i * 51, o = cy(i), c = cy(i + 1) + (i % 3 === 1 ? 22 : -10), up = c < o, top = Math.min(o, c), h = Math.max(10, Math.abs(c - o));
-  return `<line x1="${x}" x2="${x}" y1="${top - 16}" y2="${top + h + 16}" stroke="${up ? '#19C37D' : '#F0475A'}" stroke-width="4"/><rect x="${x - 13}" y="${top}" width="26" height="${h}" rx="3" fill="${up ? '#19C37D' : '#F0475A'}"/>`; }).join('');
+  return `<line x1="${x}" x2="${x}" y1="${top - 16}" y2="${i === FI ? FIT.y : top + h + 16}" stroke="${up ? '#19C37D' : '#F0475A'}" stroke-width="4"/><rect x="${x - 13}" y="${top}" width="26" height="${h}" rx="3" fill="${up ? '#19C37D' : '#F0475A'}"/>`; }).join('');
 const COLS = ['#FFB020', '#4EA1FF', '#C77DFF', '#F0475A', '#F5B301', '#FFFFFF', '#FF7AB6', '#9BE15D'];
 const mess = [...Array(6 + MESS.length)].map((_, i) => { const k = i % 3, c = COLS[i % COLS.length];
   const y1 = CH.y0 + rnd() * (CH.y1 - CH.y0), y2 = k === 0 ? y1 : CH.y0 + rnd() * (CH.y1 - CH.y0), xa = CH.x0 + (k === 2 ? rnd() * 300 : 0), xb = CH.x1 - (k === 2 ? rnd() * 200 : 0);
@@ -202,11 +217,13 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
    <text x="130" y="385" font-family="Outfit" font-weight="700" font-size="30" fill="#C9D1DB">${EP.sembol ?? 'BTC/USDT · 4s'}</text>
    <text id="clk" x="950" y="390" text-anchor="end" font-family="Outfit" font-weight="900" font-size="54" fill="#F0475A">03:00</text>
    ${KOD ? after.replace('CANDLES', candles) : HACIM ? `<g transform="translate(0 122) scale(1 .62)">${candles}</g>${volBars}${hacimAfter}` : `<g>${candles}</g>`}
-   <g id="mess">${KOD ? codeMess : ALARM ? alarmMess : HACIM ? hacimMess : mess}</g>
+   ${FIT ? `<g id="fx"><line x1="${FIT.x}" x2="${FIT.x}" y1="${FIT.y - 150}" y2="${FIT.y}" stroke="#F5B301" stroke-width="9" stroke-linecap="round"/><circle id="fxr" cx="${FIT.x}" cy="${FIT.y}" r="28" fill="none" stroke="#F5B301" stroke-width="7"/><g id="fxp">${pill(FIT.x + 40, FIT.y - 120, 190, 'uzun fitil', '#F5B301', 30)}</g></g>` : ''}
+   <g id="mess"${EP.temiz ? ' style="display:none"' : ''}>${KOD ? codeMess : ALARM ? alarmMess : HACIM ? hacimMess : mess}</g>
    ${ALARM ? `<g id="after" opacity="0">${pill(140, 400, 150, '4.000', '#F5B301', 28)}<g transform="translate(900 450)"><circle r="34" fill="#F5B301"/><path d="M-14 8 Q-14 -18 0 -18 Q14 -18 14 8 Z M-19 8 H19 M-5 15 H5" stroke="#0B0F14" stroke-width="5" fill="#0B0F14"/></g></g>` : ''}
-   <g id="cnt"><g id="cntS">${pill(-110, -30, 220, `${EP.sayac ?? 'çizgi'}: <tspan id="cn">14</tspan>`, '#F0475A', 32, '#fff')}</g></g>
+   <g id="cnt"${EP.temiz ? ' style="display:none"' : ''}><g id="cntS">${pill(-110, -30, 220, `${EP.sayac ?? 'çizgi'}: <tspan id="cn">14</tspan>`, '#F0475A', 32, '#fff')}</g></g>
    ${KOD ? `<path id="trend" d="M${rsiPts.map(p => p.map(v => v.toFixed(0)).join(' ')).join(' L')}" fill="none" stroke="#F5B301" stroke-width="7" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`
      : HACIM ? `<path id="trend" d="M140 ${VAVG} L960 ${VAVG}" stroke="#8B98A9" stroke-width="4" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`
+     : FIT ? `<path id="trend" d="M150 ${FIT.y} L955 ${FIT.y}" stroke="#F5B301" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><g id="fxo" opacity="0">${pill(160, FIT.y - 62, 230, 'dönülen yer', '#F5B301', 28)}</g>`
      : ALARM ? `<path id="trend" d="M150 450 L955 450" stroke="#F5B301" stroke-width="7" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`
      : `<path id="trend" d="${DIP ? DIP.d : 'M150 842 L955 505'}" stroke="#22D3EE" stroke-width="12" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`}
    ${DIP ? `<g id="dips" opacity="0">${DIP.on.map(([x, y], i) => `<circle cx="${x}" cy="${y + 4}" r="20" fill="none" stroke="#F5B301" stroke-width="7"/>${pill(x - 50, y + 30, 100, 'dip ' + (i + 1), '#F5B301', 22)}`).join('')}</g>` : ''}
@@ -249,6 +266,7 @@ const core=t=>{
   // yazma çubuğu ve sonuç
   $('bar').setAttribute('opacity',ease(t,s('l3')+.1,s('l3')+.35)*(1-ease(t,e('l4')+.1,e('l4')+.4)));
   $('bq').textContent=Q.slice(0,Math.round(cl((t-tq)/(tq1-tq))*Q.length)); $('cur').setAttribute('opacity',Math.floor(t*3)%2?0:1);
+  if($('fx')){ $('fxr').setAttribute('r',28*(1+0.25*Math.abs(Math.sin(t*4)))); $('fxp').setAttribute('opacity',1-ease(t,tl,tl+.3)); $('fxo').setAttribute('opacity',ease(t,tl+.4,tl+.7)); }
   $('trend').style.strokeDashoffset=1-ease(t,tl,tl+.5); if($('dips')) $('dips').setAttribute('opacity',ease(t,tl+.4,tl+.7)); $('toast').setAttribute('opacity',ease(t,tl+.45,tl+.65)*(1-ease(t,s('l5'),s('l5')+.2)));
   // yüz: yorgun → telaşlı → rahat → uyku
   const sleep=${EP.uyku === false ? 0 : 1}*ease(t,s('l5')+.15,s('l5')+.6), relief=ease(t,tl+.3,tl+.7), stress=ease(t,s('l2'),s('l2')+.3)*(1-relief);
@@ -305,7 +323,7 @@ const pb = (await readFile(`${OUT}/pano.jpg`)).toString('base64');
 console.log('PANO-BASLA', JSON.stringify(ts)); for (let i = 0; i < pb.length; i += 4000) console.log('P:' + pb.slice(i, i + 4000)); console.log('PANO-BITTI');
 
 // açıklama ve gönderim
-const tt = [EP.ders ? EP.tt : `${EP.tt} Uykusuz gece ${EP.gece}/14`, EP.ders ? 'Her gün kısa bir grafik dersi için takip et.' : 'Devamı yarın gece, takip et.', 'Grafiğe Türkçe yaz, yapay zekâ çizsin: Gogili. Çizim ücretsiz, link profilde.', EP.ask, DISCLAIMER, '', EP.tags].join('\n');
+const tt = [EP.ders ? EP.tt : `${EP.tt} Uykusuz gece ${EP.gece}/14`, EP.ders ? 'Her gün yeni bir video için takip et.' : 'Devamı yarın gece, takip et.', 'Grafiğe Türkçe yaz, yapay zekâ çizsin: Gogili. Çizim ücretsiz, link profilde.', EP.ask, DISCLAIMER, '', EP.tags].join('\n');
 await writeFile(`${OUT}/metin-tiktok.txt`, tt); await writeFile(`${OUT}/veri.json`, JSON.stringify({ seri: 'yakin', bolum: BOLUM, dur: REAL, T }, null, 1)); console.log('\nTikTok:\n' + tt);
 async function tg(method, chat, fields = {}, file) {
   const fd = new FormData(); fd.set('chat_id', chat); for (const [k, v] of Object.entries(fields)) fd.set(k, String(v));

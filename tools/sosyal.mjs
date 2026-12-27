@@ -97,6 +97,13 @@ if (pick?.kind === 'ab') {
   const r = spawnSync('node', ['tools/sosyal-ab.mjs'], { stdio: 'inherit', env: { ...process.env, BOLUM: pick.bolum, OUT } });
   process.exit(r.status ?? 1);
 }
+// Kısa ders kalıbı (27 Aralık, Utku: "Kısa kalıba geçir"): fitil dersi Gece 3 tarzındaki yakın plan üreticiyle çıkar
+const KISA_DERS = { fitil: 'dfitil' };
+if (pick?.kind === 'ders' && KISA_DERS[pick.id]) {
+  console.log(`Kısa ders: ${pick.id}`);
+  const r = spawnSync('node', ['tools/sosyal-yakin.mjs'], { stdio: 'inherit', env: { ...process.env, BOLUM: KISA_DERS[pick.id], OUT } });
+  process.exit(r.status ?? 1);
+}
 const story = pick ? resolveStory(pick, data.items) : null;
 const theme = story ? story.shots : themeFor(data.at, env('TEMA'));
 const { script, by, why: sWhy } = story ? await writeStory(story, KEY, MODELS) : await writeScript(theme, data.items, data.at, KEY, MODELS);
