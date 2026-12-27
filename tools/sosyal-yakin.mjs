@@ -48,6 +48,19 @@ export const YAKIN = {
     yaz: "ETH 4.000'e gelince haber ver", toast: 'Alarm kuruldu: 4.000', notif: 'ETH 4.000 seviyesine geldi',
     tt: 'Fiyatı gece 3\'te 14 kez yenileyen tek ben miyim?', ask: 'Sen gece kaç kez fiyata bakıyorsun? Yorumlara yaz.',
     tags: '#keşfet #keşfetteyiz #fyp #viral #kripto' },
+  // 27 Ara, bölüm 4: deneme değişkeni giriş = ekranda şok rakam (ilk karede dev "247"); ekran = hacim çubukları
+  gece3d: {
+    lines: [
+      ['İki yüz kırk yedi mum saydım.', '<b>247</b> mum saydım.', 'fisilti'],
+      ['Hacim patlaması hangisiydi? Bilmiyorum.', 'Hacim patlaması <b>hangisi?</b>', 'fisilti'],
+      ['Grafiğe yazdım: hacim patlamalarını işaretle.', '<b>Tek cümle</b> yazdım.'],
+      ['Yapay zekâ üçünü işaretledi.', 'Yapay zekâ <b>üçünü</b> işaretledi.'],
+      ['Ben de uyudum.', 'Ben de <b>uyudum.</b>'],
+      ['Yarın gece beş. Takip et.', '']],
+    gece: 4, sonraki: 'Destek ve direnç', ekran: 'hacim', acilis: 'rakam', sayac: 'mum', sayacBas: 247, sembol: 'BTC/USDT · 1s',
+    yaz: 'Hacim patlamalarını işaretle', toast: '3 hacim patlaması',
+    tt: 'Gece 3\'te 247 mum sayan tek ben miyim?', ask: 'Sen en son kaç mum saydın? Yorumlara yaz.',
+    tags: '#keşfet #keşfetteyiz #fyp #viral #kripto' },
   // 25 Ara, kısa ders denemesi (Utku: "Bu dersleri bi deneyelim"): trend çizgisi dersi Gece 3 tarzında, ~17 sn
   dtrend: {
     lines: [
@@ -108,7 +121,7 @@ const typing = `0.16*(2*random(1)-1)*${bt(tq, tq1)}*lt(mod(t,0.085),0.012)`;
 const whoosh = a => `0.25*(2*random(0)-1)*${bt(a, a + .4)}*sin(PI*(t-${a.toFixed(2)})/0.4)`;
 const ding = a => `0.3*(sin(2*PI*1318*t)+0.6*sin(2*PI*1760*t))*${bt(a, a + 1)}*exp(-4.5*(t-${a.toFixed(2)}))`;
 const crash = `0.5*(2*random(3)-1)*${bt(0.38, 0.9)}*exp(-7*(t-0.38))+0.4*sin(2*PI*90*t)*${bt(0.38, 0.7)}*exp(-12*(t-0.38))`;
-const SFX = [tick, ...(EP.acilis === 'kupa' ? [crash] : []), ...(EP.acilis === 'once' ? [ding(0.85), whoosh(S('l2') - .25)] : []), ...MESS.slice(5).map(scribble), typing, whoosh(tx - .05), ding(tline + .45), ding(S('l6') + .1)].join('+');
+const SFX = [tick, ...(EP.acilis === 'kupa' ? [crash] : []), ...(EP.acilis === 'rakam' ? [`0.22*sin(2*PI*1800*t)*lt(mod(t,0.05),0.008)*${bt(0, 0.8)}`, ding(0.85)] : []), ...(EP.acilis === 'once' ? [ding(0.85), whoosh(S('l2') - .25)] : []), ...MESS.slice(5).map(scribble), typing, whoosh(tx - .05), ding(tline + .45), ding(S('l6') + .1)].join('+');
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', `aevalsrc='${SFX}':s=44100:d=${DUR}`, '-ac', '2', sfx]);
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', music, '-i', voiceWav, '-i', sfx, '-filter_complex', '[0][1][2]amix=inputs=3:normalize=0,alimiter=limit=0.95,atrim=0:' + DUR, '-ac', '2', audio]);
 
@@ -132,7 +145,11 @@ const mess = [...Array(6 + MESS.length)].map((_, i) => { const k = i % 3, c = CO
   return `<path class="ms" d="M${xa.toFixed(0)} ${y1.toFixed(0)} L${xb.toFixed(0)} ${y2.toFixed(0)}" stroke="${c}" stroke-width="${4 + (i % 3)}" ${i % 4 === 3 ? 'stroke-dasharray="14 10"' : ''} pathLength="1" fill="none"/>`; }).join('');
 const pill = (x, y, w, s, col, fs = 30, fg = '#0B0F14') => `<rect x="${x}" y="${y}" width="${w}" height="${fs * 1.8}" rx="${fs * .9}" fill="${col}"/><text x="${x + w / 2}" y="${y + fs * 1.25}" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="${fs}" fill="${fg}">${s}</text>`;
 
-const KOD = EP.ekran === 'kod', KUPA = EP.acilis === 'kupa', ALARM = EP.ekran === 'alarm', ONCE = EP.acilis === 'once';
+const KOD = EP.ekran === 'kod', KUPA = EP.acilis === 'kupa', ALARM = EP.ekran === 'alarm', ONCE = EP.acilis === 'once', HACIM = EP.ekran === 'hacim', RAKAM = EP.acilis === 'rakam';
+const VOLB = [22, 26, 20, 30, 78, 24, 28, 22, 32, 86, 26, 30, 24, 92, 28, 34], vx = i => 150 + i * 51, vtop = i => 850 - VOLB[i] * 1.6, VAVG = 850 - 40 * 1.6;
+const volBars = VOLB.map((v, i) => `<rect x="${vx(i) - 15}" y="${vtop(i)}" width="30" height="${v * 1.6}" rx="4" fill="#5B6472"/>`).join('');
+const hacimMess = [...Array(18)].map((_, k) => { const i = k % 16; return `<text class="ms" x="${vx(i)}" y="${vtop(i) - 12 - (k >= 16 ? 34 : 0)}" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="30" fill="${k >= 16 ? '#F0475A' : '#F5B301'}">${k >= 16 ? '?' : k + 1}</text>`; }).join('');
+const hacimAfter = `<g id="after" opacity="0">${VOLB.map((v, i) => v > 60 ? `<rect x="${vx(i) - 15}" y="${vtop(i)}" width="30" height="${v * 1.6}" rx="4" fill="#F5B301"/><path d="M${vx(i)} ${vtop(i) - 8} l-16 -26 h32 Z" fill="#F5B301" stroke="#0B0F14" stroke-width="3"/>` : '').join('')}</g>`;
 const alarmMess = [...Array(18)].map((_, k) => `<text class="ms" x="${170 + (k * 137) % 760}" y="${470 + (k * 89) % 360}" font-family="Outfit" font-weight="900" font-size="60" fill="#F0475A">↻</text>`).join('');
 const CODE = ['// RSI hesabı', 'let yuk = 0, dus = 0;', 'for (i = 1; i <= 14; i++) {', '  fark = kapanis[i] - kapanis[i-1]', '  if (fark > 0) yuk += fark', '  else dus -= fark', '}', 'rs = (yuk/14) / (dus/14)', 'rsi = 100 - 100 / (1 + rs'];
 const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -184,11 +201,12 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
   <g id="mon"><rect x="90" y="320" width="900" height="640" rx="26" fill="#0B0F14" stroke="#2A3442" stroke-width="14"/>
    <text x="130" y="385" font-family="Outfit" font-weight="700" font-size="30" fill="#C9D1DB">${EP.sembol ?? 'BTC/USDT · 4s'}</text>
    <text id="clk" x="950" y="390" text-anchor="end" font-family="Outfit" font-weight="900" font-size="54" fill="#F0475A">03:00</text>
-   ${KOD ? after.replace('CANDLES', candles) : `<g>${candles}</g>`}
-   <g id="mess">${KOD ? codeMess : ALARM ? alarmMess : mess}</g>
+   ${KOD ? after.replace('CANDLES', candles) : HACIM ? `<g transform="translate(0 122) scale(1 .62)">${candles}</g>${volBars}${hacimAfter}` : `<g>${candles}</g>`}
+   <g id="mess">${KOD ? codeMess : ALARM ? alarmMess : HACIM ? hacimMess : mess}</g>
    ${ALARM ? `<g id="after" opacity="0">${pill(140, 400, 150, '4.000', '#F5B301', 28)}<g transform="translate(900 450)"><circle r="34" fill="#F5B301"/><path d="M-14 8 Q-14 -18 0 -18 Q14 -18 14 8 Z M-19 8 H19 M-5 15 H5" stroke="#0B0F14" stroke-width="5" fill="#0B0F14"/></g></g>` : ''}
    <g id="cnt"><g id="cntS">${pill(-110, -30, 220, `${EP.sayac ?? 'çizgi'}: <tspan id="cn">14</tspan>`, '#F0475A', 32, '#fff')}</g></g>
    ${KOD ? `<path id="trend" d="M${rsiPts.map(p => p.map(v => v.toFixed(0)).join(' ')).join(' L')}" fill="none" stroke="#F5B301" stroke-width="7" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`
+     : HACIM ? `<path id="trend" d="M140 ${VAVG} L960 ${VAVG}" stroke="#8B98A9" stroke-width="4" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`
      : ALARM ? `<path id="trend" d="M150 450 L955 450" stroke="#F5B301" stroke-width="7" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`
      : `<path id="trend" d="${DIP ? DIP.d : 'M150 842 L955 505'}" stroke="#22D3EE" stroke-width="12" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`}
    ${DIP ? `<g id="dips" opacity="0">${DIP.on.map(([x, y], i) => `<circle cx="${x}" cy="${y + 4}" r="20" fill="none" stroke="#F5B301" stroke-width="7"/>${pill(x - 50, y + 30, 100, 'dip ' + (i + 1), '#F5B301', 22)}`).join('')}</g>` : ''}
@@ -197,6 +215,7 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
     <text x="200" y="915" font-family="Inter" font-weight="600" font-size="34" fill="#E6EDF3"><tspan id="bq"></tspan><tspan id="cur" fill="#22D3EE">|</tspan></text></g>
    <rect id="off" x="97" y="327" width="886" height="626" rx="20" fill="#05070A" opacity="0"/></g>
   <g id="me" transform="translate(540 1330)">${face}</g>
+  ${RAKAM ? `<g id="big"><text id="bigN" x="540" y="760" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="300" fill="#F0475A" stroke="#fff" stroke-width="10" paint-order="stroke">247</text></g>` : ''}
   <g id="spill" opacity="${KUPA ? 1 : 0}"><ellipse id="pud" cx="300" cy="1790" rx="0" ry="0" fill="#6B3E1E" stroke="${INK}" stroke-width="5"/></g>
   ${KUPA ? `<g id="drops">${[[-60, -40], [10, -80], [70, -30], [-20, -110]].map(([x, y], i) => `<circle class="dr" data-x="${x}" data-y="${y}" r="${14 - i * 2}" fill="#6B3E1E"/>`).join('')}</g>` : ''}
   <g id="zz" opacity="0"><text x="760" y="1040" font-family="Outfit" font-weight="900" font-size="90" fill="#F7F1D0">Z</text><text x="850" y="960" font-family="Outfit" font-weight="900" font-size="64" fill="#F7F1D0">z</text><text x="920" y="900" font-family="Outfit" font-weight="900" font-size="46" fill="#F7F1D0">z</text></g>
@@ -248,8 +267,10 @@ const core=t=>{
   $('off').setAttribute('opacity',sleep*.9); $('dark').setAttribute('opacity',sleep*.45); $('zz').setAttribute('opacity',sleep); $('zz').setAttribute('transform','translate(0 '+(-sleep*20-((t*30)%20))+')');
   $('end').style.opacity=ease(t,s('l6')-.12,s('l6')+.15);
 };
-const ONCE=${ONCE}, TF=${(S('l5') + .6).toFixed(2)};
+const RAKAM=${RAKAM}, ONCE=${ONCE}, TF=${(S('l5') + .6).toFixed(2)};
 window.frame=t=>{ const fw=ONCE&&t<s('l2')-.12; core(fw?TF:t);
+  if(RAKAM){ const p=ease(t,0,.8), k=t<.8?1.15-0.15*p:1+0.12*Math.max(0,1-(t-.8)/.25); $('bigN').textContent=String(Math.round(200+47*p));
+    $('big').setAttribute('opacity',1-ease(t,s('l2')-.2,s('l2')+.2)); $('big').setAttribute('transform','translate(540 700) scale('+k+') translate(-540 -700)'); }
   if(!ONCE) return;
   if(fw){ ['l2','l3','l4','l5'].forEach(k=>$('c'+k).style.display='none'); const c=$('cl1'); c.style.display='inline-block'; c.style.transform='scale('+(1+0.1*(1-ease(t,0,.15)))+')';
     $('dark').setAttribute('opacity',.12); $('off').setAttribute('opacity',.45); $('zz').setAttribute('opacity',1); $('end').style.opacity=0; }
