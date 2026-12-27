@@ -64,15 +64,15 @@ export const YAKIN = {
   // 27 Ara, Utku: "Kısa kalıba geçir" → 28 Aralık fitil dersi kısa kalıpta (~17 sn). Olay ilk karede: uzun fitil parlıyor.
   dfitil: {
     lines: [
-      ['Saat üç. Bu uzun fitil ne anlatıyor?', 'Bu <b>uzun fitil</b> ne anlatıyor?', 'fisilti'],
-      ['Fiyat oraya kadar indi, sonra geri döndü.', 'Fiyat <b>indi</b>, geri <b>döndü.</b>', 'fisilti'],
+      ['Bu uzun fitil ne anlatıyor?', 'Bu <b>uzun fitil</b> ne anlatıyor?', 'fisilti'],
+      ['Fiyat indi, geri döndü.', 'Fiyat <b>indi</b>, geri <b>döndü.</b>', 'fisilti'],
       ['Grafiğe yazdım: fitilin ucuna çizgi çek.', '<b>Tek cümle</b> yazdım.'],
       ['Yapay zekâ seviyeyi çizdi.', 'Yapay zekâ <b>seviyeyi</b> çizdi.'],
-      ['Kural basit: uzun fitil, dönülen yer.', 'Uzun fitil: <b>dönülen yer.</b>'],
+      ['Uzun fitil: dönülen yer.', 'Uzun fitil: <b>dönülen yer.</b>'],
       ['Yarın yeni video. Takip et.', '']],
     ders: true, fitil: 10, temiz: true, uyku: false, son1: 'Grafik dersi', son2: 'Her gün yeni bir video',
     yaz: 'Fitilin ucuna çizgi çek', toast: 'Seviye çizildi',
-    tt: 'Bu uzun fitil ne anlatıyor? 17 saniyede grafik dersi', ask: 'Sıradaki derste ne anlatalım? Yorumlara yaz.',
+    tt: 'Bu uzun fitil ne anlatıyor? Kısa grafik dersi', ask: 'Sıradaki derste ne anlatalım? Yorumlara yaz.',
     tags: '#keşfet #keşfetteyiz #fyp #viral #kripto' },
   // 25 Ara, kısa ders denemesi (Utku: "Bu dersleri bi deneyelim"): trend çizgisi dersi Gece 3 tarzında, ~17 sn
   dtrend: {
@@ -217,13 +217,13 @@ const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
    <text x="130" y="385" font-family="Outfit" font-weight="700" font-size="30" fill="#C9D1DB">${EP.sembol ?? 'BTC/USDT · 4s'}</text>
    <text id="clk" x="950" y="390" text-anchor="end" font-family="Outfit" font-weight="900" font-size="54" fill="#F0475A">03:00</text>
    ${KOD ? after.replace('CANDLES', candles) : HACIM ? `<g transform="translate(0 122) scale(1 .62)">${candles}</g>${volBars}${hacimAfter}` : `<g>${candles}</g>`}
-   ${FIT ? `<g id="fx"><line x1="${FIT.x}" x2="${FIT.x}" y1="${FIT.y - 150}" y2="${FIT.y}" stroke="#F5B301" stroke-width="9" stroke-linecap="round"/><circle id="fxr" cx="${FIT.x}" cy="${FIT.y}" r="28" fill="none" stroke="#F5B301" stroke-width="7"/><g id="fxp">${pill(FIT.x + 40, FIT.y - 120, 190, 'uzun fitil', '#F5B301', 30)}</g></g>` : ''}
+   ${FIT ? `<g id="fx"><line x1="${FIT.x}" x2="${FIT.x}" y1="${FIT.y - 150}" y2="${FIT.y}" stroke="#F5B301" stroke-width="14" stroke-linecap="round"/><circle id="fxr" cx="${FIT.x}" cy="${FIT.y}" r="34" fill="none" stroke="#F5B301" stroke-width="9"/><g id="fxp">${pill(FIT.x + 40, FIT.y - 140, 245, 'uzun fitil', '#F5B301', 42)}</g></g>` : ''}
    <g id="mess"${EP.temiz ? ' style="display:none"' : ''}>${KOD ? codeMess : ALARM ? alarmMess : HACIM ? hacimMess : mess}</g>
    ${ALARM ? `<g id="after" opacity="0">${pill(140, 400, 150, '4.000', '#F5B301', 28)}<g transform="translate(900 450)"><circle r="34" fill="#F5B301"/><path d="M-14 8 Q-14 -18 0 -18 Q14 -18 14 8 Z M-19 8 H19 M-5 15 H5" stroke="#0B0F14" stroke-width="5" fill="#0B0F14"/></g></g>` : ''}
    <g id="cnt"${EP.temiz ? ' style="display:none"' : ''}><g id="cntS">${pill(-110, -30, 220, `${EP.sayac ?? 'çizgi'}: <tspan id="cn">14</tspan>`, '#F0475A', 32, '#fff')}</g></g>
    ${KOD ? `<path id="trend" d="M${rsiPts.map(p => p.map(v => v.toFixed(0)).join(' ')).join(' L')}" fill="none" stroke="#F5B301" stroke-width="7" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`
      : HACIM ? `<path id="trend" d="M140 ${VAVG} L960 ${VAVG}" stroke="#8B98A9" stroke-width="4" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`
-     : FIT ? `<path id="trend" d="M150 ${FIT.y} L955 ${FIT.y}" stroke="#F5B301" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><g id="fxo" opacity="0">${pill(160, FIT.y - 62, 230, 'dönülen yer', '#F5B301', 28)}</g>`
+     : FIT ? `<path id="trend" d="M150 ${FIT.y} L955 ${FIT.y}" stroke="#F5B301" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><g id="fxo" opacity="0">${pill(160, FIT.y - 80, 310, 'dönülen yer', '#F5B301', 40)}</g>`
      : ALARM ? `<path id="trend" d="M150 450 L955 450" stroke="#F5B301" stroke-width="7" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`
      : `<path id="trend" d="${DIP ? DIP.d : 'M150 842 L955 505'}" stroke="#22D3EE" stroke-width="12" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`}
    ${DIP ? `<g id="dips" opacity="0">${DIP.on.map(([x, y], i) => `<circle cx="${x}" cy="${y + 4}" r="20" fill="none" stroke="#F5B301" stroke-width="7"/>${pill(x - 50, y + 30, 100, 'dip ' + (i + 1), '#F5B301', 22)}`).join('')}</g>` : ''}
@@ -266,7 +266,7 @@ const core=t=>{
   // yazma çubuğu ve sonuç
   $('bar').setAttribute('opacity',ease(t,s('l3')+.1,s('l3')+.35)*(1-ease(t,e('l4')+.1,e('l4')+.4)));
   $('bq').textContent=Q.slice(0,Math.round(cl((t-tq)/(tq1-tq))*Q.length)); $('cur').setAttribute('opacity',Math.floor(t*3)%2?0:1);
-  if($('fx')){ $('fxr').setAttribute('r',28*(1+0.25*Math.abs(Math.sin(t*4)))); $('fxp').setAttribute('opacity',1-ease(t,tl,tl+.3)); $('fxo').setAttribute('opacity',ease(t,tl+.4,tl+.7)); }
+  if($('fx')){ $('fxr').setAttribute('r',34*(1+0.3*Math.abs(Math.sin(t*4)))); $('fxp').setAttribute('opacity',1-ease(t,tl,tl+.3)); $('fxo').setAttribute('opacity',ease(t,tl+.4,tl+.7)); }
   $('trend').style.strokeDashoffset=1-ease(t,tl,tl+.5); if($('dips')) $('dips').setAttribute('opacity',ease(t,tl+.4,tl+.7)); $('toast').setAttribute('opacity',ease(t,tl+.45,tl+.65)*(1-ease(t,s('l5'),s('l5')+.2)));
   // yüz: yorgun → telaşlı → rahat → uyku
   const sleep=${EP.uyku === false ? 0 : 1}*ease(t,s('l5')+.15,s('l5')+.6), relief=ease(t,tl+.3,tl+.7), stress=ease(t,s('l2'),s('l2')+.3)*(1-relief);
