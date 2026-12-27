@@ -8,6 +8,8 @@
 **21 Ara — frekans askıda, yer likidasyon kaydına** (ürün sahibi kararı): saniyelik akış (`flow_1s`) verisi silindi, sunucuda `FLOW1S=0`; kod, tablo ve hesap tekniği duruyor (yeniden açmak: `FLOW1S=1`). Bu yüzden gece lab hesabı (`lab_daily`) de durdu; işlem bandı (TAPE) sürüyor. Likidasyon: Binance tümü + Bybit hacimce ilk 200 parite (`LIQ_BYBIT`), 100 $ altı yazılmaz, 30 gün saklanır. Ayrı deneme ekranı `likidasyon.html` (zaman çizelgesi + fiyat seviyesi haritası, `liq_view`); yan menüde Frekans'ın yerini aldı (`frekans.html` adresle açılır, menüde yok). Saklama kısaldı: `flow_1m` 3 gün, `big_trades` 7 gün, `flow_1h` 60 gün (`…20261221120000_likidasyon.sql`). Ücretsiz planda (500 MB) beklenen denge ~350 MB.
 
 
+**25 Ara — Isınma göstergesi, yalnızca yöneticide** (ürün sahibi kararı): `app.html` içinde `isinma()` (0–100), Katman menüsünde düğme (`#isBtn`), `profiles.is_admin` ile açılır (`ADM`/`setAdm`, son hâli `tfaAdm`). 4 mumluk hacim ÷ önceki 168 mumun ortancası, EMA20'ye uzaklık, MACD farkı ve MFI'nın yüzdelik ortalaması; tablolar (`ISI`) fiyatı 2 katına çıkmış 320 geçmiş yükselişten. Her dilimde çalışır ama tablolar 1 saatlikten; diğer dilimlerde ölçülmedi. İfadede seri olarak kullanılır (`change(isinma(),1)`). Bilerek `expr.js`'e konmadı: sunucu dağıtımı tetiklemez, tarayıcıda kullanılamaz. Geçmişte yüksek değer tepeye daha az süre kalmasıyla birlikteydi; kalan yükselişi ayırmıyor ve yeni olaylarda henüz doğrulanmadı. Gizleme güvenlik değildir: kod herkese açık.
+
 **Marka:** ürün artık **Gogili**; alan adı **https://gogili.app** (`CNAME`, GitHub Pages `main`'den). Kodda `tfa` önekli anahtarlar (`tfaInds`, `__tfa`, `tfa-v52`…) bilerek değiştirilmedi.
 
 **Son iki haftada eklenenler (hepsi canlıda):**
@@ -25,6 +27,7 @@
 - Başka oturumlar da `main`'e sık itiyor: itmeden önce `git fetch` + `git merge origin/main`.
 - Bilinen kararsız test: "BtcTurk › aktarıcı çalışmazsa…" (eski, ilgisiz).
 - Bu bulut ortamında izinli: `gogili-worker.fly.dev` (sunucu), GitHub API, Supabase MCP (`execute_sql` ile canlı kontrol). `gogili.app` ve borsalar izinli değil.
+- **`GET /sicak?ek=AUSDT,…`** (25 Ara, `server/sicak.ts`): son 24 saatte aralığı %20'yi aşan Binance Vadeli paritelerin saatlik mum, açık pozisyon, uzun/kısa, alıcı/satıcı ve fonlama verisi. Yalnız okunur, yalnız istek gelince çalışır, parite başına saatte bir çeker (saatte en çok 90 parite), 429/418'de 10 dk durur. Durumu `/health` → `sicak`. **`GET /dakika?s=AUSDT,…`**: istenen en çok 12 paritenin son 60 dakikalık mumu; 45 sn bellek, dakikada en çok 40 istek.
 
 ## 1. Hızlı bakış
 
