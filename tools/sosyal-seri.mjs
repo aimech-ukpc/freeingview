@@ -522,7 +522,7 @@ const konusBase = (req, w) => `
   <g${a('istek', 'rise')}>${panel(80, 180, 920, 520, '#0B0F14')}<circle cx="132" cy="226" r="18" fill="none" stroke="${CY}" stroke-width="7"/><circle cx="146" cy="212" r="5" fill="${GN}"/>${T(166, 238, 'BTC/USDT', 32, '#E6EDF3', 'start')}
    ${KC.map(c => candle(...c)).join('')}</g>
   <g${a('yazdim', 'slideR')}>${bubble(120, 100, w, req, 44, WH, INK, 'yazdim', .3)}</g>`;
-const aiSays = (sc, s, d = 1.4) => `<g${a(sc, 'rise', { d, t: .4 })}><g transform="translate(110 790)"><path d="M30 -52 H${s.length * 23 + 130} a28 28 0 0 1 28 28 V24 a28 28 0 0 1 -28 28 H30 L-14 64 L0 24 V-24 a28 28 0 0 1 30 -28 Z" fill="#121A24" ${SW}/><circle cx="54" cy="0" r="18" fill="none" stroke="${CY}" stroke-width="7"/><text${a(sc, 'type', { d: d + .2, t: .8 })} x="92" y="13" ${FONT} font-size="38" fill="#E6EDF3">${s}</text></g></g>`;
+const aiSays = (sc, s, d = 1.4) => `<g${a(sc, 'rise', { d, t: .4 })}><g transform="translate(110 765) scale(.92)"><path d="M30 -52 H${s.length * 23 + 130} a28 28 0 0 1 28 28 V24 a28 28 0 0 1 -28 28 H30 L-14 64 L0 24 V-24 a28 28 0 0 1 30 -28 Z" fill="#121A24" ${SW}/><circle cx="54" cy="0" r="18" fill="none" stroke="${CY}" stroke-width="7"/><text${a(sc, 'type', { d: d + .2, t: .8 })} x="92" y="13" ${FONT} font-size="38" fill="#E6EDF3">${s}</text></g></g>`;
 const aiStamp = sc => `<g${a(sc, 'pop wobble', { d: .2 })}>${pill(840, 250, 'yapay zekâ çizdi', CY, 30)}</g>`;
 const tri = (x, y, col = YL) => `<path d="M${x} ${y} l-18 -30 h36 Z" fill="${col}" stroke="#0B0F14" stroke-width="4"/>`;
 
