@@ -1837,7 +1837,8 @@ const IND_COL = ['#ff7ad9','#4cc9f0','#ffd166','#67e8f9','#7ee787','#ff9f43'];
 const XP = TFAExpr.create(() => ({bars, hasD, dlt, imb, cvd}));
 const parseExpr = XP.parseExpr, evalNode = XP.evalNode;
 /* Isınma (0–100): hacim, EMA20'ye uzaklık, MACD farkı ve para akışının, fiyatı 2 katına çıkmış
-   geçmiş yükselişlerdeki (320 olay) yüzdelik sıralarının ortalaması. Tablolar: %0, %5 … %100 dilim sınırları; 1 saatlik mumdan, her zaman diliminde aynısı kullanılır. */
+   geçmiş yükselişlerdeki (320 olay) yüzdelik sıralarının ortalaması. Tablolar: %0, %5 … %100 dilim sınırları; 1 saatlik mumdan, her zaman diliminde aynısı kullanılır.
+   Isınma formülü Utku Akman ve Claude tarafından üretilmiştir (Aralık 2026). */
 const ISI = {
   h: [-.352,1.029,1.296,1.68,2.024,2.311,2.746,3.12,3.421,3.674,3.861,4.037,4.312,4.53,4.74,5.081,5.313,5.621,6.088,6.45,7.613],
   e: [6.921,10.72,13.681,15.786,17.663,19.437,21.02,22.479,24.103,26.549,27.839,29.376,31.838,34.015,37.042,40.395,46.13,51.035,55.785,75.2,142.203],
