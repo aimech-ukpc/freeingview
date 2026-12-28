@@ -240,7 +240,8 @@ Tam liste ve sahipleri: **`docs/lansman.md`** (A: engeller, C: yapılanlar, D: P
 2. Google OAuth onay ekranı "In production" mı? (kontrol edilmedi)
 3. Sunucu fiyat alarmı canlıda denenmedi; Supabase bölgesi bilinmiyor.
 4. Yasal metinler (köşeli alanlar, hukukçu), şirket, 18+ şartı.
-5. Barındırma: GitHub Pages ticari SaaS için şartlara aykırı → Cloudflare Pages + kendi alan adı; ardından repo gizli yapılabilir.
+5. Barındırma geçişi (28 Aralık, sürüyor): `npm run yayin` → `dist/` (yalnız `tools/yayin.mjs` içindeki listede olan dosyalar, sıkıştırılmış; yeni sayfa/dosya listeye eklenmeli). `wrangler.jsonc` bunu Cloudflare'e yayınlar: derleme `npm run yayin`, dağıtım `npx wrangler deploy`. Alan adı Cloudflare'e geçip site doğrulanana kadar canlı site GitHub Pages'tir; repo ondan önce gizli yapılmamalı.
+   - Eski not: Barındırma: GitHub Pages ticari SaaS için şartlara aykırı → Cloudflare Pages + kendi alan adı; ardından repo gizli yapılabilir.
 
 **Kod tarafında:** ~~cihaz başına sınır, geri bildirim, veri hata kartı, 18+~~ (9 Ara yapıldı). Ağır hesapları mum kapanışına alma **reddedildi**: ürün sahibi anlık akışkan hesaplamayı istiyor. Hata patlamasında e-posta Resend hesabını bekliyor.
 

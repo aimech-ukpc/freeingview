@@ -3,9 +3,11 @@
   "private": true,
   "description": "Gogili — testler için geliştirme bağımlılıkları (uygulama derleme adımı olmadan statik yayınlanır)",
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "yayin": "node tools/yayin.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0"
+    "@playwright/test": "1.63.0",
+    "esbuild": "0.28.2"
   }
 }

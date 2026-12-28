@@ -1,0 +1,6 @@
+// Cloudflare yayını: dist/ klasörü olduğu gibi sunulur (sunucu kodu yok). html_handling "none": /app.html adresi değişmez (giriş dönüşü ve bildirim bağlantıları buna bağlı).
+{
+  "name": "gogili",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "html_handling": "none", "not_found_handling": "404-page" }
+}
