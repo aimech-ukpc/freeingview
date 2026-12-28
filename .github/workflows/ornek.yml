@@ -1,6 +1,6 @@
 name: Strateji örneği
 # Yalnız feat/ornek-strateji dalında: yeni stratejinin örnek videoları (likidasyon dersi, piyasa röntgeni).
-# main'e birleştirilmeyecek; günlük akışa dokunmaz. tools/ornek-gonder.txt içinde 1 varsa yalnız özel sohbete gönderir.
+# main'e birleştirilmeyecek; günlük akışa dokunmaz. tools/ornek-gonder.txt içinde örneğin adı (ders, rontgen) varsa o örneği yalnız özel sohbete gönderir.
 on:
   push:
     branches: [feat/ornek-strateji]
@@ -34,7 +34,8 @@ jobs:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_OZEL_CHAT_ID: ${{ secrets.TG_OZEL_CHAT_ID }}
         run: |
-          SEND=$(tr -dc 0-9 < tools/ornek-gonder.txt 2>/dev/null || echo 0) node tools/ornek-video.mjs
+          if grep -qw "${{ matrix.ornek }}" tools/ornek-gonder.txt 2>/dev/null; then export SEND=1; fi
+          node tools/ornek-video.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'ornek-${{ matrix.ornek }}', path: ornek-cikti, retention-days: 7 }

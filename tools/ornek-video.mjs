@@ -18,6 +18,8 @@ await mkdir(OUT, { recursive: true });
 const sec = f => +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim();
 const trN = (v, d = 1) => v.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const mil = v => trN(v / 1e6, v >= 1e8 ? 0 : 1);   // milyon $, 100'ün üstünde ondalıksız
+const ekI = n => { const d = n % 10, t = n % 100; if (d) return { 1: 'i', 2: 'si', 3: 'ü', 4: 'ü', 5: 'i', 6: 'sı', 7: 'si', 8: 'i', 9: 'u' }[d];
+  return { 0: 'ü', 10: 'u', 20: 'si', 30: 'u', 40: 'ı', 50: 'si', 60: 'ı', 70: 'i', 80: 'i', 90: 'ı' }[t] ?? 'i'; };
 const trTime = ms => new Date(ms).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' });
 const trDay = ms => new Date(ms).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long' });
 
@@ -72,9 +74,9 @@ if (ORNEK === 'ders') {
   console.log('Röntgen verisi:', JSON.stringify({ L, S, N, lp, ch: ch.toFixed(2), last, big, bucket: lv.bucket_min, buckets: ser.length }));
   const base = big[2].replace(/USDT|USDC$/, ''), side = big[3] === 'long' ? 'long' : 'short';
   const chW = `yüzde ${trN(Math.abs(ch))} ${ch < 0 ? 'düştü' : 'yükseldi'}`;
-  const split = lp >= 60 && ch < 0 ? [`Yüzde ${lp}'i long. Düşüşte alıcılar sıkıştı.`, `<b>%${lp}</b> long: düşüşte kaldıraçlı alıcılar sıkıştı.`, 'split']
-    : sp >= 60 && ch > 0 ? [`Yüzde ${sp}'i short. Yükselişte satıcılar sıkıştı.`, `<b>%${sp}</b> short: yükselişte kaldıraçlı satıcılar sıkıştı.`, 'split']
-    : [`Yüzde ${lp}'i long, yüzde ${sp}'i short.`, `<b>%${lp}</b> long · <b>%${sp}</b> short`, 'split'];
+  const split = lp >= 60 && ch < 0 ? [`Yüzde ${lp}'${ekI(lp)} long. Düşüşte alıcılar sıkıştı.`, `<b>%${lp}</b> long: düşüşte kaldıraçlı alıcılar sıkıştı.`, 'split']
+    : sp >= 60 && ch > 0 ? [`Yüzde ${sp}'${ekI(sp)} short. Yükselişte satıcılar sıkıştı.`, `<b>%${sp}</b> short: yükselişte kaldıraçlı satıcılar sıkıştı.`, 'split']
+    : [`Yüzde ${lp}'${ekI(lp)} long, yüzde ${sp}'${ekI(sp)} short.`, `<b>%${lp}</b> long · <b>%${sp}</b> short`, 'split'];
   TAG = ['PİYASA RÖNTGENİ', `${trDay(now)} · ${trTime(now)} · son 24 saat`];
   SOURCE = 'Kaynak: Gogili kaydı, Binance ve Bybit zorla kapanmaları. Gerçek toplam daha büyük olabilir.';
   LINES = [
@@ -221,7 +223,9 @@ if (ORNEK === 'ders') {
   SCRIPT = `const CUM=${JSON.stringify(cumArr)},N=${n},TOT=${D.L + D.S},CLK=[];`;
 }
 // yakın plan: grafik tuvali 1000 px genişliğe büyür; işaretler uygulamanın kendi koordinatlarından, üstüne büyük işaret
-const ZW = 1000, K = ZW / 390, cv = geo.canvas, cropTop = Math.max(0, cv.top - 6), ZH = Math.min(1180, Math.round((cv.height + 12) * K));
+const cv = geo.canvas, lys = geo.lv.map(l => l.y), fit = ORNEK !== 'ders' && lys.length;
+const cropTop = fit ? Math.max(0, Math.min(...lys) - 50) : Math.max(0, cv.top - 6), span = fit ? Math.max(...lys) + 50 - cropTop : cv.height + 12;
+const K = Math.min(1000 / 390, 1180 / span), ZW = Math.round(390 * K), ZH = Math.min(1180, Math.round(span * K)), ZL = Math.round((1000 - ZW) / 2);
 const zx = x => (x * K).toFixed(1), zy = y => ((y - cropTop) * K).toFixed(1);
 let OVL = '<svg style="position:absolute;left:0;top:' + (cropTop * K).toFixed(0) + 'px" width="' + ZW + '" height="' + ZH + '" viewBox="0 ' + (cropTop * K).toFixed(0) + ' ' + ZW + ' ' + ZH + '">';
 if (ORNEK === 'ders') {
@@ -272,7 +276,7 @@ svg{position:absolute;inset:0}
 <svg viewBox="0 0 1080 1920" width="1080" height="1920" id="vis">${VIS}</svg>
 <div id="big"><div class="v" id="bv">0</div><div class="u">${BIGNUM[0]}</div><div class="s">${BIGNUM[1]}</div>${ORNEK === 'ders' ? '<div id="clk" class="clk"></div>' : ''}</div>
 <div id="app"><div class="lab">Gogili · gerçek ekran</div><img id="i0" src="${img('grafik')}"><img id="i1" src="${img('yaz40')}"><img id="i2" src="${img('yaz100')}"></div>
-<div id="zoom"><div class="lab">Gogili · yapay zekânın çizimi</div><div id="zin" style="top:-${(cropTop * K).toFixed(0)}px"><img id="i3" src="${img('cizim')}">${OVL}</div></div>
+<div id="zoom"><div class="lab">Gogili · yapay zekânın çizimi</div><div id="zin" style="top:-${(cropTop * K).toFixed(0)}px;left:${ZL}px"><img id="i3" src="${img('cizim')}">${OVL}</div></div>
 <div id="take"><div>${ORNEK === 'ders' ? 'Düşüş, kaldıraca çarptıkça <b>kendini büyütür.</b>' : ''}</div></div>
 <div id="sub"></div><div id="src">${SOURCE}</div>
 <div id="end"><div class="wm">${wordmark}</div><div class="nx">${ORNEK === 'ders' ? 'Sıradaki ders: <b>zirvede zayıf alım</b>' : 'Her sabah <b>piyasa röntgeni</b>'}</div><div class="f">Takip et</div><div class="d">${DISCLAIMER}</div></div>
