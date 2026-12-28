@@ -1,0 +1,374 @@
+// Günlük sabah videosu, yeni strateji (Utku, 29 Aralık 2026: "Yeni akışa geç"). tools/sosyal.mjs 30 Aralık'tan itibaren buraya devreder.
+// ORNEK=rontgen → "Piyasa röntgeni": kayıt anındaki son 24 saatin gerçek verisi (Gogili'nin likidasyon kaydı + Binance mumları). Veri gelmezse ya da eskiyse hata verir, video üretmez.
+// ORNEK=ders, DERS=likidasyon → "20 Saniyede Grafik" dersi; dersin verisi tools/sosyal-ders-<ders>.json (gerçek kayıttan seçilmiş an).
+// Ekrandaki her rakam gerçek veriden gelir; temsili çizimde "temsili" yazar. Gogili ekranı gerçek uygulama (app.html, dosya değişmeden),
+// yapay zekâ cevabı gerçek modelden (uygulamanın kendi talimatı ve ekran özetiyle); beklenen çizim gelmezse hata verir.
+// SEND=1 ise video ve TikTok açıklaması yalnız özel sohbete (TG_OZEL_CHAT_ID) gider; kanala gitmez.
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { spawn, execFileSync } from 'node:child_process';
+import { once } from 'node:events';
+import { chromium } from '@playwright/test';
+import { audioArgs, PROMO, tts } from './sosyal-tanitim.mjs';
+import { serve } from './sosyal-cekim.mjs';
+import { DISCLAIMER } from './sosyal-lib.mjs';
+
+const env = (k, d = '') => process.env[k] || d;
+const ORNEK = env('ORNEK', 'rontgen'), DERS = env('DERS', 'likidasyon'), OUT = env('OUT', 'sosyal-cikti'), KEY = env('OPENROUTER_KEY');
+if (ORNEK === 'ders' && DERS !== 'likidasyon') throw new Error('Hazır olmayan ders: ' + DERS);
+const root = new URL('..', import.meta.url), rootDir = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
+await mkdir(OUT, { recursive: true });
+const sec = f => +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim();
+const trN = (v, d = 1) => v.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const mil = v => trN(v / 1e6, v >= 1e8 ? 0 : 1);   // milyon $, 100'ün üstünde ondalıksız
+const ekI = n => { const d = n % 10, t = n % 100; if (d) return { 1: 'i', 2: 'si', 3: 'ü', 4: 'ü', 5: 'i', 6: 'sı', 7: 'si', 8: 'i', 9: 'u' }[d];
+  return { 0: 'ü', 10: 'u', 20: 'si', 30: 'u', 40: 'ı', 50: 'si', 60: 'ı', 70: 'i', 80: 'i', 90: 'ı' }[t] ?? 'i'; };
+const trTime = ms => new Date(ms).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' });
+const trDay = ms => new Date(ms).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long' });
+
+/* ---------- 1) Veri ---------- */
+async function getJson(u, opt = {}) {
+  const r = await fetch(u, { signal: AbortSignal.timeout(20000), ...opt }); const t = await r.text();
+  if (!r.ok) throw new Error(`${u.split('?')[0]} → ${r.status} ${t.slice(0, 120)}`); return JSON.parse(t);
+}
+// Binance spot mumları: GitHub sunucusundan api.binance.com 451 veriyor; Binance'in herkese açık piyasa verisi adresi çalışıyor
+const klines = (sym, tf, n, endTime) => getJson(`https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=${tf}&limit=${n}${endTime ? '&endTime=' + endTime : ''}`)
+  .then(a => a.map(b => [b[0], +b[1], +b[2], +b[3], +b[4], +b[5], +b[9]]));
+const cfg = await readFile(new URL('config.js', root), 'utf8');
+const SB = { url: cfg.match(/supabaseUrl:\s*'([^']+)'/)[1], key: cfg.match(/supabaseKey:\s*'([^']+)'/)[1] };
+const liqView = hours => getJson(`${SB.url}/rest/v1/rpc/liq_view`, { method: 'POST', headers: { apikey: SB.key, Authorization: 'Bearer ' + SB.key, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ p_hours: hours }) });
+
+let D, LINES, APP, CAP, TAG, SOURCE;
+if (ORNEK === 'ders') {
+  const V = JSON.parse(await readFile(new URL(`tools/sosyal-ders-${DERS}.json`, root), 'utf8'));
+  const end = Date.parse('2026-12-27T13:50:00Z');
+  const bars = await klines('BTCUSDT', '1m', 400, end - 1);
+  const i33 = bars.findIndex(b => b[0] === Date.parse('2026-12-27T13:33:00Z'));
+  if (i33 < 20) throw new Error('13:33 mumu bulunamadı');
+  const avg20 = bars.slice(i33 - 20, i33).reduce((a, b) => a + b[5], 0) / 20, x = bars[i33][5] / avg20;
+  console.log(`13:33 mumu: hacim ${bars[i33][5].toFixed(1)} BTC, önceki 20 mum ortalaması ${avg20.toFixed(1)} → ${x.toFixed(1)} kat · A ${bars[i33][1]} D ${bars[i33][3]} K ${bars[i33][4]}`);
+  if (x < 3) throw new Error('13:33 mumunun hacmi ortalamanın 3 katı değil; cümle doğru işaretlemez');
+  D = { V, bars, i33, kat: x, bar33: bars[i33] };
+  const w = V.pencere;
+  TAG = ['20 SANİYEDE GRAFİK · DERS 1', `${V.gun} · ${V.saatTR} · gerçek veri`];
+  SOURCE = 'Kaynak: Gogili kaydı, Binance ve Bybit zorla kapanmaları. Gerçek toplam daha büyük olabilir.';
+  LINES = [
+    ['Yirmi saniyede 17,8 milyon dolar zorla kapandı.', '20 saniyede <b>17,8 milyon $</b> zorla kapandı.', 'hook'],
+    ['Zorla kapanan pozisyon, piyasaya satış olarak düşer.', 'Zorla kapanan pozisyon <b>satış</b> olarak düşer.', 'mech'],
+    ['Satış fiyatı bir alt kademeye iter, oradakiler de kapanır.', 'Satış fiyatı <b>bir alt kademeye</b> iter.', 'casc'],
+    ['Grafiğe yazdım: hacmi üç katı olan mumları işaretle.', 'Grafiğe yazdım: <b>hacmi 3 katı</b> olan mumları işaretle.', 'ai'],
+    ['Her salı, perşembe ve cumartesi yeni ders.', '', 'end']];
+  APP = { bars, tf: '1m', q: 'hacmi son 20 mum ortalamasının 3 katını geçen mumları işaretle', need: 'marks', hl: Date.parse('2026-12-27T13:33:00Z') };
+  CAP = [`20 saniyede ${mil(w.usd)} milyon dolarlık pozisyon zorla kapandı. Likidasyon zinciri nasıl işler? 20 Saniyede Grafik, ders 1`,
+    `${V.gun}, ${V.saatTR}: ${w.parite} paritede ${w.adet.toLocaleString('tr-TR')} long pozisyon 20 saniyede kapandı. Rakamlar Gogili'nin kaydından.`,
+    'Zorla kapanmaları Gogili her gün kaydediyor. Grafiğe Türkçe yaz, yapay zekâ işaretlesin. İlk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.',
+    'Sen hiç likide oldun mu? Yorumlara yaz.', DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #kripto'].join('\n');
+} else if (ORNEK === 'rontgen') {
+  const now = Date.now(), lv = await liqView(24), bars = await klines('BTCUSDT', '1h', 400);
+  const L = lv.series.reduce((a, s) => a + s[2], 0), S = lv.series.reduce((a, s) => a + s[3], 0), N = lv.series.reduce((a, s) => a + s[4], 0);
+  const buckets = new Map(); for (const s of lv.series) { const b = buckets.get(s[0]) ?? [0, 0]; b[0] += s[2]; b[1] += s[3]; buckets.set(s[0], b); }
+  const ser = [...buckets.entries()].sort((a, b) => a[0] - b[0]);
+  const big = lv.big[0], last = bars.at(-1)[4], prev = bars.at(-25)[4], ch = (last / prev - 1) * 100;
+  const hi24 = Math.max(...bars.slice(-24).map(b => b[2])), lo24 = Math.min(...bars.slice(-24).map(b => b[3]));
+  const lastBucket = Math.max(...lv.series.map(s => s[0])) * 1000, lastBar = bars.at(-1)[0];
+  if (!lv.series.length || now - lastBucket > 3 * 3600e3) throw new Error('Likidasyon kaydı eski ya da boş (son kayıt ' + new Date(lastBucket).toISOString() + '); röntgen üretilmedi');
+  if (now - lastBar > 2 * 3600e3) throw new Error('Mum verisi eski (son mum ' + new Date(lastBar).toISOString() + '); röntgen üretilmedi');
+  if (!(L + S > 0) || !big) throw new Error('Likidasyon verisi eksik; röntgen üretilmedi');
+  const lp = Math.round(L / (L + S) * 100), sp = 100 - lp;
+  D = { L, S, N, ser, big, last, ch, hi24, lo24, lp, sp, bars, at: now, bucket: lv.bucket_min };
+  console.log('Röntgen verisi:', JSON.stringify({ L, S, N, lp, ch: ch.toFixed(2), last, big, bucket: lv.bucket_min, buckets: ser.length }));
+  const base = big[2].replace(/USDT|USDC$/, ''), side = big[3] === 'long' ? 'long' : 'short';
+  const chW = `yüzde ${trN(Math.abs(ch))} ${ch < 0 ? 'düştü' : 'yükseldi'}`;
+  const split = lp >= 60 && ch < 0 ? [`Yüzde ${lp}'${ekI(lp)} long. Düşüşte alıcılar sıkıştı.`, `<b>%${lp}</b> long: düşüşte kaldıraçlı alıcılar sıkıştı.`, 'split']
+    : sp >= 60 && ch > 0 ? [`Yüzde ${sp}'${ekI(sp)} short. Yükselişte satıcılar sıkıştı.`, `<b>%${sp}</b> short: yükselişte kaldıraçlı satıcılar sıkıştı.`, 'split']
+    : [`Yüzde ${lp}'${ekI(lp)} long, yüzde ${sp}'${ekI(sp)} short.`, `<b>%${lp}</b> long · <b>%${sp}</b> short`, 'split'];
+  TAG = ['PİYASA RÖNTGENİ', `${trDay(now)} · ${trTime(now)} · son 24 saat`];
+  SOURCE = 'Kaynak: Gogili kaydı, Binance ve Bybit zorla kapanmaları. Gerçek toplam daha büyük olabilir.';
+  LINES = [
+    [`Yirmi dört saatte ${mil(L + S)} milyon dolar zorla kapandı.`, `24 saatte <b>${mil(L + S)} milyon $</b> zorla kapandı.`, 'hook'],
+    split,
+    ['Grafiğe yazdım: destek ve direnci çiz.', 'Grafiğe yazdım: <b>destek ve direnci çiz.</b>', 'ai'],
+    ['Her sabah yeni video. Takip et.', '', 'end']];
+  APP = { bars, tf: '1h', q: 'destek ve direnç seviyelerini çiz', need: 'levels' };
+  CAP = [`Son 24 saatte ${mil(L + S)} milyon dolarlık pozisyon zorla kapandı. Piyasa röntgeni, ${trDay(now)}.`,
+    `${split[0]} Bitcoin ${chW}. Rakamlar Gogili'nin kaydından.`,
+    'Grafiğe Türkçe yaz, yapay zekâ çizsin: Gogili. İlk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.',
+    'Sence bugün kim sıkıştı? Yorumlara yaz.', DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin'].join('\n');
+} else throw new Error('ORNEK ders ya da rontgen olmalı');
+
+/* ---------- 2) Gerçek Gogili ekranı + gerçek yapay zekâ ---------- */
+async function appShots() {
+  const { bars, tf, q, need } = APP, srv = await serve(rootDir), browser = await chromium.launch(), shots = {}; let geo = null;
+  let aiJson = null;
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
+    const page = await ctx.newPage(), H = { 'access-control-allow-origin': '*' }, step = tf === '1m' ? 60e3 : 3600e3;
+    const appSrc = (await readFile(new URL('app.html', root), 'utf8')).replace("if (/[?&]test=1/.test(location.search)) window.__tfa",
+      "if (/[?&]test=1/.test(location.search)) window.__geo = (hl) => { const r = base.getBoundingClientRect(), inView = i => { const x = xOf(i); return x >= 0 && x <= pw; };" +
+      " const marks = []; for (const ir of indOut) { if (ir.err) continue; for (const i of ir.marks) if (inView(i)) marks.push({ x: r.left + xOf(i), y: r.top + yOf(bars[i].high) - 8, t: bars[i].time }); }" +
+      " const lv = aio.filter(o => o.k === 'lv').map(o => ({ name: o.name, p: o.p, y: r.top + yOf(o.p), up: /Direnç/.test(o.name) }));" +
+      " let hi = null; if (hl) { const i = bars.findIndex(b => b.time * 1000 === hl || (b.time - 10800) * 1000 === hl); if (i >= 0 && inView(i)) hi = { x: r.left + xOf(i), yH: r.top + yOf(bars[i].high), yL: r.top + yOf(bars[i].low), bw: view.bw }; }" +
+      " return { canvas: { top: r.top, left: r.left, width: r.width, height: r.height }, pw, marks, lv, hi }; };\nif (/[?&]test=1/.test(location.search)) window.__tfa");
+    if (!appSrc.includes('window.__geo')) throw new Error('app.html test satırı bulunamadı');
+    await page.route(/\/app\.html(\?|$)/, r => r.fulfill({ headers: { 'content-type': 'text/html; charset=utf-8' }, body: appSrc }));
+    await page.route(/\/vendor\/supabase-js[^/]*\.js$/, r => r.abort());
+    await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, async route => {
+      const u = route.request().url();
+      if (/klines|kline/.test(u)) return route.fulfill({ headers: H, json: bars.map(b => [b[0], '' + b[1], '' + b[2], '' + b[3], '' + b[4], '' + b[5], b[0] + step - 1, '0', 10, '' + b[6], '0', '0']) });
+      if (/openrouter\.ai\/api\/v1\/chat/.test(u)) {   // uygulamanın kendi isteği, gerçek anahtarla gerçek modele
+        const req = route.request(), body = JSON.parse(req.postData() || '{}'); body.model = env('AI_MODEL_ORNEK', 'anthropic/claude-haiku-5.5');
+        const r = await fetch(u, { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json', 'X-Title': 'Gogili ornek' }, body: JSON.stringify(body) });
+        const j = await r.json(); aiJson = j?.choices?.[0]?.message?.content ?? null; return route.fulfill({ headers: H, status: r.status, json: j });
+      }
+      if (/fonts\.(googleapis|gstatic)/.test(u)) return route.continue();
+      if (/depth\?symbol=/.test(u)) return route.fulfill({ headers: H, json: { lastUpdateId: 1, bids: [], asks: [] } });
+      return route.fulfill({ headers: H, json: [] });
+    });
+    await page.addInitScript(([tf]) => {
+      window.WebSocket = class { constructor(u) { this.u = u; this.readyState = 1; setTimeout(() => this.onopen && this.onopen(), 10); } send() {} close() {} };
+      if (!sessionStorage.getItem('__init')) { sessionStorage.setItem('__init', '1');
+        localStorage.setItem('tfaAIkey', 'sk-ornek'); localStorage.setItem('tfaOnb', '1');
+        localStorage.setItem('aiS', JSON.stringify({ ex: 'binance', sym: 'BTCUSDT', tf, view: 'single', mode: 'sade', gh: false, oi: false, xr: false, cn: false, rg: false, hm: false, pr: false, dl: false, ht: false })); }
+    }, [tf]);
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style');
+      st.textContent = '#hint,#nowBtn{display:none!important}'; document.head.appendChild(st); }));
+    await page.goto(srv.url + '/app.html?test=1');
+    await page.waitForFunction(() => window.__tfa && window.__tfa.bars() > 300, null, { timeout: 30000 });
+    await page.waitForTimeout(900);
+    const shot = async id => { shots[id] = (await page.screenshot({ type: 'jpeg', quality: 90 })).toString('base64'); };
+    await shot('grafik');
+    for (const f of [0.4, 1]) { await page.fill('#aiQ', q.slice(0, Math.round(q.length * f))); await shot('yaz' + Math.round(f * 100)); }
+    let ok = false;
+    for (let k = 0; k < 2 && !ok; k++) {
+      if (k) { await page.fill('#aiQ', q); }
+      await page.press('#aiQ', 'Enter');
+      await page.waitForFunction(() => !document.querySelector('#aiOutIn .aiWait'), null, { timeout: 60000 }); await page.waitForTimeout(900);
+      const st = await page.evaluate(() => ({ inds: window.__tfa.inds(), aio: window.__tfa.aio().map(o => ({ k: o.k, id: o.id, name: o.name })) }));
+      console.log('Yapay zekâ cevabı:', aiJson); console.log('Uygulama durumu:', JSON.stringify(st));
+      ok = need === 'marks' ? st.inds.some(r => !r.err && r.marks > 0) : st.aio.some(o => /^lv/.test(o.id || '') || /Destek|Direnç/.test(o.name || ''));
+    }
+    if (!ok) throw new Error('Yapay zekâ beklenen çizimi üretmedi; temsili çizim kullanılmayacak, durdum');
+    await page.evaluate(() => { const o = document.querySelector('#aiOut'); if (o) o.hidden = true; }); await page.waitForTimeout(500);
+    await shot('cizim');
+    geo = await page.evaluate(hl => window.__geo(hl), APP.hl ?? 0);
+    console.log('Ekran geometrisi:', JSON.stringify(geo));
+  } finally { await browser.close(); await srv.close(); }
+  return { shots, aiJson, geo };
+}
+const { shots, aiJson, geo } = await appShots();
+for (const [k, v] of Object.entries(shots)) await writeFile(`${OUT}/app-${k}.jpg`, Buffer.from(v, 'base64'));
+
+/* ---------- 3) Seslendirme ---------- */
+const model = env('TTS_MODEL', 'elevenlabs/eleven-v4-turbo'), voice = env('TTS_VOICE', 'george');
+const LL = LINES.map(([say, show, role]) => ({ id: role, say, show }));
+let t = 0.05;
+for (const L of LL) {
+  L.f = `${OUT}/${L.id}.mp3`; let v = await tts(KEY, L.say, { model, voice }); if (!v.audio) v = await tts(KEY, L.say, { model, voice });
+  if (!v.audio) throw new Error('Seslendirme üretilemedi: ' + v.why); await writeFile(L.f, v.audio); L.d = sec(L.f); L.at = t; t += L.d + 0.08 + (L.id === 'ai' ? (ORNEK === 'ders' ? 1.2 : 0.9) : 0);
+}
+const DUR = +(LL.at(-1).at + LL.at(-1).d + 0.6).toFixed(2), FR = Math.ceil(DUR * PROMO.fps);
+const T = Object.fromEntries(LL.map(L => [L.id, { at: +L.at.toFixed(2), d: +L.d.toFixed(2) }]));
+console.log(`Örnek: ${ORNEK} · zaman çizelgesi:`, JSON.stringify(T), 'süre', DUR);
+const music = `${OUT}/muzik.wav`, voiceWav = `${OUT}/ses.wav`, sfx = `${OUT}/efekt.wav`, audio = `${OUT}/ses-izi.wav`;
+execFileSync('ffmpeg', audioArgs(Math.ceil(DUR), null, music, { music: 0.09 }));
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...LL.flatMap(L => ['-i', L.f]), '-filter_complex',
+  LL.map((L, i) => `[${i}]adelay=${Math.round(L.at * 1000)}:all=1[a${i}]`).join(';') + ';' + LL.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${LL.length}:normalize=0,apad,atrim=0:${DUR}`, '-ac', '2', '-ar', '44100', voiceWav]);
+const S_ = k => T[k].at, bt = (a, b) => `between(t,${a.toFixed(2)},${b.toFixed(2)})`;
+const tick = a => `0.22*sin(2*PI*1900*t)*${bt(a, a + .03)}*exp(-60*(t-${a.toFixed(2)}))`;
+const ding = a => `0.28*(sin(2*PI*1318*t)+0.6*sin(2*PI*1760*t))*${bt(a, a + 1)}*exp(-4.5*(t-${a.toFixed(2)}))`;
+const typing = (a, b) => `0.14*(2*random(1)-1)*${bt(a, b)}*lt(mod(t,0.085),0.012)`;
+const ticks = [...Array(14)].map((_, i) => tick(0.05 + i * T.hook.d / 14));
+const SFX = [...ticks, typing(S_('ai') + .1, S_('ai') + T.ai.d * .5), ding(S_('ai') + T.ai.d * .58), ding(S_('end') + .05)].join('+');
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', `aevalsrc='${SFX}':s=44100:d=${DUR}`, '-ac', '2', sfx]);
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', music, '-i', voiceWav, '-i', sfx, '-filter_complex', '[0][1][2]amix=inputs=3:normalize=0,alimiter=limit=0.95,atrim=0:' + DUR, '-ac', '2', audio]);
+
+/* ---------- 4) Sahne ---------- */
+const wordmark = (await readFile(new URL('img/gogili-wordmark.svg', root), 'utf8')).replace(/<\?xml[^>]*>/, '');
+const img = k => `data:image/jpeg;base64,${shots[k]}`;
+const X0 = 110, X1 = 970;
+let VIS = '', SCRIPT = '';
+if (ORNEK === 'ders') {
+  // saniye saniye gerçek kapanmalar (çubuk) ve BTC kapanma fiyatı (nokta)
+  const sv = D.V.saniye.filter(x => x[0] >= '13:33:19' && x[0] <= '13:33:42'), n = sv.length, maxU = Math.max(...sv.map(s => s[1])), PX = sv.filter(s => s[2]).map(s => s[2]);
+  const pHi = 49720, pLo = 49100, Y0 = 780, Y1 = 1290, bw = (X1 - X0) / n;
+  const bx = i => X0 + i * bw + bw * .12, by = u => Y1 - (u / maxU) * (Y1 - Y0 - 60), py = p => Y0 + 20 + (pHi - p) / (pHi - pLo) * (Y1 - Y0 - 120);
+  let cum = 0; const cumArr = sv.map(s => (cum += s[1]));
+  const bars = sv.map((s, i) => `<rect class="sb" data-i="${i}" x="${bx(i).toFixed(1)}" width="${(bw * .76).toFixed(1)}" y="${by(s[1]).toFixed(1)}" height="${(Y1 - by(s[1])).toFixed(1)}" rx="5" fill="#F0475A"/>`).join('');
+  const pts = sv.map((s, i) => s[2] ? [bx(i) + bw * .38, py(s[2]), i] : null).filter(Boolean);
+  const pline = `<path id="pl" d="${pts.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')}" pathLength="1" fill="none" stroke="#22D3EE" stroke-width="7" stroke-linejoin="round"/>` +
+    pts.map(p => `<circle class="pd" data-i="${p[2]}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="9" fill="#22D3EE"/>`).join('');
+  const axis = [49700, 49500, 49300, 49100].map(p => `<text x="${X1 + 8}" y="${py(p) + 10}" class="ax">${p.toLocaleString('tr-TR')}</text><line x1="${X0}" x2="${X1}" y1="${py(p)}" y2="${py(p)}" stroke="#ffffff14" stroke-width="2"/>`).join('');
+  const sLbl = [1, 6, 11, 16, 21].map(i => `<text x="${bx(i) + bw * .38}" y="${Y1 + 42}" text-anchor="middle" class="ax">${sv[i][0].slice(3)}</text>`).join('');
+  // temsili kademeler
+  const lv = [['50x', 760], ['20x', 930], ['10x', 1100]];
+  const casc = `<g id="casc" opacity="0"><text x="540" y="640" text-anchor="middle" class="tmp">TEMSİLİ</text>
+    ${lv.map(([k, y], i) => `<g class="lv" data-i="${i}"><line x1="170" x2="910" y1="${y}" y2="${y}" stroke="#F5B301" stroke-width="6" stroke-dasharray="22 14"/><text x="150" y="${y + 14}" text-anchor="end" class="lvk">${k}</text>
+      <g class="boom" data-i="${i}" opacity="0"><circle cx="540" cy="${y}" r="70" fill="#F0475A33" stroke="#F0475A" stroke-width="6"/><text x="700" y="${y - 24}" class="sat">+ satış</text></g></g>`).join('')}
+    <circle id="ball" cx="540" cy="690" r="30" fill="#22D3EE"/></g>`;
+  VIS = `<g id="chart">${axis}${bars}${pline}${sLbl}
+    <text x="${X0}" y="${Y0 - 30}" class="lg"><tspan fill="#F0475A">■</tspan> saniyede zorla kapanan long $ · <tspan fill="#22D3EE">●</tspan> BTC kapanma fiyatı</text></g>${casc}`;
+  SCRIPT = `const CUM=${JSON.stringify(cumArr)},N=${n},TOT=${D.V.pencere.usd},CLK=${JSON.stringify(sv.map(x => (+x[0].slice(0, 2) + 3) + x[0].slice(2)))};`;
+} else {
+  const ser = D.ser, n = ser.length, mx = Math.max(...ser.map(s => s[1][0] + s[1][1])), Y0 = 800, Y1 = 1220, bw = (X1 - X0) / n;
+  let cum = 0; const cumArr = ser.map(s => (cum += s[1][0] + s[1][1]));
+  const bars = ser.map((s, i) => { const x = X0 + i * bw, hl = (s[1][0] / mx) * (Y1 - Y0), hs = (s[1][1] / mx) * (Y1 - Y0);
+    return `<g class="sb" data-i="${i}"><rect x="${x.toFixed(1)}" y="${(Y1 - hl).toFixed(1)}" width="${(bw * .8).toFixed(1)}" height="${hl.toFixed(1)}" fill="#F0475A"/><rect x="${x.toFixed(1)}" y="${(Y1 - hl - hs).toFixed(1)}" width="${(bw * .8).toFixed(1)}" height="${hs.toFixed(1)}" fill="#19C37D"/></g>`; }).join('');
+  const hrs = [0, 6, 12, 18].map(h => { const i = Math.round(n * h / 24); return i < n ? `<text x="${X0 + i * bw}" y="${Y1 + 42}" class="ax">${trTime(ser[i][0] * 1000)}</text>` : ''; }).join('');
+  const b24 = D.bars.slice(-25), pmx = Math.max(...b24.map(b => b[2])), pmn = Math.min(...b24.map(b => b[3])), SY0 = 560, SY1 = 980;
+  const sp = b24.map((b, i) => [X0 + i * (X1 - X0) / 24, SY0 + (pmx - b[4]) / (pmx - pmn) * (SY1 - SY0)]);
+  const spark = `<g id="spark" opacity="0"><path id="spl" d="${sp.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')}" pathLength="1" fill="none" stroke="${D.ch < 0 ? '#F0475A' : '#19C37D'}" stroke-width="8" stroke-linejoin="round"/>
+    <text x="${X0}" y="${SY0 - 50}" class="lg">BTC · son 24 saat · saatlik kapanış</text>
+    <text x="${X1}" y="${SY0 - 50}" text-anchor="end" class="chip" fill="${D.ch < 0 ? '#F0475A' : '#19C37D'}">${D.ch < 0 ? '−' : '+'}%${trN(Math.abs(D.ch))}</text>
+    <g id="bigc" opacity="0"><rect x="${X0}" y="${SY1 + 70}" width="${X1 - X0}" height="150" rx="28" fill="#121A24" stroke="#F5B30188" stroke-width="3"/>
+     <text x="${X0 + 40}" y="${SY1 + 132}" class="lg">En büyük tek kapanma</text>
+     <text x="${X0 + 40}" y="${SY1 + 190}" class="bigv">${trN(D.big[5] / 1e6)} milyon $ · ${D.big[2]} ${D.big[3]}</text></g></g>`;
+  const split = `<g id="split" opacity="0"><rect x="${X0}" y="620" width="${X1 - X0}" height="70" rx="35" fill="#19C37D"/><rect id="lbar" x="${X0}" y="620" width="${(X1 - X0) * D.lp / 100}" height="70" rx="35" fill="#F0475A"/>
+    <text x="540" y="560" text-anchor="middle" class="chip" fill="${D.ch < 0 ? '#F0475A' : '#19C37D'}">BTC 24 saatte ${D.ch < 0 ? '−' : '+'}%${trN(Math.abs(D.ch))}</text><text x="${X0 + 30}" y="670" class="spl">long %${D.lp}</text><text x="${X1 - 30}" y="670" text-anchor="end" class="spl">short %${D.sp}</text></g>`;
+  VIS = `<g id="chart">${bars}${hrs}<text x="${X0}" y="${Y0 - 40}" class="lg"><tspan fill="#F0475A">■</tspan> long kapanma · <tspan fill="#19C37D">■</tspan> short kapanma · ${D.bucket} dk'lık dilimler</text></g>${split}`;
+  SCRIPT = `const CUM=${JSON.stringify(cumArr)},N=${n},TOT=${D.L + D.S},CLK=[];`;
+}
+// yakın plan: grafik tuvali 1000 px genişliğe büyür; işaretler uygulamanın kendi koordinatlarından, üstüne büyük işaret
+const cv = geo.canvas, lys = geo.lv.map(l => l.y), fit = ORNEK !== 'ders' && lys.length;
+const cropTop = fit ? Math.max(0, Math.min(...lys) - 50) : Math.max(0, cv.top - 6), span = fit ? Math.max(...lys) + 50 - cropTop : cv.height + 12;
+const K = Math.min(1000 / 390, 1180 / span), ZW = Math.round(390 * K), ZH = Math.min(1180, Math.round(span * K)), ZL = Math.round((1000 - ZW) / 2);
+const zx = x => (x * K).toFixed(1), zy = y => ((y - cropTop) * K).toFixed(1);
+let OVL = '<svg style="position:absolute;left:0;top:' + (cropTop * K).toFixed(0) + 'px" width="' + ZW + '" height="' + ZH + '" viewBox="0 ' + (cropTop * K).toFixed(0) + ' ' + ZW + ' ' + ZH + '">';
+if (ORNEK === 'ders') {
+  for (const m of geo.marks) OVL += `<g class="mk"><path d="M${zx(m.x)} ${(m.y * K).toFixed(1)} l-22 -34 h44 z" fill="#F5B301" stroke="#0B0F14" stroke-width="4"/></g>`;
+  const m33 = geo.marks.find(m => (m.t - 10800) * 1000 === APP.hl || m.t * 1000 === APP.hl);
+  if (m33 && !geo.hi) geo.hi = { x: m33.x, yH: m33.y + 8, yL: m33.y + 8 + 90 };
+  if (geo.hi) { const cx = geo.hi.x * K, cy = (geo.hi.yH + geo.hi.yL) / 2 * K, ry = Math.max(70, (geo.hi.yL - geo.hi.yH) / 2 * K + 40);
+    OVL += `<g id="hiR"><ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="58" ry="${ry.toFixed(1)}" fill="none" stroke="#F5B301" stroke-width="8"/>
+      <rect x="${(cx - 330).toFixed(1)}" y="${(cy + ry + 18).toFixed(1)}" width="300" height="104" rx="22" fill="#F5B301"/>
+      <text x="${(cx - 180).toFixed(1)}" y="${(cy + ry + 62).toFixed(1)}" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="36" fill="#0B0F14">16:33 mumu</text>
+      <text x="${(cx - 180).toFixed(1)}" y="${(cy + ry + 102).toFixed(1)}" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="30" fill="#0B0F14">hacim ${Math.round(D.kat)} kat</text></g>`; }
+} else {
+  for (const l of geo.lv) { const y = (l.y * K).toFixed(1), c = l.up ? '#F0475A' : '#19C37D';
+    OVL += `<g class="mk"><line x1="0" x2="${ZW}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="9"/><rect x="24" y="${(l.y * K - 30).toFixed(1)}" width="250" height="60" rx="30" fill="${c}"/>
+      <text x="149" y="${(l.y * K + 12).toFixed(1)}" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="34" fill="#0B0F14">${l.name}</text>
+      <text x="${ZW - 150}" y="${(l.y * K - 16).toFixed(1)}" text-anchor="end" font-family="JetBrains Mono" font-weight="800" font-size="34" fill="${c}">${Math.round(l.p).toLocaleString('tr-TR')}</text></g>`; }
+}
+OVL += '</svg>';
+if (ORNEK === 'ders' ? !geo.marks.length || !geo.hi : !geo.lv.length) throw new Error('Ekranda işaret konumu bulunamadı: ' + JSON.stringify(geo).slice(0, 300));
+const BIGNUM = ORNEK === 'ders' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
+const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Inter:wght@400;600&family=JetBrains+Mono:wght@600;800&display=block">
+<style>*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#0B0F14;position:relative;font-family:Outfit,Inter,sans-serif;color:#E6EDF3}
+#bg{position:absolute;inset:0;background:radial-gradient(1200px 900px at 50% 30%,#132033,#0B0F14 70%)}
+svg{position:absolute;inset:0}
+.ax{font:600 26px 'JetBrains Mono';fill:#8B98A9}.lg{font:600 30px Inter;fill:#8B98A9}.tmp{font:800 34px Outfit;fill:#F5B301;letter-spacing:8px}
+.lvk{font:800 44px 'JetBrains Mono';fill:#F5B301}.sat{font:800 40px Outfit;fill:#F0475A}.chip{font:800 54px 'JetBrains Mono'}.bigv{font:800 46px 'JetBrains Mono';fill:#E6EDF3}.spl{font:800 34px Outfit;fill:#0B0F14}
+#tag{position:absolute;left:60px;top:90px;right:60px}#tag .a{font:800 34px Outfit;letter-spacing:4px;background:linear-gradient(90deg,#22D3EE,#19C37D);-webkit-background-clip:text;color:transparent}
+#tag .b{font:600 30px Inter;color:#8B98A9;margin-top:8px}
+#big{position:absolute;left:0;right:0;top:220px;text-align:center}
+#big .v{font:800 200px 'JetBrains Mono';letter-spacing:-6px;line-height:1;color:#F0475A;text-shadow:0 0 60px #F0475A55}
+#big .clk{font:800 56px 'JetBrains Mono';color:#22D3EE;margin-top:14px}#big .u{font:800 64px Outfit;margin-top:6px}#big .s{font:600 36px Inter;color:#8B98A9;margin-top:10px}
+#sub{position:absolute;left:70px;right:70px;bottom:430px;text-align:center;font:700 62px/1.18 Outfit;text-shadow:0 4px 18px #000}
+#sub b{color:#F5B301;font-weight:800}
+#src{position:absolute;left:60px;right:60px;bottom:330px;text-align:center;font:500 24px Inter;color:#8B98A9}
+#app{position:absolute;left:110px;top:230px;width:860px;height:1240px;border-radius:56px;overflow:hidden;border:6px solid #22D3EE55;box-shadow:0 30px 90px #000a;opacity:0;background:#0B0F14}
+#app img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;opacity:0}
+#zoom{position:absolute;left:40px;right:40px;top:200px;height:${ZH}px;border-radius:44px;overflow:hidden;border:6px solid #22D3EE88;box-shadow:0 30px 90px #000a;opacity:0;background:#0B0F14}
+#zin{position:absolute;left:0;top:0;width:${ZW}px;transform-origin:0 0}#zin img{position:absolute;left:0;top:0;width:${ZW}px;opacity:1}
+#zoom .lab,#app .lab{position:absolute;left:24px;top:24px;font:800 30px Outfit;background:#0B0F14cc;padding:10px 20px;border-radius:20px;color:#19C37D;z-index:3}
+#take{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 80px;text-align:center;font:800 92px/1.12 Outfit;opacity:0;background:#0B0F14ee}
+#take b{background:linear-gradient(90deg,#22D3EE,#19C37D);-webkit-background-clip:text;color:transparent}
+#end{position:absolute;inset:0;background:#0B0F14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:46px;opacity:0}
+#end .wm svg{position:static;width:600px;height:auto}#end .nx{font:700 56px Outfit;text-align:center}#end .nx b{color:#F5B301}#end .d{font:500 34px Inter;color:#8B98A9}
+#end .f{font:800 60px Outfit;padding:22px 60px;border-radius:60px;background:linear-gradient(90deg,#22D3EE,#19C37D);color:#0B0F14}
+</style></head><body><div id="bg"></div>
+<div id="tag"><div class="a">${TAG[0]}</div><div class="b">${TAG[1]}</div></div>
+<svg viewBox="0 0 1080 1920" width="1080" height="1920" id="vis">${VIS}</svg>
+<div id="big"><div class="v" id="bv">0</div><div class="u">${BIGNUM[0]}</div><div class="s">${BIGNUM[1]}</div>${ORNEK === 'ders' ? '<div id="clk" class="clk"></div>' : ''}</div>
+<div id="app"><div class="lab">Gogili · gerçek ekran</div><img id="i0" src="${img('grafik')}"><img id="i1" src="${img('yaz40')}"><img id="i2" src="${img('yaz100')}"></div>
+<div id="zoom"><div class="lab">Gogili · yapay zekânın çizimi</div><div id="zin" style="top:-${(cropTop * K).toFixed(0)}px;left:${ZL}px"><img id="i3" src="${img('cizim')}">${OVL}</div></div>
+<div id="take"><div>${ORNEK === 'ders' ? 'Düşüş, kaldıraca çarptıkça <b>kendini büyütür.</b>' : ''}</div></div>
+<div id="sub"></div><div id="src">${SOURCE}</div>
+<div id="end"><div class="wm">${wordmark}</div><div class="nx">${ORNEK === 'ders' ? 'Her <b>salı, perşembe, cumartesi</b> yeni ders' : 'Her sabah <b>yeni video</b>'}</div><div class="f">Takip et</div><div class="d">${DISCLAIMER}</div></div>
+<script>
+${SCRIPT}
+const T=${JSON.stringify(T)},SUB=${JSON.stringify(Object.fromEntries(LL.map(L => [L.id, L.show])))},ORN=${JSON.stringify(ORNEK)};
+const $=i=>document.getElementById(i),$$=q=>[...document.querySelectorAll(q)],cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),
+ ease=(t,a,b)=>{const p=cl((t-a)/(b-a));return p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2},s=k=>T[k].at,e=k=>T[k].at+T[k].d;
+const fmt=v=>(v/1e6).toLocaleString('tr-TR',{minimumFractionDigits:TOT>=1e8?0:1,maximumFractionDigits:TOT>=1e8?0:1});
+window.frame=t=>{
+  $('tag').style.opacity=ease(t,3,3.4);
+  const ids=Object.keys(T); let cur=ids[0]; for(const k of ids) if(t>=s(k)-.05) cur=k;
+  const sb=$('sub'); const txt=SUB[cur]||''; if(sb.dataset.k!==cur){sb.innerHTML=txt;sb.dataset.k=cur;}
+  sb.style.opacity=txt?1:0; sb.style.transform='translateY('+(18*(1-ease(t,s(cur)-.05,s(cur)+.2)))+'px)';
+  const H=Math.max(.6,T.hook.d*.95), p=ease(t,0,H), idx=Math.min(N-1,Math.floor(p*(N-1)+.0001));
+  $('bv').textContent=fmt(TOT); if($('clk')) $('clk').textContent=CLK[idx];
+  const big=$('big'), bo=ease(t,e('hook')-.05,e('hook')+.3); big.style.opacity=1-bo;
+  big.style.transform='translateY('+(-120*bo)+'px) scale('+(1.06-.06*ease(t,0,.35))+')';
+  $$('.sb').forEach(r=>{const i=+r.dataset.i; const a=(i/N)*H; r.style.opacity=ease(t,a,a+.12);});
+  const nxt=ORN==='ders'?'casc':'ai';
+  $('chart').setAttribute('opacity',1-ease(t,s(nxt)-.1,s(nxt)+.2));
+  if(ORN==='ders'){
+    $('pl').style.strokeDasharray=1; $('pl').style.strokeDashoffset=1-ease(t,s('mech'),e('mech'));
+    $$('.pd').forEach(c=>{const i=+c.dataset.i; const a=s('mech')+(i/N)*T.mech.d; c.style.opacity=ease(t,a,a+.1);});
+    $('casc').setAttribute('opacity',ease(t,s('casc')-.1,s('casc')+.2)*(1-ease(t,e('casc')+.05,e('casc')+.3)));
+    const ys=[760,930,1100], dur=T.casc.d; let by=690;
+    for(let k=0;k<3;k++){const a=s('casc')+.15+k*dur*.28, b=a+dur*.22; if(t>=a) by=(k?ys[k-1]:690)+(ys[k]-(k?ys[k-1]:690))*ease(t,a,b); $$('.boom')[k].setAttribute('opacity',ease(t,b,b+.1)); }
+    $('ball').setAttribute('cy',by);
+  } else {
+    $('split').setAttribute('opacity',ease(t,s('split')-.05,s('split')+.25)*(1-ease(t,s('ai')-.1,s('ai')+.2)));
+    $('lbar').setAttribute('transform','scale('+ease(t,s('split'),s('split')+.6)+' 1)'); $('lbar').style.transformOrigin='110px 0';
+  }
+  const out=T.take?s('take'):s('end');
+  const q1=s('ai')+T.ai.d*.15, q2=s('ai')+T.ai.d*.35, q3=s('ai')+T.ai.d*.55;
+  const ap=$('app'), aIn=ease(t,s('ai')-.15,s('ai')+.2); ap.style.opacity=aIn*(1-ease(t,q3,q3+.2)); ap.style.transform='scale('+(0.94+.06*aIn)+')';
+  $('i0').style.opacity=1; $('i1').style.opacity=ease(t,q1,q1+.08); $('i2').style.opacity=ease(t,q2,q2+.08);
+  const zm=$('zoom'), zIn=ease(t,q3,q3+.25); zm.style.opacity=zIn*(1-ease(t,out-.1,out+.15)); zm.style.transform='scale('+(0.96+.04*zIn)+')';
+  $$('.mk').forEach((g,k)=>{const a=q3+.3+k*.06; g.style.opacity=ease(t,a,a+.15);});
+  if($('hiR')){const a=q3+.6; $('hiR').style.opacity=ease(t,a,a+.2);}
+  $('src').style.opacity=1-ease(t,s('ai')-.2,s('ai'));
+  if(T.take){ const tk=$('take'); tk.style.opacity=ease(t,s('take')-.05,s('take')+.2)*(1-ease(t,s('end')-.12,s('end')+.05)); tk.style.transform='scale('+(1.08-.08*ease(t,s('take')-.05,s('take')+.4))+')'; }
+  $('end').style.opacity=ease(t,s('end')-.12,s('end')+.15);
+};
+window.frame(0);
+</script></body></html>`;
+await writeFile(`${OUT}/sahne.html`, html);
+
+/* ---------- 5) Kareler → video ---------- */
+const mp4 = `${OUT}/video.mp4`, b = await chromium.launch();
+try {
+  const pg = await b.newPage({ viewport: { width: PROMO.w, height: PROMO.h }, deviceScaleFactor: 1 });
+  await pg.setContent(html, { waitUntil: 'networkidle' }); await pg.evaluate(() => document.fonts.ready);
+  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(PROMO.fps), '-c:v', 'mjpeg', '-i', '-', '-i', audio, '-map', '0:v', '-map', '1:a', '-shortest',
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', mp4], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const done = new Promise((res, rej) => { ff.on('error', rej); ff.on('close', c => c === 0 ? res() : rej(new Error('ffmpeg ' + c))); });
+  for (let f = 0; f < FR; f++) { await pg.evaluate(x => window.frame(x), f / PROMO.fps);
+    if (!ff.stdin.write(await pg.screenshot({ type: 'jpeg', quality: 92 }))) await once(ff.stdin, 'drain'); }
+  ff.stdin.end(); await done;
+} finally { await b.close(); }
+const REAL = sec(mp4);
+console.log(`Video: ${mp4}, ${REAL.toFixed(1)} sn`);
+
+// önizleme panosu: baştan sona saniyede bir kare (sessiz kontrol için), ayrıca ilk saniye sık
+const ts = [0, .25, .5, .75, ...[...Array(Math.ceil(REAL))].map((_, i) => i + 1)].filter(x => x < REAL - .05);
+const W = 180, cells = ts.map((x, i) => { const f = `${OUT}/k${i}.jpg`; execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(x), '-i', mp4, '-frames:v', '1', '-vf', `scale=${W}:-2`, f]); return f; });
+const cols = Math.ceil(cells.length / 2), rows = [cells.slice(0, cols), cells.slice(cols)];
+while (rows[1].length < cols) rows[1].push(cells[0]);
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...rows.flat().flatMap(f => ['-i', f]), '-filter_complex',
+  rows.map((r, j) => r.map((_, i) => `[${j * cols + i}]`).join('') + `hstack=inputs=${cols}[r${j}]`).join(';') + ';[r0][r1]vstack=inputs=2', '-frames:v', '1', '-q:v', '5', `${OUT}/pano.jpg`]);
+const pb = (await readFile(`${OUT}/pano.jpg`)).toString('base64');
+console.log('PANO-BASLA', JSON.stringify(ts)); for (let i = 0; i < pb.length; i += 4000) console.log('P:' + pb.slice(i, i + 4000)); console.log('PANO-BITTI');
+
+await writeFile(`${OUT}/metin-tiktok.txt`, CAP); await writeFile(`${OUT}/veri.json`, JSON.stringify({ ornek: ORNEK, dur: REAL, T, ai: aiJson }, null, 1));
+console.log('\nTikTok:\n' + CAP);
+async function tg(method, chat, fields = {}, file) {
+  const fd = new FormData(); fd.set('chat_id', chat); for (const [k, v] of Object.entries(fields)) fd.set(k, String(v));
+  if (file) fd.set(file.field, new Blob([file.data], { type: file.type }), file.name);
+  const j = await (await fetch(`https://api.telegram.org/bot${env('TG_BOT_TOKEN')}/${method}`, { method: 'POST', body: fd })).json().catch(() => ({}));
+  if (!j.ok) throw new Error(`Telegram ${method}: ` + (j.description ?? '?'));
+}
+const me = env('TG_OZEL_CHAT_ID');
+if (env('SEND') !== '1') console.log('Gönderim kapalı (SEND=1 değil): yalnızca üretildi.');
+else if (!me || !env('TG_BOT_TOKEN')) console.log('::warning::TG_BOT_TOKEN ve TG_OZEL_CHAT_ID yok; gönderilmedi.');
+else {
+  const ad = ORNEK === 'ders' ? 'Günün videosu: 20 Saniyede Grafik, likidasyon zinciri' : 'Günün videosu: Piyasa röntgeni';
+  await tg('sendVideo', me, { caption: `${ad}, ${REAL.toFixed(0)} sn. Yayına gitmedi. Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
+    { field: 'video', data: await readFile(mp4), type: 'video/mp4', name: `gogili-ornek-${ORNEK}.mp4` });
+  await tg('sendMessage', me, { text: CAP });
+  console.log('Örnek ve TikTok açıklaması özel sohbete gönderildi.');
+}

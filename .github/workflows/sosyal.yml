@@ -1,5 +1,6 @@
 name: Sosyal içerik
 # Her gün 09:00 (TR) sesli dikey video üretir (tools/sosyal.mjs): kripto tarihinden bir hikâye ya da günün piyasa olayı, sonra Gogili'ye bağ.
+# 30 Aralık 2026 sabahından itibaren (Utku: "Yeni akışa geç"): günlük video yeni stratejiye göre tools/sosyal-strateji.mjs ile üretilir: Pzt, Çar, Cum, Paz Piyasa röntgeni; Sal, Per, Cmt 20 Saniyede Grafik dersi (hazır değilse röntgen). Elle: hikaye=rontgen ya da hikaye=ders-likidasyon.
 # Zamanlı çalışmada video ve hazır açıklama YALNIZCA özel sohbete (TG_OZEL_CHAT_ID) gider; Instagram ve TikTok'a elle paylaşılır. Kanala gitmez.
 # Çıktı: Actions → bu çalışma → Artifacts → sosyal-cikti.
 # Telegram'a gönderim için iki secret: TG_BOT_TOKEN (BotFather'dan) ve TG_CHAT_ID (kanal ya da kendi sohbetin). Yoksa yalnızca üretir.
