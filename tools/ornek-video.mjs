@@ -49,13 +49,13 @@ if (ORNEK === 'ders') {
   TAG = ['20 SANİYEDE GRAFİK · DERS 1', `${V.gun} · ${V.saatTR} · gerçek veri`];
   SOURCE = 'Kaynak: Gogili kaydı, Binance ve Bybit zorla kapanmaları. Gerçek toplam daha büyük olabilir.';
   LINES = [
-    ['Yirmi saniyede 17,8 milyon dolar zorla kapandı.', '20 saniyede <b>17,8 milyon $</b> zorla kapandı.'],
-    ['Zorla kapanan pozisyon, piyasaya satış olarak düşer.', 'Zorla kapanan pozisyon <b>satış</b> olarak düşer.'],
-    ['Satış fiyatı bir alt kademeye iter, oradakiler de kapanır.', 'Satış fiyatı <b>bir alt kademeye</b> iter.'],
-    ['Grafiğe yazdım: hacmi üç katı olan mumları işaretle.', 'Grafiğe yazdım: <b>hacmi 3 katı</b> olan mumları işaretle.'],
-    ['Düşüş, kaldıraca çarptıkça kendini büyütür.', ''],
-    ['Sıradaki ders: zirvede zayıf alım.', '']];
-  APP = { bars, tf: '1m', q: 'hacmi son 20 mum ortalamasının 3 katını geçen mumları işaretle', need: 'marks' };
+    ['Yirmi saniyede 17,8 milyon dolar zorla kapandı.', '20 saniyede <b>17,8 milyon $</b> zorla kapandı.', 'hook'],
+    ['Zorla kapanan pozisyon, piyasaya satış olarak düşer.', 'Zorla kapanan pozisyon <b>satış</b> olarak düşer.', 'mech'],
+    ['Satış fiyatı bir alt kademeye iter, oradakiler de kapanır.', 'Satış fiyatı <b>bir alt kademeye</b> iter.', 'casc'],
+    ['Grafiğe yazdım: hacmi üç katı olan mumları işaretle.', 'Grafiğe yazdım: <b>hacmi 3 katı</b> olan mumları işaretle.', 'ai'],
+    ['Düşüş, kaldıraca çarptıkça kendini büyütür.', '', 'take'],
+    ['Sıradaki ders: zirvede zayıf alım.', '', 'end']];
+  APP = { bars, tf: '1m', q: 'hacmi son 20 mum ortalamasının 3 katını geçen mumları işaretle', need: 'marks', hl: Date.parse('2026-12-27T13:33:00Z') };
   CAP = [`20 saniyede ${mil(w.usd)} milyon dolarlık pozisyon zorla kapandı. Likidasyon zinciri nasıl işler? 20 Saniyede Grafik, ders 1`,
     `${V.gun}, ${V.saatTR}: ${w.parite} paritede ${w.adet.toLocaleString('tr-TR')} long pozisyon 20 saniyede kapandı. Rakamlar Gogili'nin kaydından.`,
     'Zorla kapanmaları Gogili her gün kaydediyor. Grafiğe Türkçe yaz, yapay zekâ işaretlesin. İlk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.',
@@ -72,17 +72,16 @@ if (ORNEK === 'ders') {
   console.log('Röntgen verisi:', JSON.stringify({ L, S, N, lp, ch: ch.toFixed(2), last, big, bucket: lv.bucket_min, buckets: ser.length }));
   const base = big[2].replace(/USDT|USDC$/, ''), side = big[3] === 'long' ? 'long' : 'short';
   const chW = `yüzde ${trN(Math.abs(ch))} ${ch < 0 ? 'düştü' : 'yükseldi'}`;
-  const split = lp >= 60 && ch < 0 ? [`Yüzde ${lp}'i long. Düşüşte kaldıraçlı alıcılar sıkıştı.`, `<b>%${lp}</b> long: düşüşte kaldıraçlı alıcılar sıkıştı.`]
-    : sp >= 60 && ch > 0 ? [`Yüzde ${sp}'i short. Yükselişte kaldıraçlı satıcılar sıkıştı.`, `<b>%${sp}</b> short: yükselişte kaldıraçlı satıcılar sıkıştı.`]
-    : [`Yüzde ${lp}'i long, yüzde ${sp}'i short.`, `<b>%${lp}</b> long · <b>%${sp}</b> short`];
+  const split = lp >= 60 && ch < 0 ? [`Yüzde ${lp}'i long. Düşüşte alıcılar sıkıştı.`, `<b>%${lp}</b> long: düşüşte kaldıraçlı alıcılar sıkıştı.`, 'split']
+    : sp >= 60 && ch > 0 ? [`Yüzde ${sp}'i short. Yükselişte satıcılar sıkıştı.`, `<b>%${sp}</b> short: yükselişte kaldıraçlı satıcılar sıkıştı.`, 'split']
+    : [`Yüzde ${lp}'i long, yüzde ${sp}'i short.`, `<b>%${lp}</b> long · <b>%${sp}</b> short`, 'split'];
   TAG = ['PİYASA RÖNTGENİ', `${trDay(now)} · ${trTime(now)} · son 24 saat`];
   SOURCE = 'Kaynak: Gogili kaydı, Binance ve Bybit zorla kapanmaları. Gerçek toplam daha büyük olabilir.';
   LINES = [
-    [`Son yirmi dört saatte ${mil(L + S)} milyon dolarlık pozisyon zorla kapandı.`, `24 saatte <b>${mil(L + S)} milyon $</b> zorla kapandı.`],
+    [`Yirmi dört saatte ${mil(L + S)} milyon dolar zorla kapandı.`, `24 saatte <b>${mil(L + S)} milyon $</b> zorla kapandı.`, 'hook'],
     split,
-    [`Bitcoin ${chW}. En büyük tek kapanma ${trN(big[5] / 1e6)} milyon dolar.`, `BTC <b>%${trN(Math.abs(ch))} ${ch < 0 ? 'düştü' : 'yükseldi'}</b> · en büyük tek kapanma <b>${trN(big[5] / 1e6)} milyon $</b>`],
-    ['Grafiğe yazdım: destek ve direnç seviyelerini çiz.', 'Grafiğe yazdım: <b>destek ve direnci çiz.</b>'],
-    ['Yarın sabah yeni röntgen. Takip et.', '']];
+    ['Grafiğe yazdım: destek ve direnci çiz.', 'Grafiğe yazdım: <b>destek ve direnci çiz.</b>', 'ai'],
+    ['Yarın sabah yeni röntgen.', '', 'end']];
   APP = { bars, tf: '1h', q: 'destek ve direnç seviyelerini çiz', need: 'levels' };
   CAP = [`Son 24 saatte ${mil(L + S)} milyon dolarlık pozisyon zorla kapandı. Piyasa röntgeni, ${trDay(now)}.`,
     `${split[0]} Bitcoin ${chW}. Rakamlar Gogili'nin kaydından.`,
@@ -92,7 +91,7 @@ if (ORNEK === 'ders') {
 
 /* ---------- 2) Gerçek Gogili ekranı + gerçek yapay zekâ ---------- */
 async function appShots() {
-  const { bars, tf, q, need } = APP, srv = await serve(rootDir), browser = await chromium.launch(), shots = {};
+  const { bars, tf, q, need } = APP, srv = await serve(rootDir), browser = await chromium.launch(), shots = {}; let geo = null;
   let aiJson = null;
   try {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
@@ -136,19 +135,27 @@ async function appShots() {
     if (!ok) throw new Error('Yapay zekâ beklenen çizimi üretmedi; temsili çizim kullanılmayacak, durdum');
     await page.evaluate(() => { const o = document.querySelector('#aiOut'); if (o) o.hidden = true; }); await page.waitForTimeout(500);
     await shot('cizim');
+    geo = await page.evaluate(([hl]) => {
+      const r = document.getElementById('base').getBoundingClientRect(), inView = i => { const x = xOf(i); return x >= 0 && x <= pw; };
+      const marks = []; for (const ir of indOut) { if (ir.err) continue; for (const i of ir.marks) if (inView(i)) marks.push({ x: r.left + xOf(i), y: r.top + yOf(bars[i].high) - 8, t: bars[i].time }); }
+      const lv = aio.filter(o => o.k === 'lv').map(o => ({ name: o.name, p: o.p, y: r.top + yOf(o.p), up: /Direnç/.test(o.name) }));
+      let hi = null; if (hl) { const i = bars.findIndex(b => b.time === hl || b.time * 1000 === hl); if (i >= 0 && inView(i)) hi = { x: r.left + xOf(i), yH: r.top + yOf(bars[i].high), yL: r.top + yOf(bars[i].low), bw: view.bw }; }
+      return { canvas: { top: r.top, left: r.left, width: r.width, height: r.height }, pw, marks, lv, hi };
+    }, [APP.hl ?? 0]);
+    console.log('Ekran geometrisi:', JSON.stringify(geo));
   } finally { await browser.close(); await srv.close(); }
-  return { shots, aiJson };
+  return { shots, aiJson, geo };
 }
-const { shots, aiJson } = await appShots();
+const { shots, aiJson, geo } = await appShots();
 for (const [k, v] of Object.entries(shots)) await writeFile(`${OUT}/app-${k}.jpg`, Buffer.from(v, 'base64'));
 
 /* ---------- 3) Seslendirme ---------- */
 const model = env('TTS_MODEL', 'elevenlabs/eleven-v4-turbo'), voice = env('TTS_VOICE', 'george');
-const LL = LINES.map(([say, show], i) => ({ id: 'l' + (i + 1), say, show }));
+const LL = LINES.map(([say, show, role]) => ({ id: role, say, show }));
 let t = 0.05;
 for (const L of LL) {
   L.f = `${OUT}/${L.id}.mp3`; let v = await tts(KEY, L.say, { model, voice }); if (!v.audio) v = await tts(KEY, L.say, { model, voice });
-  if (!v.audio) throw new Error('Seslendirme üretilemedi: ' + v.why); await writeFile(L.f, v.audio); L.d = sec(L.f); L.at = t; t += L.d + 0.08;
+  if (!v.audio) throw new Error('Seslendirme üretilemedi: ' + v.why); await writeFile(L.f, v.audio); L.d = sec(L.f); L.at = t; t += L.d + 0.08 + (L.id === 'ai' ? 1.5 : 0);
 }
 const DUR = +(LL.at(-1).at + LL.at(-1).d + 0.6).toFixed(2), FR = Math.ceil(DUR * PROMO.fps);
 const T = Object.fromEntries(LL.map(L => [L.id, { at: +L.at.toFixed(2), d: +L.d.toFixed(2) }]));
@@ -161,8 +168,8 @@ const S_ = k => T[k].at, bt = (a, b) => `between(t,${a.toFixed(2)},${b.toFixed(2
 const tick = a => `0.22*sin(2*PI*1900*t)*${bt(a, a + .03)}*exp(-60*(t-${a.toFixed(2)}))`;
 const ding = a => `0.28*(sin(2*PI*1318*t)+0.6*sin(2*PI*1760*t))*${bt(a, a + 1)}*exp(-4.5*(t-${a.toFixed(2)}))`;
 const typing = (a, b) => `0.14*(2*random(1)-1)*${bt(a, b)}*lt(mod(t,0.085),0.012)`;
-const ticks = [...Array(14)].map((_, i) => tick(0.05 + i * T.l1.d / 14));
-const SFX = [...ticks, typing(S_('l4') + .3, S_('l4') + T.l4.d * .8), ding(S_('l4') + T.l4.d * .85), ding(S_(LL.at(-1).id) + .05)].join('+');
+const ticks = [...Array(14)].map((_, i) => tick(0.05 + i * T.hook.d / 14));
+const SFX = [...ticks, typing(S_('ai') + .2, S_('ai') + T.ai.d * .65), ding(S_('ai') + T.ai.d * .72), ding(S_('end') + .05)].join('+');
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', `aevalsrc='${SFX}':s=44100:d=${DUR}`, '-ac', '2', sfx]);
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', music, '-i', voiceWav, '-i', sfx, '-filter_complex', '[0][1][2]amix=inputs=3:normalize=0,alimiter=limit=0.95,atrim=0:' + DUR, '-ac', '2', audio]);
 
@@ -207,10 +214,29 @@ if (ORNEK === 'ders') {
      <text x="${X0 + 40}" y="${SY1 + 132}" class="lg">En büyük tek kapanma</text>
      <text x="${X0 + 40}" y="${SY1 + 190}" class="bigv">${trN(D.big[5] / 1e6)} milyon $ · ${D.big[2]} ${D.big[3]}</text></g></g>`;
   const split = `<g id="split" opacity="0"><rect x="${X0}" y="620" width="${X1 - X0}" height="70" rx="35" fill="#19C37D"/><rect id="lbar" x="${X0}" y="620" width="${(X1 - X0) * D.lp / 100}" height="70" rx="35" fill="#F0475A"/>
-    <text x="${X0 + 30}" y="670" class="spl">long %${D.lp}</text><text x="${X1 - 30}" y="670" text-anchor="end" class="spl">short %${D.sp}</text></g>`;
-  VIS = `<g id="chart">${bars}${hrs}<text x="${X0}" y="${Y0 - 40}" class="lg"><tspan fill="#F0475A">■</tspan> long kapanma · <tspan fill="#19C37D">■</tspan> short kapanma · ${D.bucket} dk'lık dilimler</text></g>${split}${spark}`;
+    <text x="540" y="560" text-anchor="middle" class="chip" fill="${D.ch < 0 ? '#F0475A' : '#19C37D'}">BTC 24 saatte ${D.ch < 0 ? '−' : '+'}%${trN(Math.abs(D.ch))}</text><text x="${X0 + 30}" y="670" class="spl">long %${D.lp}</text><text x="${X1 - 30}" y="670" text-anchor="end" class="spl">short %${D.sp}</text></g>`;
+  VIS = `<g id="chart">${bars}${hrs}<text x="${X0}" y="${Y0 - 40}" class="lg"><tspan fill="#F0475A">■</tspan> long kapanma · <tspan fill="#19C37D">■</tspan> short kapanma · ${D.bucket} dk'lık dilimler</text></g>${split}`;
   SCRIPT = `const CUM=${JSON.stringify(cumArr)},N=${n},TOT=${D.L + D.S},CLK=[];`;
 }
+// yakın plan: grafik tuvali 1000 px genişliğe büyür; işaretler uygulamanın kendi koordinatlarından, üstüne büyük işaret
+const ZW = 1000, K = ZW / 390, cv = geo.canvas, cropTop = Math.max(0, cv.top - 6), ZH = Math.min(1180, Math.round((cv.height + 12) * K));
+const zx = x => (x * K).toFixed(1), zy = y => ((y - cropTop) * K).toFixed(1);
+let OVL = '<svg style="position:absolute;left:0;top:' + (cropTop * K).toFixed(0) + 'px" width="' + ZW + '" height="' + ZH + '" viewBox="0 ' + (cropTop * K).toFixed(0) + ' ' + ZW + ' ' + ZH + '">';
+if (ORNEK === 'ders') {
+  for (const m of geo.marks) OVL += `<g class="mk"><path d="M${zx(m.x)} ${(m.y * K).toFixed(1)} l-22 -34 h44 z" fill="#F5B301" stroke="#0B0F14" stroke-width="4"/></g>`;
+  if (geo.hi) { const cx = geo.hi.x * K, cy = (geo.hi.yH + geo.hi.yL) / 2 * K, ry = Math.max(70, (geo.hi.yL - geo.hi.yH) / 2 * K + 40);
+    OVL += `<g id="hiR"><ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="58" ry="${ry.toFixed(1)}" fill="none" stroke="#F5B301" stroke-width="8"/>
+      <rect x="${(cx - 330).toFixed(1)}" y="${(cy + ry + 18).toFixed(1)}" width="300" height="104" rx="22" fill="#F5B301"/>
+      <text x="${(cx - 180).toFixed(1)}" y="${(cy + ry + 62).toFixed(1)}" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="36" fill="#0B0F14">16:33 mumu</text>
+      <text x="${(cx - 180).toFixed(1)}" y="${(cy + ry + 102).toFixed(1)}" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="30" fill="#0B0F14">hacim ${Math.round(D.kat)} kat</text></g>`; }
+} else {
+  for (const l of geo.lv) { const y = (l.y * K).toFixed(1), c = l.up ? '#F0475A' : '#19C37D';
+    OVL += `<g class="mk"><line x1="0" x2="${ZW}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="9"/><rect x="24" y="${(l.y * K - 30).toFixed(1)}" width="250" height="60" rx="30" fill="${c}"/>
+      <text x="149" y="${(l.y * K + 12).toFixed(1)}" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="34" fill="#0B0F14">${l.name}</text>
+      <text x="${ZW - 150}" y="${(l.y * K - 16).toFixed(1)}" text-anchor="end" font-family="JetBrains Mono" font-weight="800" font-size="34" fill="${c}">${Math.round(l.p).toLocaleString('tr-TR')}</text></g>`; }
+}
+OVL += '</svg>';
+if (ORNEK === 'ders' ? !geo.marks.length || !geo.hi : !geo.lv.length) throw new Error('Ekranda işaret konumu bulunamadı: ' + JSON.stringify(geo).slice(0, 300));
 const BIGNUM = ORNEK === 'ders' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
 const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Inter:wght@400;600&family=JetBrains+Mono:wght@600;800&display=block">
@@ -229,7 +255,9 @@ svg{position:absolute;inset:0}
 #src{position:absolute;left:60px;right:60px;bottom:330px;text-align:center;font:500 24px Inter;color:#8B98A9}
 #app{position:absolute;left:110px;top:230px;width:860px;height:1240px;border-radius:56px;overflow:hidden;border:6px solid #22D3EE55;box-shadow:0 30px 90px #000a;opacity:0;background:#0B0F14}
 #app img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;opacity:0}
-#app .lab{position:absolute;left:24px;top:24px;font:800 30px Outfit;background:#0B0F14cc;padding:10px 20px;border-radius:20px;color:#19C37D;z-index:3}
+#zoom{position:absolute;left:40px;right:40px;top:200px;height:${ZH}px;border-radius:44px;overflow:hidden;border:6px solid #22D3EE88;box-shadow:0 30px 90px #000a;opacity:0;background:#0B0F14}
+#zin{position:absolute;left:0;top:0;width:${ZW}px;transform-origin:0 0}#zin img{position:absolute;left:0;top:0;width:${ZW}px;opacity:1}
+#zoom .lab,#app .lab{position:absolute;left:24px;top:24px;font:800 30px Outfit;background:#0B0F14cc;padding:10px 20px;border-radius:20px;color:#19C37D;z-index:3}
 #take{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 80px;text-align:center;font:800 92px/1.12 Outfit;opacity:0;background:#0B0F14ee}
 #take b{background:linear-gradient(90deg,#22D3EE,#19C37D);-webkit-background-clip:text;color:transparent}
 #end{position:absolute;inset:0;background:#0B0F14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:46px;opacity:0}
@@ -239,7 +267,8 @@ svg{position:absolute;inset:0}
 <div id="tag"><div class="a">${TAG[0]}</div><div class="b">${TAG[1]}</div></div>
 <svg viewBox="0 0 1080 1920" width="1080" height="1920" id="vis">${VIS}</svg>
 <div id="big"><div class="v" id="bv">0</div><div class="u">${BIGNUM[0]}</div><div class="s">${BIGNUM[1]}</div>${ORNEK === 'ders' ? '<div id="clk" class="clk"></div>' : ''}</div>
-<div id="app"><div class="lab">Gogili · gerçek ekran</div><img id="i0" src="${img('grafik')}"><img id="i1" src="${img('yaz40')}"><img id="i2" src="${img('yaz100')}"><img id="i3" src="${img('cizim')}"></div>
+<div id="app"><div class="lab">Gogili · gerçek ekran</div><img id="i0" src="${img('grafik')}"><img id="i1" src="${img('yaz40')}"><img id="i2" src="${img('yaz100')}"></div>
+<div id="zoom"><div class="lab">Gogili · yapay zekânın çizimi</div><div id="zin" style="top:-${(cropTop * K).toFixed(0)}px"><img id="i3" src="${img('cizim')}">${OVL}</div></div>
 <div id="take"><div>${ORNEK === 'ders' ? 'Düşüş, kaldıraca çarptıkça <b>kendini büyütür.</b>' : ''}</div></div>
 <div id="sub"></div><div id="src">${SOURCE}</div>
 <div id="end"><div class="wm">${wordmark}</div><div class="nx">${ORNEK === 'ders' ? 'Sıradaki ders: <b>zirvede zayıf alım</b>' : 'Her sabah <b>piyasa röntgeni</b>'}</div><div class="f">Takip et</div><div class="d">${DISCLAIMER}</div></div>
@@ -254,36 +283,34 @@ window.frame=t=>{
   const ids=Object.keys(T); let cur=ids[0]; for(const k of ids) if(t>=s(k)-.05) cur=k;
   const sb=$('sub'); const txt=SUB[cur]||''; if(sb.dataset.k!==cur){sb.innerHTML=txt;sb.dataset.k=cur;}
   sb.style.opacity=txt?1:0; sb.style.transform='translateY('+(18*(1-ease(t,s(cur)-.05,s(cur)+.2)))+'px)';
-  // sayaç: ilk cümle boyunca gerçek birikimli toplam
-  const p=ease(t,0,Math.max(.6,T.l1.d*.95)), idx=Math.min(N-1,Math.floor(p*(N-1)+.0001)), val=p>=1?TOT:CUM[idx]*(TOT/CUM[N-1]);
-  $('bv').textContent=fmt(TOT); if($('clk')) $('clk').textContent=CLK[idx]; const big=$('big'); const bo=1-ease(t,e('l1')-.05,e('l1')+.3); big.style.opacity=bo;
-  big.style.transform='translateY('+(-120*ease(t,e('l1')-.05,e('l1')+.3))+'px) scale('+(1.06-.06*ease(t,0,.35))+')';
-  $$('.sb').forEach(r=>{const i=+r.dataset.i; const a=(i/N)*Math.max(.6,T.l1.d*.95); r.style.opacity=ease(t,a,a+.12);});
-  const ch=$('chart'); ch.setAttribute('opacity', ORN==='ders' ? 1-ease(t,s('l3')-.1,s('l3')+.2) : 1-ease(t,s('l3')-.1,s('l3')+.2));
-  ch.setAttribute('transform','translate(0 '+(-60*ease(t,e('l1')-.05,e('l1')+.35)*0)+')');
+  const H=Math.max(.6,T.hook.d*.95), p=ease(t,0,H), idx=Math.min(N-1,Math.floor(p*(N-1)+.0001));
+  $('bv').textContent=fmt(TOT); if($('clk')) $('clk').textContent=CLK[idx];
+  const big=$('big'), bo=ease(t,e('hook')-.05,e('hook')+.3); big.style.opacity=1-bo;
+  big.style.transform='translateY('+(-120*bo)+'px) scale('+(1.06-.06*ease(t,0,.35))+')';
+  $$('.sb').forEach(r=>{const i=+r.dataset.i; const a=(i/N)*H; r.style.opacity=ease(t,a,a+.12);});
+  const nxt=ORN==='ders'?'casc':'ai';
+  $('chart').setAttribute('opacity',1-ease(t,s(nxt)-.1,s(nxt)+.2));
   if(ORN==='ders'){
-    $('pl').style.strokeDasharray=1; $('pl').style.strokeDashoffset=1-ease(t,s('l2'),e('l2'));
-    $$('.pd').forEach(c=>{const i=+c.dataset.i; const a=s('l2')+(i/N)*T.l2.d; c.style.opacity=ease(t,a,a+.1);});
-    const cg=$('casc'); cg.setAttribute('opacity',ease(t,s('l3')-.1,s('l3')+.2)*(1-ease(t,e('l3')+.05,e('l3')+.3)));
-    const ys=[760,930,1100], dur=T.l3.d; let by=690;
-    for(let k=0;k<3;k++){const a=s('l3')+.15+k*dur*.28; const b=a+dur*.22; if(t>=a) by=(k?ys[k-1]:690)+(ys[k]-(k?ys[k-1]:690))*ease(t,a,b);
-      $$('.boom')[k].setAttribute('opacity',ease(t,b,b+.1)); }
+    $('pl').style.strokeDasharray=1; $('pl').style.strokeDashoffset=1-ease(t,s('mech'),e('mech'));
+    $$('.pd').forEach(c=>{const i=+c.dataset.i; const a=s('mech')+(i/N)*T.mech.d; c.style.opacity=ease(t,a,a+.1);});
+    $('casc').setAttribute('opacity',ease(t,s('casc')-.1,s('casc')+.2)*(1-ease(t,e('casc')+.05,e('casc')+.3)));
+    const ys=[760,930,1100], dur=T.casc.d; let by=690;
+    for(let k=0;k<3;k++){const a=s('casc')+.15+k*dur*.28, b=a+dur*.22; if(t>=a) by=(k?ys[k-1]:690)+(ys[k]-(k?ys[k-1]:690))*ease(t,a,b); $$('.boom')[k].setAttribute('opacity',ease(t,b,b+.1)); }
     $('ball').setAttribute('cy',by);
   } else {
-    $('split').setAttribute('opacity',ease(t,s('l2')-.05,s('l2')+.25)*(1-ease(t,s('l3')-.1,s('l3')+.2)));
-    $('lbar').setAttribute('transform','scale('+ease(t,s('l2'),s('l2')+.6)+' 1)'); $('lbar').style.transformOrigin='110px 0';
-    const sg=$('spark'); sg.setAttribute('opacity',ease(t,s('l3')-.1,s('l3')+.2)*(1-ease(t,s('l4')-.1,s('l4')+.15)));
-    $('spl').style.strokeDasharray=1; $('spl').style.strokeDashoffset=1-ease(t,s('l3'),s('l3')+T.l3.d*.5);
-    $('bigc').setAttribute('opacity',ease(t,s('l3')+T.l3.d*.5,s('l3')+T.l3.d*.5+.25));
+    $('split').setAttribute('opacity',ease(t,s('split')-.05,s('split')+.25)*(1-ease(t,s('ai')-.1,s('ai')+.2)));
+    $('lbar').setAttribute('transform','scale('+ease(t,s('split'),s('split')+.6)+' 1)'); $('lbar').style.transformOrigin='110px 0';
   }
-  // gerçek Gogili ekranı
-  const ap=$('app'), aIn=ease(t,s('l4')-.15,s('l4')+.2), aOut=ORN==='ders'?ease(t,s('l5')-.1,s('l5')+.15):ease(t,s('l5')-.1,s('l5')+.15);
-  ap.style.opacity=aIn*(1-aOut); ap.style.transform='scale('+(0.94+.06*aIn)+')';
-  const q1=s('l4')+T.l4.d*.25, q2=s('l4')+T.l4.d*.55, q3=s('l4')+T.l4.d*.85;
-  $('i0').style.opacity=1; $('i1').style.opacity=ease(t,q1,q1+.08); $('i2').style.opacity=ease(t,q2,q2+.08); $('i3').style.opacity=ease(t,q3,q3+.15); const zm=ease(t,q3,q3+1.2); $('i3').style.transform='scale('+(1+.35*zm)+')'; $('i3').style.transformOrigin='80% 28%';
-  $('src').style.opacity=1-ease(t,s('l4')-.2,s('l4'));
-  if(ORN==='ders'){ const tk=$('take'); tk.style.opacity=ease(t,s('l5')-.05,s('l5')+.2)*(1-ease(t,s('l6')-.12,s('l6')+.05)); tk.style.transform='scale('+(1.08-.08*ease(t,s('l5')-.05,s('l5')+.4))+')'; }
-  const last=ids[ids.length-1]; $('end').style.opacity=ease(t,s(last)-.12,s(last)+.15);
+  const out=ORN==='ders'?s('take'):s('end');
+  const q1=s('ai')+T.ai.d*.2, q2=s('ai')+T.ai.d*.45, q3=s('ai')+T.ai.d*.72;
+  const ap=$('app'), aIn=ease(t,s('ai')-.15,s('ai')+.2); ap.style.opacity=aIn*(1-ease(t,q3,q3+.2)); ap.style.transform='scale('+(0.94+.06*aIn)+')';
+  $('i0').style.opacity=1; $('i1').style.opacity=ease(t,q1,q1+.08); $('i2').style.opacity=ease(t,q2,q2+.08);
+  const zm=$('zoom'), zIn=ease(t,q3,q3+.25); zm.style.opacity=zIn*(1-ease(t,out-.1,out+.15)); zm.style.transform='scale('+(0.96+.04*zIn)+')';
+  $$('.mk').forEach((g,k)=>{const a=q3+.3+k*.06; g.style.opacity=ease(t,a,a+.15);});
+  if($('hiR')){const a=q3+.6; $('hiR').style.opacity=ease(t,a,a+.2);}
+  $('src').style.opacity=1-ease(t,s('ai')-.2,s('ai'));
+  if(ORN==='ders'){ const tk=$('take'); tk.style.opacity=ease(t,s('take')-.05,s('take')+.2)*(1-ease(t,s('end')-.12,s('end')+.05)); tk.style.transform='scale('+(1.08-.08*ease(t,s('take')-.05,s('take')+.4))+')'; }
+  $('end').style.opacity=ease(t,s('end')-.12,s('end')+.15);
 };
 window.frame(0);
 </script></body></html>`;
@@ -304,10 +331,13 @@ try {
 const REAL = sec(mp4);
 console.log(`Video: ${mp4}, ${REAL.toFixed(1)} sn`);
 
-// önizleme panosu
-const ts = [0, 0.4, 0.8, 1.2, 1.8, S_('l2') + .5, S_('l2') + T.l2.d * .8, S_('l3') + T.l3.d * .7, S_('l4') + T.l4.d * .4, S_('l4') + T.l4.d * .95, S_('l5') + .5, DUR - .3].map(x => +Math.min(x, REAL - .05).toFixed(2));
-const W = 220, cells = ts.map((x, i) => { const f = `${OUT}/k${i}.jpg`; execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(x), '-i', mp4, '-frames:v', '1', '-vf', `scale=${W}:-2`, f]); return f; });
-execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...cells.flatMap(f => ['-i', f]), '-filter_complex', cells.map((_, i) => `[${i}]`).join('') + `hstack=inputs=${cells.length}`, '-frames:v', '1', '-q:v', '5', `${OUT}/pano.jpg`]);
+// önizleme panosu: baştan sona saniyede bir kare (sessiz kontrol için), ayrıca ilk saniye sık
+const ts = [0, .25, .5, .75, ...[...Array(Math.ceil(REAL))].map((_, i) => i + 1)].filter(x => x < REAL - .05);
+const W = 180, cells = ts.map((x, i) => { const f = `${OUT}/k${i}.jpg`; execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(x), '-i', mp4, '-frames:v', '1', '-vf', `scale=${W}:-2`, f]); return f; });
+const cols = Math.ceil(cells.length / 2), rows = [cells.slice(0, cols), cells.slice(cols)];
+while (rows[1].length < cols) rows[1].push(cells[0]);
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...rows.flat().flatMap(f => ['-i', f]), '-filter_complex',
+  rows.map((r, j) => r.map((_, i) => `[${j * cols + i}]`).join('') + `hstack=inputs=${cols}[r${j}]`).join(';') + ';[r0][r1]vstack=inputs=2', '-frames:v', '1', '-q:v', '5', `${OUT}/pano.jpg`]);
 const pb = (await readFile(`${OUT}/pano.jpg`)).toString('base64');
 console.log('PANO-BASLA', JSON.stringify(ts)); for (let i = 0; i < pb.length; i += 4000) console.log('P:' + pb.slice(i, i + 4000)); console.log('PANO-BITTI');
 
