@@ -1,0 +1,19 @@
+name: Strateji örneği
+# Yalnız feat/ornek-strateji dalında: yeni stratejinin örnek videoları (likidasyon dersi, piyasa röntgeni).
+# main'e birleştirilmeyecek; günlük akışa dokunmaz.
+on:
+  push:
+    branches: [feat/ornek-strateji]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env: { OPENROUTER_KEY: '${{ secrets.OPENROUTER_KEY }}' }
+        run: node tools/ornek-dene.mjs
