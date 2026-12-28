@@ -100,7 +100,7 @@ async function appShots() {
       "if (/[?&]test=1/.test(location.search)) window.__geo = (hl) => { const r = base.getBoundingClientRect(), inView = i => { const x = xOf(i); return x >= 0 && x <= pw; };" +
       " const marks = []; for (const ir of indOut) { if (ir.err) continue; for (const i of ir.marks) if (inView(i)) marks.push({ x: r.left + xOf(i), y: r.top + yOf(bars[i].high) - 8, t: bars[i].time }); }" +
       " const lv = aio.filter(o => o.k === 'lv').map(o => ({ name: o.name, p: o.p, y: r.top + yOf(o.p), up: /Direnç/.test(o.name) }));" +
-      " let hi = null; if (hl) { const i = bars.findIndex(b => b.time === hl || b.time * 1000 === hl); if (i >= 0 && inView(i)) hi = { x: r.left + xOf(i), yH: r.top + yOf(bars[i].high), yL: r.top + yOf(bars[i].low), bw: view.bw }; }" +
+      " let hi = null; if (hl) { const i = bars.findIndex(b => b.time * 1000 === hl || (b.time - 10800) * 1000 === hl); if (i >= 0 && inView(i)) hi = { x: r.left + xOf(i), yH: r.top + yOf(bars[i].high), yL: r.top + yOf(bars[i].low), bw: view.bw }; }" +
       " return { canvas: { top: r.top, left: r.left, width: r.width, height: r.height }, pw, marks, lv, hi }; };\nif (/[?&]test=1/.test(location.search)) window.__tfa");
     if (!appSrc.includes('window.__geo')) throw new Error('app.html test satırı bulunamadı');
     await page.route(/\/app\.html(\?|$)/, r => r.fulfill({ headers: { 'content-type': 'text/html; charset=utf-8' }, body: appSrc }));
@@ -157,7 +157,7 @@ const LL = LINES.map(([say, show, role]) => ({ id: role, say, show }));
 let t = 0.05;
 for (const L of LL) {
   L.f = `${OUT}/${L.id}.mp3`; let v = await tts(KEY, L.say, { model, voice }); if (!v.audio) v = await tts(KEY, L.say, { model, voice });
-  if (!v.audio) throw new Error('Seslendirme üretilemedi: ' + v.why); await writeFile(L.f, v.audio); L.d = sec(L.f); L.at = t; t += L.d + 0.08 + (L.id === 'ai' ? 1.5 : 0);
+  if (!v.audio) throw new Error('Seslendirme üretilemedi: ' + v.why); await writeFile(L.f, v.audio); L.d = sec(L.f); L.at = t; t += L.d + 0.08 + (L.id === 'ai' ? (ORNEK === 'ders' ? 1.2 : 0.9) : 0);
 }
 const DUR = +(LL.at(-1).at + LL.at(-1).d + 0.6).toFixed(2), FR = Math.ceil(DUR * PROMO.fps);
 const T = Object.fromEntries(LL.map(L => [L.id, { at: +L.at.toFixed(2), d: +L.d.toFixed(2) }]));
