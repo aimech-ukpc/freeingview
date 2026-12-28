@@ -80,7 +80,7 @@ if (ORNEK === 'ders') {
   LINES = [
     [`Son yirmi dört saatte ${mil(L + S)} milyon dolarlık pozisyon zorla kapandı.`, `24 saatte <b>${mil(L + S)} milyon $</b> zorla kapandı.`],
     split,
-    [`Bitcoin yirmi dört saatte ${chW}. En büyük tek kapanma ${trN(big[5] / 1e6)} milyon dolar, ${base} ${side}.`, `BTC 24 saatte <b>%${trN(ch)}</b> · en büyük tek kapanma <b>${trN(big[5] / 1e6)} milyon $</b>`],
+    [`Bitcoin ${chW}. En büyük tek kapanma ${trN(big[5] / 1e6)} milyon dolar.`, `BTC <b>%${trN(Math.abs(ch))} ${ch < 0 ? 'düştü' : 'yükseldi'}</b> · en büyük tek kapanma <b>${trN(big[5] / 1e6)} milyon $</b>`],
     ['Grafiğe yazdım: destek ve direnç seviyelerini çiz.', 'Grafiğe yazdım: <b>destek ve direnci çiz.</b>'],
     ['Yarın sabah yeni röntgen. Takip et.', '']];
   APP = { bars, tf: '1h', q: 'destek ve direnç seviyelerini çiz', need: 'levels' };
@@ -202,7 +202,7 @@ if (ORNEK === 'ders') {
   const sp = b24.map((b, i) => [X0 + i * (X1 - X0) / 24, SY0 + (pmx - b[4]) / (pmx - pmn) * (SY1 - SY0)]);
   const spark = `<g id="spark" opacity="0"><path id="spl" d="${sp.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')}" pathLength="1" fill="none" stroke="${D.ch < 0 ? '#F0475A' : '#19C37D'}" stroke-width="8" stroke-linejoin="round"/>
     <text x="${X0}" y="${SY0 - 50}" class="lg">BTC · son 24 saat · saatlik kapanış</text>
-    <text x="${X1}" y="${SY0 - 50}" text-anchor="end" class="chip" fill="${D.ch < 0 ? '#F0475A' : '#19C37D'}">%${trN(D.ch)}</text>
+    <text x="${X1}" y="${SY0 - 50}" text-anchor="end" class="chip" fill="${D.ch < 0 ? '#F0475A' : '#19C37D'}">${D.ch < 0 ? '−' : '+'}%${trN(Math.abs(D.ch))}</text>
     <g id="bigc" opacity="0"><rect x="${X0}" y="${SY1 + 70}" width="${X1 - X0}" height="150" rx="28" fill="#121A24" stroke="#F5B30188" stroke-width="3"/>
      <text x="${X0 + 40}" y="${SY1 + 132}" class="lg">En büyük tek kapanma</text>
      <text x="${X0 + 40}" y="${SY1 + 190}" class="bigv">${trN(D.big[5] / 1e6)} milyon $ · ${D.big[2]} ${D.big[3]}</text></g></g>`;
@@ -250,6 +250,7 @@ const $=i=>document.getElementById(i),$$=q=>[...document.querySelectorAll(q)],cl
  ease=(t,a,b)=>{const p=cl((t-a)/(b-a));return p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2},s=k=>T[k].at,e=k=>T[k].at+T[k].d;
 const fmt=v=>(v/1e6).toLocaleString('tr-TR',{minimumFractionDigits:TOT>=1e8?0:1,maximumFractionDigits:TOT>=1e8?0:1});
 window.frame=t=>{
+  $('tag').style.opacity=ease(t,3,3.4);
   const ids=Object.keys(T); let cur=ids[0]; for(const k of ids) if(t>=s(k)-.05) cur=k;
   const sb=$('sub'); const txt=SUB[cur]||''; if(sb.dataset.k!==cur){sb.innerHTML=txt;sb.dataset.k=cur;}
   sb.style.opacity=txt?1:0; sb.style.transform='translateY('+(18*(1-ease(t,s(cur)-.05,s(cur)+.2)))+'px)';
