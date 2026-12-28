@@ -96,6 +96,14 @@ async function appShots() {
   try {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
     const page = await ctx.newPage(), H = { 'access-control-allow-origin': '*' }, step = tf === '1m' ? 60e3 : 3600e3;
+    const appSrc = (await readFile(new URL('app.html', root), 'utf8')).replace("if (/[?&]test=1/.test(location.search)) window.__tfa",
+      "if (/[?&]test=1/.test(location.search)) window.__geo = (hl) => { const r = base.getBoundingClientRect(), inView = i => { const x = xOf(i); return x >= 0 && x <= pw; };" +
+      " const marks = []; for (const ir of indOut) { if (ir.err) continue; for (const i of ir.marks) if (inView(i)) marks.push({ x: r.left + xOf(i), y: r.top + yOf(bars[i].high) - 8, t: bars[i].time }); }" +
+      " const lv = aio.filter(o => o.k === 'lv').map(o => ({ name: o.name, p: o.p, y: r.top + yOf(o.p), up: /Direnç/.test(o.name) }));" +
+      " let hi = null; if (hl) { const i = bars.findIndex(b => b.time === hl || b.time * 1000 === hl); if (i >= 0 && inView(i)) hi = { x: r.left + xOf(i), yH: r.top + yOf(bars[i].high), yL: r.top + yOf(bars[i].low), bw: view.bw }; }" +
+      " return { canvas: { top: r.top, left: r.left, width: r.width, height: r.height }, pw, marks, lv, hi }; };\nif (/[?&]test=1/.test(location.search)) window.__tfa");
+    if (!appSrc.includes('window.__geo')) throw new Error('app.html test satırı bulunamadı');
+    await page.route(/\/app\.html(\?|$)/, r => r.fulfill({ headers: { 'content-type': 'text/html; charset=utf-8' }, body: appSrc }));
     await page.route(/\/vendor\/supabase-js[^/]*\.js$/, r => r.abort());
     await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, async route => {
       const u = route.request().url();
@@ -135,13 +143,7 @@ async function appShots() {
     if (!ok) throw new Error('Yapay zekâ beklenen çizimi üretmedi; temsili çizim kullanılmayacak, durdum');
     await page.evaluate(() => { const o = document.querySelector('#aiOut'); if (o) o.hidden = true; }); await page.waitForTimeout(500);
     await shot('cizim');
-    geo = await page.evaluate(([hl]) => {
-      const r = document.getElementById('base').getBoundingClientRect(), inView = i => { const x = xOf(i); return x >= 0 && x <= pw; };
-      const marks = []; for (const ir of indOut) { if (ir.err) continue; for (const i of ir.marks) if (inView(i)) marks.push({ x: r.left + xOf(i), y: r.top + yOf(bars[i].high) - 8, t: bars[i].time }); }
-      const lv = aio.filter(o => o.k === 'lv').map(o => ({ name: o.name, p: o.p, y: r.top + yOf(o.p), up: /Direnç/.test(o.name) }));
-      let hi = null; if (hl) { const i = bars.findIndex(b => b.time === hl || b.time * 1000 === hl); if (i >= 0 && inView(i)) hi = { x: r.left + xOf(i), yH: r.top + yOf(bars[i].high), yL: r.top + yOf(bars[i].low), bw: view.bw }; }
-      return { canvas: { top: r.top, left: r.left, width: r.width, height: r.height }, pw, marks, lv, hi };
-    }, [APP.hl ?? 0]);
+    geo = await page.evaluate(hl => window.__geo(hl), APP.hl ?? 0);
     console.log('Ekran geometrisi:', JSON.stringify(geo));
   } finally { await browser.close(); await srv.close(); }
   return { shots, aiJson, geo };
