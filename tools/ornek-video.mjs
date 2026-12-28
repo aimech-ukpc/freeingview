@@ -49,12 +49,12 @@ if (ORNEK === 'ders') {
   TAG = ['20 SANİYEDE GRAFİK · DERS 1', `${V.gun} · ${V.saatTR} · gerçek veri`];
   SOURCE = 'Kaynak: Gogili kaydı, Binance ve Bybit zorla kapanmaları. Gerçek toplam daha büyük olabilir.';
   LINES = [
-    ['Yirmi saniyede 17,8 milyon dolarlık pozisyon zorla kapandı.', '20 saniyede <b>17,8 milyon $</b> zorla kapandı.'],
-    ['Kaldıraçlı pozisyon belli bir fiyatta zorla kapanır ve piyasaya satış olarak düşer.', 'Zorla kapanan pozisyon <b>satış</b> olarak düşer.'],
-    ['Bu satış fiyatı bir alt kademeye iter. Oradakiler de kapanır.', 'Satış fiyatı <b>bir alt kademeye</b> iter.'],
-    ['Grafiğe yazdım: hacmi ortalamanın üç katını geçen mumları işaretle.', 'Grafiğe yazdım: <b>hacmi 3 katı</b> olan mumları işaretle.'],
-    ['Düşüş, kaldıraç kademelerine çarptıkça kendini büyütür.', 'Düşüş, kaldıraca çarptıkça <b>kendini büyütür.</b>'],
-    ['Sıradaki ders: zirvede zayıf alım. Takip et.', '']];
+    ['Yirmi saniyede 17,8 milyon dolar zorla kapandı.', '20 saniyede <b>17,8 milyon $</b> zorla kapandı.'],
+    ['Zorla kapanan pozisyon, piyasaya satış olarak düşer.', 'Zorla kapanan pozisyon <b>satış</b> olarak düşer.'],
+    ['Satış fiyatı bir alt kademeye iter, oradakiler de kapanır.', 'Satış fiyatı <b>bir alt kademeye</b> iter.'],
+    ['Grafiğe yazdım: hacmi üç katı olan mumları işaretle.', 'Grafiğe yazdım: <b>hacmi 3 katı</b> olan mumları işaretle.'],
+    ['Düşüş, kaldıraca çarptıkça kendini büyütür.', ''],
+    ['Sıradaki ders: zirvede zayıf alım.', '']];
   APP = { bars, tf: '1m', q: 'hacmi son 20 mum ortalamasının 3 katını geçen mumları işaretle', need: 'marks' };
   CAP = [`20 saniyede ${mil(w.usd)} milyon dolarlık pozisyon zorla kapandı. Likidasyon zinciri nasıl işler? 20 Saniyede Grafik, ders 1`,
     `${V.gun}, ${V.saatTR}: ${w.parite} paritede ${w.adet.toLocaleString('tr-TR')} long pozisyon 20 saniyede kapandı. Rakamlar Gogili'nin kaydından.`,
@@ -148,7 +148,7 @@ const LL = LINES.map(([say, show], i) => ({ id: 'l' + (i + 1), say, show }));
 let t = 0.05;
 for (const L of LL) {
   L.f = `${OUT}/${L.id}.mp3`; let v = await tts(KEY, L.say, { model, voice }); if (!v.audio) v = await tts(KEY, L.say, { model, voice });
-  if (!v.audio) throw new Error('Seslendirme üretilemedi: ' + v.why); await writeFile(L.f, v.audio); L.d = sec(L.f); L.at = t; t += L.d + 0.14;
+  if (!v.audio) throw new Error('Seslendirme üretilemedi: ' + v.why); await writeFile(L.f, v.audio); L.d = sec(L.f); L.at = t; t += L.d + 0.08;
 }
 const DUR = +(LL.at(-1).at + LL.at(-1).d + 0.6).toFixed(2), FR = Math.ceil(DUR * PROMO.fps);
 const T = Object.fromEntries(LL.map(L => [L.id, { at: +L.at.toFixed(2), d: +L.d.toFixed(2) }]));
@@ -173,8 +173,8 @@ const X0 = 110, X1 = 970;
 let VIS = '', SCRIPT = '';
 if (ORNEK === 'ders') {
   // saniye saniye gerçek kapanmalar (çubuk) ve BTC kapanma fiyatı (nokta)
-  const sv = D.V.saniye, n = sv.length, maxU = Math.max(...sv.map(s => s[1])), PX = sv.filter(s => s[2]).map(s => s[2]);
-  const pHi = 49720, pLo = 49100, Y0 = 620, Y1 = 1180, bw = (X1 - X0) / n;
+  const sv = D.V.saniye.filter(x => x[0] >= '13:33:19' && x[0] <= '13:33:42'), n = sv.length, maxU = Math.max(...sv.map(s => s[1])), PX = sv.filter(s => s[2]).map(s => s[2]);
+  const pHi = 49720, pLo = 49100, Y0 = 780, Y1 = 1290, bw = (X1 - X0) / n;
   const bx = i => X0 + i * bw + bw * .12, by = u => Y1 - (u / maxU) * (Y1 - Y0 - 60), py = p => Y0 + 20 + (pHi - p) / (pHi - pLo) * (Y1 - Y0 - 120);
   let cum = 0; const cumArr = sv.map(s => (cum += s[1]));
   const bars = sv.map((s, i) => `<rect class="sb" data-i="${i}" x="${bx(i).toFixed(1)}" width="${(bw * .76).toFixed(1)}" y="${by(s[1]).toFixed(1)}" height="${(Y1 - by(s[1])).toFixed(1)}" rx="5" fill="#F0475A"/>`).join('');
@@ -182,7 +182,7 @@ if (ORNEK === 'ders') {
   const pline = `<path id="pl" d="${pts.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')}" pathLength="1" fill="none" stroke="#22D3EE" stroke-width="7" stroke-linejoin="round"/>` +
     pts.map(p => `<circle class="pd" data-i="${p[2]}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="9" fill="#22D3EE"/>`).join('');
   const axis = [49700, 49500, 49300, 49100].map(p => `<text x="${X1 + 8}" y="${py(p) + 10}" class="ax">${p.toLocaleString('tr-TR')}</text><line x1="${X0}" x2="${X1}" y1="${py(p)}" y2="${py(p)}" stroke="#ffffff14" stroke-width="2"/>`).join('');
-  const sLbl = [0, 5, 10, 15, 20, 25].map(i => `<text x="${bx(i) + bw * .38}" y="${Y1 + 42}" text-anchor="middle" class="ax">${sv[i][0].slice(3)}</text>`).join('');
+  const sLbl = [1, 6, 11, 16, 21].map(i => `<text x="${bx(i) + bw * .38}" y="${Y1 + 42}" text-anchor="middle" class="ax">${sv[i][0].slice(3)}</text>`).join('');
   // temsili kademeler
   const lv = [['50x', 760], ['20x', 930], ['10x', 1100]];
   const casc = `<g id="casc" opacity="0"><text x="540" y="640" text-anchor="middle" class="tmp">TEMSİLİ</text>
@@ -193,12 +193,12 @@ if (ORNEK === 'ders') {
     <text x="${X0}" y="${Y0 - 30}" class="lg"><tspan fill="#F0475A">■</tspan> saniyede zorla kapanan long $ · <tspan fill="#22D3EE">●</tspan> BTC kapanma fiyatı</text></g>${casc}`;
   SCRIPT = `const CUM=${JSON.stringify(cumArr)},N=${n},TOT=${D.V.pencere.usd},CLK=${JSON.stringify(sv.map(x => (+x[0].slice(0, 2) + 3) + x[0].slice(2)))};`;
 } else {
-  const ser = D.ser, n = ser.length, mx = Math.max(...ser.map(s => s[1][0] + s[1][1])), Y0 = 640, Y1 = 1080, bw = (X1 - X0) / n;
+  const ser = D.ser, n = ser.length, mx = Math.max(...ser.map(s => s[1][0] + s[1][1])), Y0 = 800, Y1 = 1220, bw = (X1 - X0) / n;
   let cum = 0; const cumArr = ser.map(s => (cum += s[1][0] + s[1][1]));
   const bars = ser.map((s, i) => { const x = X0 + i * bw, hl = (s[1][0] / mx) * (Y1 - Y0), hs = (s[1][1] / mx) * (Y1 - Y0);
     return `<g class="sb" data-i="${i}"><rect x="${x.toFixed(1)}" y="${(Y1 - hl).toFixed(1)}" width="${(bw * .8).toFixed(1)}" height="${hl.toFixed(1)}" fill="#F0475A"/><rect x="${x.toFixed(1)}" y="${(Y1 - hl - hs).toFixed(1)}" width="${(bw * .8).toFixed(1)}" height="${hs.toFixed(1)}" fill="#19C37D"/></g>`; }).join('');
   const hrs = [0, 6, 12, 18].map(h => { const i = Math.round(n * h / 24); return i < n ? `<text x="${X0 + i * bw}" y="${Y1 + 42}" class="ax">${trTime(ser[i][0] * 1000)}</text>` : ''; }).join('');
-  const b24 = D.bars.slice(-25), pmx = Math.max(...b24.map(b => b[2])), pmn = Math.min(...b24.map(b => b[3])), SY0 = 700, SY1 = 1060;
+  const b24 = D.bars.slice(-25), pmx = Math.max(...b24.map(b => b[2])), pmn = Math.min(...b24.map(b => b[3])), SY0 = 560, SY1 = 980;
   const sp = b24.map((b, i) => [X0 + i * (X1 - X0) / 24, SY0 + (pmx - b[4]) / (pmx - pmn) * (SY1 - SY0)]);
   const spark = `<g id="spark" opacity="0"><path id="spl" d="${sp.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')}" pathLength="1" fill="none" stroke="${D.ch < 0 ? '#F0475A' : '#19C37D'}" stroke-width="8" stroke-linejoin="round"/>
     <text x="${X0}" y="${SY0 - 50}" class="lg">BTC · son 24 saat · saatlik kapanış</text>
@@ -206,8 +206,8 @@ if (ORNEK === 'ders') {
     <g id="bigc" opacity="0"><rect x="${X0}" y="${SY1 + 70}" width="${X1 - X0}" height="150" rx="28" fill="#121A24" stroke="#F5B30188" stroke-width="3"/>
      <text x="${X0 + 40}" y="${SY1 + 132}" class="lg">En büyük tek kapanma</text>
      <text x="${X0 + 40}" y="${SY1 + 190}" class="bigv">${trN(D.big[5] / 1e6)} milyon $ · ${D.big[2]} ${D.big[3]}</text></g></g>`;
-  const split = `<g id="split" opacity="0"><rect x="${X0}" y="1170" width="${X1 - X0}" height="70" rx="35" fill="#19C37D"/><rect id="lbar" x="${X0}" y="1170" width="${(X1 - X0) * D.lp / 100}" height="70" rx="35" fill="#F0475A"/>
-    <text x="${X0 + 30}" y="1220" class="spl">long %${D.lp}</text><text x="${X1 - 30}" y="1220" text-anchor="end" class="spl">short %${D.sp}</text></g>`;
+  const split = `<g id="split" opacity="0"><rect x="${X0}" y="620" width="${X1 - X0}" height="70" rx="35" fill="#19C37D"/><rect id="lbar" x="${X0}" y="620" width="${(X1 - X0) * D.lp / 100}" height="70" rx="35" fill="#F0475A"/>
+    <text x="${X0 + 30}" y="670" class="spl">long %${D.lp}</text><text x="${X1 - 30}" y="670" text-anchor="end" class="spl">short %${D.sp}</text></g>`;
   VIS = `<g id="chart">${bars}${hrs}<text x="${X0}" y="${Y0 - 40}" class="lg"><tspan fill="#F0475A">■</tspan> long kapanma · <tspan fill="#19C37D">■</tspan> short kapanma · ${D.bucket} dk'lık dilimler</text></g>${split}${spark}`;
   SCRIPT = `const CUM=${JSON.stringify(cumArr)},N=${n},TOT=${D.L + D.S},CLK=[];`;
 }
@@ -221,8 +221,8 @@ svg{position:absolute;inset:0}
 .lvk{font:800 44px 'JetBrains Mono';fill:#F5B301}.sat{font:800 40px Outfit;fill:#F0475A}.chip{font:800 54px 'JetBrains Mono'}.bigv{font:800 46px 'JetBrains Mono';fill:#E6EDF3}.spl{font:800 34px Outfit;fill:#0B0F14}
 #tag{position:absolute;left:60px;top:90px;right:60px}#tag .a{font:800 34px Outfit;letter-spacing:4px;background:linear-gradient(90deg,#22D3EE,#19C37D);-webkit-background-clip:text;color:transparent}
 #tag .b{font:600 30px Inter;color:#8B98A9;margin-top:8px}
-#big{position:absolute;left:0;right:0;top:250px;text-align:center}
-#big .v{font:800 210px 'JetBrains Mono';letter-spacing:-6px;line-height:1;color:#F0475A;text-shadow:0 0 60px #F0475A55}
+#big{position:absolute;left:0;right:0;top:220px;text-align:center}
+#big .v{font:800 200px 'JetBrains Mono';letter-spacing:-6px;line-height:1;color:#F0475A;text-shadow:0 0 60px #F0475A55}
 #big .clk{font:800 56px 'JetBrains Mono';color:#22D3EE;margin-top:14px}#big .u{font:800 64px Outfit;margin-top:6px}#big .s{font:600 36px Inter;color:#8B98A9;margin-top:10px}
 #sub{position:absolute;left:70px;right:70px;bottom:430px;text-align:center;font:700 62px/1.18 Outfit;text-shadow:0 4px 18px #000}
 #sub b{color:#F5B301;font-weight:800}
@@ -279,7 +279,7 @@ window.frame=t=>{
   const ap=$('app'), aIn=ease(t,s('l4')-.15,s('l4')+.2), aOut=ORN==='ders'?ease(t,s('l5')-.1,s('l5')+.15):ease(t,s('l5')-.1,s('l5')+.15);
   ap.style.opacity=aIn*(1-aOut); ap.style.transform='scale('+(0.94+.06*aIn)+')';
   const q1=s('l4')+T.l4.d*.25, q2=s('l4')+T.l4.d*.55, q3=s('l4')+T.l4.d*.85;
-  $('i0').style.opacity=1; $('i1').style.opacity=ease(t,q1,q1+.08); $('i2').style.opacity=ease(t,q2,q2+.08); $('i3').style.opacity=ease(t,q3,q3+.15);
+  $('i0').style.opacity=1; $('i1').style.opacity=ease(t,q1,q1+.08); $('i2').style.opacity=ease(t,q2,q2+.08); $('i3').style.opacity=ease(t,q3,q3+.15); const zm=ease(t,q3,q3+1.2); $('i3').style.transform='scale('+(1+.35*zm)+')'; $('i3').style.transformOrigin='80% 28%';
   $('src').style.opacity=1-ease(t,s('l4')-.2,s('l4'));
   if(ORN==='ders'){ const tk=$('take'); tk.style.opacity=ease(t,s('l5')-.05,s('l5')+.2)*(1-ease(t,s('l6')-.12,s('l6')+.05)); tk.style.transform='scale('+(1.08-.08*ease(t,s('l5')-.05,s('l5')+.4))+')'; }
   const last=ids[ids.length-1]; $('end').style.opacity=ease(t,s(last)-.12,s(last)+.15);
