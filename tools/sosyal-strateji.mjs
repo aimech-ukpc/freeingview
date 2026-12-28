@@ -79,11 +79,11 @@ if (TUR === 'likidasyon') {
   TAG = ['20 SANİYEDE GRAFİK · DERS 2', '26 Aralık 2026 · 13:50 · BTC 5 dk · gerçek veri'];
   SOURCE = "Kaynak: Binance BTCUSDT 5 dakikalık mumları; CVD Gogili'nin hesabı (agresif alış − agresif satış).";
   LINES = [
-    ['Fiyat yeni zirve yaptı. Ama agresif alım zirve yapmadı.', 'Fiyat <b>yeni zirve</b> yaptı, agresif alım <b>yapmadı.</b>', 'hook'],
-    ['CVD, piyasa emriyle alınanla satılanın farkını toplar.', '<b>CVD:</b> piyasa emriyle alınan − satılan', 'mech'],
-    [`Fiyat önceki zirveyi ${dP} dolar geçti. CVD ${dC} BTC geride kaldı.`, `Fiyat <b>+${dP} $</b> · CVD <b>−${dC} BTC</b>`, 'comp'],
-    ['Grafiğe yazdım: fiyat zirve yapıp CVD yapmazsa işaretle.', 'Grafiğe yazdım: <b>fiyat zirve yapıp CVD yapmazsa</b> işaretle.', 'ai'],
-    ['Her salı, perşembe ve cumartesi yeni ders.', '', 'end']];
+    ['Fiyat yeni zirve yaptı, agresif alım yapmadı.', 'Fiyat <b>yeni zirve</b> yaptı, agresif alım <b>yapmadı.</b>', 'hook'],
+    ['CVD, piyasa emriyle alım ve satımın farkıdır.', '<b>CVD:</b> piyasa emriyle alınan − satılan', 'mech'],
+    [`Fiyat ${dP} dolar yukarıda, CVD ${dC} BTC geride.`, `Fiyat <b>+${dP} $</b> · CVD <b>−${dC} BTC</b>`, 'comp'],
+    ['Grafiğe yazdım: zirve yapıp CVD yapmazsa işaretle.', 'Grafiğe yazdım: <b>fiyat zirve yapıp CVD yapmazsa</b> işaretle.', 'ai'],
+    ['Her salı, perşembe, cumartesi yeni ders.', '', 'end']];
   APP = { bars, tf: '5m', q: 'fiyat son 20 mumun zirvesini geçip CVD geçmezse işaretle', need: 'marks', hl: TGT, hlLabel: ['13:50 mumu', 'zirvede zayıf alım'] };
   CAP = ['Fiyat yeni zirve yaptı ama agresif alım yapmadı. Grafikte buna ne denir? 20 Saniyede Grafik, ders 2',
     `26 Aralık 13:50, BTC 5 dakikalık: fiyat önceki zirveyi ${dP} dolar geçti, CVD ${dC} BTC geride kaldı. Mumlar Binance'ten, CVD Gogili'nin hesabı.`,
@@ -133,7 +133,7 @@ async function appShots() {
       "if (/[?&]test=1/.test(location.search)) window.__geo = (hl) => { const r = base.getBoundingClientRect(), inView = i => { const x = xOf(i); return x >= 0 && x <= pw; };" +
       " const marks = []; for (const ir of indOut) { if (ir.err) continue; for (const i of ir.marks) if (inView(i)) marks.push({ x: r.left + xOf(i), y: r.top + yOf(bars[i].high) - 8, t: bars[i].time }); }" +
       " const lv = aio.filter(o => o.k === 'lv').map(o => ({ name: o.name, p: o.p, y: r.top + yOf(o.p), up: /Direnç/.test(o.name) }));" +
-      " let hi = null; if (hl) { const i = bars.findIndex(b => b.time * 1000 === hl || (b.time - 10800) * 1000 === hl); if (i >= 0 && inView(i)) hi = { x: r.left + xOf(i), yH: r.top + yOf(bars[i].high), yL: r.top + yOf(bars[i].low), bw: view.bw }; }" +
+      " let hi = null; if (hl) { let i = bars.findIndex(b => (b.time - 10800) * 1000 === hl); if (i < 0) i = bars.findIndex(b => b.time * 1000 === hl); if (i >= 0 && inView(i)) hi = { x: r.left + xOf(i), yH: r.top + yOf(bars[i].high), yL: r.top + yOf(bars[i].low), bw: view.bw }; }" +
       " return { canvas: { top: r.top, left: r.left, width: r.width, height: r.height }, pw, marks, lv, hi }; };\nif (/[?&]test=1/.test(location.search)) window.__tfa");
     if (!appSrc.includes('window.__geo')) throw new Error('app.html test satırı bulunamadı');
     await page.route(/\/app\.html(\?|$)/, r => r.fulfill({ headers: { 'content-type': 'text/html; charset=utf-8' }, body: appSrc }));
@@ -238,8 +238,8 @@ if (TUR === 'likidasyon') {
   // son 41 mum: üstte fiyat (gerçek mumlar), altta CVD; önceki zirveler ve 13:50 mumu
   const W = 41, a0 = D.i - W + 1, B = D.bars.slice(a0), C = D.cvd.slice(a0), n = B.length, bw = (X1 - X0) / n, cx = k => X0 + k * bw + bw / 2;
   const pHi = Math.max(...B.map(b => b[2])), pLo = Math.min(...B.map(b => b[3])), PY0 = 660, PY1 = 1000, py = v => PY0 + (pHi - v) / (pHi - pLo) * (PY1 - PY0);
-  const cHi = Math.max(...C), cLo = Math.min(...C), CY0 = 1080, CY1 = 1210, cy = v => CY0 + (cHi - v) / (cHi - cLo) * (CY1 - CY0);
-  const dl = B.map(b => 2 * b[6] - b[5]), dMax = Math.max(...dl.map(Math.abs)), DZ = 1262, dh = v => v / dMax * 34;
+  const cHi = Math.max(...C), cLo = Math.min(...C), CY0 = 1120, CY1 = 1230, cy = v => CY0 + (cHi - v) / (cHi - cLo) * (CY1 - CY0);
+  const dl = B.map(b => 2 * b[6] - b[5]), dMax = Math.max(...dl.map(Math.abs)), DZ = 1285, dh = v => v / dMax * 40;
   const cand = B.map((b, k) => { const up = b[4] >= b[1], col = up ? '#19C37D' : '#F0475A', top = py(Math.max(b[1], b[4])), h = Math.max(3, Math.abs(py(b[1]) - py(b[4])));
     return `<g class="sb" data-i="${k}"><line x1="${cx(k).toFixed(1)}" x2="${cx(k).toFixed(1)}" y1="${py(b[2]).toFixed(1)}" y2="${py(b[3]).toFixed(1)}" stroke="${col}" stroke-width="3"/><rect x="${(cx(k) - bw * .34).toFixed(1)}" y="${top.toFixed(1)}" width="${(bw * .68).toFixed(1)}" height="${h.toFixed(1)}" fill="${col}"/></g>`; }).join('');
   const cpath = `<path id="zc" d="${C.map((v, k) => (k ? 'L' : 'M') + cx(k).toFixed(1) + ' ' + cy(v).toFixed(1)).join(' ')}" pathLength="1" fill="none" stroke="#22D3EE" stroke-width="7" stroke-linejoin="round"/>`;
@@ -285,7 +285,7 @@ const zx = x => (x * K).toFixed(1), zy = y => ((y - cropTop) * K).toFixed(1);
 let OVL = '<svg style="position:absolute;left:0;top:' + (cropTop * K).toFixed(0) + 'px" width="' + ZW + '" height="' + ZH + '" viewBox="0 ' + (cropTop * K).toFixed(0) + ' ' + ZW + ' ' + ZH + '">';
 if (ORNEK === 'ders') {
   for (const m of geo.marks) OVL += `<g class="mk"><path d="M${zx(m.x)} ${(m.y * K).toFixed(1)} l-22 -34 h44 z" fill="#F5B301" stroke="#0B0F14" stroke-width="4"/></g>`;
-  const m33 = geo.marks.find(m => (m.t - 10800) * 1000 === APP.hl || m.t * 1000 === APP.hl);
+  const m33 = geo.marks.find(m => (m.t - 10800) * 1000 === APP.hl) ?? geo.marks.find(m => m.t * 1000 === APP.hl);
   if (m33 && !geo.hi) geo.hi = { x: m33.x, yH: m33.y + 8, yL: m33.y + 8 + 90 };
   if (geo.hi) { const cx = geo.hi.x * K, cy = (geo.hi.yH + geo.hi.yL) / 2 * K, ry = Math.max(70, (geo.hi.yL - geo.hi.yH) / 2 * K + 40);
     OVL += `<g id="hiR"><ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="58" ry="${ry.toFixed(1)}" fill="none" stroke="#F5B301" stroke-width="8"/>
