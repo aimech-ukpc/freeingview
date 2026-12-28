@@ -80,10 +80,10 @@ if (TUR === 'likidasyon') {
   SOURCE = "Kaynak: Binance BTCUSDT 5 dakikalık mumları; CVD Gogili'nin hesabı (agresif alış − agresif satış).";
   LINES = [
     ['Fiyat yeni zirve yaptı, agresif alım yapmadı.', 'Fiyat <b>yeni zirve</b> yaptı, agresif alım <b>yapmadı.</b>', 'hook'],
-    ['CVD, piyasa emriyle alım ve satımın farkıdır.', '<b>CVD:</b> piyasa emriyle alınan − satılan', 'mech'],
+    ['CVD: piyasa emriyle alım eksi satım.', '<b>CVD:</b> piyasa emriyle alınan − satılan', 'mech'],
     [`Fiyat ${dP} dolar yukarıda, CVD ${dC} BTC geride.`, `Fiyat <b>+${dP} $</b> · CVD <b>−${dC} BTC</b>`, 'comp'],
     ['Grafiğe yazdım: zirve yapıp CVD yapmazsa işaretle.', 'Grafiğe yazdım: <b>fiyat zirve yapıp CVD yapmazsa</b> işaretle.', 'ai'],
-    ['Her salı, perşembe, cumartesi yeni ders.', '', 'end']];
+    ['Takip et.', '', 'end']];
   APP = { bars, tf: '5m', q: 'fiyat son 20 mumun zirvesini geçip CVD geçmezse işaretle', need: 'marks', hl: TGT, hlLabel: ['13:50 mumu', 'zirvede zayıf alım'] };
   CAP = ['Fiyat yeni zirve yaptı ama agresif alım yapmadı. Grafikte buna ne denir? 20 Saniyede Grafik, ders 2',
     `26 Aralık 13:50, BTC 5 dakikalık: fiyat önceki zirveyi ${dP} dolar geçti, CVD ${dC} BTC geride kaldı. Mumlar Binance'ten, CVD Gogili'nin hesabı.`,
