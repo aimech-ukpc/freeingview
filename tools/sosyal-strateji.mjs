@@ -1,6 +1,7 @@
 // Günlük sabah videosu, yeni strateji (Utku, 29 Aralık 2026: "Yeni akışa geç"). tools/sosyal.mjs 30 Aralık'tan itibaren buraya devreder.
 // ORNEK=rontgen → "Piyasa röntgeni": kayıt anındaki son 24 saatin gerçek verisi (Gogili'nin likidasyon kaydı + Binance mumları). Veri gelmezse ya da eskiyse hata verir, video üretmez.
-// ORNEK=ders, DERS=likidasyon → "20 Saniyede Grafik" dersi; dersin verisi tools/sosyal-ders-<ders>.json (gerçek kayıttan seçilmiş an).
+// ORNEK=ders, DERS=likidasyon | zayifalim → "20 Saniyede Grafik" dersi; gerçek kayıttan seçilmiş an (likidasyon: tools/sosyal-ders-likidasyon.json,
+//   zayifalim: Binance BTCUSDT 5 dk, 26 Aralık 13:50; uyumsuzluk her çalışmada veriden yeniden doğrulanır).
 // Ekrandaki her rakam gerçek veriden gelir; temsili çizimde "temsili" yazar. Gogili ekranı gerçek uygulama (app.html, dosya değişmeden),
 // yapay zekâ cevabı gerçek modelden (uygulamanın kendi talimatı ve ekran özetiyle); beklenen çizim gelmezse hata verir.
 // SEND=1 ise video ve TikTok açıklaması yalnız özel sohbete (TG_OZEL_CHAT_ID) gider; kanala gitmez.
@@ -14,7 +15,8 @@ import { DISCLAIMER } from './sosyal-lib.mjs';
 
 const env = (k, d = '') => process.env[k] || d;
 const ORNEK = env('ORNEK', 'rontgen'), DERS = env('DERS', 'likidasyon'), OUT = env('OUT', 'sosyal-cikti'), KEY = env('OPENROUTER_KEY');
-if (ORNEK === 'ders' && DERS !== 'likidasyon') throw new Error('Hazır olmayan ders: ' + DERS);
+if (ORNEK === 'ders' && !['likidasyon', 'zayifalim'].includes(DERS)) throw new Error('Hazır olmayan ders: ' + DERS);
+const TUR = ORNEK === 'rontgen' ? 'rontgen' : DERS;
 const root = new URL('..', import.meta.url), rootDir = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 await mkdir(OUT, { recursive: true });
 const sec = f => +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim();
@@ -39,7 +41,7 @@ const liqView = hours => getJson(`${SB.url}/rest/v1/rpc/liq_view`, { method: 'PO
   body: JSON.stringify({ p_hours: hours }) });
 
 let D, LINES, APP, CAP, TAG, SOURCE;
-if (ORNEK === 'ders') {
+if (TUR === 'likidasyon') {
   const V = JSON.parse(await readFile(new URL(`tools/sosyal-ders-${DERS}.json`, root), 'utf8'));
   const end = Date.parse('2026-12-27T13:50:00Z');
   const bars = await klines('BTCUSDT', '1m', 400, end - 1);
@@ -58,11 +60,35 @@ if (ORNEK === 'ders') {
     ['Satış fiyatı bir alt kademeye iter, oradakiler de kapanır.', 'Satış fiyatı <b>bir alt kademeye</b> iter.', 'casc'],
     ['Grafiğe yazdım: hacmi üç katı olan mumları işaretle.', 'Grafiğe yazdım: <b>hacmi 3 katı</b> olan mumları işaretle.', 'ai'],
     ['Her salı, perşembe ve cumartesi yeni ders.', '', 'end']];
-  APP = { bars, tf: '1m', q: 'hacmi son 20 mum ortalamasının 3 katını geçen mumları işaretle', need: 'marks', hl: Date.parse('2026-12-27T13:33:00Z') };
+  APP = { bars, tf: '1m', q: 'hacmi son 20 mum ortalamasının 3 katını geçen mumları işaretle', need: 'marks', hl: Date.parse('2026-12-27T13:33:00Z'), hlLabel: ['16:33 mumu', `hacim ${Math.round(x)} kat`] };
   CAP = [`20 saniyede ${mil(w.usd)} milyon dolarlık pozisyon zorla kapandı. Likidasyon zinciri nasıl işler? 20 Saniyede Grafik, ders 1`,
     `${V.gun}, ${V.saatTR}: ${w.parite} paritede ${w.adet.toLocaleString('tr-TR')} long pozisyon 20 saniyede kapandı. Rakamlar Gogili'nin kaydından.`,
     'Zorla kapanmaları Gogili her gün kaydediyor. Grafiğe Türkçe yaz, yapay zekâ işaretlesin. İlk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.',
     'Sen hiç likide oldun mu? Yorumlara yaz.', DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #kripto'].join('\n');
+} else if (TUR === 'zayifalim') {
+  // 26 Aralık 13:50 (TR) BTCUSDT 5 dk: kapanış son 20 mumun zirvesini geçti, CVD kendi 20 mumluk zirvesini geçemedi (uygulamanın tanımı)
+  const TGT = Date.parse('2026-12-26T10:50:00Z'), bars = await klines('BTCUSDT', '5m', 400, TGT + 5 * 60e3 - 1);
+  if (bars.at(-1)[0] !== TGT) throw new Error('13:50 mumu bulunamadı');
+  let c0 = 0; const cvd = bars.map(b => (c0 += 2 * b[6] - b[5])), i = bars.length - 1;
+  const prev = bars.slice(i - 20, i), hiP = Math.max(...prev.map(b => b[2])), jP = i - 20 + prev.findIndex(b => b[2] === hiP);
+  const prevC = cvd.slice(i - 20, i), hiC = Math.max(...prevC), jC = i - 20 + prevC.indexOf(hiC);
+  if (!(bars[i][4] > hiP && cvd[i] < hiC)) throw new Error('13:50 mumunda uyumsuzluk yok; ders üretilmedi');
+  const dP = Math.round(bars[i][4] - hiP), dC = Math.round(hiC - cvd[i]);
+  console.log(`13:50 mumu: kapanış ${bars[i][4]} > önceki zirve ${hiP} (+${dP} $) · CVD ${cvd[i].toFixed(1)} < önceki zirve ${hiC.toFixed(1)} (−${dC} BTC) · zirveler ${trTime(bars[jP][0])} / ${trTime(bars[jC][0])}`);
+  D = { bars, cvd, i, jP, jC, hiP, hiC, dP, dC };
+  TAG = ['20 SANİYEDE GRAFİK · DERS 2', '26 Aralık 2026 · 13:50 · BTC 5 dk · gerçek veri'];
+  SOURCE = "Kaynak: Binance BTCUSDT 5 dakikalık mumları; CVD Gogili'nin hesabı (agresif alış − agresif satış).";
+  LINES = [
+    ['Fiyat yeni zirve yaptı. Ama agresif alım zirve yapmadı.', 'Fiyat <b>yeni zirve</b> yaptı, agresif alım <b>yapmadı.</b>', 'hook'],
+    ['CVD, piyasa emriyle alınanla satılanın farkını toplar.', '<b>CVD:</b> piyasa emriyle alınan − satılan', 'mech'],
+    [`Fiyat önceki zirveyi ${dP} dolar geçti. CVD ${dC} BTC geride kaldı.`, `Fiyat <b>+${dP} $</b> · CVD <b>−${dC} BTC</b>`, 'comp'],
+    ['Grafiğe yazdım: fiyat zirve yapıp CVD yapmazsa işaretle.', 'Grafiğe yazdım: <b>fiyat zirve yapıp CVD yapmazsa</b> işaretle.', 'ai'],
+    ['Her salı, perşembe ve cumartesi yeni ders.', '', 'end']];
+  APP = { bars, tf: '5m', q: 'fiyat son 20 mumun zirvesini geçip CVD geçmezse işaretle', need: 'marks', hl: TGT, hlLabel: ['13:50 mumu', 'zirvede zayıf alım'] };
+  CAP = ['Fiyat yeni zirve yaptı ama agresif alım yapmadı. Grafikte buna ne denir? 20 Saniyede Grafik, ders 2',
+    `26 Aralık 13:50, BTC 5 dakikalık: fiyat önceki zirveyi ${dP} dolar geçti, CVD ${dC} BTC geride kaldı. Mumlar Binance'ten, CVD Gogili'nin hesabı.`,
+    'Alıcı-satıcı baskısını Gogili her mumda ölçüyor. Grafiğe Türkçe yaz, yapay zekâ işaretlesin. İlk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.',
+    'Sen fiyata mı bakıyorsun, akışa mı? Yorumlara yaz.', DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin'].join('\n');
 } else if (ORNEK === 'rontgen') {
   const now = Date.now(), lv = await liqView(24), bars = await klines('BTCUSDT', '1h', 400);
   const L = lv.series.reduce((a, s) => a + s[2], 0), S = lv.series.reduce((a, s) => a + s[3], 0), N = lv.series.reduce((a, s) => a + s[4], 0);
@@ -187,7 +213,7 @@ const wordmark = (await readFile(new URL('img/gogili-wordmark.svg', root), 'utf8
 const img = k => `data:image/jpeg;base64,${shots[k]}`;
 const X0 = 110, X1 = 970;
 let VIS = '', SCRIPT = '';
-if (ORNEK === 'ders') {
+if (TUR === 'likidasyon') {
   // saniye saniye gerçek kapanmalar (çubuk) ve BTC kapanma fiyatı (nokta)
   const sv = D.V.saniye.filter(x => x[0] >= '13:33:19' && x[0] <= '13:33:42'), n = sv.length, maxU = Math.max(...sv.map(s => s[1])), PX = sv.filter(s => s[2]).map(s => s[2]);
   const pHi = 49720, pLo = 49100, Y0 = 780, Y1 = 1290, bw = (X1 - X0) / n;
@@ -207,7 +233,31 @@ if (ORNEK === 'ders') {
     <circle id="ball" cx="540" cy="690" r="30" fill="#22D3EE"/></g>`;
   VIS = `<g id="chart">${axis}${bars}${pline}${sLbl}
     <text x="${X0}" y="${Y0 - 30}" class="lg"><tspan fill="#F0475A">■</tspan> saniyede zorla kapanan long $ · <tspan fill="#22D3EE">●</tspan> BTC kapanma fiyatı</text></g>${casc}`;
-  SCRIPT = `const CUM=${JSON.stringify(cumArr)},N=${n},TOT=${D.V.pencere.usd},CLK=${JSON.stringify(sv.map(x => (+x[0].slice(0, 2) + 3) + x[0].slice(2)))};`;
+  SCRIPT = `const BIGV=null,CUM=${JSON.stringify(cumArr)},N=${n},TOT=${D.V.pencere.usd},CLK=${JSON.stringify(sv.map(x => (+x[0].slice(0, 2) + 3) + x[0].slice(2)))};`;
+} else if (TUR === 'zayifalim') {
+  // son 41 mum: üstte fiyat (gerçek mumlar), altta CVD; önceki zirveler ve 13:50 mumu
+  const W = 41, a0 = D.i - W + 1, B = D.bars.slice(a0), C = D.cvd.slice(a0), n = B.length, bw = (X1 - X0) / n, cx = k => X0 + k * bw + bw / 2;
+  const pHi = Math.max(...B.map(b => b[2])), pLo = Math.min(...B.map(b => b[3])), PY0 = 660, PY1 = 1000, py = v => PY0 + (pHi - v) / (pHi - pLo) * (PY1 - PY0);
+  const cHi = Math.max(...C), cLo = Math.min(...C), CY0 = 1080, CY1 = 1210, cy = v => CY0 + (cHi - v) / (cHi - cLo) * (CY1 - CY0);
+  const dl = B.map(b => 2 * b[6] - b[5]), dMax = Math.max(...dl.map(Math.abs)), DZ = 1262, dh = v => v / dMax * 34;
+  const cand = B.map((b, k) => { const up = b[4] >= b[1], col = up ? '#19C37D' : '#F0475A', top = py(Math.max(b[1], b[4])), h = Math.max(3, Math.abs(py(b[1]) - py(b[4])));
+    return `<g class="sb" data-i="${k}"><line x1="${cx(k).toFixed(1)}" x2="${cx(k).toFixed(1)}" y1="${py(b[2]).toFixed(1)}" y2="${py(b[3]).toFixed(1)}" stroke="${col}" stroke-width="3"/><rect x="${(cx(k) - bw * .34).toFixed(1)}" y="${top.toFixed(1)}" width="${(bw * .68).toFixed(1)}" height="${h.toFixed(1)}" fill="${col}"/></g>`; }).join('');
+  const cpath = `<path id="zc" d="${C.map((v, k) => (k ? 'L' : 'M') + cx(k).toFixed(1) + ' ' + cy(v).toFixed(1)).join(' ')}" pathLength="1" fill="none" stroke="#22D3EE" stroke-width="7" stroke-linejoin="round"/>`;
+  const dbars = dl.map((v, k) => `<rect class="zd" data-i="${k}" x="${(cx(k) - bw * .3).toFixed(1)}" y="${(v > 0 ? DZ - dh(v) : DZ).toFixed(1)}" width="${(bw * .6).toFixed(1)}" height="${Math.max(1, Math.abs(dh(v))).toFixed(1)}" fill="${v > 0 ? '#19C37D' : '#F0475A'}" opacity="0"/>`).join('');
+  const kP = D.jP - a0, kC = D.jC - a0, kT = n - 1, xT = cx(kT);
+  const pill = (x, y, w, txt, col) => `<rect x="${x}" y="${y}" width="${w}" height="64" rx="32" fill="${col}"/><text x="${x + w / 2}" y="${y + 45}" text-anchor="middle" font-family="JetBrains Mono" font-weight="800" font-size="36" fill="#0B0F14">${txt}</text>`;
+  const cmp = `<g id="cmp" opacity="0">
+    <line x1="${cx(kP)}" x2="${xT + 20}" y1="${py(D.hiP)}" y2="${py(D.hiP)}" stroke="#E6EDF3" stroke-width="4" stroke-dasharray="14 10"/>
+    <circle cx="${cx(kP)}" cy="${py(D.hiP)}" r="12" fill="#E6EDF3"/><circle cx="${xT}" cy="${py(D.bars[D.i][4])}" r="14" fill="#19C37D"/>
+    ${pill(xT - 300, py(D.bars[D.i][4]) - 100, 230, `+${D.dP} $`, '#19C37D')}
+    <line x1="${cx(kC)}" x2="${xT + 20}" y1="${cy(D.hiC)}" y2="${cy(D.hiC)}" stroke="#E6EDF3" stroke-width="4" stroke-dasharray="14 10"/>
+    <circle cx="${cx(kC)}" cy="${cy(D.hiC)}" r="12" fill="#E6EDF3"/><circle cx="${xT}" cy="${cy(C[kT])}" r="14" fill="#F0475A"/>
+    ${pill(xT - 330, cy(C[kT]) - 20, 270, `−${D.dC} BTC`, '#F0475A')}</g>`;
+  const tl = [0, 10, 20, 30, 40].map(k => `<text x="${cx(k)}" y="${PY1 + 40}" text-anchor="middle" class="ax">${trTime(B[k][0])}</text>`).join('');
+  VIS = `<g id="chart"><text x="${X0}" y="${PY0 - 30}" class="lg">BTC · 5 dakikalık mumlar</text>${cand}${tl}
+    <text x="${X0}" y="${CY0 - 24}" class="lg"><tspan fill="#22D3EE">━</tspan> CVD · agresif alış − agresif satış (toplam)</text>${cpath}
+    <line x1="${X0}" x2="${X1}" y1="${DZ}" y2="${DZ}" stroke="#ffffff22" stroke-width="2"/>${dbars}${cmp}</g>`;
+  SCRIPT = `const BIGV=${JSON.stringify(Math.round(D.bars[D.i][4]).toLocaleString('tr-TR'))},CUM=[],N=${n},TOT=0,CLK=[];`;
 } else {
   const ser = D.ser, n = ser.length, mx = Math.max(...ser.map(s => s[1][0] + s[1][1])), Y0 = 800, Y1 = 1220, bw = (X1 - X0) / n;
   let cum = 0; const cumArr = ser.map(s => (cum += s[1][0] + s[1][1]));
@@ -225,7 +275,7 @@ if (ORNEK === 'ders') {
   const split = `<g id="split" opacity="0"><rect x="${X0}" y="620" width="${X1 - X0}" height="70" rx="35" fill="#19C37D"/><rect id="lbar" x="${X0}" y="620" width="${(X1 - X0) * D.lp / 100}" height="70" rx="35" fill="#F0475A"/>
     <text x="540" y="560" text-anchor="middle" class="chip" fill="${D.ch < 0 ? '#F0475A' : '#19C37D'}">BTC 24 saatte ${D.ch < 0 ? '−' : '+'}%${trN(Math.abs(D.ch))}</text><text x="${X0 + 30}" y="670" class="spl">long %${D.lp}</text><text x="${X1 - 30}" y="670" text-anchor="end" class="spl">short %${D.sp}</text></g>`;
   VIS = `<g id="chart">${bars}${hrs}<text x="${X0}" y="${Y0 - 40}" class="lg"><tspan fill="#F0475A">■</tspan> long kapanma · <tspan fill="#19C37D">■</tspan> short kapanma · ${D.bucket} dk'lık dilimler</text></g>${split}`;
-  SCRIPT = `const CUM=${JSON.stringify(cumArr)},N=${n},TOT=${D.L + D.S},CLK=[];`;
+  SCRIPT = `const BIGV=null,CUM=${JSON.stringify(cumArr)},N=${n},TOT=${D.L + D.S},CLK=[];`;
 }
 // yakın plan: grafik tuvali 1000 px genişliğe büyür; işaretler uygulamanın kendi koordinatlarından, üstüne büyük işaret
 const cv = geo.canvas, lys = geo.lv.map(l => l.y), fit = ORNEK !== 'ders' && lys.length;
@@ -240,8 +290,8 @@ if (ORNEK === 'ders') {
   if (geo.hi) { const cx = geo.hi.x * K, cy = (geo.hi.yH + geo.hi.yL) / 2 * K, ry = Math.max(70, (geo.hi.yL - geo.hi.yH) / 2 * K + 40);
     OVL += `<g id="hiR"><ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="58" ry="${ry.toFixed(1)}" fill="none" stroke="#F5B301" stroke-width="8"/>
       <rect x="${(cx - 330).toFixed(1)}" y="${(cy + ry + 18).toFixed(1)}" width="300" height="104" rx="22" fill="#F5B301"/>
-      <text x="${(cx - 180).toFixed(1)}" y="${(cy + ry + 62).toFixed(1)}" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="36" fill="#0B0F14">16:33 mumu</text>
-      <text x="${(cx - 180).toFixed(1)}" y="${(cy + ry + 102).toFixed(1)}" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="30" fill="#0B0F14">hacim ${Math.round(D.kat)} kat</text></g>`; }
+      <text x="${(cx - 180).toFixed(1)}" y="${(cy + ry + 62).toFixed(1)}" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="36" fill="#0B0F14">${APP.hlLabel[0]}</text>
+      <text x="${(cx - 180).toFixed(1)}" y="${(cy + ry + 102).toFixed(1)}" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="30" fill="#0B0F14">${APP.hlLabel[1]}</text></g>`; }
 } else {
   for (const l of geo.lv) { const y = (l.y * K).toFixed(1), c = l.up ? '#F0475A' : '#19C37D';
     OVL += `<g class="mk"><line x1="0" x2="${ZW}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="9"/><rect x="24" y="${(l.y * K - 30).toFixed(1)}" width="250" height="60" rx="30" fill="${c}"/>
@@ -250,7 +300,7 @@ if (ORNEK === 'ders') {
 }
 OVL += '</svg>';
 if (ORNEK === 'ders' ? !geo.marks.length || !geo.hi : !geo.lv.length) throw new Error('Ekranda işaret konumu bulunamadı: ' + JSON.stringify(geo).slice(0, 300));
-const BIGNUM = ORNEK === 'ders' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
+const BIGNUM = TUR === 'likidasyon' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : TUR === 'zayifalim' ? ['$ · BTC yeni zirve', '26 Aralık · 13:50 · 5 dakikalık mum'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
 const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Inter:wght@400;600&family=JetBrains+Mono:wght@600;800&display=block">
 <style>*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#0B0F14;position:relative;font-family:Outfit,Inter,sans-serif;color:#E6EDF3}
@@ -279,7 +329,7 @@ svg{position:absolute;inset:0}
 </style></head><body><div id="bg"></div>
 <div id="tag"><div class="a">${TAG[0]}</div><div class="b">${TAG[1]}</div></div>
 <svg viewBox="0 0 1080 1920" width="1080" height="1920" id="vis">${VIS}</svg>
-<div id="big"><div class="v" id="bv">0</div><div class="u">${BIGNUM[0]}</div><div class="s">${BIGNUM[1]}</div>${ORNEK === 'ders' ? '<div id="clk" class="clk"></div>' : ''}</div>
+<div id="big"><div class="v" id="bv">0</div><div class="u">${BIGNUM[0]}</div><div class="s">${BIGNUM[1]}</div>${TUR === 'likidasyon' ? '<div id="clk" class="clk"></div>' : ''}</div>
 <div id="app"><div class="lab">Gogili · gerçek ekran</div><img id="i0" src="${img('grafik')}"><img id="i1" src="${img('yaz40')}"><img id="i2" src="${img('yaz100')}"></div>
 <div id="zoom"><div class="lab">Gogili · yapay zekânın çizimi</div><div id="zin" style="top:-${(cropTop * K).toFixed(0)}px;left:${ZL}px"><img id="i3" src="${img('cizim')}">${OVL}</div></div>
 <div id="take"><div>${ORNEK === 'ders' ? 'Düşüş, kaldıraca çarptıkça <b>kendini büyütür.</b>' : ''}</div></div>
@@ -287,7 +337,7 @@ svg{position:absolute;inset:0}
 <div id="end"><div class="wm">${wordmark}</div><div class="nx">${ORNEK === 'ders' ? 'Her <b>salı, perşembe, cumartesi</b> yeni ders' : 'Her sabah <b>yeni video</b>'}</div><div class="f">Takip et</div><div class="d">${DISCLAIMER}</div></div>
 <script>
 ${SCRIPT}
-const T=${JSON.stringify(T)},SUB=${JSON.stringify(Object.fromEntries(LL.map(L => [L.id, L.show])))},ORN=${JSON.stringify(ORNEK)};
+const T=${JSON.stringify(T)},SUB=${JSON.stringify(Object.fromEntries(LL.map(L => [L.id, L.show])))},ORN=${JSON.stringify(TUR)};
 const $=i=>document.getElementById(i),$$=q=>[...document.querySelectorAll(q)],cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),
  ease=(t,a,b)=>{const p=cl((t-a)/(b-a));return p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2},s=k=>T[k].at,e=k=>T[k].at+T[k].d;
 const fmt=v=>(v/1e6).toLocaleString('tr-TR',{minimumFractionDigits:TOT>=1e8?0:1,maximumFractionDigits:TOT>=1e8?0:1});
@@ -297,19 +347,23 @@ window.frame=t=>{
   const sb=$('sub'); const txt=SUB[cur]||''; if(sb.dataset.k!==cur){sb.innerHTML=txt;sb.dataset.k=cur;}
   sb.style.opacity=txt?1:0; sb.style.transform='translateY('+(18*(1-ease(t,s(cur)-.05,s(cur)+.2)))+'px)';
   const H=Math.max(.6,T.hook.d*.95), p=ease(t,0,H), idx=Math.min(N-1,Math.floor(p*(N-1)+.0001));
-  $('bv').textContent=fmt(TOT); if($('clk')) $('clk').textContent=CLK[idx];
+  $('bv').textContent=BIGV??fmt(TOT); if($('clk')) $('clk').textContent=CLK[idx];
   const big=$('big'), bo=ease(t,e('hook')-.05,e('hook')+.3); big.style.opacity=1-bo;
   big.style.transform='translateY('+(-120*bo)+'px) scale('+(1.06-.06*ease(t,0,.35))+')';
   $$('.sb').forEach(r=>{const i=+r.dataset.i; const a=(i/N)*H; r.style.opacity=ease(t,a,a+.12);});
-  const nxt=ORN==='ders'?'casc':'ai';
+  const nxt=ORN==='likidasyon'?'casc':'ai';
   $('chart').setAttribute('opacity',1-ease(t,s(nxt)-.1,s(nxt)+.2));
-  if(ORN==='ders'){
+  if(ORN==='likidasyon'){
     $('pl').style.strokeDasharray=1; $('pl').style.strokeDashoffset=1-ease(t,s('mech'),e('mech'));
     $$('.pd').forEach(c=>{const i=+c.dataset.i; const a=s('mech')+(i/N)*T.mech.d; c.style.opacity=ease(t,a,a+.1);});
     $('casc').setAttribute('opacity',ease(t,s('casc')-.1,s('casc')+.2)*(1-ease(t,e('casc')+.05,e('casc')+.3)));
     const ys=[760,930,1100], dur=T.casc.d; let by=690;
     for(let k=0;k<3;k++){const a=s('casc')+.15+k*dur*.28, b=a+dur*.22; if(t>=a) by=(k?ys[k-1]:690)+(ys[k]-(k?ys[k-1]:690))*ease(t,a,b); $$('.boom')[k].setAttribute('opacity',ease(t,b,b+.1)); }
     $('ball').setAttribute('cy',by);
+  } else if(ORN==='zayifalim'){
+    $('zc').style.strokeDasharray=1; $('zc').style.strokeDashoffset=1-p;
+    $$('.zd').forEach(r=>{const i=+r.dataset.i; const a=s('mech')+(i/N)*T.mech.d*.8; r.setAttribute('opacity',ease(t,a,a+.1));});
+    $('cmp').setAttribute('opacity',ease(t,s('comp')-.05,s('comp')+.3));
   } else {
     $('split').setAttribute('opacity',ease(t,s('split')-.05,s('split')+.25)*(1-ease(t,s('ai')-.1,s('ai')+.2)));
     $('lbar').setAttribute('transform','scale('+ease(t,s('split'),s('split')+.6)+' 1)'); $('lbar').style.transformOrigin='110px 0';
@@ -366,7 +420,7 @@ const me = env('TG_OZEL_CHAT_ID');
 if (env('SEND') !== '1') console.log('Gönderim kapalı (SEND=1 değil): yalnızca üretildi.');
 else if (!me || !env('TG_BOT_TOKEN')) console.log('::warning::TG_BOT_TOKEN ve TG_OZEL_CHAT_ID yok; gönderilmedi.');
 else {
-  const ad = ORNEK === 'ders' ? 'Günün videosu: 20 Saniyede Grafik, likidasyon zinciri' : 'Günün videosu: Piyasa röntgeni';
+  const ad = TUR === 'likidasyon' ? 'Günün videosu: 20 Saniyede Grafik, likidasyon zinciri' : TUR === 'zayifalim' ? 'Günün videosu: 20 Saniyede Grafik, zirvede zayıf alım' : 'Günün videosu: Piyasa röntgeni';
   await tg('sendVideo', me, { caption: `${ad}, ${REAL.toFixed(0)} sn. Yayına gitmedi. Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
     { field: 'video', data: await readFile(mp4), type: 'video/mp4', name: `gogili-ornek-${ORNEK}.mp4` });
   await tg('sendMessage', me, { text: CAP });
