@@ -33,6 +33,23 @@ test('Isınma yöneticide: menüden açılır, her dilimde çalışır, türevi 
   await app.evaluate(() => window.__cik()); await expect(app.locator('#isBtn')).toBeHidden();
 });
 
+test('Isınma mumları: 4 saatlikte 1 saatlik Isınma\'nın açılış/yüksek/düşük/kapanışı, 1 saatlikte gövde', async ({ app }) => {
+  const B4 = []; for (let i = BARS_1H.findIndex(b => b[0] % (4 * H) === 0); i < BARS_1H.length; i += 4) { const g = BARS_1H.slice(i, i + 4); B4.push([g[0][0], g[0][1], '' + Math.max(...g.map(b => +b[2])), '' + Math.min(...g.map(b => +b[3])), g.at(-1)[4], '' + g.reduce((a, b) => a + +b[5], 0), g[0][0] + 4 * H - 1, '0', 10, '60', '0', '0']); }
+  const cevap = j => r => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: j });
+  await app.route(/klines.*interval=1h/, cevap(BARS_1H)); await app.route(/klines.*interval=4h/, cevap(B4));
+  await girisli(app, true); await menu(app, true); await app.click('#imBtn'); await expect(app.locator('#imBtn')).toHaveClass(/on/); await menu(app, false);
+  const mum = () => app.evaluate(() => { const i = window.__tfa.inds().find(i => i.id === 'isimum'); return { err: i.err, marks: i.marks, m: i.mum.filter(Boolean) }; });
+  const sec = tf => app.evaluate(tf => { const t = document.getElementById('tf'); t.value = tf; t.onchange(); }, tf);
+  const I = await app.evaluate(b => window.__tfa.isinma(b.map(x => ({ time: x[0] / 1000, open: +x[1], high: +x[2], low: +x[3], close: +x[4], volume: +x[5] }))), BARS_1H);
+  await sec('4h'); await expect.poll(async () => { const n = (await mum()).m.length; return n > 100 && n < 250; }).toBe(true); await expect(app.locator('#lgO')).toContainText('Isınma A');
+  const s = await mum(), i = BARS_1H.findIndex(b => b[0] === B4.at(-1)[0]), g = I.slice(i, i + 4), son = s.m.at(-1); expect(s.err).toBeNull();
+  for (const [k, v] of [['o', I[i - 1]], ['c', g.at(-1)], ['h', Math.max(I[i - 1], ...g)], ['l', Math.min(I[i - 1], ...g)]]) expect(son[k]).toBeCloseTo(v, 9);
+  expect(s.marks).toBeGreaterThan(0); expect(s.m.every(m => m.l <= Math.min(m.o, m.c) && m.h >= Math.max(m.o, m.c) && m.l >= 0 && m.h <= 100)).toBe(true);
+  await sec('1h'); await expect.poll(async () => (await mum()).m.length).toBeGreaterThan(800);
+  const b = (await mum()).m.at(-1); expect(b.c).toBeCloseTo(I.at(-1), 9); expect(b.o).toBeCloseTo(I.at(-2), 9);
+  await menu(app, true); await app.click('#imBtn'); await expect(app.locator('#imBtn')).not.toHaveClass(/on/); await app.evaluate(() => window.__cik()); await expect(app.locator('#imBtn')).toBeHidden();
+});
+
 for (const [ad, giris] of [['girişsiz', false], ['yönetici olmayan', true]]) test.describe(ad, () => {
   test.use({ ai: { r: [{ reply: 'ok', actions: [] }] } });
   test('Isınma görünmez, gösterge olarak da çalışmaz, AI bilmez', async ({ app }) => {
@@ -40,6 +57,6 @@ for (const [ad, giris] of [['girişsiz', false], ['yönetici olmayan', true]]) t
     await app.evaluate(i => localStorage.setItem('tfaInds', JSON.stringify([i])), IND);
     if (giris) await girisli(app, false); else await app.reload();
     await expect.poll(async () => (await ind(app))?.err).toContain('bilinmeyen fonksiyon');
-    await menu(app, true); await expect(app.locator('#xrBtn')).toBeVisible(); await expect(app.locator('#isBtn')).toBeHidden(); await menu(app, false);
+    await menu(app, true); await expect(app.locator('#xrBtn')).toBeVisible(); await expect(app.locator('#isBtn')).toBeHidden(); await expect(app.locator('#imBtn')).toBeHidden(); await menu(app, false);
   });
 });

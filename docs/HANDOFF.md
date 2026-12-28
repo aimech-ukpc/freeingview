@@ -10,6 +10,8 @@
 
 **25 Ara — Isınma göstergesi, yalnızca yöneticide** (ürün sahibi kararı): `app.html` içinde `isinma()` (0–100), Katman menüsünde düğme (`#isBtn`), `profiles.is_admin` ile açılır (`ADM`/`setAdm`, son hâli `tfaAdm`). 4 mumluk hacim ÷ önceki 168 mumun ortancası, EMA20'ye uzaklık, MACD farkı ve MFI'nın yüzdelik ortalaması; tablolar (`ISI`) fiyatı 2 katına çıkmış 320 geçmiş yükselişten. Her dilimde çalışır ama tablolar 1 saatlikten; diğer dilimlerde ölçülmedi. İfadede seri olarak kullanılır (`change(isinma(),1)`). Bilerek `expr.js`'e konmadı: sunucu dağıtımı tetiklemez, tarayıcıda kullanılamaz. Geçmişte yüksek değer tepeye daha az süre kalmasıyla birlikteydi; kalan yükselişi ayırmıyor ve yeni olaylarda henüz doğrulanmadı. Gizleme güvenlik değildir: kod herkese açık.
 
+**28 Ara — Isınma mumları, yalnızca yöneticide:** Katman menüsünde `#imBtn`, gösterge kimliği `isimum` (`style: 'mum'`). 4 saat ve üstündeki dilimlerde her mum, 1 saatlik Isınma'nın o süredeki açılış/yüksek/düşük/kapanışı (`imStart` 1 saatlik mumları ayrıca çeker, dakikada bir tazeler); 1 saat ve altında açık dilimin değeri, fitilsiz. ▼ 75'i gördüğü mum. Gözle takip içindir.
+
 **Marka:** ürün artık **Gogili**; alan adı **https://gogili.app** (`CNAME`, GitHub Pages `main`'den). Kodda `tfa` önekli anahtarlar (`tfaInds`, `__tfa`, `tfa-v52`…) bilerek değiştirilmedi.
 
 **Son iki haftada eklenenler (hepsi canlıda):**
