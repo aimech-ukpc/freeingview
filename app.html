@@ -101,6 +101,7 @@ input,textarea,select,#aiOutIn,.accBox p{-webkit-user-select:text;user-select:te
 #layMenu button{height:auto;min-height:48px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:6px 12px;text-align:left}
 #layMenu button b{font-weight:600}
 #isBtn[hidden],#imBtn[hidden]{display:none!important}
+.proT{font:600 11px Inter,system-ui,sans-serif;color:#0b0f14;background:var(--acc);border-radius:4px;padding:1px 6px;margin-left:4px}
 #layMenu button span{font-size:12px;color:var(--mute)}
 #layMenu button.on span{color:#c9d6f2}
 #layMenu button:disabled{opacity:.4}
@@ -589,8 +590,8 @@ header .brand{flex:none;display:flex;align-items:center;gap:3px;height:40px;padd
   <h4>Alt panel</h4>
   <button id="dlBtn"><b>Baskı</b><span>Delta paneli, CVD; hacim çubuğu alış/satış payına bölünür</span></button>
   <button id="oiBtn"><b>Pozisyon</b><span>Açık pozisyon, fonlama, long/short oranı (Binance Futures, Bybit Perp)</span></button>
-  <button id="isBtn" hidden><b>Isınma</b><span>Sert yükselişte hacim, ivme ve para akışı ne kadar aşırılaştı (0–100)</span></button>
-  <button id="imBtn" hidden><b>Isınma mumları</b><span>Isınma mum olarak; 4 saat ve üstünde 1 saatlik değerlerden. ▼ 75'i gördüğü mum</span></button>
+  <button id="isBtn" hidden><b>Isınma <i class="proT">Pro</i></b><span>Sert yükselişte hacim, ivme ve para akışı ne kadar aşırılaştı (0–100)</span></button>
+  <button id="imBtn" hidden><b>Isınma mumları <i class="proT">Pro</i></b><span>Isınma mum olarak; 4 saat ve üstünde 1 saatlik değerlerden. ▼ 75'i gördüğü mum</span></button>
   <button id="xrBtn"><b>Röntgen</b><span>Büyük işlem, likidasyon, olaylar, nabız</span></button>
   <h4>Özet</h4>
   <button id="rgBtn"><b>Durum halkaları</b><span>Alıcı gücü · pozisyon · hız; dokun: açıklama</span></button>
@@ -1861,11 +1862,12 @@ function isinma(bars){
   }
   return o;
 }
-/* Isınma yalnızca yöneticide: ADM hesaptan gelir (accLoadProfile), açılışta son bilinen hâli kullanılır. Bu bir görünürlük ayarıdır, güvenlik sınırı değil. */
-let ADM = false; try { ADM = localStorage.getItem('tfaAdm') === '1'; } catch(e){}
+/* Isınma ve Isınma mumları Pro'dadır (hediye Pro ve yönetici dahil): ISIP hesaptan gelir (accLoadProfile), açılışta son bilinen hâli kullanılır. Hesap tarayıcıda yapılır; bu bir görünürlük ayarıdır, güvenlik sınırı değil. */
+let ISIP = false; try { ISIP = localStorage.getItem('tfaIsi') === '1'; localStorage.removeItem('tfaAdm'); } catch(e){}
 /* isinma() her ifadede seri olarak kullanılabilir: change(isinma(),1), ema(isinma(),5)… Motor (expr.js) sunucuyla ortak olduğu için değişmez;
    seri, ifadede geçmeyen bir akış serisinin yerine konur. */
-const evalSeries = (x, cache) => { const k = String(x).replace(/\s+/g, '').toLowerCase(); if (!ADM || !/\bisinma\(\)/.test(k)) return XP.evalSeries(x, cache);
+const evalSeries = (x, cache) => { const k = String(x).replace(/\s+/g, '').toLowerCase(); if (!/\bisinma\(\)/.test(k)) return XP.evalSeries(x, cache);
+  if (!ISIP) throw new Error('Isınma Pro üyelikte açık');
   if (cache.has(k)) return cache.get(k);
   const var_ = t => new RegExp('\\b' + t + '\\b').test(k), akis = ['imb', 'cvd', 'delta'], yer = akis.find(t => !var_(t));
   if (!yer) throw new Error('isinma() ile imb, cvd ve delta aynı ifadede birlikte kullanılamaz');
@@ -1873,12 +1875,12 @@ const evalSeries = (x, cache) => { const k = String(x).replace(/\s+/g, '').toLow
   if (!cache.has('isinma()')) cache.set('isinma()', isinma(bars)); const isi = cache.get('isinma()');
   const out = TFAExpr.create(() => ({bars, hasD: true, dlt: yer === 'delta' ? isi : dlt, imb: yer === 'imb' ? isi : imb, cvd: yer === 'cvd' ? isi : cvd})).evalSeries(k.replace(/\bisinma\(\)/g, yer), new Map());
   cache.set(k, out); return out; };
-const setAdm = v => { if (v === ADM) return; ADM = v; try { v ? localStorage.setItem('tfaAdm', '1') : localStorage.removeItem('tfaAdm'); } catch(e){}
+const setIsi = v => { if (v === ISIP) return; ISIP = v; try { v ? localStorage.setItem('tfaIsi', '1') : localStorage.removeItem('tfaIsi'); } catch(e){}
   if (bars.length){ calc(); layout(); clampView(); dirty(true); if (v) imStart(gen); else imReset(); } renderIndChips(); };
 const ISI_AI = '\n  isinma(): Isınma, 0–100, pane osc, seviyeler [25,75], her zaman diliminde. Sert yükselen coinde hacim, EMA20\'ye uzaklık, MACD farkı ve para akışının ne kadar aşırılaştığını ölçer; dönüşü ya da kalan yükselişi söylemez. Seridir, başka fonksiyonun kaynağı olabilir: türevi change(isinma(),1), 3 mumluk değişimi change(isinma(),3), ikinci türevi change(change(isinma(),1),1), yumuşatılmışı ema(isinma(),5). Türevi pane osc, style hist, seviye [0].';
-/* Isınma mumları (yalnız yönetici): 4 saat ve üstünde her mum, 1 saatlik Isınma'nın o süredeki açılış/yüksek/düşük/kapanışıdır; 1 saat ve altında açık dilimin Isınması, önceki değerden bu değere gövde.
+/* Isınma mumları (Pro): 4 saat ve üstünde her mum, 1 saatlik Isınma'nın o süredeki açılış/yüksek/düşük/kapanışıdır; 1 saat ve altında açık dilimin Isınması, önceki değerden bu değere gövde.
    ks: üst dilimde kullanılan 1 saatlik mumlar; dakikada bir son mumları tazelenir. */
-let ks = null; const imVar = () => ADM && inds.some(x => (x.plots || []).some(p => p.style === 'mum')), imUst = () => BS[S.tf] > 3600;
+let ks = null; const imVar = () => ISIP && inds.some(x => (x.plots || []).some(p => p.style === 'mum')), imUst = () => BS[S.tf] > 3600;
 function imReset(){ if (ks) clearInterval(ks.t); ks = null; }
 async function imStart(my){
   imReset(); if (!imVar() || !imUst() || S.view === 'ratio') return;
@@ -1905,7 +1907,7 @@ function calcInds(){
   indOut = []; if (!bars.length) return; const cache = new Map(), n = bars.length;
   inds.forEach((sp, ix) => { const r = {spec: sp, plots: [], marks: [], err: null};
     try {
-      (sp.plots || []).forEach((p, k) => { if (p.style === 'mum' && ADM){ const mum = isiMum(cache); mum.forEach((m, i) => { if (m && m.t >= 75) r.marks.push(i); });
+      (sp.plots || []).forEach((p, k) => { if (p.style === 'mum' && ISIP){ const mum = isiMum(cache); mum.forEach((m, i) => { if (m && m.t >= 75) r.marks.push(i); });
           r.plots.push({arr: mum.map(m => m && m.c), mum, pane: 'osc', col: p.color || '#ff9f43', w: 1, style: 'mum', name: imUst() ? 'Isınma mumu 1s' : 'Isınma mumu'}); return; } r.plots.push({arr: evalSeries(p.expr, cache), pane: p.pane === 'osc' ? 'osc' : 'price', col: p.color || IND_COL[(ix + k) % IND_COL.length], w: Math.max(1, Math.min(4, +p.width || 1.5)), style: p.style === 'hist' ? 'hist' : 'line', name: p.name || p.expr}); });
       if (sp.marks && sp.marks.when && sp.marks.when.length){ const cs = sp.marks.when.map(c => ({a: evalSeries(c.a, cache), b: typeof c.b === 'number' ? Array(n).fill(c.b) : evalSeries(c.b, cache), op: c.op, k: c.k != null ? +c.k : 1}));
         for (let i=1;i<n;i++){ if (cs.every(c => { const a = c.a[i], b = c.b[i] == null ? null : c.b[i] * c.k, a0 = c.a[i-1], b0 = c.b[i-1] == null ? null : c.b[i-1] * c.k; if (a == null || b == null) return false;
@@ -1953,8 +1955,9 @@ function renderIndChips(){
   const el = $('lgI'); if (!el) return; el.hidden = !inds.length;
   const html = inds.map((sp, k) => { const r = indOut[k], err = r && r.err; return `<button class="ich${err ? ' err' : ''}" data-k="${k}" title="${err ? esc(err) : 'Kaldır'}">${esc(sp.title || sp.id || 'Gösterge')}${err ? ' ⚠' : ''} <i>✕</i></button>`; }).join('');
   if (el.innerHTML !== html) el.innerHTML = html;
-  $('isBtn').hidden = !ADM; $('isBtn').classList.toggle('on', inds.some(x => x.id === 'isinma'));
-  $('imBtn').hidden = !ADM; $('imBtn').classList.toggle('on', inds.some(x => x.id === 'isimum'));
+  for (const id of ['isBtn', 'imBtn']){ $(id).hidden = !ISIP && !sb; $(id).classList.toggle('kilit', !ISIP); }
+  $('isBtn').classList.toggle('on', ISIP && inds.some(x => x.id === 'isinma'));
+  $('imBtn').classList.toggle('on', ISIP && inds.some(x => x.id === 'isimum'));
 }
 const esc = t => String(t).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
@@ -2054,7 +2057,7 @@ const histSave = () => { try { localStorage.setItem('aiHist', JSON.stringify(AI.
 const OFFTOPIC = /yalnızca grafik ve piyasa ölçümleri konusunda/;
 try { AI.key = localStorage.getItem('tfaAIkey') || ''; AI.model = localStorage.getItem('tfaAImodel') || AI.model; } catch(e){}
 async function askAI(q, fix){
-  const msgs = [{role: 'system', content: ADM ? AI_SYS + ISI_AI : AI_SYS}, ...AI.hist.slice(-6), {role: 'user', content: fix ? q : `EKRAN ÖZETİ\n${screenCtx()}\n\nKULLANICI: ${q}`}];
+  const msgs = [{role: 'system', content: ISIP ? AI_SYS + ISI_AI : AI_SYS}, ...AI.hist.slice(-6), {role: 'user', content: fix ? q : `EKRAN ÖZETİ\n${screenCtx()}\n\nKULLANICI: ${q}`}];
   let txt = '', model = AI.model;
   if (sb){
     const { data: { session } } = await sb.auth.getSession(); if (!session){ const e = new Error('Giriş yapman gerekiyor.'); e.login = true; throw e; }
@@ -3368,11 +3371,13 @@ $('prBtn').onclick = () => { S.pr = !S.pr; save(); marks(); fit(); };
 $('fitBtn').onclick = fit;
 $('xrBtn').onclick = () => { S.xr = !S.xr; save(); marks(); layout(); clampView(); if (bars.length) flStart(gen); renderFeed(); dirty(true); };
 $('oiBtn').onclick = () => { S.oi = !S.oi; save(); marks(); if (S.oi) pozStart(gen); else { pozReset(); layout(); clampView(); dirty(true); } };
+/* Pro değilse: girişsizde giriş, girişlide hesap penceresi açılır */
+const isiKilit = () => { $('layMenu').hidden = true; $('layBack').hidden = true; openLogin(); };
 /* Isınma bir göstergedir (tfaInds); düğme onu ekler/kaldırır.  */
-$('isBtn').onclick = () => { const k = inds.findIndex(x => x.id === 'isinma');
+$('isBtn').onclick = () => { if (!ISIP) return isiKilit(); const k = inds.findIndex(x => x.id === 'isinma');
   if (k >= 0) inds.splice(k, 1); else { inds.push({id: 'isinma', title: 'Isınma', plots: [{expr: 'isinma()', pane: 'osc', color: '#ff9f43', name: 'Isınma', width: 2}], levels: [25, 75]}); S.tab = 'ind'; }
   saveInds(); save(); if (bars.length){ calc(); layout(); clampView(); dirty(true); } };
-$('imBtn').onclick = () => { const k = inds.findIndex(x => x.id === 'isimum');
+$('imBtn').onclick = () => { if (!ISIP) return isiKilit(); const k = inds.findIndex(x => x.id === 'isimum');
   if (k >= 0) inds.splice(k, 1); else { inds.push({id: 'isimum', title: 'Isınma mumları', plots: [{expr: 'isinma()', pane: 'osc', style: 'mum', color: '#ff9f43', name: 'Isınma mumu'}], levels: [25, 75]}); S.tab = 'ind'; }
   saveInds(); save(); if (bars.length){ calc(); layout(); clampView(); dirty(true); imStart(gen); } };
 $('whBtn').onclick = () => { S.wh = !S.wh; save(); marks(); if (S.wh) whStart(gen); else whReset(); dirty(true); };
@@ -3502,16 +3507,16 @@ function accUI(){
   } else {
     const p = ACC.prof || {}, a = accPlan(), rem = a.rem;
     s.innerHTML = `<h3>Hesabın</h3><p><b>${esc(ACC.user.email || '')}</b><br>Plan: <b>${a.pro ? (a.trial ? 'Hediye Pro' : 'Pro') + (a.until ? ' (' + new Date(a.until).toLocaleDateString('tr-TR') + ' tarihine kadar)' : '') : 'Ücretsiz'}</b>${rem != null ? ` · AI hakkı: <b>${rem}</b>` : ''}</p>
-      ${a.trial ? `<p class="accN">İlk ay Pro hediyen: AI asistanı günde ${TRIAL_AI} soru, 7/24 akış alarmları, tarayıcı ve sabah brifingi açık. Süre bitince kendiliğinden ücretsiz plana geçersin; kart istenmez, ücret alınmaz.</p>` : ''}
-      ${!a.pro ? `<p class="accN">Ücretsiz planda tüm grafik özellikleri sınırsız; AI asistanı ${FREE_AI} sorgu. Pro üyelik yakında.</p>` : ''}
+      ${a.trial ? `<p class="accN">İlk ay Pro hediyen: AI asistanı günde ${TRIAL_AI} soru, Isınma göstergesi, 7/24 akış alarmları, tarayıcı ve sabah brifingi açık. Süre bitince kendiliğinden ücretsiz plana geçersin; kart istenmez, ücret alınmaz.</p>` : ''}
+      ${!a.pro ? `<p class="accN">Ücretsiz planda grafik, çizim ve alarmlar sınırsız; AI asistanı ${FREE_AI} sorgu. Isınma göstergesi ve Isınma mumları Pro’da. Pro üyelik yakında.</p>` : ''}
       <p class="accN">Ayarların, göstergelerin ve çizimlerin bu hesaba kaydediliyor.</p>
       <div class="accRow"><a class="accLink" href="hesap.html">Hesap ayarları</a>${p.is_admin ? '<a class="accLink" href="yonetim.html">Yönetim paneli</a>' : ''}<button id="accOut">Çıkış yap</button></div>`;
   }
 }
-async function accLoadProfile(){ if (!sb || !ACC.user) return; const { data } = await sb.from('profiles').select('plan,ai_used,pro_until,pro_trial,is_admin').eq('id', ACC.user.id).maybeSingle(); ACC.prof = data; if (data) setAdm(!!data.is_admin); accUI(); }
+async function accLoadProfile(){ if (!sb || !ACC.user) return; const { data } = await sb.from('profiles').select('plan,ai_used,pro_until,pro_trial,is_admin').eq('id', ACC.user.id).maybeSingle(); ACC.prof = data; if (data) setIsi(!!data.is_admin || accPlan().pro); accUI(); renderIndChips(); }
 if (sb){
   sb.auth.onAuthStateChange((ev, session) => {
-    ACC.user = session ? session.user : null; ACC.token = session ? session.access_token : null; if (!session) setAdm(false); accUI();
+    ACC.user = session ? session.user : null; ACC.token = session ? session.access_token : null; if (!session) setIsi(false); accUI();
     if (ACC.user && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) setTimeout(() => { accLoadProfile(); syncPull(); }, 0);
     if (ACC.user && ev === 'SIGNED_IN') track('login');
   });

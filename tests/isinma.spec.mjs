@@ -9,16 +9,16 @@ const IND = { id: 'isinma', title: 'Isınma', plots: [{ expr: 'isinma()', pane: 
 const ind = app => app.evaluate(() => window.__tfa.inds().find(i => i.id === 'isinma'));
 const menu = (app, o) => app.evaluate(o => { document.getElementById('layMenu').hidden = !o; }, o);
 
-/* sahte hesap: profiles.is_admin = adm; __cik() oturumu kapatır */
-const hesap = adm => { const ok = d => Promise.resolve({ data: d, error: null }), session = { user: { id: 'u1', email: 'a@b.c' }, access_token: 't' }, cbs = [];
-  const zincir = t => { const d = t === 'profiles' ? { plan: 'free', ai_used: 0, is_admin: adm } : null, p = new Proxy(function(){}, { get: (_, k) => k === 'then' ? r => r({ data: d || [], error: null }) : k === 'maybeSingle' || k === 'single' ? () => ok(d) : () => p, apply: () => p }); return p; };
+/* sahte hesap: yönetici (adm), Pro (pro), süresi geçmiş Pro (bitti); __cik() oturumu kapatır */
+const hesap = ({ adm, pro, bitti, yok }) => { const ok = d => Promise.resolve({ data: d, error: null }), session = yok ? null : { user: { id: 'u1', email: 'a@b.c' }, access_token: 't' }, cbs = [];
+  const zincir = t => { const d = t === 'profiles' ? { plan: pro ? 'pro' : 'free', pro_until: pro ? new Date(Date.now() + (bitti ? -1 : 1) * 864e5).toISOString() : null, ai_used: 0, is_admin: adm } : null, p = new Proxy(function(){}, { get: (_, k) => k === 'then' ? r => r({ data: d || [], error: null }) : k === 'maybeSingle' || k === 'single' ? () => ok(d) : () => p, apply: () => p }); return p; };
   window.__cik = () => cbs.forEach(cb => cb('SIGNED_OUT', null));
   Object.defineProperty(window, 'supabase', { value: { createClient: () => ({ auth: { getSession: () => ok({ session }), onAuthStateChange: cb => { cbs.push(cb); setTimeout(() => cb('INITIAL_SESSION', session), 50); return { data: { subscription: { unsubscribe(){} } } }; }, signOut: () => ok(null) }, from: zincir, rpc: () => ok(null) }) }, writable: false }); };
-const girisli = async (page, adm) => { await page.addInitScript(hesap, adm); await page.reload(); await expect.poll(() => page.evaluate(() => window.__tfa && window.__tfa.bars())).toBeGreaterThan(500); };
+const girisli = async (page, h) => { await page.addInitScript(hesap, h); await page.reload(); await expect.poll(() => page.evaluate(() => window.__tfa && window.__tfa.bars())).toBeGreaterThan(500); };
 
-test('Isınma yöneticide: menüden açılır, her dilimde çalışır, türevi alınır; çıkışta kaybolur', async ({ app }) => {
+for (const [ad, h] of [['yöneticide', { adm: true }], ['Pro üyede', { pro: true }]]) test(`Isınma ${ad}: menüden açılır, her dilimde çalışır, türevi alınır; çıkışta kapanır`, async ({ app }) => {
   await app.route(/klines.*interval=1h/, r => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: BARS_1H }));
-  await girisli(app, true); await menu(app, true); await app.click('#isBtn'); await expect(app.locator('#isBtn')).toHaveClass(/on/); await menu(app, false);
+  await girisli(app, h); await menu(app, true); await app.click('#isBtn'); await expect(app.locator('#isBtn')).toHaveClass(/on/); await menu(app, false);
   expect(await app.evaluate(() => window.__tfa.S().tf)).toBe('15m');   // dilim değişmez
   for (const tf of ['5m', '1h', '4h', '15m']) { await app.evaluate(tf => { const t = document.getElementById('tf'); t.value = tf; t.onchange(); }, tf);
     await expect.poll(async () => (await ind(app))?.err).toBeNull(); }
@@ -30,14 +30,14 @@ test('Isınma yöneticide: menüden açılır, her dilimde çalışır, türevi 
     return { d: d[n] - (a[n] - a[n - 1]), d2: d2[n] - (a[n] - 2 * a[n - 1] + a[n - 2]), m: Number.isFinite(m[n]), b: b[n] - a[n] - im[n] }; });
   expect(Math.abs(f.d)).toBeLessThan(1e-9); expect(Math.abs(f.d2)).toBeLessThan(1e-9); expect(f.m).toBe(true); expect(Math.abs(f.b)).toBeLessThan(1e-9);
   await menu(app, true); await app.click('#isBtn'); await expect(app.locator('#isBtn')).not.toHaveClass(/on/); expect(await ind(app)).toBeUndefined();
-  await app.evaluate(() => window.__cik()); await expect(app.locator('#isBtn')).toBeHidden();
+  await app.evaluate(() => window.__cik()); await expect(app.locator('#isBtn')).toHaveClass(/kilit/);
 });
 
 test('Isınma mumları: 4 saatlikte 1 saatlik Isınma\'nın açılış/yüksek/düşük/kapanışı, 1 saatlikte gövde', async ({ app }) => {
   const B4 = []; for (let i = BARS_1H.findIndex(b => b[0] % (4 * H) === 0); i < BARS_1H.length; i += 4) { const g = BARS_1H.slice(i, i + 4); B4.push([g[0][0], g[0][1], '' + Math.max(...g.map(b => +b[2])), '' + Math.min(...g.map(b => +b[3])), g.at(-1)[4], '' + g.reduce((a, b) => a + +b[5], 0), g[0][0] + 4 * H - 1, '0', 10, '60', '0', '0']); }
   const cevap = j => r => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: j });
   await app.route(/klines.*interval=1h/, cevap(BARS_1H)); await app.route(/klines.*interval=4h/, cevap(B4));
-  await girisli(app, true); await menu(app, true); await app.click('#imBtn'); await expect(app.locator('#imBtn')).toHaveClass(/on/); await menu(app, false);
+  await girisli(app, { pro: true }); await menu(app, true); await app.click('#imBtn'); await expect(app.locator('#imBtn')).toHaveClass(/on/); await menu(app, false);
   const mum = () => app.evaluate(() => { const i = window.__tfa.inds().find(i => i.id === 'isimum'); return { err: i.err, marks: i.marks, m: i.mum.filter(Boolean) }; });
   const sec = tf => app.evaluate(tf => { const t = document.getElementById('tf'); t.value = tf; t.onchange(); }, tf);
   const I = await app.evaluate(b => window.__tfa.isinma(b.map(x => ({ time: x[0] / 1000, open: +x[1], high: +x[2], low: +x[3], close: +x[4], volume: +x[5] }))), BARS_1H);
@@ -47,16 +47,20 @@ test('Isınma mumları: 4 saatlikte 1 saatlik Isınma\'nın açılış/yüksek/d
   expect(s.marks).toBeGreaterThan(0); expect(s.m.every(m => m.l <= Math.min(m.o, m.c) && m.h >= Math.max(m.o, m.c) && m.l >= 0 && m.h <= 100)).toBe(true);
   await sec('1h'); await expect.poll(async () => (await mum()).m.length).toBeGreaterThan(800);
   const b = (await mum()).m.at(-1); expect(b.c).toBeCloseTo(I.at(-1), 9); expect(b.o).toBeCloseTo(I.at(-2), 9);
-  await menu(app, true); await app.click('#imBtn'); await expect(app.locator('#imBtn')).not.toHaveClass(/on/); await app.evaluate(() => window.__cik()); await expect(app.locator('#imBtn')).toBeHidden();
+  await menu(app, true); await app.click('#imBtn'); await expect(app.locator('#imBtn')).not.toHaveClass(/on/); await app.evaluate(() => window.__cik()); await expect(app.locator('#imBtn')).toHaveClass(/kilit/);
 });
 
-for (const [ad, giris] of [['girişsiz', false], ['yönetici olmayan', true]]) test.describe(ad, () => {
+for (const [ad, h] of [['girişsiz', { yok: true }], ['ücretsiz üye', {}], ['süresi geçmiş Pro', { pro: true, bitti: true }]]) test.describe(ad, () => {
   test.use({ ai: { r: [{ reply: 'ok', actions: [] }] } });
-  test('Isınma görünmez, gösterge olarak da çalışmaz, AI bilmez', async ({ app }) => {
-    if (!giris){ await ask(app, 'RSI ekle'); expect(app.aiCalls[0].messages[0].content).not.toContain('isinma'); }
+  test('Isınma çalışmaz, AI bilmez; düğme Pro etiketiyle durur, giriş/hesap penceresini açar', async ({ app }) => {
+    if (h.yok){ await ask(app, 'RSI ekle'); expect(app.aiCalls[0].messages[0].content).not.toContain('isinma'); }
     await app.evaluate(i => localStorage.setItem('tfaInds', JSON.stringify([i])), IND);
-    if (giris) await girisli(app, false); else await app.reload();
-    await expect.poll(async () => (await ind(app))?.err).toContain('bilinmeyen fonksiyon');
-    await menu(app, true); await expect(app.locator('#xrBtn')).toBeVisible(); await expect(app.locator('#isBtn')).toBeHidden(); await expect(app.locator('#imBtn')).toBeHidden(); await menu(app, false);
+    await girisli(app, h);
+    await expect.poll(async () => (await ind(app))?.err).toContain('Pro üyelikte');
+    await menu(app, true); await expect(app.locator('#xrBtn')).toBeVisible();
+    for (const b of ['#isBtn', '#imBtn']) {
+      await menu(app, true); await expect(app.locator(b)).toBeVisible(); await expect(app.locator(b)).not.toHaveClass(/on/); await expect(app.locator(b)).toContainText('Pro');
+      await app.click(b); await expect(app.locator('#accSheet')).toBeVisible(); await expect(app.locator('#accIn')).toContainText(h.yok ? 'ilk ay Pro hediye' : 'Isınma'); await app.evaluate(() => { document.getElementById('accSheet').hidden = true; }); }
+    expect(await app.evaluate(() => window.__tfa.inds().length)).toBe(1);
   });
 });
