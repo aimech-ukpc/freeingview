@@ -226,6 +226,8 @@ const zx = x => (x * K).toFixed(1), zy = y => ((y - cropTop) * K).toFixed(1);
 let OVL = '<svg style="position:absolute;left:0;top:' + (cropTop * K).toFixed(0) + 'px" width="' + ZW + '" height="' + ZH + '" viewBox="0 ' + (cropTop * K).toFixed(0) + ' ' + ZW + ' ' + ZH + '">';
 if (ORNEK === 'ders') {
   for (const m of geo.marks) OVL += `<g class="mk"><path d="M${zx(m.x)} ${(m.y * K).toFixed(1)} l-22 -34 h44 z" fill="#F5B301" stroke="#0B0F14" stroke-width="4"/></g>`;
+  const m33 = geo.marks.find(m => (m.t - 10800) * 1000 === APP.hl || m.t * 1000 === APP.hl);
+  if (m33 && !geo.hi) geo.hi = { x: m33.x, yH: m33.y + 8, yL: m33.y + 8 + 90 };
   if (geo.hi) { const cx = geo.hi.x * K, cy = (geo.hi.yH + geo.hi.yL) / 2 * K, ry = Math.max(70, (geo.hi.yL - geo.hi.yH) / 2 * K + 40);
     OVL += `<g id="hiR"><ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="58" ry="${ry.toFixed(1)}" fill="none" stroke="#F5B301" stroke-width="8"/>
       <rect x="${(cx - 330).toFixed(1)}" y="${(cy + ry + 18).toFixed(1)}" width="300" height="104" rx="22" fill="#F5B301"/>
