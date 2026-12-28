@@ -155,7 +155,7 @@ execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', music, '-i', voiceWav,
 const SKIN = '#E8B98F', INK = '#1B2430';
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const CH = { x0: 130, x1: 950, y0: 420, y1: 860 };
-const cy = EP.yatay ? i => 655 + 100 * Math.sin(i * 0.95) : i => 800 - i * 19 + 34 * Math.sin(i * 1.7);
+const cy = EP.yatay ? i => 655 + 140 * Math.sin(i * 0.95) : i => 800 - i * 19 + 34 * Math.sin(i * 1.7);
 const lowY = i => { const o = cy(i), c = cy(i + 1) + (i % 3 === 1 ? 22 : -10); return Math.min(o, c) + Math.max(10, Math.abs(c - o)) + 16; };
 const LOWS = [...Array(16)].map((_, i) => [CH.x0 + 20 + i * 51, lowY(i)]);
 const DIP = (() => { if (!EP.dipler) return null;  // en uzun alt zarf kenarı, tüm fitillerin altında kalan çizgi
@@ -177,8 +177,8 @@ const KOD = EP.ekran === 'kod', KUPA = EP.acilis === 'kupa', ALARM = EP.ekran ==
 const VOLB = [22, 26, 20, 30, 78, 24, 28, 22, 32, 86, 26, 30, 24, 92, 28, 34], vx = i => 150 + i * 51, vtop = i => 850 - VOLB[i] * 1.6, VAVG = 850 - 40 * 1.6;
 const SV = (() => { if (!SEVIYE) return null; const ce = [...Array(16)].map((_, i) => { const o = cy(i), c = cy(i + 1) + (i % 3 === 1 ? 22 : -10), top = Math.min(o, c), h = Math.max(10, Math.abs(c - o)); return [top - 16, top + h + 16]; });
   return { hi: Math.min(...ce.map(e => e[0])) - 6, lo: Math.max(...ce.map(e => e[1])) + 6 }; })();
-const seviyeMess = SV ? [...Array(18)].map((_, k) => { const y = SV.hi + 30 + ((k * 53) % Math.max(60, SV.lo - SV.hi - 60)), c = COLS[k % COLS.length];
-  return `<path class="ms" d="M140 ${y} L960 ${y}" stroke="${c}" stroke-width="${4 + (k % 3)}" ${k % 4 === 3 ? 'stroke-dasharray="14 10"' : ''} pathLength="1" fill="none"/>`; }).join('') : '';
+const seviyeMess = SV ? [...Array(18)].map((_, k) => { const y = CH.y0 + 30 + ((k * 47) % (CH.y1 - CH.y0 - 60)), c = COLS[k % COLS.length];
+  return `<path class="ms" d="M140 ${y} L960 ${y}" stroke="${c}" stroke-width="${3 + (k % 2)}" ${k % 4 === 3 ? 'stroke-dasharray="14 10"' : ''} pathLength="1" fill="none"/>`; }).join('') : '';
 const volBars = VOLB.map((v, i) => `<rect x="${vx(i) - 15}" y="${vtop(i)}" width="30" height="${v * 1.6}" rx="4" fill="#5B6472"/>`).join('');
 const hacimMess = [...Array(18)].map((_, k) => { const i = k % 16; return `<text class="ms" x="${vx(i)}" y="${vtop(i) - 12 - (k >= 16 ? 34 : 0)}" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="30" fill="${k >= 16 ? '#F0475A' : '#F5B301'}">${k >= 16 ? '?' : k + 1}</text>`; }).join('');
 const hacimAfter = `<g id="after" opacity="0">${VOLB.map((v, i) => v > 60 ? `<rect x="${vx(i) - 15}" y="${vtop(i)}" width="30" height="${v * 1.6}" rx="4" fill="#F5B301"/><path d="M${vx(i)} ${vtop(i) - 8} l-16 -26 h32 Z" fill="#F5B301" stroke="#0B0F14" stroke-width="3"/>` : '').join('')}</g>`;
@@ -272,7 +272,7 @@ const core=t=>{
   const z=1.12-0.08*ease(t,0,.6)+0.06*ease(t,s('l2'),e('l2'))-0.1*ease(t,s('l4'),s('l4')+.6)-0.04*ease(t,s('l5'),e('l5'));
   const hx=t<s('l4')?Math.sin(t*7.3)*5+Math.sin(t*13.1)*3:0, hy=t<s('l4')?Math.cos(t*6.1)*4:0;
   $('world').setAttribute('transform','translate('+(540+hx)+' '+(1100+hy)+') scale('+z+') translate(-540 -1100)');
-  if(${REC}){ const r=1-ease(t,s('l2')-.15,s('l2')+.45), zr=1+0.42*r; $('world').setAttribute('transform','translate(540 '+(640+460*(1-r))+') scale('+(z*zr)+') translate(-540 '+(-640-460*(1-r))+')'+' translate('+hx*(1-r)+' '+hy*(1-r)+')');
+  if(${REC}){ const r=1-ease(t,s('l2')-.15,s('l2')+.45), zr=1+0.16*r; $('world').setAttribute('transform','translate(540 '+(760+340*(1-r))+') scale('+(z*zr)+') translate(-540 '+(-640-460*(1-r))+')'+' translate('+hx*(1-r)+' '+hy*(1-r)+')');
     $('rec').setAttribute('opacity',r); $('recd').setAttribute('opacity',Math.floor(t*2)%2?0.25:1); $('rect').textContent='03:00:'+String(14+Math.floor(t)).padStart(2,'0'); }
   ['l1','l2','l3','l4','l5'].forEach(k=>{const on=(k==='l1'&&t<e(k)+.2)||(t>=s(k)-.05&&t<e(k)+.2&&!(k==='l5'&&t>=s('l6')-.1));const el=$('c'+k);el.style.display=on?'inline-block':'none';
     el.style.transform=on?'scale('+(1+0.1*(1-ease(t,Math.max(0,s(k)-.05),s(k)+.15)))+')':'';});
