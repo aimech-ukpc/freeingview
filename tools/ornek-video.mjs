@@ -171,7 +171,7 @@ const tick = a => `0.22*sin(2*PI*1900*t)*${bt(a, a + .03)}*exp(-60*(t-${a.toFixe
 const ding = a => `0.28*(sin(2*PI*1318*t)+0.6*sin(2*PI*1760*t))*${bt(a, a + 1)}*exp(-4.5*(t-${a.toFixed(2)}))`;
 const typing = (a, b) => `0.14*(2*random(1)-1)*${bt(a, b)}*lt(mod(t,0.085),0.012)`;
 const ticks = [...Array(14)].map((_, i) => tick(0.05 + i * T.hook.d / 14));
-const SFX = [...ticks, typing(S_('ai') + .2, S_('ai') + T.ai.d * .65), ding(S_('ai') + T.ai.d * .72), ding(S_('end') + .05)].join('+');
+const SFX = [...ticks, typing(S_('ai') + .1, S_('ai') + T.ai.d * .5), ding(S_('ai') + T.ai.d * .58), ding(S_('end') + .05)].join('+');
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', `aevalsrc='${SFX}':s=44100:d=${DUR}`, '-ac', '2', sfx]);
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', music, '-i', voiceWav, '-i', sfx, '-filter_complex', '[0][1][2]amix=inputs=3:normalize=0,alimiter=limit=0.95,atrim=0:' + DUR, '-ac', '2', audio]);
 
@@ -306,7 +306,7 @@ window.frame=t=>{
     $('lbar').setAttribute('transform','scale('+ease(t,s('split'),s('split')+.6)+' 1)'); $('lbar').style.transformOrigin='110px 0';
   }
   const out=ORN==='ders'?s('take'):s('end');
-  const q1=s('ai')+T.ai.d*.2, q2=s('ai')+T.ai.d*.45, q3=s('ai')+T.ai.d*.72;
+  const q1=s('ai')+T.ai.d*.15, q2=s('ai')+T.ai.d*.35, q3=s('ai')+T.ai.d*.55;
   const ap=$('app'), aIn=ease(t,s('ai')-.15,s('ai')+.2); ap.style.opacity=aIn*(1-ease(t,q3,q3+.2)); ap.style.transform='scale('+(0.94+.06*aIn)+')';
   $('i0').style.opacity=1; $('i1').style.opacity=ease(t,q1,q1+.08); $('i2').style.opacity=ease(t,q2,q2+.08);
   const zm=$('zoom'), zIn=ease(t,q3,q3+.25); zm.style.opacity=zIn*(1-ease(t,out-.1,out+.15)); zm.style.transform='scale('+(0.96+.04*zIn)+')';
