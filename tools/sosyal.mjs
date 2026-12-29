@@ -30,10 +30,12 @@ const why = (what, list) => list?.length && console.log(`::warning::${what} içi
 //   Salı, Perşembe, Cumartesi → "20 Saniyede Grafik" dersi, sıradaki hazır ders; hazır ders kalmadıysa röntgen
 // "A mı B mi?", çizgi filmli "Grafikle konuş" ve uzun dersler bu tarihten sonra sıraya girmez (dosyaları duruyor, elle çağrılabilir).
 // Elle: HIKAYE=rontgen ya da HIKAYE=ders-<ders> (ör. ders-likidasyon) aynı üreticiyi bugünden bağımsız çalıştırır.
-export const STRATEJI = { bas: '2026-12-30', dersGun: [2, 4, 6], dersler: ['likidasyon'] };
+// 29 Aralık: likidasyon dersi 29 Aralık akşamına alındı, sabah sırasından çıktı.
+export const STRATEJI = { bas: '2026-12-30', dersGun: [2, 4, 6], dersler: ['zayifalim'] };
 export function stratejiFor(iso, forced = '') {
   if (forced === 'rontgen') return { ornek: 'rontgen' };
-  if (/^ders-[a-z]+$/.test(forced)) return { ornek: 'ders', ders: forced.slice(5) };
+  const dm = forced.match(/^ders-([a-z]+)(-duz)?$/);
+  if (dm) return { ornek: 'ders', ders: dm[1], duz: !!dm[2] };
   if (forced) return null;
   const gun = new Date(Date.parse(iso) + 3 * 3600e3).toISOString().slice(0, 10);
   if (gun < STRATEJI.bas) return null;
@@ -48,7 +50,7 @@ const yeni = env('MOD', 'hikaye') === 'hikaye' ? stratejiFor(new Date().toISOStr
 if (yeni && import.meta.url === `file://${process.argv[1]}`) {
   if (yeni.dersYok) console.log(`::warning::${yeni.dersYok}. ders henüz hazır değil; bugün Piyasa röntgeni.`);
   console.log(`Yeni strateji: ${yeni.ornek}${yeni.ders ? ' · ' + yeni.ders : ''}${yeni.gun ? ' · ' + yeni.gun : ''}`);
-  const r = spawnSync('node', ['tools/sosyal-strateji.mjs'], { stdio: 'inherit', env: { ...process.env, ORNEK: yeni.ornek, DERS: yeni.ders ?? '', OUT, SEND: env('SEND') } });
+  const r = spawnSync('node', ['tools/sosyal-strateji.mjs'], { stdio: 'inherit', env: { ...process.env, ORNEK: yeni.ornek, DERS: yeni.ders ?? '', DUZ: yeni.duz ? '1' : '', OUT, SEND: env('SEND') } });
   process.exit(r.status ?? 1);
 }
 
