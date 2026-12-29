@@ -88,7 +88,7 @@ if (ORNEK === 'ders') {
     [`Yirmi dört saatte ${mil(L + S)} milyon dolar zorla kapandı.`, `24 saatte <b>${mil(L + S)} milyon $</b> zorla kapandı.`, 'hook'],
     split,
     ['Grafiğe yazdım: destek ve direnci çiz.', 'Grafiğe yazdım: <b>destek ve direnci çiz.</b>', 'ai'],
-    ['Her sabah yeni video. Takip et.', '', 'end']];
+    ["Her sabah yeni video için Gogili'yi takip et.", '', 'end']];
   APP = { bars, tf: '1h', q: 'destek ve direnç seviyelerini çiz', need: 'levels' };
   CAP = [`Son 24 saatte ${mil(L + S)} milyon dolarlık pozisyon zorla kapandı. Piyasa röntgeni, ${trDay(now)}.`,
     `${split[0]} Bitcoin ${chW}. Rakamlar Gogili'nin kaydından.`,
@@ -342,6 +342,15 @@ try {
   ff.stdin.end(); await done;
 } finally { await b.close(); }
 const REAL = sec(mp4);
+// son cümle anlaşılıyor mu: videonun son 6 saniyesi (müzik ve efektlerle) bir konuşma tanıma modeliyle yazıya dökülür; yalnız kayda geçer, videoyu durdurmaz
+try {
+  const b64 = execFileSync('ffmpeg', ['-loglevel', 'error', '-sseof', '-6', '-i', mp4, '-vn', '-ac', '1', '-ar', '16000', '-b:a', '64k', '-f', 'mp3', '-'], { maxBuffer: 1 << 24 }).toString('base64');
+  const j = await getJson('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: env('STT_MODEL', 'google/gemini-2.5-flash'), temperature: 0, messages: [{ role: 'user', content: [
+      { type: 'text', text: 'Bu kısa Türkçe ses kaydında konuşulan sözleri kelimesi kelimesine yaz. Yalnızca duyduğun sözleri yaz, tahmin etme; anlaşılmayan yere [anlaşılmadı] yaz. Müzik ve efektleri yazma.' },
+      { type: 'input_audio', input_audio: { data: b64, format: 'mp3' } }] }] }) });
+  console.log('SON-SES-YAZI:', (j?.choices?.[0]?.message?.content ?? '').trim().replace(/\s+/g, ' '), '| model:', j?.model);
+} catch (e) { console.log('SON-SES-YAZI: yazıya dökülemedi:', e.message); }
 console.log(`Video: ${mp4}, ${REAL.toFixed(1)} sn`);
 
 // önizleme panosu: baştan sona saniyede bir kare (sessiz kontrol için), ayrıca ilk saniye sık
@@ -367,7 +376,7 @@ if (env('SEND') !== '1') console.log('Gönderim kapalı (SEND=1 değil): yalnız
 else if (!me || !env('TG_BOT_TOKEN')) console.log('::warning::TG_BOT_TOKEN ve TG_OZEL_CHAT_ID yok; gönderilmedi.');
 else {
   const ad = ORNEK === 'ders' ? 'Günün videosu: 20 Saniyede Grafik, likidasyon zinciri' : 'Günün videosu: Piyasa röntgeni';
-  await tg('sendVideo', me, { caption: `${ad}, ${REAL.toFixed(0)} sn. Yayına gitmedi. Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
+  await tg('sendVideo', me, { caption: `${env('DUZ') === '1' ? 'Düzeltilmiş sürüm, son cümle netleşti. ' : ''}${ad}, ${REAL.toFixed(0)} sn. Yayına gitmedi. Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
     { field: 'video', data: await readFile(mp4), type: 'video/mp4', name: `gogili-ornek-${ORNEK}.mp4` });
   await tg('sendMessage', me, { text: CAP });
   console.log('Örnek ve TikTok açıklaması özel sohbete gönderildi.');
