@@ -1,0 +1,101 @@
+// TikTok hikâye görselleri (geçici dal, main'e girmez). Gerçek veri: Binance BTCUSDT mumları (data-api.binance.vision).
+// 1080×1920, alt-orta bölge anket çıkartması için boş. Görseller kayda base64 basılır; tools/tiktok-hikaye-gonder.txt "1" ise
+// yalnız 1. hikâye, yapıştırılacak metinle birlikte özel sohbete (TG_OZEL_CHAT_ID) bir kez gider. TikTok'a hiçbir şey gitmez.
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { chromium } from '@playwright/test';
+
+const env = (k, d = '') => process.env[k] || d, OUT = 'hikaye-cikti', root = new URL('..', import.meta.url);
+await mkdir(OUT, { recursive: true });
+const getJson = async u => { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); const t = await r.text(); if (!r.ok) throw new Error(u.split('?')[0] + ' ' + r.status + ' ' + t.slice(0, 100)); return JSON.parse(t); };
+const klines = (tf, n, endTime) => getJson(`https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=${tf}&limit=${n}${endTime ? '&endTime=' + endTime : ''}`)
+  .then(a => a.map(b => ({ t: b[0], o: +b[1], h: +b[2], l: +b[3], c: +b[4], v: +b[5], d: 2 * +b[9] - +b[5] })));
+const trTime = ms => new Date(ms).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' });
+const trDay = ms => new Date(ms).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long' });
+const N0 = v => Math.round(v).toLocaleString('tr-TR');
+const wordmark = (await readFile(new URL('img/gogili-wordmark.svg', root), 'utf8')).replace(/<\?xml[^>]*>/, '');
+
+const candles = (B, x0, x1, y0, y1, hiIdx) => {
+  const hi = Math.max(...B.map(b => b.h)), lo = Math.min(...B.map(b => b.l)), bw = (x1 - x0) / B.length, cx = k => x0 + k * bw + bw / 2, py = v => y0 + (hi - v) / (hi - lo) * (y1 - y0);
+  const svg = B.map((b, k) => { const col = b.c >= b.o ? '#19C37D' : '#F0475A', top = py(Math.max(b.o, b.c)), h = Math.max(3, Math.abs(py(b.o) - py(b.c))), dim = hiIdx != null && k !== hiIdx ? ' opacity="0.5"' : '';
+    return `<g${dim}><line x1="${cx(k)}" x2="${cx(k)}" y1="${py(b.h)}" y2="${py(b.l)}" stroke="${col}" stroke-width="3"/><rect x="${cx(k) - bw * .34}" y="${top}" width="${bw * .68}" height="${h}" fill="${col}"/></g>`; }).join('');
+  return { svg, cx, py, bw };
+};
+const page = body => `<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Inter:wght@400;600&family=JetBrains+Mono:wght@600;800&display=block">
+<style>*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:radial-gradient(1200px 900px at 50% 30%,#132033,#0B0F14 70%);font-family:Outfit,Inter,sans-serif;color:#E6EDF3;position:relative}
+svg.full{position:absolute;inset:0}.tag{position:absolute;left:70px;top:220px;font:800 34px Outfit;letter-spacing:5px;background:linear-gradient(90deg,#22D3EE,#19C37D);-webkit-background-clip:text;color:transparent}
+.wm{position:absolute;right:70px;top:208px;width:190px}.wm svg{width:100%;height:auto}
+h1{position:absolute;left:70px;right:70px;top:280px;font:800 82px/1.08 Outfit}h2{position:absolute;left:70px;right:70px;font:800 54px/1.15 Outfit;color:#F5B301}
+.ax{font:600 26px 'JetBrains Mono';fill:#8B98A9}.lg{font:600 28px Inter;fill:#8B98A9}
+.foot{position:absolute;left:70px;right:70px;top:1650px;text-align:center}.foot .a{font:800 46px Outfit}.foot .b{font:600 28px Inter;color:#8B98A9;margin-top:14px}</style></head><body>${body}</body></html>`;
+
+/* ---------- 1. hikâye: 29 Aralık akşamı · "Bu kırılım gerçek mi?" (cevap 30 Aralık akşamki derste) ---------- */
+const TGT = Date.parse('2026-12-27T14:35:00Z');
+const K1 = await klines('5m', 60, TGT + 5 * 60e3 - 1);
+if (K1.at(-1).t !== TGT) throw new Error('17:35 mumu bulunamadı');
+const i1 = K1.length - 1, prev = K1.slice(i1 - 20, i1), hiP = Math.max(...prev.map(b => b.h));
+if (!(K1[i1].c > hiP && K1[i1].d < 0)) throw new Error('17:35 mumunda ters deltalı kırılım yok');
+const B1 = K1.slice(-29), X0 = 90, X1 = 940, c1 = candles(B1, X0, X1, 540, 1050), k1 = B1.length - 1, jP = B1.findIndex(b => b.h === hiP);
+const dMax = Math.max(...B1.map(b => Math.abs(b.d))), DZ = 1250, dh = v => v / dMax * 55;
+const dbars = B1.map((b, k) => `<rect x="${c1.cx(k) - c1.bw * .3}" y="${b.d > 0 ? DZ - dh(b.d) : DZ}" width="${c1.bw * .6}" height="${Math.max(1, Math.abs(dh(b.d)))}" fill="${b.d > 0 ? '#19C37D' : '#F0475A'}" opacity="${k === k1 ? 1 : .55}"/>`).join('');
+const lvY = c1.py(hiP), xB = c1.cx(k1);
+const svg1 = `<svg class="full" viewBox="0 0 1080 1920">
+  <text x="${X0}" y="500" class="lg">BTC · 5 dakikalık mumlar</text>${c1.svg}
+  <line x1="${c1.cx(Math.max(0, jP))}" x2="${X1 + 30}" y1="${lvY}" y2="${lvY}" stroke="#F5B301" stroke-width="5" stroke-dasharray="16 10"/>
+  <text x="${X0}" y="${lvY - 16}" font-family="JetBrains Mono" font-weight="800" font-size="30" fill="#F5B301">önceki zirve ${N0(hiP)}</text>
+  <ellipse cx="${xB}" cy="${(c1.py(B1[k1].h) + c1.py(B1[k1].l)) / 2}" rx="${c1.bw * 1.1}" ry="${(c1.py(B1[k1].l) - c1.py(B1[k1].h)) / 2 + 28}" fill="none" stroke="#F5B301" stroke-width="6"/>
+  <rect x="${xB - 270}" y="${c1.py(B1[k1].h) - 40}" width="220" height="76" rx="22" fill="#F5B301"/>
+  <text x="${xB - 160}" y="${c1.py(B1[k1].h) + 10}" text-anchor="middle" font-family="JetBrains Mono" font-weight="800" font-size="40" fill="#0B0F14">${N0(B1[k1].c)}</text>
+  ${[0, 10, 20, 28].map(k => `<text x="${c1.cx(k)}" y="1100" text-anchor="middle" class="ax">${trTime(B1[k].t)}</text>`).join('')}
+  <text x="${X0}" y="1170" class="lg"><tspan fill="#F5B301">İpucu:</tspan> delta · agresif alış − agresif satış</text>
+  <line x1="${X0}" x2="${X1}" y1="${DZ}" y2="${DZ}" stroke="#ffffff22" stroke-width="2"/>${dbars}</svg>`;
+const html1 = page(`${svg1}<div class="tag">TAHMİN ET</div><div class="wm">${wordmark}</div>
+  <h1>Bitcoin 50.000'i geçti.</h1><h2 style="top:390px">Gerçek kırılım mı, sahte mi?</h2>
+  <div class="foot"><div class="a">Cevap yarın akşamki videoda</div><div class="b">27 Aralık 2026 · 17:35 · BTC 5 dk · Binance verisi</div></div>`);
+
+/* ---------- 2. hikâye: 30 Aralık akşamı · "Perşembe akşamı hangi ders?" ---------- */
+const K2 = await klines('1h', 168), now2 = K2.at(-1).t;
+let wI = 0, wV = 0; K2.forEach((b, k) => { const w = Math.max(b.h - Math.max(b.o, b.c), Math.min(b.o, b.c) - b.l); if (k >= 6 && k < K2.length - 6 && w > wV) { wV = w; wI = k; } });
+const BW = K2.slice(wI - 6, wI + 7), cw = candles(BW, 620, 990, 500, 780, 6), wb = K2[wI];
+const P = K2.slice(-72), pHi = Math.max(...P.map(b => b.h)), pLo = Math.min(...P.map(b => b.l)), NB = 24, bins = Array(NB).fill(0), step = (pHi - pLo) / NB;
+for (const b of P) { const a = Math.floor((b.l - pLo) / step), z = Math.min(NB - 1, Math.floor((b.h - pLo) / step)); for (let j = a; j <= z; j++) bins[j] += b.v / (z - a + 1); }
+const poc = bins.indexOf(Math.max(...bins)), bMax = bins[poc], VY0 = 900, VY1 = 1200, bh = (VY1 - VY0) / NB;
+const vbars = bins.map((v, j) => `<rect x="620" y="${VY1 - (j + 1) * bh + 2}" width="${v / bMax * 370}" height="${bh - 4}" rx="4" fill="${j === poc ? '#F5B301' : '#22D3EE'}" opacity="${j === poc ? 1 : .55}"/>`).join('');
+const card = (y, h, t, s, note) => `<rect x="60" y="${y}" width="960" height="${h}" rx="40" fill="#121A24" stroke="#22D3EE55" stroke-width="4"/>
+  <text x="100" y="${y + 90}" font-family="Outfit" font-weight="800" font-size="56" fill="#E6EDF3">${t}</text>
+  ${s.map((l, i) => `<text x="100" y="${y + 160 + i * 50}" font-family="Inter" font-weight="600" font-size="36" fill="#F5B301">${l}</text>`).join('')}
+  <text x="100" y="${y + h - 40}" class="lg">${note}</text>`;
+const svg2 = `<svg class="full" viewBox="0 0 1080 1920">
+  ${card(460, 360, '1. Uzun fitil', ['O iğnede', 'kimler sıkıştı?'], `${trDay(wb.t)} ${trTime(wb.t)} · ${N0(wV)} $'lık iğne`)}${cw.svg}
+  ${card(860, 380, '2. Hacim profili', ['Fiyat en çok', 'nerede el değiştirdi?'], `son 3 gün · en yoğun ${N0(pLo + (poc + .5) * step)}`)}${vbars}</svg>`;
+const html2 = page(`${svg2}<div class="tag">DERSİ SEN SEÇ</div><div class="wm">${wordmark}</div>
+  <h1>Perşembe akşamı<br>hangi ders?</h1>
+  <div class="foot"><div class="a">Çok oy alan ders perşembe akşamı</div><div class="b">BTC 1 saatlik · Binance verisi · ${trDay(now2)} ${trTime(now2)}'e kadar</div></div>`);
+console.log('Hikâye 2 verisi:', JSON.stringify({ igne: { t: new Date(wb.t).toISOString(), boy: Math.round(wV) }, profil: { poc: Math.round(pLo + (poc + .5) * step), lo: pLo, hi: pHi } }));
+
+/* ---------- çizim ---------- */
+const br = await chromium.launch(), shots = [];
+try {
+  const pg = await br.newPage({ viewport: { width: 1080, height: 1920 } });
+  for (const [i, h] of [html1, html2].entries()) { await pg.setContent(h, { waitUntil: 'networkidle' }); await pg.evaluate(() => document.fonts.ready);
+    const b = await pg.screenshot({ type: 'jpeg', quality: 90 }); shots.push(b); await writeFile(`${OUT}/hikaye-${i + 1}.jpg`, b);
+    const s = b.toString('base64'); console.log(`HIKAYE${i + 1}-BASLA`); for (let k = 0; k < s.length; k += 4000) console.log('H:' + s.slice(k, k + 4000)); console.log(`HIKAYE${i + 1}-BITTI`); }
+} finally { await br.close(); }
+
+const METIN1 = ['Hikâye 1 · bu akşam (29 Aralık), 21:00 civarı',
+  '1) Görseli TikTok\'ta Hikâye olarak paylaş.',
+  '2) Alttaki boşluğa Anket çıkartması ekle:',
+  'Soru: Bu kırılım gerçek mi?', 'Şık 1: Gerçek', 'Şık 2: Sahte',
+  'Anket çıkmazsa aynı boşluğa şu yazıyı ekle: Gerçek mi, sahte mi? Bana mesajla G ya da S yaz.',
+  'Cevap yarın akşamki "Sahte kırılım" dersinde. Görsel 27 Aralık 17:35 BTC 5 dakikalık gerçek mumlar.'].join('\n');
+await writeFile(`${OUT}/hikaye-1.txt`, METIN1);
+const gonder = (await readFile(new URL('tools/tiktok-hikaye-gonder.txt', root), 'utf8').catch(() => '')).trim() === '1';
+if (!gonder) console.log('Gönderim kapalı (tools/tiktok-hikaye-gonder.txt "1" değil).');
+else {
+  const tg = async (method, fields, file) => { const fd = new FormData(); fd.set('chat_id', env('TG_OZEL_CHAT_ID')); for (const [k, v] of Object.entries(fields)) fd.set(k, v);
+    if (file) fd.set('photo', new Blob([file], { type: 'image/jpeg' }), 'gogili-hikaye-1.jpg');
+    const j = await (await fetch(`https://api.telegram.org/bot${env('TG_BOT_TOKEN')}/${method}`, { method: 'POST', body: fd })).json().catch(() => ({})); if (!j.ok) throw new Error('Telegram ' + method + ': ' + (j.description ?? '?')); };
+  await tg('sendPhoto', { caption: 'Bu akşamın TikTok hikâyesi. Yayına gitmedi. Sıradaki mesajda anketin metni var.' }, shots[0]);
+  await tg('sendMessage', { text: METIN1 });
+  console.log('1. hikâye ve metni özel sohbete gönderildi.');
+}

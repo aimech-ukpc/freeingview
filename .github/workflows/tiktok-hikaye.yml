@@ -1,0 +1,22 @@
+name: TikTok hikâye görselleri
+# Geçici, yalnız feat/tiktok-hikaye dalında: hikâye görsellerini gerçek veriyle çizer. main'e girmez. TikTok'a bir şey göndermez.
+on:
+  push:
+    branches: [feat/tiktok-hikaye]
+    paths: ['tools/tiktok-hikaye*', '.github/workflows/tiktok-hikaye.yml']
+permissions:
+  contents: read
+jobs:
+  ciz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/tiktok-hikaye.mjs
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_OZEL_CHAT_ID: ${{ secrets.TG_OZEL_CHAT_ID }}
