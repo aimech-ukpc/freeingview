@@ -6,7 +6,8 @@ name: Sosyal içerik
 # Telegram'a gönderim için iki secret: TG_BOT_TOKEN (BotFather'dan) ve TG_CHAT_ID (kanal ya da kendi sohbetin). Yoksa yalnızca üretir.
 # İsteğe bağlı TG_OZEL_CHAT_ID: günlük video ve X metni bu kişisel sohbete gelir.
 # Seslendirme OPENROUTER_KEY ile (ElevenLabs). Ses değiştirmek için repo değişkeni (Variables) TTS_VOICE, ör. brian, sarah.
-# Elle: Actions → Sosyal içerik → Run workflow. Dalda tools/sosyal* değişince yalnızca üretir, göndermez.
+# Elle: Actions → Sosyal içerik → Run workflow. Göndermeden denemek için dalı seç, "Telegram'a gönder" kutusunu kapat.
+# Dosya gönderiminde (push) çalışmaz: özel depoda Actions süresi sınırlı (29 Aralık 2026).
 on:
   schedule:
     # GitHub zamanlı çalışmaları saatlerce geciktirebiliyor ya da atlayabiliyor (17 Aralık'ta 6 saat gecikti, 18 Aralık'ta hiç gelmedi).
@@ -40,8 +41,6 @@ on:
         type: choice
         options: [otomatik, ai, sinirsiz, nabiz]
         default: otomatik
-  push:
-    paths: ['tools/sosyal*', '.github/workflows/sosyal.yml']
 
 concurrency:
   group: sosyal-${{ github.ref }}

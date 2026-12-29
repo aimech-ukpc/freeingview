@@ -14,7 +14,7 @@
 
 **28 Ara — Isınma mumları:** Katman menüsünde `#imBtn`, gösterge kimliği `isimum` (`style: 'mum'`). 4 saat ve üstündeki dilimlerde her mum, 1 saatlik Isınma'nın o süredeki açılış/yüksek/düşük/kapanışı (`imStart` 1 saatlik mumları ayrıca çeker, dakikada bir tazeler); 1 saat ve altında açık dilimin değeri, fitilsiz. ▼ 75'i gördüğü mum. Gözle takip içindir.
 
-**Marka:** ürün artık **Gogili**; alan adı **https://gogili.app** (`CNAME`, GitHub Pages `main`'den). Kodda `tfa` önekli anahtarlar (`tfaInds`, `__tfa`, `tfa-v52`…) bilerek değiştirilmedi.
+**Marka:** ürün artık **Gogili**; alan adı **https://gogili.app** (29 Aralık 2026'dan beri Cloudflare, Worker `gogili`, `main`'den). Kodda `tfa` önekli anahtarlar (`tfaInds`, `__tfa`, `tfa-v52`…) bilerek değiştirilmedi.
 
 **Son iki haftada eklenenler (hepsi canlıda):**
 - Uygulama: yeni AI sohbet ekranı; konu dışı soruya sabit cümle, kriz/intihar ifadesine modele gitmeden tek satır 112 yönlendirmesi (`CRISIS`, `OFFTOPIC`); konuyla ilgili bağlam `localStorage.aiHist`'te kalır, Temizle sıfırlar. Parite listesinde sıralama/süzgeç. 13 çizim aracı, kategoriler, stil paneli. iOS ana ekran düzeltmeleri (durum çubuğu siyah, `index.html` → `app.html` yönlendirmesi).
@@ -39,7 +39,7 @@
 |---|---|
 | Ürün | **Gogili** (eski adı TFA — Trading for All). Kripto (vadeli + spot) için borsanın ham verisinden kendi hesaplayan grafik uygulaması + Türkçe AI asistanı. "Sinyal vermez, ölçer." |
 | Canlı | https://gogili.app (tanıtım) · `/app.html` (uygulama) · `/frekans.html` · `/izleme.html` · `/lab.html` (iç araçlar) |
-| Repo | `aimech-ukpc/freeingview` (**herkese açık**). GitHub Pages `main`'den yayınlar (push'tan 1–2 dk sonra). Çalışma dalı: `claude/product-definition-handoff-xraqz7` |
+| Repo | `aimech-ukpc/freeingview` (**herkese açık**). Cloudflare `main`'den yayınlar (push'tan 1–2 dk sonra); GitHub Pages artık kullanılmıyor. Çalışma dalı: `claude/product-definition-handoff-xraqz7` |
 | Ön yüz | Statik HTML, derleme yok. `app.html` tek dosya (~3.600 satır, satır içi CSS/JS) + `expr.js` (gösterge dili) + `config.js` |
 | Arka uç | Supabase: Auth (Google + e-posta bağlantısı), Postgres (RLS), Edge Function `ai` ve `alerts-run`, pg_cron. Şema ve fonksiyonlar GitHub Actions ile dağıtılır |
 | AI | OpenRouter. Varsayılan zincir `anthropic/claude-haiku-5.5 → deepseek/deepseek-v4.1-flash-1017 → google/gemini-3.8-flash → openrouter/free`. Anahtar yalnızca Supabase Secrets'ta |
@@ -240,7 +240,7 @@ Tam liste ve sahipleri: **`docs/lansman.md`** (A: engeller, C: yapılanlar, D: P
 2. Google OAuth onay ekranı "In production" mı? (kontrol edilmedi)
 3. Sunucu fiyat alarmı canlıda denenmedi; Supabase bölgesi bilinmiyor.
 4. Yasal metinler (köşeli alanlar, hukukçu), şirket, 18+ şartı.
-5. Barındırma geçişi (28 Aralık, sürüyor): `npm run yayin` → `dist/` (yalnız `tools/yayin.mjs` içindeki listede olan dosyalar, sıkıştırılmış; yeni sayfa/dosya listeye eklenmeli). `wrangler.jsonc` bunu Cloudflare'e yayınlar: derleme `npm run yayin`, dağıtım `npx wrangler deploy`. Alan adı Cloudflare'e geçip site doğrulanana kadar canlı site GitHub Pages'tir; repo ondan önce gizli yapılmamalı.
+5. Barındırma geçişi (29 Aralık'ta tamamlandı; `www` Cloudflare kuralıyla ana adrese gider): `npm run yayin` → `dist/` (yalnız `tools/yayin.mjs` içindeki listede olan dosyalar, sıkıştırılmış; yeni sayfa/dosya listeye eklenmeli). `wrangler.jsonc` bunu Cloudflare'e yayınlar: derleme `npm run yayin`, dağıtım `npx wrangler deploy`. Kalan: repoyu gizli yapmak. Önce Actions süresi çözülmeli: gizli repoda ücretsiz hesap ayda 2.000 dakika, bugünkü kullanım bunun üstünde.
    - Eski not: Barındırma: GitHub Pages ticari SaaS için şartlara aykırı → Cloudflare Pages + kendi alan adı; ardından repo gizli yapılabilir.
 
 **Kod tarafında:** ~~cihaz başına sınır, geri bildirim, veri hata kartı, 18+~~ (9 Ara yapıldı). Ağır hesapları mum kapanışına alma **reddedildi**: ürün sahibi anlık akışkan hesaplamayı istiyor. Hata patlamasında e-posta Resend hesabını bekliyor.
