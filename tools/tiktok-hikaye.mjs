@@ -24,8 +24,8 @@ const page = body => `<!doctype html><html lang="tr"><head><meta charset="utf-8"
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Inter:wght@400;600&family=JetBrains+Mono:wght@600;800&display=block">
 <style>*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:radial-gradient(1200px 900px at 50% 30%,#132033,#0B0F14 70%);font-family:Outfit,Inter,sans-serif;color:#E6EDF3;position:relative}
 svg.full{position:absolute;inset:0}.tag{position:absolute;left:70px;top:220px;font:800 34px Outfit;letter-spacing:5px;background:linear-gradient(90deg,#22D3EE,#19C37D);-webkit-background-clip:text;color:transparent}
-.wm{position:absolute;right:70px;top:208px;width:190px}.wm svg{width:100%;height:auto}
-h1{position:absolute;left:70px;right:70px;top:280px;font:800 82px/1.08 Outfit}h2{position:absolute;left:70px;right:70px;font:800 54px/1.15 Outfit;color:#F5B301}
+.wm{position:absolute;right:70px;top:196px;width:150px}.wm svg{width:100%;height:auto}
+h1{position:absolute;left:70px;right:70px;top:290px;font:800 82px/1.08 Outfit}h2{position:absolute;left:70px;right:70px;font:800 54px/1.15 Outfit;color:#F5B301}
 .ax{font:600 26px 'JetBrains Mono';fill:#8B98A9}.lg{font:600 28px Inter;fill:#8B98A9}
 .foot{position:absolute;left:70px;right:70px;top:1650px;text-align:center}.foot .a{font:800 46px Outfit}.foot .b{font:600 28px Inter;color:#8B98A9;margin-top:14px}</style></head><body>${body}</body></html>`;
 
@@ -56,18 +56,18 @@ const html1 = page(`${svg1}<div class="tag">TAHMİN ET</div><div class="wm">${wo
 /* ---------- 2. hikâye: 30 Aralık akşamı · "Perşembe akşamı hangi ders?" ---------- */
 const K2 = await klines('1h', 168), now2 = K2.at(-1).t;
 let wI = 0, wV = 0; K2.forEach((b, k) => { const w = Math.max(b.h - Math.max(b.o, b.c), Math.min(b.o, b.c) - b.l); if (k >= 6 && k < K2.length - 6 && w > wV) { wV = w; wI = k; } });
-const BW = K2.slice(wI - 6, wI + 7), cw = candles(BW, 620, 990, 500, 780, 6), wb = K2[wI];
+const BW = K2.slice(wI - 6, wI + 7), cw = candles(BW, 620, 990, 550, 830, 6), wb = K2[wI];
 const P = K2.slice(-72), pHi = Math.max(...P.map(b => b.h)), pLo = Math.min(...P.map(b => b.l)), NB = 24, bins = Array(NB).fill(0), step = (pHi - pLo) / NB;
 for (const b of P) { const a = Math.floor((b.l - pLo) / step), z = Math.min(NB - 1, Math.floor((b.h - pLo) / step)); for (let j = a; j <= z; j++) bins[j] += b.v / (z - a + 1); }
-const poc = bins.indexOf(Math.max(...bins)), bMax = bins[poc], VY0 = 900, VY1 = 1200, bh = (VY1 - VY0) / NB;
+const poc = bins.indexOf(Math.max(...bins)), bMax = bins[poc], VY0 = 950, VY1 = 1250, bh = (VY1 - VY0) / NB;
 const vbars = bins.map((v, j) => `<rect x="620" y="${VY1 - (j + 1) * bh + 2}" width="${v / bMax * 370}" height="${bh - 4}" rx="4" fill="${j === poc ? '#F5B301' : '#22D3EE'}" opacity="${j === poc ? 1 : .55}"/>`).join('');
 const card = (y, h, t, s, note) => `<rect x="60" y="${y}" width="960" height="${h}" rx="40" fill="#121A24" stroke="#22D3EE55" stroke-width="4"/>
   <text x="100" y="${y + 90}" font-family="Outfit" font-weight="800" font-size="56" fill="#E6EDF3">${t}</text>
   ${s.map((l, i) => `<text x="100" y="${y + 160 + i * 50}" font-family="Inter" font-weight="600" font-size="36" fill="#F5B301">${l}</text>`).join('')}
   <text x="100" y="${y + h - 40}" class="lg">${note}</text>`;
 const svg2 = `<svg class="full" viewBox="0 0 1080 1920">
-  ${card(460, 360, '1. Uzun fitil', ['O iğnede', 'kimler sıkıştı?'], `${trDay(wb.t)} ${trTime(wb.t)} · ${N0(wV)} $'lık iğne`)}${cw.svg}
-  ${card(860, 380, '2. Hacim profili', ['Fiyat en çok', 'nerede el değiştirdi?'], `son 3 gün · en yoğun ${N0(pLo + (poc + .5) * step)}`)}${vbars}</svg>`;
+  ${card(510, 360, '1. Uzun fitil', ['O iğnede', 'kimler sıkıştı?'], `${trDay(wb.t)} ${trTime(wb.t)} · ${N0(wV)} $'lık iğne`)}${cw.svg}
+  ${card(910, 380, '2. Hacim profili', ['Fiyat en çok', 'nerede el değiştirdi?'], `son 3 gün · en yoğun ${N0(pLo + (poc + .5) * step)}`)}${vbars}</svg>`;
 const html2 = page(`${svg2}<div class="tag">DERSİ SEN SEÇ</div><div class="wm">${wordmark}</div>
   <h1>Perşembe akşamı<br>hangi ders?</h1>
   <div class="foot"><div class="a">Çok oy alan ders perşembe akşamı</div><div class="b">BTC 1 saatlik · Binance verisi · ${trDay(now2)} ${trTime(now2)}'e kadar</div></div>`);
