@@ -449,11 +449,20 @@ const REAL = sec(mp4);
 // son cümle anlaşılıyor mu: videonun son 6 saniyesi (müzik ve efektlerle) bir konuşma tanıma modeliyle yazıya dökülür; yalnız kayda geçer, videoyu durdurmaz
 try {
   const b64 = execFileSync('ffmpeg', ['-loglevel', 'error', '-sseof', '-6', '-i', mp4, '-vn', '-ac', '1', '-ar', '16000', '-b:a', '64k', '-f', 'mp3', '-'], { maxBuffer: 1 << 24 }).toString('base64');
-  const j = await getJson('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: env('STT_MODEL', 'google/gemini-2.5-flash'), temperature: 0, messages: [{ role: 'user', content: [
-      { type: 'text', text: 'Bu kısa Türkçe ses kaydında konuşulan sözleri kelimesi kelimesine yaz. Yalnızca duyduğun sözleri yaz, tahmin etme; anlaşılmayan yere [anlaşılmadı] yaz. Müzik ve efektleri yazma.' },
-      { type: 'input_audio', input_audio: { data: b64, format: 'mp3' } }] }] }) });
-  console.log('SON-SES-YAZI:', (j?.choices?.[0]?.message?.content ?? '').trim().replace(/\s+/g, ' '), '| model:', j?.model);
+  // sesi dinleyebilen modeller OpenRouter'ın listesinden seçilir (model adları zamanla değişiyor); Gemini flash önce
+  const ml = (await getJson('https://openrouter.ai/api/v1/models')).data.filter(m => (m.architecture?.input_modalities ?? []).includes('audio')).map(m => m.id);
+  const aday = [env('STT_MODEL'), ...ml.filter(id => /gemini.*flash/.test(id) && !/image|lite|preview/.test(id)), ...ml.filter(id => /gemini/.test(id)), ...ml].filter(Boolean);
+  let yazi = null, kul = null, hata = '';
+  for (const model of [...new Set(aday)].slice(0, 4)) {
+    try {
+      const j = await getJson('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model, temperature: 0, messages: [{ role: 'user', content: [
+          { type: 'text', text: 'Bu kısa Türkçe ses kaydında konuşulan sözleri kelimesi kelimesine yaz. Yalnızca duyduğun sözleri yaz, tahmin etme; anlaşılmayan yere [anlaşılmadı] yaz. Müzik ve efektleri yazma.' },
+          { type: 'input_audio', input_audio: { data: b64, format: 'mp3' } }] }] }) });
+      yazi = (j?.choices?.[0]?.message?.content ?? '').trim().replace(/\s+/g, ' '); kul = j?.model ?? model; if (yazi) break;
+    } catch (e) { hata += model + ': ' + e.message.slice(0, 120) + ' · '; }
+  }
+  console.log('SON-SES-YAZI:', yazi ?? ('yazıya dökülemedi: ' + hata), '| model:', kul, '| sesli modeller:', ml.length);
 } catch (e) { console.log('SON-SES-YAZI: yazıya dökülemedi:', e.message); }
 console.log(`Video: ${mp4}, ${REAL.toFixed(1)} sn`);
 
