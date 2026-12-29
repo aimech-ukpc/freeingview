@@ -30,7 +30,8 @@ const why = (what, list) => list?.length && console.log(`::warning::${what} içi
 //   Salı, Perşembe, Cumartesi → "20 Saniyede Grafik" dersi, sıradaki hazır ders; hazır ders kalmadıysa röntgen
 // "A mı B mi?", çizgi filmli "Grafikle konuş" ve uzun dersler bu tarihten sonra sıraya girmez (dosyaları duruyor, elle çağrılabilir).
 // Elle: HIKAYE=rontgen ya da HIKAYE=ders-<ders> (ör. ders-likidasyon) aynı üreticiyi bugünden bağımsız çalıştırır.
-export const STRATEJI = { bas: '2026-12-30', dersGun: [2, 4, 6], dersler: ['likidasyon', 'zayifalim'] };
+// 29 Aralık: likidasyon dersi 29 Aralık akşamına alındı, sabah sırasından çıktı.
+export const STRATEJI = { bas: '2026-12-30', dersGun: [2, 4, 6], dersler: ['zayifalim'] };
 export function stratejiFor(iso, forced = '') {
   if (forced === 'rontgen') return { ornek: 'rontgen' };
   if (/^ders-[a-z]+$/.test(forced)) return { ornek: 'ders', ders: forced.slice(5) };
