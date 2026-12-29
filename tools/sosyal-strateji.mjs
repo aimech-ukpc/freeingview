@@ -288,8 +288,8 @@ if (TUR === 'likidasyon') {
 } else if (TUR === 'sahte') {
   // 41 mum: kırılımdan önceki 28, kırılım, sonraki 12; kırılan zirve çizgisi, altta delta çubukları
   const W = 41, a0 = D.i - 28, B = D.bars.slice(a0, a0 + W), DL = D.dl.slice(a0, a0 + W), n = B.length, bw = (X1 - X0) / n, cx = k => X0 + k * bw + bw / 2;
-  const pHi = Math.max(...B.map(b => b[2])), pLo = Math.min(...B.map(b => b[3])), PY0 = 660, PY1 = 1080, py = v => PY0 + (pHi - v) / (pHi - pLo) * (PY1 - PY0);
-  const dMax = Math.max(...DL.map(Math.abs)), DZ = 1245, dh = v => v / dMax * 70;
+  const pHi = Math.max(...B.map(b => b[2])), pLo = Math.min(...B.map(b => b[3])), PY0 = 660, PY1 = 1040, py = v => PY0 + (pHi - v) / (pHi - pLo) * (PY1 - PY0);
+  const dMax = Math.max(...DL.map(Math.abs)), DZ = 1265, dh = v => v / dMax * 65;
   const kB = D.i - a0, kP = D.jP - a0, xB = cx(kB);
   const cand = B.map((b, k) => { const up = b[4] >= b[1], col = up ? '#19C37D' : '#F0475A', top = py(Math.max(b[1], b[4])), h = Math.max(3, Math.abs(py(b[1]) - py(b[4])));
     return `<g class="sb" data-i="${k}"><line x1="${cx(k).toFixed(1)}" x2="${cx(k).toFixed(1)}" y1="${py(b[2]).toFixed(1)}" y2="${py(b[3]).toFixed(1)}" stroke="${col}" stroke-width="3"/><rect x="${(cx(k) - bw * .34).toFixed(1)}" y="${top.toFixed(1)}" width="${(bw * .68).toFixed(1)}" height="${h.toFixed(1)}" fill="${col}"/></g>`; }).join('');
@@ -301,11 +301,11 @@ if (TUR === 'likidasyon') {
     <text x="${X1}" y="${lvlY - 18}" text-anchor="end" font-family="JetBrains Mono" font-weight="800" font-size="30" fill="#F5B301">zirve ${Math.round(D.hiP).toLocaleString('tr-TR')}</text>
     <ellipse cx="${xB}" cy="${(py(B[kB][2]) + py(B[kB][3])) / 2}" rx="${bw * .9}" ry="${(py(B[kB][3]) - py(B[kB][2])) / 2 + 26}" fill="none" stroke="#F5B301" stroke-width="6"/>
     <line x1="${xB}" x2="${xB}" y1="${py(B[kB][3]) + 30}" y2="${DZ - 6}" stroke="#F0475A" stroke-width="4" stroke-dasharray="8 8"/>
-    ${pill(Math.min(xB - 150, X1 - 300), Math.min(dY, 1330), 300, `delta −${trN(D.dD)}`, '#F0475A')}
+    ${pill(Math.max(X0, xB - 340), DZ + 12, 300, `delta −${trN(D.dD)}`, '#F0475A')}
     ${pill(X1 - 290, py(D.lo) + 20, 290, `−${D.dF} $`, '#F0475A')}</g>`;
   const tl = [0, 10, 20, 30, 40].map(k => `<text x="${cx(k)}" y="${PY1 + 40}" text-anchor="middle" class="ax">${trTime(B[k][0])}</text>`).join('');
   VIS = `<g id="chart"><text x="${X0}" y="${PY0 - 30}" class="lg">BTC · 5 dakikalık mumlar</text>${cand}${tl}
-    <text x="${X0}" y="${DZ - 100}" class="lg"><tspan fill="#19C37D">■</tspan> alış ağır · <tspan fill="#F0475A">■</tspan> satış ağır · delta (BTC)</text>
+    <text x="${X0}" y="${DZ - 92}" class="lg"><tspan fill="#19C37D">■</tspan> alış ağır · <tspan fill="#F0475A">■</tspan> satış ağır · delta (BTC)</text>
     <line x1="${X0}" x2="${X1}" y1="${DZ}" y2="${DZ}" stroke="#ffffff22" stroke-width="2"/>${dbars}${cmp}</g>`;
   SCRIPT = `const BIGV=${JSON.stringify(Math.round(D.bars[D.i][4]).toLocaleString('tr-TR'))},CUM=[],N=${n},TOT=0,CLK=[];`;
 } else {
