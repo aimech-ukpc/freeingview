@@ -84,7 +84,7 @@ if (TUR === 'likidasyon') {
     ['CVD: piyasa emriyle alım eksi satım.', '<b>CVD:</b> piyasa emriyle alınan − satılan', 'mech'],
     [`Fiyat ${dP} dolar yukarıda, CVD ${dC} BTC geride.`, `Fiyat <b>+${dP} $</b> · CVD <b>−${dC} BTC</b>`, 'comp'],
     ['Grafiğe yazdım: zirve yapıp CVD yapmazsa işaretle.', 'Grafiğe yazdım: <b>fiyat zirve yapıp CVD yapmazsa</b> işaretle.', 'ai'],
-    ['Takip et.', '', 'end']];
+    ["Yeni dersler için Gogili'yi takip et.", '', 'end']];
   APP = { bars, tf: '5m', q: 'fiyat son 20 mumun zirvesini geçip CVD geçmezse işaretle', need: 'marks', hl: TGT, hlLabel: ['13:50 mumu', 'zirvede zayıf alım'] };
   CAP = ['Fiyat yeni zirve yaptı ama agresif alım yapmadı. Grafikte buna ne denir? 20 Saniyede Grafik, ders 2',
     `26 Aralık 13:50, BTC 5 dakikalık: fiyat önceki zirveyi ${dP} dolar geçti, CVD ${dC} BTC geride kaldı. Mumlar Binance'ten, CVD Gogili'nin hesabı.`,
@@ -110,7 +110,7 @@ if (TUR === 'likidasyon') {
     ['Delta: piyasa emriyle alım eksi satım.', '<b>Delta:</b> piyasa emriyle alınan − satılan', 'mech'],
     [`Kırılım mumunda delta eksi ${dTxt} BTC. Satış ağır bastı.`, `Kırılım mumunda delta <b>−${dTxt} BTC</b>: satış ağır bastı.`, 'comp'],
     ['Grafiğe yazdım: zirveyi kırıp delta eksiyse işaretle.', 'Grafiğe yazdım: <b>zirveyi kırıp delta eksiyse</b> işaretle.', 'ai'],
-    ['Takip et.', '', 'end']];
+    ["Yeni dersler için Gogili'yi takip et.", '', 'end']];
   APP = { bars: bars.slice(0, i + 1 + AFTER), tf: '5m', q: 'kapanış son 20 mumun zirvesini geçtiği halde delta eksi olan mumları işaretle', need: 'marks', hl: TGT, hlLabel: ['17:35 mumu', 'delta eksi'] };
   CAP = ['Bitcoin 50 bini geçti, 5 dakikada geri düştü. Kırılımın sahte olduğunu grafikte ne gösterdi? 20 Saniyede Grafik: sahte kırılım',
     `27 Aralık 17:35, BTC 5 dakikalık: kapanış ${hiTxt} dolarlık zirveyi ${dK} dolar geçti ama mumun deltası eksi ${dTxt} BTC'ydi. Sonraki saatte fiyat seviyenin ${dF} dolar altına indi. Mumlar Binance'ten, delta Gogili'nin hesabı.`,
@@ -141,7 +141,7 @@ if (TUR === 'likidasyon') {
     [`Yirmi dört saatte ${mil(L + S)} milyon dolar zorla kapandı.`, `24 saatte <b>${mil(L + S)} milyon $</b> zorla kapandı.`, 'hook'],
     split,
     ['Grafiğe yazdım: destek ve direnci çiz.', 'Grafiğe yazdım: <b>destek ve direnci çiz.</b>', 'ai'],
-    ['Her sabah yeni video. Takip et.', '', 'end']];
+    ["Her sabah yeni video için Gogili'yi takip et.", '', 'end']];
   APP = { bars, tf: '1h', q: 'destek ve direnç seviyelerini çiz', need: 'levels' };
   CAP = [`Son 24 saatte ${mil(L + S)} milyon dolarlık pozisyon zorla kapandı. Piyasa röntgeni, ${trDay(now)}.`,
     `${split[0]} Bitcoin ${chW}. Rakamlar Gogili'nin kaydından.`,
@@ -446,6 +446,15 @@ try {
   ff.stdin.end(); await done;
 } finally { await b.close(); }
 const REAL = sec(mp4);
+// son cümle anlaşılıyor mu: videonun son 6 saniyesi (müzik ve efektlerle) bir konuşma tanıma modeliyle yazıya dökülür; yalnız kayda geçer, videoyu durdurmaz
+try {
+  const b64 = execFileSync('ffmpeg', ['-loglevel', 'error', '-sseof', '-6', '-i', mp4, '-vn', '-ac', '1', '-ar', '16000', '-b:a', '64k', '-f', 'mp3', '-'], { maxBuffer: 1 << 24 }).toString('base64');
+  const j = await getJson('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: env('STT_MODEL', 'google/gemini-2.5-flash'), temperature: 0, messages: [{ role: 'user', content: [
+      { type: 'text', text: 'Bu kısa Türkçe ses kaydında konuşulan sözleri kelimesi kelimesine yaz. Yalnızca duyduğun sözleri yaz, tahmin etme; anlaşılmayan yere [anlaşılmadı] yaz. Müzik ve efektleri yazma.' },
+      { type: 'input_audio', input_audio: { data: b64, format: 'mp3' } }] }] }) });
+  console.log('SON-SES-YAZI:', (j?.choices?.[0]?.message?.content ?? '').trim().replace(/\s+/g, ' '), '| model:', j?.model);
+} catch (e) { console.log('SON-SES-YAZI: yazıya dökülemedi:', e.message); }
 console.log(`Video: ${mp4}, ${REAL.toFixed(1)} sn`);
 
 // önizleme panosu: baştan sona saniyede bir kare (sessiz kontrol için), ayrıca ilk saniye sık
@@ -471,7 +480,7 @@ if (env('SEND') !== '1') console.log('Gönderim kapalı (SEND=1 değil): yalnız
 else if (!me || !env('TG_BOT_TOKEN')) console.log('::warning::TG_BOT_TOKEN ve TG_OZEL_CHAT_ID yok; gönderilmedi.');
 else {
   const ad = TUR === 'likidasyon' ? 'Günün videosu: 20 Saniyede Grafik, likidasyon zinciri' : TUR === 'zayifalim' ? 'Günün videosu: 20 Saniyede Grafik, zirvede zayıf alım' : TUR === 'sahte' ? 'Akşam videosu: 20 Saniyede Grafik, sahte kırılım' : 'Günün videosu: Piyasa röntgeni';
-  await tg('sendVideo', me, { caption: `${ad}, ${REAL.toFixed(0)} sn. Yayına gitmedi. Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
+  await tg('sendVideo', me, { caption: `${env('DUZ') === '1' ? 'Düzeltilmiş sürüm, son cümle netleşti. ' : ''}${ad}, ${REAL.toFixed(0)} sn. Yayına gitmedi. Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
     { field: 'video', data: await readFile(mp4), type: 'video/mp4', name: `gogili-ornek-${ORNEK}.mp4` });
   await tg('sendMessage', me, { text: CAP });
   console.log('Örnek ve TikTok açıklaması özel sohbete gönderildi.');
