@@ -334,7 +334,7 @@ svg{position:absolute;inset:0}
 <div id="zoom"><div class="lab">Gogili · yapay zekânın çizimi</div><div id="zin" style="top:-${(cropTop * K).toFixed(0)}px;left:${ZL}px"><img id="i3" src="${img('cizim')}">${OVL}</div></div>
 <div id="take"><div>${ORNEK === 'ders' ? 'Düşüş, kaldıraca çarptıkça <b>kendini büyütür.</b>' : ''}</div></div>
 <div id="sub"></div><div id="src">${SOURCE}</div>
-<div id="end"><div class="wm">${wordmark}</div><div class="nx">${ORNEK === 'ders' ? 'Her <b>salı, perşembe, cumartesi</b> yeni ders' : 'Her sabah <b>yeni video</b>'}</div><div class="f">Takip et</div><div class="d">${DISCLAIMER}</div></div>
+<div id="end"><div class="wm">${wordmark}</div><div class="nx">${ORNEK === 'ders' ? '<b>20 Saniyede Grafik</b><br>yeni derslerle devam ediyor' : 'Her sabah <b>yeni video</b>'}</div><div class="f">Takip et</div><div class="d">${DISCLAIMER}</div></div>
 <script>
 ${SCRIPT}
 const T=${JSON.stringify(T)},SUB=${JSON.stringify(Object.fromEntries(LL.map(L => [L.id, L.show])))},ORN=${JSON.stringify(TUR)};
