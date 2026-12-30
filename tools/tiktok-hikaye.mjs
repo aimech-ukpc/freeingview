@@ -74,13 +74,13 @@ const html2 = page(`${svg2}<div class="tag">DERSİ SEN SEÇ</div><div class="wm"
 console.log('Hikâye 2 verisi:', JSON.stringify({ igne: { t: new Date(wb.t).toISOString(), boy: Math.round(wV) }, profil: { poc: Math.round(pLo + (poc + .5) * step), lo: pLo, hi: pHi } }));
 
 /* ---------- 3. hikâye: 31 Aralık akşamı · "Grafikte önce neye bakıyorsun?" ---------- */
-const K3 = await klines('1h', 48, Date.parse('2026-12-30T06:00:00Z') - 1), c3 = candles(K3, 90, 990, 520, 900);
-const v3Max = Math.max(...K3.map(b => b.v)), VZ = 1230, vb3 = K3.map((b, k) => `<rect x="${c3.cx(k) - c3.bw * .32}" y="${VZ - b.v / v3Max * 230}" width="${c3.bw * .64}" height="${b.v / v3Max * 230}" fill="${b.c >= b.o ? '#19C37D' : '#F0475A'}" opacity=".75"/>`).join('');
+const K3 = await klines('1h', 48, Date.parse('2026-12-30T06:00:00Z') - 1), c3 = candles(K3, 90, 990, 580, 950);
+const v3Max = Math.max(...K3.map(b => b.v)), VZ = 1290, vb3 = K3.map((b, k) => `<rect x="${c3.cx(k) - c3.bw * .32}" y="${VZ - b.v / v3Max * 230}" width="${c3.bw * .64}" height="${b.v / v3Max * 230}" fill="${b.c >= b.o ? '#19C37D' : '#F0475A'}" opacity=".75"/>`).join('');
 const svg3 = `<svg class="full" viewBox="0 0 1080 1920">
-  <rect x="60" y="470" width="960" height="460" rx="36" fill="none" stroke="#22D3EE88" stroke-width="4"/>
-  <text x="90" y="510" font-family="Outfit" font-weight="800" font-size="40" fill="#22D3EE">1 · Mumlar</text>${c3.svg}
-  <rect x="60" y="960" width="960" height="300" rx="36" fill="none" stroke="#F5B30188" stroke-width="4"/>
-  <text x="90" y="1000" font-family="Outfit" font-weight="800" font-size="40" fill="#F5B301">2 · Hacim</text>${vb3}</svg>`;
+  <rect x="60" y="510" width="960" height="470" rx="36" fill="none" stroke="#22D3EE88" stroke-width="4"/>
+  <text x="90" y="555" font-family="Outfit" font-weight="800" font-size="40" fill="#22D3EE">1 · Mumlar</text>${c3.svg}
+  <rect x="60" y="1010" width="960" height="310" rx="36" fill="none" stroke="#F5B30188" stroke-width="4"/>
+  <text x="90" y="1055" font-family="Outfit" font-weight="800" font-size="40" fill="#F5B301">2 · Hacim</text>${vb3}</svg>`;
 const html3 = page(`${svg3}<div class="tag">SEN NASIL BAKIYORSUN?</div><div class="wm">${wordmark}</div>
   <h1>Grafikte önce<br>neye bakıyorsun?</h1>
   <div class="foot"><div class="a">Cevaplar sonraki derslere</div><div class="b">BTC 1 saatlik · son 48 saat · ${trDay(K3.at(-1).t)} ${trTime(K3.at(-1).t + 36e5)}'e kadar · Binance verisi</div></div>`);
