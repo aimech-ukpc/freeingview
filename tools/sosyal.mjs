@@ -25,13 +25,12 @@ const MODELS = env('AI_MODEL', 'anthropic/claude-haiku-5.5,deepseek/deepseek-v4.
 const root = new URL('..', import.meta.url), ROOT = root.pathname.replace(/\/$/, '');
 const why = (what, list) => list?.length && console.log(`::warning::${what} için denenen modeller kabul edilmedi:\n  ` + list.join('\n  '));
 
-// Yeni strateji (Utku, 29 Aralık 2026: "Yeni akışa geç"; belge: Gogili TikTok stratejisi). 30 Aralık sabahından itibaren günlük video:
-//   Pazartesi, Çarşamba, Cuma, Pazar → Piyasa röntgeni (o sabahın gerçek verisi)
-//   Salı, Perşembe, Cumartesi → "20 Saniyede Grafik" dersi, sıradaki hazır ders; hazır ders kalmadıysa röntgen
+// Yeni strateji (Utku, 29 Aralık 2026: "Yeni akışa geç"; belge: Gogili TikTok stratejisi). 30 Aralık sabahından itibaren sabah videosu
+// STRATEJI.takvim'deki güne göre seçilir: 'rontgen' ya da 'ders-<ders>'. Takvimde o gün yoksa sabah videosu üretilmez (eski akışa da dönmez).
+// 30 Aralık (Utku: "Bunu sürekli yayınlamayalım"): Piyasa röntgeni günlük akıştan çıktı; yeni sabah içerikleri örneği onaylandıkça takvime girer.
 // "A mı B mi?", çizgi filmli "Grafikle konuş" ve uzun dersler bu tarihten sonra sıraya girmez (dosyaları duruyor, elle çağrılabilir).
 // Elle: HIKAYE=rontgen ya da HIKAYE=ders-<ders> (ör. ders-likidasyon) aynı üreticiyi bugünden bağımsız çalıştırır.
-// 29 Aralık: likidasyon dersi 29 Aralık akşamına alındı, sabah sırasından çıktı.
-export const STRATEJI = { bas: '2026-12-30', dersGun: [2, 4, 6], dersler: ['zayifalim'] };
+export const STRATEJI = { bas: '2026-12-30', takvim: { '2026-12-30': 'rontgen' } };
 export function stratejiFor(iso, forced = '') {
   if (forced === 'rontgen') return { ornek: 'rontgen' };
   const dm = forced.match(/^ders-([a-z]+)(-duz)?$/);
@@ -39,16 +38,15 @@ export function stratejiFor(iso, forced = '') {
   if (forced) return null;
   const gun = new Date(Date.parse(iso) + 3 * 3600e3).toISOString().slice(0, 10);
   if (gun < STRATEJI.bas) return null;
-  const d = new Date(gun + 'T00:00:00Z'), dow = d.getUTCDay();
-  if (!STRATEJI.dersGun.includes(dow)) return { ornek: 'rontgen', gun };
-  // kaçıncı ders günü (başlangıçtan bu yana): o sıradaki ders hazırsa ders, değilse röntgen
-  let n = 0; for (let t = Date.parse(STRATEJI.bas + 'T00:00:00Z'); t < d.getTime(); t += 86400e3) if (STRATEJI.dersGun.includes(new Date(t).getUTCDay())) n++;
-  const ders = STRATEJI.dersler[n];
-  return ders ? { ornek: 'ders', ders, gun } : { ornek: 'rontgen', gun, dersYok: n + 1 };
+  const x = STRATEJI.takvim[gun];
+  if (!x) return { bos: true, gun };
+  if (x === 'rontgen') return { ornek: 'rontgen', gun };
+  const m = x.match(/^ders-([a-z]+)$/);
+  return m ? { ornek: 'ders', ders: m[1], gun } : { bos: true, gun };
 }
 const yeni = env('MOD', 'hikaye') === 'hikaye' ? stratejiFor(new Date().toISOString(), env('HIKAYE')) : null;
 if (yeni && import.meta.url === `file://${process.argv[1]}`) {
-  if (yeni.dersYok) console.log(`::warning::${yeni.dersYok}. ders henüz hazır değil; bugün Piyasa röntgeni.`);
+  if (yeni.bos) { console.log(`::notice::${yeni.gun} için takvimde sabah videosu yok; bugün üretilmedi.`); process.exit(0); }
   console.log(`Yeni strateji: ${yeni.ornek}${yeni.ders ? ' · ' + yeni.ders : ''}${yeni.gun ? ' · ' + yeni.gun : ''}`);
   const r = spawnSync('node', ['tools/sosyal-strateji.mjs'], { stdio: 'inherit', env: { ...process.env, ORNEK: yeni.ornek, DERS: yeni.ders ?? '', DUZ: yeni.duz ? '1' : '', OUT, SEND: env('SEND') } });
   process.exit(r.status ?? 1);
