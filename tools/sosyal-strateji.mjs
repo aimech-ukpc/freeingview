@@ -559,8 +559,8 @@ if (TUR === 'yil') {
   const top = [[.05, 230, 150], [.75, 860, 190], [1.5, 520, 120], [2.4, 170, 260], [3.3, 900, 140], [s => s.ask + .15, 280, 160], [s => s.ask + 1.1, 820, 200]];
   const fin = [[s => s.end + .05, 540, 420], [s => s.end + .5, 220, 700], [s => s.end + .9, 860, 560], [s => s.end + 1.4, 380, 1450], [s => s.end + 1.9, 760, 1350], [s => s.end + 2.5, 540, 380]];
   const st = { ask: T.ask.at, end: T.end.at };
-  const burst = ([tt, x, y], big) => { const t0 = typeof tt === 'function' ? tt(st) : tt, c = CL[Math.floor(rnd() * CL.length)], R = big ? 260 : 170;
-    return `<g class="bu" data-t="${t0.toFixed(2)}" data-x="${x}" data-y="${y}" data-r="${R}">` + [...Array(26)].map((_, k) => `<circle r="${(big ? 7 : 5) + rnd() * 3}" fill="${k % 5 ? c : '#FFFFFF'}" data-a="${(k / 26 * 6.283 + rnd() * .2).toFixed(3)}" data-v="${(.7 + rnd() * .3).toFixed(2)}" opacity="0"/>`).join('') + '</g>'; };
+  const burst = ([tt, x, y], big) => { const t0 = typeof tt === 'function' ? tt(st) : tt, c = CL[Math.floor(rnd() * CL.length)], R = big ? 260 : 230;
+    return `<g class="bu" data-t="${t0.toFixed(2)}" data-x="${x}" data-y="${y}" data-r="${R}">` + [...Array(26)].map((_, k) => `<circle r="${(big ? 7 : 6) + rnd() * 3}" fill="${k % 5 ? c : '#FFFFFF'}" data-a="${(k / 26 * 6.283 + rnd() * .2).toFixed(3)}" data-v="${(.7 + rnd() * .3).toFixed(2)}" opacity="0"/>`).join('') + '</g>'; };
   const conf = [...Array(46)].map(() => `<rect class="cf" width="${10 + rnd() * 8}" height="${16 + rnd() * 12}" rx="3" fill="${CL[Math.floor(rnd() * 4)]}" data-x="${(rnd() * 1080).toFixed(0)}" data-v="${(380 + rnd() * 420).toFixed(0)}" data-d="${(rnd() * 1.2).toFixed(2)}" data-w="${(rnd() * 6.28).toFixed(2)}" opacity="0"/>`).join('');
   FX = `<svg id="fx" viewBox="0 0 1080 1920" width="1080" height="1920">${top.map(b => burst(b, false)).join('')}${fin.map(b => burst(b, true)).join('')}${conf}</svg>`;
 }
@@ -600,7 +600,7 @@ svg{position:absolute;inset:0}
 <div id="zoom"><div class="lab">Gogili · yapay zekânın çizimi</div><div id="zin" style="top:-${(cropTop * K).toFixed(0)}px;left:${ZL}px"><img id="i3" src="${img('cizim')}">${OVL}</div></div>
 <div id="take"><div>${ORNEK === 'ders' ? 'Düşüş, kaldıraca çarptıkça <b>kendini büyütür.</b>' : ''}</div></div>
 <div id="sub"></div><div id="src">${SOURCE}</div>
-<div id="end">${TUR === 'yil' ? '<div id="yr"><span id="y6">2026</span><span id="y7">2027</span></div>' : ''}<div class="wm">${wordmark}</div><div class="nx">${ORNEK === 'ders' && TUR !== 'cizgi' && TUR !== 'yil' ? '<b>20 Saniyede Grafik</b><br>yeni derslerle devam ediyor' : TUR === 'cizgi' || TUR === 'yil' ? 'Cevap <b>yarın sabah</b>' : '<b>Yeni videolar</b> geliyor'}</div><div class="f">Takip et</div><div class="d">${DISCLAIMER}</div></div>${FX}
+<div id="end">${TUR === 'yil' ? '<div id="yr"><span id="y6">2026</span><span id="y7">2027</span></div>' : ''}<div class="wm">${wordmark}</div><div class="nx">${ORNEK === 'ders' && TUR !== 'cizgi' && TUR !== 'yil' ? '<b>20 Saniyede Grafik</b><br>yeni derslerle devam ediyor' : TUR === 'yil' ? '<b>Mutlu yıllar!</b><br>Cevap yarın sabah' : TUR === 'cizgi' ? 'Cevap <b>yarın sabah</b>' : '<b>Yeni videolar</b> geliyor'}</div><div class="f">Takip et</div><div class="d">${DISCLAIMER}</div></div>${FX}
 <script>
 ${SCRIPT}
 const QZ=${JSON.stringify(TUR === 'cizgi' || TUR === 'yil')};
