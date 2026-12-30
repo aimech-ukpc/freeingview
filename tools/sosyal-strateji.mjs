@@ -173,9 +173,9 @@ if (TUR === 'likidasyon') {
     'Gogili hacim profilini tek cümleyle çiziyor. Grafiğe Türkçe yaz, yapay zekâ çizsin. İlk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.',
     'Senin grafiğinde en yoğun seviye kaç? Yorumlara yaz.', DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin'].join('\n');
 } else if (TUR === 'yil') {
-  // 31 Aralık sabahı "2026 karnesi": 1 Ocak – 30 Aralık BTCUSDT günlük mumlar; tek günde %10'dan fazla düşen gün sayısı sorulur, yapay zekânın işareti gösterilmez, cevap ertesi sabah
-  const END = Date.parse('2026-12-31T00:00:00Z'), all = await klines('BTCUSDT', '1d', 400, END - 1), bars = all.filter(b => b[0] >= Date.parse('2026-01-01T00:00:00Z'));
-  if (bars.at(-1)[0] !== END - 86400e3 || bars.length !== 364) throw new Error('2026 günlük mumları eksik: ' + bars.length);
+  // 31 Aralık sabahı "2026 karnesi": kapanmış günler, 1 Ocak – 29 Aralık BTCUSDT günlük mumlar; tek günde %10'dan fazla düşen gün sayısı sorulur, yapay zekânın işareti gösterilmez, cevap ertesi sabah
+  const END = Date.parse('2026-12-30T00:00:00Z'), all = await klines('BTCUSDT', '1d', 400, END - 1), bars = all.filter(b => b[0] >= Date.parse('2026-01-01T00:00:00Z'));
+  if (bars.at(-1)[0] !== END - 86400e3 || bars.length !== 363) throw new Error('2026 günlük mumları eksik: ' + bars.length);
   const sert = bars.filter(b => b[4] / b[1] - 1 <= -0.10).map(b => new Date(b[0]).toISOString().slice(0, 10) + ' ' + ((b[4] / b[1] - 1) * 100).toFixed(1) + '%');
   if (sert.length !== 3) throw new Error('Yüzde 10 düşüş günü sayısı değişti: ' + JSON.stringify(sert) + '; seçenekler yeniden yazılmalı');
   const ac = bars[0][1], son = bars.at(-1)[4], hiB = bars.reduce((a, b) => b[2] > a[2] ? b : a), loB = bars.reduce((a, b) => b[3] < a[3] ? b : a);
@@ -183,16 +183,16 @@ if (TUR === 'likidasyon') {
   const k = v => Math.round(v / 1000);
   D = { bars, ac, son, sert };
   CEVAP = 'A';
-  TAG = ['GOGİLİ · 2026 KARNESİ', '1 Ocak – 30 Aralık 2026 · BTC günlük · gerçek veri'];
-  SOURCE = "Kaynak: Binance BTCUSDT günlük mumları, 30 Aralık kapanışına kadar.";
+  TAG = ['GOGİLİ · 2026 KARNESİ', '1 Ocak – 29 Aralık 2026 · BTC günlük · gerçek veri'];
+  SOURCE = "Kaynak: Binance BTCUSDT günlük mumları, 29 Aralık kapanışına kadar.";
   LINES = [
-    [`Bitcoin 2026'ya ${k(ac)} bin dolardan girdi. Tek günde yüzde ondan fazla kaç kez düştü?`, `Tek günde <b>%10'dan fazla</b> düşüş: kaç kez?`, 'hook'],
-    ['Yapay zekâya yazdım: günlük düşüşü yüzde ondan fazla olan mumları işaretle.', 'Grafiğe yazdım: <b>günlük düşüşü %10\'dan fazla</b> olan mumları işaretle.', 'ai'],
-    ['Üç, beş ya da sekiz. Harfini yorumlara yaz.', 'Tek harf yeter: <b>yorumlara yaz.</b>', 'ask'],
+    [`2026'da Bitcoin tek günde yüzde ondan fazla kaç kez düştü?`, `Tek günde <b>%10'dan fazla</b> düşüş: kaç kez?`, 'hook'],
+    ['Yapay zekâya tek cümle yazdım.', 'Grafiğe yazdım: <b>günlük düşüşü %10\'dan fazla</b> olan mumları işaretle.', 'ai'],
+    ['Üç, beş ya da sekiz? Harfini yorumlara yaz.', 'Tek harf yeter: <b>yorumlara yaz.</b>', 'ask'],
     ["Cevap yarın sabah. Kaçırmamak için Gogili'yi takip et.", '', 'end']];
   APP = { bars, tf: '1d', q: "günlük düşüşü %10'dan fazla olan mumları işaretle", need: 'count', expect: 3 };
   CAP = ["Bitcoin'in 2026 karnesi: tek günde yüzde 10'dan fazla düştüğü kaç gün var? Tek harf yaz: A (3), B (5) ya da C (8).",
-    `1 Ocak – 30 Aralık, BTC günlük gerçek mumlar. 2026'ya ${Math.round(ac).toLocaleString('tr-TR')} dolardan girdi, 30 Aralık'ı ${Math.round(son).toLocaleString('tr-TR')} dolardan kapattı. Günleri Gogili'nin yapay zekâsı tek Türkçe cümleyle saydı. Cevap yarın sabah.`,
+    `1 Ocak – 29 Aralık, BTC günlük gerçek mumlar (yıl bitmedi, kapanmış günler). 2026'ya ${Math.round(ac).toLocaleString('tr-TR')} dolardan girdi, 29 Aralık'ı ${Math.round(son).toLocaleString('tr-TR')} dolardan kapattı. Günleri Gogili'nin yapay zekâsı tek Türkçe cümleyle saydı. Cevap yarın sabah.`,
     'Grafiğe Türkçe yaz, yapay zekâ çizsin: Gogili. İlk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.',
     DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin #2026'].join('\n');
 } else if (TUR === 'cizgi') {
@@ -551,7 +551,7 @@ if (TUR === 'cizgi') {
 }
 OVL += '</svg>';
 if (TUR === 'yil' ? false : TUR === 'cizgi' ? !(geo.ln || []).length : TUR === 'profil' ? !geo.lv.some(l => l.name === 'POC') : ORNEK === 'ders' ? !geo.marks.length || !geo.hi : !geo.lv.length) throw new Error('Ekranda işaret konumu bulunamadı: ' + JSON.stringify(geo).slice(0, 300));
-const BIGNUM = TUR === 'likidasyon' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : TUR === 'zayifalim' ? ['$ · BTC yeni zirve', '26 Aralık · 13:50 · 5 dakikalık mum'] : TUR === 'sahte' ? ['$ · BTC 50.000\'i geçti', '27 Aralık · 17:35 · 5 dakikalık mum'] : TUR === 'fitil' ? ['milyon $', '1 dakikada zorla kapanan short · 23 Aralık 01:23'] : TUR === 'profil' ? ['$ · 3 günün en yoğun fiyatı', '27-30 Aralık · BTC saatlik'] : TUR === 'cizgi' ? ['hangisi doğru?', ''] : TUR === 'yil' ? ['Bitcoin\'in yılı', '1 Ocak – 30 Aralık'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
+const BIGNUM = TUR === 'likidasyon' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : TUR === 'zayifalim' ? ['$ · BTC yeni zirve', '26 Aralık · 13:50 · 5 dakikalık mum'] : TUR === 'sahte' ? ['$ · BTC 50.000\'i geçti', '27 Aralık · 17:35 · 5 dakikalık mum'] : TUR === 'fitil' ? ['milyon $', '1 dakikada zorla kapanan short · 23 Aralık 01:23'] : TUR === 'profil' ? ['$ · 3 günün en yoğun fiyatı', '27-30 Aralık · BTC saatlik'] : TUR === 'cizgi' ? ['hangisi doğru?', ''] : TUR === 'yil' ? ['Bitcoin\'in yılı', '1 Ocak – 29 Aralık'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
 const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Inter:wght@400;600&family=JetBrains+Mono:wght@600;800&display=block">
 <style>*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#0B0F14;position:relative;font-family:Outfit,Inter,sans-serif;color:#E6EDF3}
