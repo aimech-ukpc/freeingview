@@ -1,0 +1,33 @@
+name: Tek seferlik release (31 Aralık sabah videosu)
+on:
+  push:
+    branches: [gecici/release-20261231-sabah]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sosyal-cikti
+          run-id: 52825954012
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: cikti
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp cikti/video.mp4 gogili-2026-karnesi.mp4
+          sha256sum gogili-2026-karnesi.mp4
+          gh release create video-2026-12-31-sabah gogili-2026-karnesi.mp4 \
+            --repo ${{ github.repository }} --target main --latest=false \
+            --title "Gogili 2026 karnesi (31 Aralık sabah)" --notes "Günlük video, TikTok paylaşımı için."
+      - name: Girişsiz indirme kontrolü
+        run: |
+          sleep 5
+          curl -sSfL -o indir.mp4 "https://github.com/${{ github.repository }}/releases/download/video-2026-12-31-sabah/gogili-2026-karnesi.mp4"
+          sha256sum indir.mp4 gogili-2026-karnesi.mp4
+          ls -l indir.mp4
+          ffprobe -v error -show_entries format=duration -of csv=p=0 indir.mp4
