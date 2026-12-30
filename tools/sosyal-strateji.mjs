@@ -442,9 +442,13 @@ if (TUR === 'likidasyon') {
   const piv = []; for (let k = 3; k < n - 3; k++) if (B.slice(k - 3, k + 4).every(b => b[3] >= B[k][3])) piv.push(k);
   const at = (l, k) => l.p + l.m * (k - l.i), endD = (l1, l2) => Math.abs(at(l1, n - 1) - at(l2, n - 1)) / at(l1, n - 1), midD = (l1, l2) => Math.abs(at(l1, (n - 1) / 2) - at(l2, (n - 1) / 2)) / at(l1, n - 1);
   const pairs = []; for (const x of piv) for (const y of piv) if (y - x >= 6 && B[y][3] > B[x][3]) pairs.push({ i: x, p: B[x][3], m: (B[y][3] - B[x][3]) / (y - x) });
-  const far = l => endD(l, lnAI) > .012 && midD(l, lnAI) > .006;
-  const steep = pairs.filter(far).sort((a, b) => b.m - a.m)[0], flat = pairs.filter(l => far(l) && (!steep || endD(l, steep) > .012)).sort((a, b) => a.m - b.m)[0];
-  if (!steep || !flat) throw new Error('Yanlış aday çizgi bulunamadı');
+  const far = l => endD(l, lnAI) > .008 && midD(l, lnAI) > .004;
+  // yanlış adaylar: gerçek dip çiftlerinden en dik ve en yatık olanı; yoksa yapay zekânın çizgisinden belirgin sapan iki çizgi
+  let steep = pairs.filter(far).sort((a, b) => b.m - a.m)[0];
+  if (!steep) steep = { i: ia, p: ai.pa, m: lnAI.m + at(lnAI, n - 1) * .025 / (n - 1 - ia) };
+  let flat = pairs.filter(l => far(l) && endD(l, steep) > .008 && l.m < lnAI.m).sort((a, b) => a.m - b.m)[0];
+  if (!flat) { const k0 = B.reduce((m, b, k) => b[3] < B[m][3] ? k : m, 0); flat = { i: k0, p: B[k0][3], m: lnAI.m * .35 }; }
+  if (!far(steep) || !far(flat) || endD(steep, flat) < .006) throw new Error('Yanlış aday çizgiler yapay zekânınkinden ayrışmıyor');
   const lines = [{ l: lnAI, ok: true }, { l: steep }, { l: flat }].sort((a, b) => at(b.l, n - 1) - at(a.l, n - 1)).map((o, k) => ({ ...o, h: 'ABC'[k] }));
   CEVAP = lines.find(o => o.ok).h; console.log('CEVAP:', CEVAP, JSON.stringify(lines.map(o => ({ h: o.h, ok: !!o.ok, bas: trDay(B[o.l.i][0]) + ' ' + trTime(B[o.l.i][0]), p: Math.round(o.l.p), son: Math.round(at(o.l, n - 1)) }))));
   const COL = { A: '#22D3EE', B: '#F5B301', C: '#E879F9' };
