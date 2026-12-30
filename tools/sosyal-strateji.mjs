@@ -187,11 +187,12 @@ if (TUR === 'likidasyon') {
   SOURCE = "Kaynak: Binance BTCUSDT günlük mumları, 29 Aralık kapanışına kadar.";
   LINES = [
     [`2026'da Bitcoin tek günde yüzde ondan fazla kaç kez düştü?`, `Tek günde <b>%10'dan fazla</b> düşüş: kaç kez?`, 'hook'],
-    ['Yapay zekâya tek cümle yazdım.', 'Grafiğe yazdım: <b>günlük düşüşü %10\'dan fazla</b> olan mumları işaretle.', 'ai'],
+    ["Gogili'ye tek cümle yazdım.", 'Grafiğe yazdım: <b>günlük düşüşü %10\'dan fazla</b> olan mumları işaretle.', 'ai'],
     ['Üç, beş ya da sekiz? Harfini yorumlara yaz.', 'Tek harf yeter: <b>yorumlara yaz.</b>', 'ask'],
-    ["Cevap yarın sabah. Kaçırmamak için Gogili'yi takip et.", '', 'end']];
+    ["Mutlu yıllar! Cevap yarın sabah, kaçırmamak için Gogili'yi takip et.", '', 'end']];
   APP = { bars, tf: '1d', q: "günlük düşüşü %10'dan fazla olan mumları işaretle", need: 'count', expect: 3 };
   CAP = ["Bitcoin'in 2026 karnesi: tek günde yüzde 10'dan fazla düştüğü kaç gün var? Tek harf yaz: A (3), B (5) ya da C (8).",
+    'Mutlu yıllar! Yeni yılın sağlık ve huzurla gelsin.',
     `1 Ocak – 29 Aralık, BTC günlük gerçek mumlar (yıl bitmedi, kapanmış günler). 2026'ya ${Math.round(ac).toLocaleString('tr-TR')} dolardan girdi, 29 Aralık'ı ${Math.round(son).toLocaleString('tr-TR')} dolardan kapattı. Günleri Gogili'nin yapay zekâsı tek Türkçe cümleyle saydı. Cevap yarın sabah.`,
     'Grafiğe Türkçe yaz, yapay zekâ çizsin: Gogili. İlk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.',
     DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin #2026'].join('\n');
@@ -204,7 +205,7 @@ if (TUR === 'likidasyon') {
   TAG = ['GOGİLİ · SEN DE DENE', '24-27 Aralık 2026 · BTC 1 saat · gerçek veri'];
   SOURCE = "Kaynak: Binance BTCUSDT saatlik mumları; çizgilerden biri Gogili'nin yapay zekâsından.";
   LINES = [
-    ['Yapay zekâ bu grafiğe tek bir trend çizgisi çizdi. Sence hangisi?', 'Yapay zekâ hangisini çizdi? <b>A, B ya da C</b>', 'hook'],
+    ["Gogili bu grafiğe tek bir trend çizgisi çizdi. Sence hangisi?", 'Yapay zekâ hangisini çizdi? <b>A, B ya da C</b>', 'hook'],
     ['Ona şunu yazdım: yükselen trend çizgisini çiz.', 'Grafiğe yazdım: <b>yükselen trend çizgisini çiz.</b>', 'ai'],
     ['Tek harf yeter. Cevabını yorumlara yaz.', 'Tek harf: <b>A, B ya da C.</b> Yorumlara yaz.', 'ask'],
     ["Cevap yarın sabah. Kaçırmamak için Gogili'yi takip et.", '', 'end']];
@@ -551,6 +552,18 @@ if (TUR === 'cizgi') {
 }
 OVL += '</svg>';
 if (TUR === 'yil' ? false : TUR === 'cizgi' ? !(geo.ln || []).length : TUR === 'profil' ? !geo.lv.some(l => l.name === 'POC') : ORNEK === 'ders' ? !geo.marks.length || !geo.hi : !geo.lv.length) throw new Error('Ekranda işaret konumu bulunamadı: ' + JSON.stringify(geo).slice(0, 300));
+let FX = '';
+if (TUR === 'yil') {
+  // havai fişek: her patlama 26 parçacık; üst bantta (şıkların ve grafiğin üstünde kalır), son kartta tüm ekranda
+  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, CL = ['#F5B301', '#22D3EE', '#19C37D', '#E879F9', '#FFFFFF'];
+  const top = [[.05, 230, 150], [.75, 860, 190], [1.5, 520, 120], [2.4, 170, 260], [3.3, 900, 140], [s => s.ask + .15, 280, 160], [s => s.ask + 1.1, 820, 200]];
+  const fin = [[s => s.end + .05, 540, 420], [s => s.end + .5, 220, 700], [s => s.end + .9, 860, 560], [s => s.end + 1.4, 380, 1450], [s => s.end + 1.9, 760, 1350], [s => s.end + 2.5, 540, 380]];
+  const st = { ask: T.ask.at, end: T.end.at };
+  const burst = ([tt, x, y], big) => { const t0 = typeof tt === 'function' ? tt(st) : tt, c = CL[Math.floor(rnd() * CL.length)], R = big ? 260 : 170;
+    return `<g class="bu" data-t="${t0.toFixed(2)}" data-x="${x}" data-y="${y}" data-r="${R}">` + [...Array(26)].map((_, k) => `<circle r="${(big ? 7 : 5) + rnd() * 3}" fill="${k % 5 ? c : '#FFFFFF'}" data-a="${(k / 26 * 6.283 + rnd() * .2).toFixed(3)}" data-v="${(.7 + rnd() * .3).toFixed(2)}" opacity="0"/>`).join('') + '</g>'; };
+  const conf = [...Array(46)].map(() => `<rect class="cf" width="${10 + rnd() * 8}" height="${16 + rnd() * 12}" rx="3" fill="${CL[Math.floor(rnd() * 4)]}" data-x="${(rnd() * 1080).toFixed(0)}" data-v="${(380 + rnd() * 420).toFixed(0)}" data-d="${(rnd() * 1.2).toFixed(2)}" data-w="${(rnd() * 6.28).toFixed(2)}" opacity="0"/>`).join('');
+  FX = `<svg id="fx" viewBox="0 0 1080 1920" width="1080" height="1920">${top.map(b => burst(b, false)).join('')}${fin.map(b => burst(b, true)).join('')}${conf}</svg>`;
+}
 const BIGNUM = TUR === 'likidasyon' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : TUR === 'zayifalim' ? ['$ · BTC yeni zirve', '26 Aralık · 13:50 · 5 dakikalık mum'] : TUR === 'sahte' ? ['$ · BTC 50.000\'i geçti', '27 Aralık · 17:35 · 5 dakikalık mum'] : TUR === 'fitil' ? ['milyon $', '1 dakikada zorla kapanan short · 23 Aralık 01:23'] : TUR === 'profil' ? ['$ · 3 günün en yoğun fiyatı', '27-30 Aralık · BTC saatlik'] : TUR === 'cizgi' ? ['hangisi doğru?', ''] : TUR === 'yil' ? ['Bitcoin\'in yılı', '1 Ocak – 29 Aralık'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
 const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Inter:wght@400;600&family=JetBrains+Mono:wght@600;800&display=block">
@@ -576,6 +589,8 @@ svg{position:absolute;inset:0}
 #take b{background:linear-gradient(90deg,#22D3EE,#19C37D);-webkit-background-clip:text;color:transparent}
 #end{position:absolute;inset:0;background:#0B0F14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:46px;opacity:0}
 #end .wm svg{position:static;width:600px;height:auto}#end .nx{font:700 56px Outfit;text-align:center}#end .nx b{color:#F5B301}#end .d{font:500 34px Inter;color:#8B98A9}
+#yr{position:relative;width:520px;height:190px;perspective:900px}#yr span{position:absolute;inset:0;text-align:center;font:900 180px/190px 'JetBrains Mono';color:#F5B301;text-shadow:0 0 70px #F5B30199;backface-visibility:hidden}
+#fx{position:absolute;inset:0;pointer-events:none}
 #end .f{font:800 60px Outfit;padding:22px 60px;border-radius:60px;background:linear-gradient(90deg,#22D3EE,#19C37D);color:#0B0F14}
 </style></head><body><div id="bg"></div>
 <div id="tag"><div class="a">${TAG[0]}</div><div class="b">${TAG[1]}</div></div>
@@ -585,7 +600,7 @@ svg{position:absolute;inset:0}
 <div id="zoom"><div class="lab">Gogili · yapay zekânın çizimi</div><div id="zin" style="top:-${(cropTop * K).toFixed(0)}px;left:${ZL}px"><img id="i3" src="${img('cizim')}">${OVL}</div></div>
 <div id="take"><div>${ORNEK === 'ders' ? 'Düşüş, kaldıraca çarptıkça <b>kendini büyütür.</b>' : ''}</div></div>
 <div id="sub"></div><div id="src">${SOURCE}</div>
-<div id="end"><div class="wm">${wordmark}</div><div class="nx">${ORNEK === 'ders' && TUR !== 'cizgi' && TUR !== 'yil' ? '<b>20 Saniyede Grafik</b><br>yeni derslerle devam ediyor' : TUR === 'cizgi' || TUR === 'yil' ? 'Cevap <b>yarın sabah</b>' : '<b>Yeni videolar</b> geliyor'}</div><div class="f">Takip et</div><div class="d">${DISCLAIMER}</div></div>
+<div id="end">${TUR === 'yil' ? '<div id="yr"><span id="y6">2026</span><span id="y7">2027</span></div>' : ''}<div class="wm">${wordmark}</div><div class="nx">${ORNEK === 'ders' && TUR !== 'cizgi' && TUR !== 'yil' ? '<b>20 Saniyede Grafik</b><br>yeni derslerle devam ediyor' : TUR === 'cizgi' || TUR === 'yil' ? 'Cevap <b>yarın sabah</b>' : '<b>Yeni videolar</b> geliyor'}</div><div class="f">Takip et</div><div class="d">${DISCLAIMER}</div></div>${FX}
 <script>
 ${SCRIPT}
 const QZ=${JSON.stringify(TUR === 'cizgi' || TUR === 'yil')};
@@ -637,6 +652,11 @@ window.frame=t=>{
   $('src').style.opacity=1-ease(t,s('ai')-.2,s('ai'));
   if(T.take){ const tk=$('take'); tk.style.opacity=ease(t,s('take')-.05,s('take')+.2)*(1-ease(t,s('end')-.12,s('end')+.05)); tk.style.transform='scale('+(1.08-.08*ease(t,s('take')-.05,s('take')+.4))+')'; }
   $('end').style.opacity=ease(t,s('end')-.12,s('end')+.15);
+  $$('.bu').forEach(g=>{const t0=+g.dataset.t,a=(t-t0)/1.5,R=+g.dataset.r,bx=+g.dataset.x,by=+g.dataset.y; for(const c of g.children){ if(a<0||a>1){c.setAttribute('opacity',0);continue;}
+    const th=+c.dataset.a,v=+c.dataset.v,r=R*v*(1-Math.pow(1-a,3)); c.setAttribute('cx',(bx+Math.cos(th)*r).toFixed(1)); c.setAttribute('cy',(by+Math.sin(th)*r+90*a*a).toFixed(1)); c.setAttribute('opacity',(1-a).toFixed(2)); }});
+  if($('yr')){ const f=s('end')+.9, a=cl((t-f)/.45); $('y6').style.transform='rotateX('+(a*180)+'deg)'; $('y7').style.transform='rotateX('+(180+a*180)+'deg)'; }
+  $$('.cf').forEach(r=>{const t0=s('end')+(+r.dataset.d), a=t-t0; if(a<0){r.setAttribute('opacity',0);return;} const y=-40+a*(+r.dataset.v), x=+r.dataset.x+30*Math.sin(a*3+(+r.dataset.w));
+    r.setAttribute('x',x.toFixed(1)); r.setAttribute('y',y.toFixed(1)); r.setAttribute('transform','rotate('+((a*200+(+r.dataset.w)*57)%360).toFixed(0)+' '+(x+8).toFixed(1)+' '+(y+12).toFixed(1)+')'); r.setAttribute('opacity',y<1960?.9:0);});
 };
 window.frame(0);
 </script></body></html>`;
