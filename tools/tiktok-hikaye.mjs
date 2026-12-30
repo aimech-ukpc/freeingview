@@ -73,11 +73,23 @@ const html2 = page(`${svg2}<div class="tag">DERSİ SEN SEÇ</div><div class="wm"
   <div class="foot"><div class="a">Çok oy alan ders perşembe akşamı</div><div class="b">BTC 1 saatlik · Binance verisi · ${trDay(now2)} ${trTime(now2)}'e kadar</div></div>`);
 console.log('Hikâye 2 verisi:', JSON.stringify({ igne: { t: new Date(wb.t).toISOString(), boy: Math.round(wV) }, profil: { poc: Math.round(pLo + (poc + .5) * step), lo: pLo, hi: pHi } }));
 
+/* ---------- 3. hikâye: 31 Aralık akşamı · "Grafikte önce neye bakıyorsun?" ---------- */
+const K3 = await klines('1h', 48, Date.parse('2026-12-30T06:00:00Z') - 1), c3 = candles(K3, 90, 990, 520, 900);
+const v3Max = Math.max(...K3.map(b => b.v)), VZ = 1230, vb3 = K3.map((b, k) => `<rect x="${c3.cx(k) - c3.bw * .32}" y="${VZ - b.v / v3Max * 230}" width="${c3.bw * .64}" height="${b.v / v3Max * 230}" fill="${b.c >= b.o ? '#19C37D' : '#F0475A'}" opacity=".75"/>`).join('');
+const svg3 = `<svg class="full" viewBox="0 0 1080 1920">
+  <rect x="60" y="470" width="960" height="460" rx="36" fill="none" stroke="#22D3EE88" stroke-width="4"/>
+  <text x="90" y="510" font-family="Outfit" font-weight="800" font-size="40" fill="#22D3EE">1 · Mumlar</text>${c3.svg}
+  <rect x="60" y="960" width="960" height="300" rx="36" fill="none" stroke="#F5B30188" stroke-width="4"/>
+  <text x="90" y="1000" font-family="Outfit" font-weight="800" font-size="40" fill="#F5B301">2 · Hacim</text>${vb3}</svg>`;
+const html3 = page(`${svg3}<div class="tag">SEN NASIL BAKIYORSUN?</div><div class="wm">${wordmark}</div>
+  <h1>Grafikte önce<br>neye bakıyorsun?</h1>
+  <div class="foot"><div class="a">Cevaplar sonraki derslere</div><div class="b">BTC 1 saatlik · son 48 saat · ${trDay(K3.at(-1).t)} ${trTime(K3.at(-1).t + 36e5)}'e kadar · Binance verisi</div></div>`);
+
 /* ---------- çizim ---------- */
 const br = await chromium.launch(), shots = [];
 try {
   const pg = await br.newPage({ viewport: { width: 1080, height: 1920 } });
-  for (const [i, h] of [html1, html2].entries()) { await pg.setContent(h, { waitUntil: 'networkidle' }); await pg.evaluate(() => document.fonts.ready);
+  for (const [i, h] of [html1, html2, html3].entries()) { await pg.setContent(h, { waitUntil: 'networkidle' }); await pg.evaluate(() => document.fonts.ready);
     const b = await pg.screenshot({ type: 'jpeg', quality: 90 }); shots.push(b); await writeFile(`${OUT}/hikaye-${i + 1}.jpg`, b);
     const s = b.toString('base64'); console.log(`HIKAYE${i + 1}-BASLA`); for (let k = 0; k < s.length; k += 4000) console.log('H:' + s.slice(k, k + 4000)); console.log(`HIKAYE${i + 1}-BITTI`); }
 } finally { await br.close(); }
@@ -89,13 +101,20 @@ const METIN1 = ['Hikâye 1 · bu akşam (29 Aralık), 21:00 civarı',
   'Anket çıkmazsa aynı boşluğa şu yazıyı ekle: Gerçek mi, sahte mi? Bana mesajla G ya da S yaz.',
   'Cevap yarın akşamki "Sahte kırılım" dersinde. Görsel 27 Aralık 17:35 BTC 5 dakikalık gerçek mumlar.'].join('\n');
 await writeFile(`${OUT}/hikaye-1.txt`, METIN1);
-const gonder = (await readFile(new URL('tools/tiktok-hikaye-gonder.txt', root), 'utf8').catch(() => '')).trim() === '1';
-if (!gonder) console.log('Gönderim kapalı (tools/tiktok-hikaye-gonder.txt "1" değil).');
+const METIN3 = ['Hikâye 3 · 31 Aralık akşamı, 21:00 civarı',
+  '1) Görseli TikTok\'ta Hikâye olarak paylaş.',
+  '2) Alttaki boşluğa Anket çıkartması ekle:',
+  'Soru: Grafikte önce neye bakıyorsun?', 'Şık 1: Mumlar', 'Şık 2: Hacim',
+  'Anket çıkmazsa aynı boşluğa şu yazıyı ekle: Önce neye bakıyorsun? Bana mesajla M ya da H yaz.',
+  'Görsel BTC saatlik gerçek mumlar ve hacim (27-30 Aralık). Cevaplar sonraki ders konularına gider.'].join('\n');
+const secim = (await readFile(new URL('tools/tiktok-hikaye-gonder.txt', root), 'utf8').catch(() => '')).trim();
+const gonder = secim === '1' || secim === '3', gi = secim === '3' ? 2 : 0, METIN = secim === '3' ? METIN3 : METIN1;
+if (!gonder) console.log('Gönderim kapalı (tools/tiktok-hikaye-gonder.txt "1" ya da "3" değil).');
 else {
   const tg = async (method, fields, file) => { const fd = new FormData(); fd.set('chat_id', env('TG_OZEL_CHAT_ID')); for (const [k, v] of Object.entries(fields)) fd.set(k, v);
-    if (file) fd.set('photo', new Blob([file], { type: 'image/jpeg' }), 'gogili-hikaye-1.jpg');
+    if (file) fd.set('photo', new Blob([file], { type: 'image/jpeg' }), `gogili-hikaye-${gi + 1}.jpg`);
     const j = await (await fetch(`https://api.telegram.org/bot${env('TG_BOT_TOKEN')}/${method}`, { method: 'POST', body: fd })).json().catch(() => ({})); if (!j.ok) throw new Error('Telegram ' + method + ': ' + (j.description ?? '?')); };
-  await tg('sendPhoto', { caption: 'Bu akşamın TikTok hikâyesi. Yayına gitmedi. Sıradaki mesajda anketin metni var.' }, shots[0]);
-  await tg('sendMessage', { text: METIN1 });
-  console.log('1. hikâye ve metni özel sohbete gönderildi.');
+  await tg('sendPhoto', { caption: 'Bu akşamın TikTok hikâyesi. Yayına gitmedi. Sıradaki mesajda anketin metni var.' }, shots[gi]);
+  await tg('sendMessage', { text: METIN });
+  console.log(`${gi + 1}. hikâye ve metni özel sohbete gönderildi.`);
 }
