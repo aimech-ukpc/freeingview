@@ -173,20 +173,20 @@ if (TUR === 'likidasyon') {
     'Senin grafiğinde en yoğun seviye kaç? Yorumlara yaz.', DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin'].join('\n');
 } else if (TUR === 'cizgi') {
   // Sabah türü "Sen de dene": 3 saniyelik geri sayımla izleyici trend çizgisini kafasında çizer, sonra yapay zekâ gerçek ekranda çizer.
-  // BTCUSDT 1 saatlik, 27 Aralık 09:00 – 30 Aralık 09:00 (TR)
-  const END = Date.parse('2026-12-30T06:00:00Z'), bars = await klines('BTCUSDT', '1h', 400, END - 1);
-  if (bars.at(-1)[0] !== END - 3600e3) throw new Error('30 Aralık 08:00 mumu bulunamadı');
+  // BTCUSDT 1 saatlik, 24 Aralık 22:00 – 27 Aralık 21:00 (TR); uygulamanın algoritması burada 6 dokunuşlu yükselen çizgi buluyor
+  const END = Date.parse('2026-12-27T19:00:00Z'), bars = await klines('BTCUSDT', '1h', 400, END - 1);
+  if (bars.at(-1)[0] !== END - 3600e3) throw new Error('27 Aralık 21:00 mumu bulunamadı');
   D = { bars };
-  TAG = ['GOGİLİ · SEN DE DENE', '27-30 Aralık 2026 · BTC 1 saat · gerçek veri'];
+  TAG = ['GOGİLİ · SEN DE DENE', '24-27 Aralık 2026 · BTC 1 saat · gerçek veri'];
   SOURCE = "Kaynak: Binance BTCUSDT saatlik mumları; çizgi Gogili'nin yapay zekâsından.";
   LINES = [
-    ['Üç saniyen var: düşen trend çizgisini kafanda çiz.', 'Düşen trend çizgisini <b>kafanda çiz.</b>', 'hook'],
-    ['Şimdi yapay zekâya yazdım: düşen trend çizgisini çiz.', 'Grafiğe yazdım: <b>düşen trend çizgisini çiz.</b>', 'ai'],
+    ['Üç saniyen var: yükselen trend çizgisini kafanda çiz.', 'Yükselen trend çizgisini <b>kafanda çiz.</b>', 'hook'],
+    ['Şimdi yapay zekâya yazdım: yükselen trend çizgisini çiz.', 'Grafiğe yazdım: <b>yükselen trend çizgisini çiz.</b>', 'ai'],
     ['Seninki bununla aynı mı? Yorumlara yaz.', 'Seninki <b>aynı mı?</b> Yorumlara yaz.', 'chk'],
     ["Her sabah yeni video için Gogili'yi takip et.", '', 'end']];
-  APP = { bars, tf: '1h', q: 'son 72 mumda düşen trend çizgisini çiz', need: 'trend' };
-  CAP = ['3 saniyen var: düşen trend çizgisini kafanda çiz. Sonra yapay zekânın çizdiğiyle karşılaştır.',
-    "27-30 Aralık, BTC saatlik gerçek mumlar. Çizgiyi Gogili'nin yapay zekâsı tek Türkçe cümleyle çizdi.",
+  APP = { bars, tf: '1h', q: 'son 72 mumda yükselen trend çizgisini çiz', need: 'trend' };
+  CAP = ['3 saniyen var: yükselen trend çizgisini kafanda çiz. Sonra yapay zekânın çizdiğiyle karşılaştır.',
+    "24-27 Aralık, BTC saatlik gerçek mumlar. Çizgiyi Gogili'nin yapay zekâsı tek Türkçe cümleyle çizdi.",
     'Grafiğe Türkçe yaz, yapay zekâ çizsin: Gogili. İlk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.',
     'Seninki aynı mı çıktı? Yorumlara yaz.', DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin'].join('\n');
 } else if (ORNEK === 'rontgen') {
@@ -484,7 +484,7 @@ if (TUR === 'cizgi') {
 }
 OVL += '</svg>';
 if (TUR === 'cizgi' ? false : TUR === 'profil' ? !geo.lv.some(l => l.name === 'POC') : ORNEK === 'ders' ? !geo.marks.length || !geo.hi : !geo.lv.length) throw new Error('Ekranda işaret konumu bulunamadı: ' + JSON.stringify(geo).slice(0, 300));
-const BIGNUM = TUR === 'likidasyon' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : TUR === 'zayifalim' ? ['$ · BTC yeni zirve', '26 Aralık · 13:50 · 5 dakikalık mum'] : TUR === 'sahte' ? ['$ · BTC 50.000\'i geçti', '27 Aralık · 17:35 · 5 dakikalık mum'] : TUR === 'fitil' ? ['milyon $', '1 dakikada zorla kapanan short · 23 Aralık 01:23'] : TUR === 'profil' ? ['$ · 3 günün en yoğun fiyatı', '27-30 Aralık · BTC saatlik'] : TUR === 'cizgi' ? ['saniye', 'düşen trend çizgisini kafanda çiz'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
+const BIGNUM = TUR === 'likidasyon' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : TUR === 'zayifalim' ? ['$ · BTC yeni zirve', '26 Aralık · 13:50 · 5 dakikalık mum'] : TUR === 'sahte' ? ['$ · BTC 50.000\'i geçti', '27 Aralık · 17:35 · 5 dakikalık mum'] : TUR === 'fitil' ? ['milyon $', '1 dakikada zorla kapanan short · 23 Aralık 01:23'] : TUR === 'profil' ? ['$ · 3 günün en yoğun fiyatı', '27-30 Aralık · BTC saatlik'] : TUR === 'cizgi' ? ['saniye', 'yükselen trend çizgisini kafanda çiz'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
 const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Inter:wght@400;600&family=JetBrains+Mono:wght@600;800&display=block">
 <style>*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#0B0F14;position:relative;font-family:Outfit,Inter,sans-serif;color:#E6EDF3}
