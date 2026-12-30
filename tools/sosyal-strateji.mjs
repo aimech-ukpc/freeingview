@@ -137,8 +137,8 @@ if (TUR === 'likidasyon') {
   LINES = [
     [`Bir dakikada ${shM} milyon dolar short zorla kapandı.`, `1 dakikada <b>${shM} milyon $</b> short zorla kapandı.`, 'hook'],
     ['Zorla kapanan short, piyasaya alış olarak düşer.', 'Zorla kapanan short <b>alış</b> olarak düşer.', 'mech'],
-    [`Alış bitince fiyat indi, ${upR} dolarlık iğne kaldı.`, `Alış bitince fiyat indi: <b>${upR} $</b> iğne kaldı.`, 'comp'],
-    ['Grafiğe yazdım: üst iğnesi gövdenin beş katı olan mumları işaretle.', 'Grafiğe yazdım: <b>üst iğnesi gövdenin 5 katı</b> olan mumları işaretle.', 'ai'],
+    ['Alış bitince fiyat indi, iğne kaldı.', `Alış bitince fiyat indi: <b>${upR} $</b> iğne kaldı.`, 'comp'],
+    ['Grafiğe yazdım: uzun üst iğneleri işaretle.', 'Grafiğe yazdım: <b>uzun üst iğneleri</b> işaretle.', 'ai'],
     ["Yeni dersler için Gogili'yi takip et.", '', 'end']];
   APP = { bars, tf: '15m', q: 'üst iğnesi gövdesinin 5 katından uzun ve 300 dolardan büyük mumları işaretle', need: 'marks', hl: TGT, hlLabel: ['01:15 mumu', `${upR} $ iğne`] };
   CAP = [`Bitcoin 15 dakikada ${upR} dolar yükseldi ve geri indi. O iğnenin arkasında ne vardı? 20 Saniyede Grafik: uzun fitil`,
@@ -162,9 +162,9 @@ if (TUR === 'likidasyon') {
   SOURCE = "Kaynak: Binance BTCUSDT saatlik mumları; profil Gogili'nin hesabı (40 kademe, hacmin %70'i değer alanı).";
   LINES = [
     [`Üç günde en çok işlem ${pocT} dolarda döndü.`, `3 günde en çok işlem <b>${pocT} $</b>'da döndü.`, 'hook'],
-    ['Hacim profili, her fiyatta ne kadar işlem olduğunu gösterir.', '<b>Hacim profili:</b> her fiyatta ne kadar işlem oldu', 'mech'],
-    [`İşlemlerin yüzde yetmişi ${A} ile ${Bv} dolar arasında.`, `İşlemlerin <b>%70</b>'i: ${A} – ${Bv} $`, 'comp'],
-    ['Grafiğe yazdım: son yetmiş iki mumun hacim profilini çiz.', 'Grafiğe yazdım: <b>son 72 mumun hacim profilini</b> çiz.', 'ai'],
+    ['Hacim profili: her fiyatta ne kadar işlem oldu.', '<b>Hacim profili:</b> her fiyatta ne kadar işlem oldu', 'mech'],
+    ['İşlemlerin yüzde yetmişi bu bantta.', `<b>%70</b> işlem: ${A}–${Bv} $`, 'comp'],
+    ['Grafiğe yazdım: hacim profilini çiz.', 'Grafiğe yazdım: <b>hacim profilini</b> çiz.', 'ai'],
     ["Yeni dersler için Gogili'yi takip et.", '', 'end']];
   APP = { bars, tf: '1h', q: 'son 72 mumun hacim profilini çiz', need: 'poc' };
   CAP = ['Üç günde Bitcoin en çok hangi fiyatta el değiştirdi? Cevap hacim profilinde. 20 Saniyede Grafik: hacim profili',
@@ -428,13 +428,13 @@ if (TUR === 'likidasyon') {
 }
 // yakın plan: grafik tuvali 1000 px genişliğe büyür; işaretler uygulamanın kendi koordinatlarından, üstüne büyük işaret
 const cv = geo.canvas, lys = [...geo.lv.map(l => l.y), ...(TUR === 'profil' ? (geo.zn || []).flatMap(z => [z.y1, z.y2]) : [])], fit = (ORNEK !== 'ders' || TUR === 'profil') && lys.length;
-const cropTop = fit ? Math.max(0, Math.min(...lys) - 50) : Math.max(0, cv.top - 6), span = fit ? Math.max(...lys) + 50 - cropTop : cv.height + 12;
+const MG = TUR === 'profil' ? 160 : 50, cropTop = fit ? Math.max(cv.top - 6, Math.min(...lys) - MG) : Math.max(0, cv.top - 6), span = fit ? Math.min(cv.top + cv.height + 6, Math.max(...lys) + MG) - cropTop : cv.height + 12;
 const K = Math.min(1000 / 390, 1180 / span), ZW = Math.round(390 * K), ZH = Math.min(1180, Math.round(span * K)), ZL = Math.round((1000 - ZW) / 2);
 const zx = x => (x * K).toFixed(1), zy = y => ((y - cropTop) * K).toFixed(1);
 let OVL = '<svg style="position:absolute;left:0;top:' + (cropTop * K).toFixed(0) + 'px" width="' + ZW + '" height="' + ZH + '" viewBox="0 ' + (cropTop * K).toFixed(0) + ' ' + ZW + ' ' + ZH + '">';
 if (TUR === 'profil') {
   for (const z of geo.zn || []) { const ya = Math.min(z.y1, z.y2) * K, yb = Math.max(z.y1, z.y2) * K;
-    OVL += `<g class="mk"><rect x="0" y="${ya.toFixed(1)}" width="${ZW}" height="${(yb - ya).toFixed(1)}" fill="#F5B30122" stroke="#F5B301" stroke-width="4" stroke-dasharray="14 10"/></g>`; }
+    OVL += `<g class="mk"><rect x="0" y="${ya.toFixed(1)}" width="${ZW}" height="${(yb - ya).toFixed(1)}" fill="#F5B3010E" stroke="#F5B301" stroke-width="4" stroke-dasharray="14 10"/></g>`; }
   for (const l of geo.lv.filter(l => l.name === 'POC')) { const y = (l.y * K).toFixed(1);
     OVL += `<g class="mk"><line x1="0" x2="${ZW}" y1="${y}" y2="${y}" stroke="#F5B301" stroke-width="9"/><rect x="24" y="${(l.y * K - 30).toFixed(1)}" width="330" height="60" rx="30" fill="#F5B301"/>
       <text x="189" y="${(l.y * K + 12).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono" font-weight="800" font-size="34" fill="#0B0F14">POC ${Math.round(l.p).toLocaleString('tr-TR')}</text></g>`; }
