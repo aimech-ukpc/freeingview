@@ -234,8 +234,9 @@ async function appShots() {
       " const marks = []; for (const ir of indOut) { if (ir.err) continue; for (const i of ir.marks) if (inView(i)) marks.push({ x: r.left + xOf(i), y: r.top + yOf(bars[i].high) - 8, t: bars[i].time }); }" +
       " const lv = aio.filter(o => o.k === 'lv').map(o => ({ name: o.name, p: o.p, y: r.top + yOf(o.p), up: /Direnç/.test(o.name) }));" +
       " const zn = aio.filter(o => o.k === 'zn').map(o => ({ name: o.name, p1: o.p1, p2: o.p2, y1: r.top + yOf(o.p1), y2: r.top + yOf(o.p2) }));" +
+      " const ln = aio.filter(o => o.k === 'ln' && o.a && o.b).map(o => { const ia = bars.findIndex(b => b.time === o.a.t), ib = bars.findIndex(b => b.time === o.b.t); return { name: o.name, xa: r.left + xOf(ia), ya: r.top + yOf(o.a.p), xb: r.left + xOf(ib), yb: r.top + yOf(o.b.p) }; });" +
       " let hi = null; if (hl) { let i = bars.findIndex(b => (b.time - 10800) * 1000 === hl); if (i < 0) i = bars.findIndex(b => b.time * 1000 === hl); if (i >= 0 && inView(i)) hi = { x: r.left + xOf(i), yH: r.top + yOf(bars[i].high), yL: r.top + yOf(bars[i].low), bw: view.bw }; }" +
-      " return { canvas: { top: r.top, left: r.left, width: r.width, height: r.height }, pw, marks, lv, zn, hi }; };\nif (/[?&]test=1/.test(location.search)) window.__tfa");
+      " return { canvas: { top: r.top, left: r.left, width: r.width, height: r.height }, pw, marks, lv, zn, ln, hi }; };\nif (/[?&]test=1/.test(location.search)) window.__tfa");
     if (!appSrc.includes('window.__geo')) throw new Error('app.html test satırı bulunamadı');
     await page.route(/\/app\.html(\?|$)/, r => r.fulfill({ headers: { 'content-type': 'text/html; charset=utf-8' }, body: appSrc }));
     await page.route(/\/vendor\/supabase-js[^/]*\.js$/, r => r.abort());
@@ -428,7 +429,7 @@ if (TUR === 'likidasyon') {
 } else if (TUR === 'cizgi') {
   // 72 saatlik gerçek mumlar büyük, geri sayım boyunca çizilir
   const B = D.bars.slice(-72), n = B.length, bw = (X1 - X0) / n, cx = k => X0 + k * bw + bw / 2;
-  const pHi = Math.max(...B.map(b => b[2])), pLo = Math.min(...B.map(b => b[3])), PY0 = 600, PY1 = 1250, py = v => PY0 + (pHi - v) / (pHi - pLo) * (PY1 - PY0);
+  const pHi = Math.max(...B.map(b => b[2])), pLo = Math.min(...B.map(b => b[3])), PY0 = 680, PY1 = 1260, py = v => PY0 + (pHi - v) / (pHi - pLo) * (PY1 - PY0);
   const cand = B.map((b, k) => { const col = b[4] >= b[1] ? '#19C37D' : '#F0475A', top = py(Math.max(b[1], b[4])), h = Math.max(2, Math.abs(py(b[1]) - py(b[4])));
     return `<g class="sb" data-i="${k}"><line x1="${cx(k).toFixed(1)}" x2="${cx(k).toFixed(1)}" y1="${py(b[2]).toFixed(1)}" y2="${py(b[3]).toFixed(1)}" stroke="${col}" stroke-width="3"/><rect x="${(cx(k) - bw * .34).toFixed(1)}" y="${top.toFixed(1)}" width="${(bw * .68).toFixed(1)}" height="${h.toFixed(1)}" fill="${col}"/></g>`; }).join('');
   const tl = [0, 24, 48, 71].map(k => `<text x="${cx(k)}" y="${PY1 + 44}" text-anchor="middle" class="ax">${trDay(B[k][0])}</text>`).join('');
@@ -460,7 +461,12 @@ const K = Math.min(1000 / 390, 1180 / span), ZW = Math.round(390 * K), ZH = Math
 const zx = x => (x * K).toFixed(1), zy = y => ((y - cropTop) * K).toFixed(1);
 let OVL = '<svg style="position:absolute;left:0;top:' + (cropTop * K).toFixed(0) + 'px" width="' + ZW + '" height="' + ZH + '" viewBox="0 ' + (cropTop * K).toFixed(0) + ' ' + ZW + ' ' + ZH + '">';
 if (TUR === 'cizgi') {
-  // yapay zekânın çizdiği çizgi uygulamanın kendi ekranında; üstüne işaret konmaz
+  // yapay zekânın çizdiği çizgi (uygulamanın kendi koordinatları) kalın ve parlak olarak üstten geçilir, sağ kenara kadar uzatılır
+  for (const l of geo.ln || []) { const m = (l.yb - l.ya) / (l.xb - l.xa || 1), xe = cv.left + geo.pw, ye = l.ya + m * (xe - l.xa);
+    OVL += `<g class="mk"><line x1="${zx(l.xa)}" y1="${(l.ya * K).toFixed(1)}" x2="${zx(xe)}" y2="${(ye * K).toFixed(1)}" stroke="#22D3EE" stroke-width="22" stroke-linecap="round" opacity=".25"/>
+      <line x1="${zx(l.xa)}" y1="${(l.ya * K).toFixed(1)}" x2="${zx(xe)}" y2="${(ye * K).toFixed(1)}" stroke="#22D3EE" stroke-width="9" stroke-linecap="round"/>
+      <rect x="${(l.xa * K + 20).toFixed(1)}" y="${(l.ya * K + 26).toFixed(1)}" width="390" height="60" rx="30" fill="#22D3EE"/>
+      <text x="${(l.xa * K + 215).toFixed(1)}" y="${(l.ya * K + 67).toFixed(1)}" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="32" fill="#0B0F14">yapay zekânın çizgisi</text></g>`; }
 } else if (TUR === 'profil') {
   for (const z of geo.zn || []) { const ya = Math.min(z.y1, z.y2) * K, yb = Math.max(z.y1, z.y2) * K;
     OVL += `<g class="mk"><rect x="0" y="${ya.toFixed(1)}" width="${ZW}" height="${(yb - ya).toFixed(1)}" fill="#F5B3010E" stroke="#F5B301" stroke-width="4" stroke-dasharray="14 10"/></g>`; }
@@ -483,7 +489,7 @@ if (TUR === 'cizgi') {
       <text x="${ZW - 150}" y="${(l.y * K - 16).toFixed(1)}" text-anchor="end" font-family="JetBrains Mono" font-weight="800" font-size="34" fill="${c}">${Math.round(l.p).toLocaleString('tr-TR')}</text></g>`; }
 }
 OVL += '</svg>';
-if (TUR === 'cizgi' ? false : TUR === 'profil' ? !geo.lv.some(l => l.name === 'POC') : ORNEK === 'ders' ? !geo.marks.length || !geo.hi : !geo.lv.length) throw new Error('Ekranda işaret konumu bulunamadı: ' + JSON.stringify(geo).slice(0, 300));
+if (TUR === 'cizgi' ? !(geo.ln || []).length : TUR === 'profil' ? !geo.lv.some(l => l.name === 'POC') : ORNEK === 'ders' ? !geo.marks.length || !geo.hi : !geo.lv.length) throw new Error('Ekranda işaret konumu bulunamadı: ' + JSON.stringify(geo).slice(0, 300));
 const BIGNUM = TUR === 'likidasyon' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : TUR === 'zayifalim' ? ['$ · BTC yeni zirve', '26 Aralık · 13:50 · 5 dakikalık mum'] : TUR === 'sahte' ? ['$ · BTC 50.000\'i geçti', '27 Aralık · 17:35 · 5 dakikalık mum'] : TUR === 'fitil' ? ['milyon $', '1 dakikada zorla kapanan short · 23 Aralık 01:23'] : TUR === 'profil' ? ['$ · 3 günün en yoğun fiyatı', '27-30 Aralık · BTC saatlik'] : TUR === 'cizgi' ? ['saniye', 'yükselen trend çizgisini kafanda çiz'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
 const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Inter:wght@400;600&family=JetBrains+Mono:wght@600;800&display=block">
