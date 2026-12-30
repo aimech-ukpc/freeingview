@@ -465,8 +465,8 @@ if (TUR === 'cizgi') {
   for (const l of geo.ln || []) { const m = (l.yb - l.ya) / (l.xb - l.xa || 1), xe = cv.left + geo.pw, ye = l.ya + m * (xe - l.xa);
     OVL += `<g class="mk"><line x1="${zx(l.xa)}" y1="${(l.ya * K).toFixed(1)}" x2="${zx(xe)}" y2="${(ye * K).toFixed(1)}" stroke="#22D3EE" stroke-width="22" stroke-linecap="round" opacity=".25"/>
       <line x1="${zx(l.xa)}" y1="${(l.ya * K).toFixed(1)}" x2="${zx(xe)}" y2="${(ye * K).toFixed(1)}" stroke="#22D3EE" stroke-width="9" stroke-linecap="round"/>
-      <rect x="${(l.xa * K + 20).toFixed(1)}" y="${(l.ya * K + 26).toFixed(1)}" width="390" height="60" rx="30" fill="#22D3EE"/>
-      <text x="${(l.xa * K + 215).toFixed(1)}" y="${(l.ya * K + 67).toFixed(1)}" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="32" fill="#0B0F14">yapay zekânın çizgisi</text></g>`; }
+      <rect x="${(xe * K - 420).toFixed(1)}" y="${(ye * K + 40).toFixed(1)}" width="390" height="60" rx="30" fill="#22D3EE"/>
+      <text x="${(xe * K - 225).toFixed(1)}" y="${(ye * K + 81).toFixed(1)}" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="32" fill="#0B0F14">yapay zekânın çizgisi</text></g>`; }
 } else if (TUR === 'profil') {
   for (const z of geo.zn || []) { const ya = Math.min(z.y1, z.y2) * K, yb = Math.max(z.y1, z.y2) * K;
     OVL += `<g class="mk"><rect x="0" y="${ya.toFixed(1)}" width="${ZW}" height="${(yb - ya).toFixed(1)}" fill="#F5B3010E" stroke="#F5B301" stroke-width="4" stroke-dasharray="14 10"/></g>`; }
