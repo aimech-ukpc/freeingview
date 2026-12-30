@@ -178,17 +178,17 @@ if (TUR === 'likidasyon') {
   if (bars.at(-1)[0] !== END - 3600e3) throw new Error('27 Aralık 21:00 mumu bulunamadı');
   D = { bars };
   TAG = ['GOGİLİ · SEN DE DENE', '24-27 Aralık 2026 · BTC 1 saat · gerçek veri'];
-  SOURCE = "Kaynak: Binance BTCUSDT saatlik mumları; çizgi Gogili'nin yapay zekâsından.";
+  SOURCE = "Kaynak: Binance BTCUSDT saatlik mumları; çizgilerden biri Gogili'nin yapay zekâsından.";
   LINES = [
-    ['Üç saniyen var: yükselen trend çizgisini kafanda çiz.', 'Yükselen trend çizgisini <b>kafanda çiz.</b>', 'hook'],
-    ['Şimdi yapay zekâya yazdım: yükselen trend çizgisini çiz.', 'Grafiğe yazdım: <b>yükselen trend çizgisini çiz.</b>', 'ai'],
-    ['Seninki bununla aynı mı? Yorumlara yaz.', 'Seninki <b>aynı mı?</b> Yorumlara yaz.', 'chk'],
-    ["Her sabah yeni video için Gogili'yi takip et.", '', 'end']];
+    ['Yapay zekâ bu grafiğe tek bir trend çizgisi çizdi. Sence hangisi?', 'Yapay zekâ hangisini çizdi? <b>A, B ya da C</b>', 'hook'],
+    ['Ona şunu yazdım: yükselen trend çizgisini çiz.', 'Grafiğe yazdım: <b>yükselen trend çizgisini çiz.</b>', 'ai'],
+    ['Tek harf yeter. Cevabını yorumlara yaz.', 'Tek harf: <b>A, B ya da C.</b> Yorumlara yaz.', 'ask'],
+    ["Cevap yarın sabah. Kaçırmamak için Gogili'yi takip et.", '', 'end']];
   APP = { bars, tf: '1h', q: 'son 72 mumda yükselen trend çizgisini çiz', need: 'trend' };
-  CAP = ['3 saniyen var: yükselen trend çizgisini kafanda çiz. Sonra yapay zekânın çizdiğiyle karşılaştır.',
-    "24-27 Aralık, BTC saatlik gerçek mumlar. Çizgiyi Gogili'nin yapay zekâsı tek Türkçe cümleyle çizdi.",
+  CAP = ["Yapay zekâya tek cümle yazdım: yükselen trend çizgisini çiz. Üç çizgiden hangisini çizdi? Tek harf yaz: A, B ya da C.",
+    "24-27 Aralık, BTC saatlik gerçek mumlar. Çizgilerden biri Gogili'nin yapay zekâsının çizimi, ikisi değil. Cevap yarın sabah.",
     'Grafiğe Türkçe yaz, yapay zekâ çizsin: Gogili. İlk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.',
-    'Seninki aynı mı çıktı? Yorumlara yaz.', DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin'].join('\n');
+    DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin'].join('\n');
 } else if (ORNEK === 'rontgen') {
   const now = Date.now(), lv = await liqView(24), bars = await klines('BTCUSDT', '1h', 400);
   const L = lv.series.reduce((a, s) => a + s[2], 0), S = lv.series.reduce((a, s) => a + s[3], 0), N = lv.series.reduce((a, s) => a + s[4], 0);
@@ -214,7 +214,7 @@ if (TUR === 'likidasyon') {
     [`Yirmi dört saatte ${mil(L + S)} milyon dolar zorla kapandı.`, `24 saatte <b>${mil(L + S)} milyon $</b> zorla kapandı.`, 'hook'],
     split,
     ['Grafiğe yazdım: destek ve direnci çiz.', 'Grafiğe yazdım: <b>destek ve direnci çiz.</b>', 'ai'],
-    ["Her sabah yeni video için Gogili'yi takip et.", '', 'end']];
+    ["Yeni videolar için Gogili'yi takip et.", '', 'end']];
   APP = { bars, tf: '1h', q: 'destek ve direnç seviyelerini çiz', need: 'levels' };
   CAP = [`Son 24 saatte ${mil(L + S)} milyon dolarlık pozisyon zorla kapandı. Piyasa röntgeni, ${trDay(now)}.`,
     `${split[0]} Bitcoin ${chW}. Rakamlar Gogili'nin kaydından.`,
@@ -222,6 +222,7 @@ if (TUR === 'likidasyon') {
     'Sence bugün kim sıkıştı? Yorumlara yaz.', DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin'].join('\n');
 } else throw new Error('ORNEK ders ya da rontgen olmalı');
 
+let CEVAP = null;
 /* ---------- 2) Gerçek Gogili ekranı + gerçek yapay zekâ ---------- */
 async function appShots() {
   const { bars, tf, q, need } = APP, srv = await serve(rootDir), browser = await chromium.launch(), shots = {}; let geo = null;
@@ -234,7 +235,7 @@ async function appShots() {
       " const marks = []; for (const ir of indOut) { if (ir.err) continue; for (const i of ir.marks) if (inView(i)) marks.push({ x: r.left + xOf(i), y: r.top + yOf(bars[i].high) - 8, t: bars[i].time }); }" +
       " const lv = aio.filter(o => o.k === 'lv').map(o => ({ name: o.name, p: o.p, y: r.top + yOf(o.p), up: /Direnç/.test(o.name) }));" +
       " const zn = aio.filter(o => o.k === 'zn').map(o => ({ name: o.name, p1: o.p1, p2: o.p2, y1: r.top + yOf(o.p1), y2: r.top + yOf(o.p2) }));" +
-      " const ln = aio.filter(o => o.k === 'ln' && o.a && o.b).map(o => { const ia = bars.findIndex(b => b.time === o.a.t), ib = bars.findIndex(b => b.time === o.b.t); return { name: o.name, xa: r.left + xOf(ia), ya: r.top + yOf(o.a.p), xb: r.left + xOf(ib), yb: r.top + yOf(o.b.p) }; });" +
+      " const ln = aio.filter(o => o.k === 'ln' && o.a && o.b).map(o => { const ia = bars.findIndex(b => b.time === o.a.t), ib = bars.findIndex(b => b.time === o.b.t); return { name: o.name, ta: o.a.t, pa: o.a.p, tb: o.b.t, pb: o.b.p, xa: r.left + xOf(ia), ya: r.top + yOf(o.a.p), xb: r.left + xOf(ib), yb: r.top + yOf(o.b.p) }; });" +
       " let hi = null; if (hl) { let i = bars.findIndex(b => (b.time - 10800) * 1000 === hl); if (i < 0) i = bars.findIndex(b => b.time * 1000 === hl); if (i >= 0 && inView(i)) hi = { x: r.left + xOf(i), yH: r.top + yOf(bars[i].high), yL: r.top + yOf(bars[i].low), bw: view.bw }; }" +
       " return { canvas: { top: r.top, left: r.left, width: r.width, height: r.height }, pw, marks, lv, zn, ln, hi }; };\nif (/[?&]test=1/.test(location.search)) window.__tfa");
     if (!appSrc.includes('window.__geo')) throw new Error('app.html test satırı bulunamadı');
@@ -433,7 +434,24 @@ if (TUR === 'likidasyon') {
   const cand = B.map((b, k) => { const col = b[4] >= b[1] ? '#19C37D' : '#F0475A', top = py(Math.max(b[1], b[4])), h = Math.max(2, Math.abs(py(b[1]) - py(b[4])));
     return `<g class="sb" data-i="${k}"><line x1="${cx(k).toFixed(1)}" x2="${cx(k).toFixed(1)}" y1="${py(b[2]).toFixed(1)}" y2="${py(b[3]).toFixed(1)}" stroke="${col}" stroke-width="3"/><rect x="${(cx(k) - bw * .34).toFixed(1)}" y="${top.toFixed(1)}" width="${(bw * .68).toFixed(1)}" height="${h.toFixed(1)}" fill="${col}"/></g>`; }).join('');
   const tl = [0, 24, 48, 71].map(k => `<text x="${cx(k)}" y="${PY1 + 44}" text-anchor="middle" class="ax">${trDay(B[k][0])}</text>`).join('');
-  VIS = `<g id="chart"><text x="${X0}" y="${PY0 - 30}" class="lg">BTC · saatlik mumlar</text>${cand}${tl}</g>`;
+  // doğru çizgi: uygulamadaki yapay zekânın çizdiği (fiyat-zaman uçlarından); iki yanlış aday aynı mumların gerçek diplerinden
+  const ai = (geo.ln || [])[0]; if (!ai) throw new Error('Yapay zekânın çizgisi yok');
+  const idxOf = t => { let i = B.findIndex(b => b[0] === t * 1000); if (i < 0) i = B.findIndex(b => b[0] === (t - 10800) * 1000); return i; };
+  const ia = idxOf(ai.ta), ib = idxOf(ai.tb); if (ia < 0 || ib < 0 || ib <= ia) throw new Error('Çizginin uçları son 72 mumda değil: ' + JSON.stringify(ai));
+  const lnAI = { i: ia, p: ai.pa, m: (ai.pb - ai.pa) / (ib - ia) };
+  const piv = []; for (let k = 3; k < n - 3; k++) if (B.slice(k - 3, k + 4).every(b => b[3] >= B[k][3])) piv.push(k);
+  const at = (l, k) => l.p + l.m * (k - l.i), endD = (l1, l2) => Math.abs(at(l1, n - 1) - at(l2, n - 1)) / at(l1, n - 1), midD = (l1, l2) => Math.abs(at(l1, (n - 1) / 2) - at(l2, (n - 1) / 2)) / at(l1, n - 1);
+  const pairs = []; for (const x of piv) for (const y of piv) if (y - x >= 6 && B[y][3] > B[x][3]) pairs.push({ i: x, p: B[x][3], m: (B[y][3] - B[x][3]) / (y - x) });
+  const far = l => endD(l, lnAI) > .012 && midD(l, lnAI) > .006;
+  const steep = pairs.filter(far).sort((a, b) => b.m - a.m)[0], flat = pairs.filter(l => far(l) && (!steep || endD(l, steep) > .012)).sort((a, b) => a.m - b.m)[0];
+  if (!steep || !flat) throw new Error('Yanlış aday çizgi bulunamadı');
+  const lines = [{ l: lnAI, ok: true }, { l: steep }, { l: flat }].sort((a, b) => at(b.l, n - 1) - at(a.l, n - 1)).map((o, k) => ({ ...o, h: 'ABC'[k] }));
+  CEVAP = lines.find(o => o.ok).h; console.log('CEVAP:', CEVAP, JSON.stringify(lines.map(o => ({ h: o.h, ok: !!o.ok, bas: trDay(B[o.l.i][0]) + ' ' + trTime(B[o.l.i][0]), p: Math.round(o.l.p), son: Math.round(at(o.l, n - 1)) }))));
+  const COL = { A: '#22D3EE', B: '#F5B301', C: '#E879F9' };
+  const cl3 = lines.map(o => { const x1 = cx(o.l.i), y1 = py(o.l.p), x2 = X1 - 6, y2 = py(at(o.l, (x2 - X0) / bw - .5)), c = COL[o.h];
+    return `<g class="qa"><line class="ql" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" pathLength="1" stroke="${c}" stroke-width="7" stroke-linecap="round"/>
+      <g class="qh"><circle cx="${(x2 - 36).toFixed(1)}" cy="${(y2 - 46).toFixed(1)}" r="34" fill="${c}"/><text x="${(x2 - 36).toFixed(1)}" y="${(y2 - 32).toFixed(1)}" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="42" fill="#0B0F14">${o.h}</text></g></g>`; }).join('');
+  VIS = `<g id="chart"><text x="${X0}" y="${PY0 - 30}" class="lg">BTC · saatlik mumlar · 24-27 Aralık</text>${cand}${tl}${cl3}</g>`;
   SCRIPT = `const BIGV=null,CUM=[],N=${n},TOT=0,CLK=[];`;
 } else {
   const ser = D.ser, n = ser.length, mx = Math.max(...ser.map(s => s[1][0] + s[1][1])), Y0 = 800, Y1 = 1220, bw = (X1 - X0) / n;
@@ -490,7 +508,7 @@ if (TUR === 'cizgi') {
 }
 OVL += '</svg>';
 if (TUR === 'cizgi' ? !(geo.ln || []).length : TUR === 'profil' ? !geo.lv.some(l => l.name === 'POC') : ORNEK === 'ders' ? !geo.marks.length || !geo.hi : !geo.lv.length) throw new Error('Ekranda işaret konumu bulunamadı: ' + JSON.stringify(geo).slice(0, 300));
-const BIGNUM = TUR === 'likidasyon' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : TUR === 'zayifalim' ? ['$ · BTC yeni zirve', '26 Aralık · 13:50 · 5 dakikalık mum'] : TUR === 'sahte' ? ['$ · BTC 50.000\'i geçti', '27 Aralık · 17:35 · 5 dakikalık mum'] : TUR === 'fitil' ? ['milyon $', '1 dakikada zorla kapanan short · 23 Aralık 01:23'] : TUR === 'profil' ? ['$ · 3 günün en yoğun fiyatı', '27-30 Aralık · BTC saatlik'] : TUR === 'cizgi' ? ['saniye', 'yükselen trend çizgisini kafanda çiz'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
+const BIGNUM = TUR === 'likidasyon' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : TUR === 'zayifalim' ? ['$ · BTC yeni zirve', '26 Aralık · 13:50 · 5 dakikalık mum'] : TUR === 'sahte' ? ['$ · BTC 50.000\'i geçti', '27 Aralık · 17:35 · 5 dakikalık mum'] : TUR === 'fitil' ? ['milyon $', '1 dakikada zorla kapanan short · 23 Aralık 01:23'] : TUR === 'profil' ? ['$ · 3 günün en yoğun fiyatı', '27-30 Aralık · BTC saatlik'] : TUR === 'cizgi' ? ['yapay zekâ hangisini çizdi?', 'tek harfle yorumlara yaz'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
 const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Inter:wght@400;600&family=JetBrains+Mono:wght@600;800&display=block">
 <style>*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#0B0F14;position:relative;font-family:Outfit,Inter,sans-serif;color:#E6EDF3}
@@ -524,7 +542,7 @@ svg{position:absolute;inset:0}
 <div id="zoom"><div class="lab">Gogili · yapay zekânın çizimi</div><div id="zin" style="top:-${(cropTop * K).toFixed(0)}px;left:${ZL}px"><img id="i3" src="${img('cizim')}">${OVL}</div></div>
 <div id="take"><div>${ORNEK === 'ders' ? 'Düşüş, kaldıraca çarptıkça <b>kendini büyütür.</b>' : ''}</div></div>
 <div id="sub"></div><div id="src">${SOURCE}</div>
-<div id="end"><div class="wm">${wordmark}</div><div class="nx">${ORNEK === 'ders' && TUR !== 'cizgi' ? '<b>20 Saniyede Grafik</b><br>yeni derslerle devam ediyor' : 'Her sabah <b>yeni video</b>'}</div><div class="f">Takip et</div><div class="d">${DISCLAIMER}</div></div>
+<div id="end"><div class="wm">${wordmark}</div><div class="nx">${ORNEK === 'ders' && TUR !== 'cizgi' ? '<b>20 Saniyede Grafik</b><br>yeni derslerle devam ediyor' : TUR === 'cizgi' ? 'Cevap <b>yarın sabah</b>' : '<b>Yeni videolar</b> geliyor'}</div><div class="f">Takip et</div><div class="d">${DISCLAIMER}</div></div>
 <script>
 ${SCRIPT}
 const T=${JSON.stringify(T)},SUB=${JSON.stringify(Object.fromEntries(LL.map(L => [L.id, L.show])))},ORN=${JSON.stringify(TUR)};
@@ -537,12 +555,12 @@ window.frame=t=>{
   const sb=$('sub'); const txt=SUB[cur]||''; if(sb.dataset.k!==cur){sb.innerHTML=txt;sb.dataset.k=cur;}
   sb.style.opacity=txt?1:0; sb.style.transform='translateY('+(18*(1-ease(t,s(cur)-.05,s(cur)+.2)))+'px)';
   const H=Math.max(.6,T.hook.d*.95), p=ease(t,0,H), idx=Math.min(N-1,Math.floor(p*(N-1)+.0001));
-  $('bv').textContent=ORN==='cizgi'?String(Math.max(1,3-Math.floor(t/(T.hook.d/3)))):(BIGV??fmt(TOT)); if($('clk')) $('clk').textContent=CLK[idx];
+  $('bv').textContent=ORN==='cizgi'?'A B C':(BIGV??fmt(TOT)); if($('clk')) $('clk').textContent=CLK[idx];
   const big=$('big'), bo=ease(t,e('hook')-.05,e('hook')+.3); big.style.opacity=1-bo;
   big.style.transform='translateY('+(-120*bo)+'px) scale('+(1.06-.06*ease(t,0,.35))+')';
-  $$('.sb').forEach(r=>{const i=+r.dataset.i; const a=(i/N)*H; r.style.opacity=ease(t,a,a+.12);});
+  $$('.sb').forEach(r=>{const i=+r.dataset.i; const a=ORN==='cizgi'?(i/N)*.5:(i/N)*H; r.style.opacity=ease(t,a,a+.12);});
   const nxt=ORN==='likidasyon'?'casc':'ai';
-  $('chart').setAttribute('opacity',1-ease(t,s(nxt)-.1,s(nxt)+.2));
+  $('chart').setAttribute('opacity',ORN==='cizgi'?Math.max(1-ease(t,s('ai')-.1,s('ai')+.2),ease(t,s('ask')-.15,s('ask')+.15)):1-ease(t,s(nxt)-.1,s(nxt)+.2));
   if(ORN==='likidasyon'){
     $('pl').style.strokeDasharray=1; $('pl').style.strokeDashoffset=1-ease(t,s('mech'),e('mech'));
     $$('.pd').forEach(c=>{const i=+c.dataset.i; const a=s('mech')+(i/N)*T.mech.d; c.style.opacity=ease(t,a,a+.1);});
@@ -551,6 +569,10 @@ window.frame=t=>{
     for(let k=0;k<3;k++){const a=s('casc')+.15+k*dur*.28, b=a+dur*.22; if(t>=a) by=(k?ys[k-1]:690)+(ys[k]-(k?ys[k-1]:690))*ease(t,a,b); $$('.boom')[k].setAttribute('opacity',ease(t,b,b+.1)); }
     $('ball').setAttribute('cy',by);
   } else if(ORN==='cizgi'){
+    $$('.ql').forEach((l,k)=>{const a=.15+k*.35; l.style.strokeDasharray=1; l.style.strokeDashoffset=1-ease(t,a,a+.6);});
+    $$('.qh').forEach((g,k)=>{const a=.6+k*.35, pu=t>s('ask')?1+.12*Math.max(0,Math.sin((t-s('ask'))*7-k*1.4)):1; g.style.opacity=ease(t,a,a+.15); g.style.transformBox='fill-box'; g.style.transformOrigin='center'; g.style.transform='scale('+pu+')';});
+    $('big').style.opacity=Math.max(1-ease(t,e('hook')-.05,e('hook')+.3),ease(t,s('ask')-.1,s('ask')+.2)*(1-ease(t,s('end')-.15,s('end'))));
+    if(t>s('ask')-.1) $('big').style.transform='none';
   } else if(ORN==='zayifalim'||ORN==='sahte'||ORN==='fitil'||ORN==='profil'){
     if($('zc')){$('zc').style.strokeDasharray=1; $('zc').style.strokeDashoffset=1-p;}
     $$('.zd').forEach(r=>{const i=+r.dataset.i; const a=s('mech')+(i/N)*T.mech.d*.8; r.setAttribute('opacity',ease(t,a,a+.1));});
@@ -563,7 +585,8 @@ window.frame=t=>{
   const q1=s('ai')+T.ai.d*.15, q2=s('ai')+T.ai.d*.35, q3=s('ai')+T.ai.d*.55;
   const ap=$('app'), aIn=ease(t,s('ai')-.15,s('ai')+.2); ap.style.opacity=aIn*(1-ease(t,q3,q3+.2)); ap.style.transform='scale('+(0.94+.06*aIn)+')';
   $('i0').style.opacity=1; $('i1').style.opacity=ease(t,q1,q1+.08); $('i2').style.opacity=ease(t,q2,q2+.08);
-  const zm=$('zoom'), zIn=ease(t,q3,q3+.25); zm.style.opacity=zIn*(1-ease(t,out-.1,out+.15)); zm.style.transform='scale('+(0.96+.04*zIn)+')';
+  const zm=$('zoom'), zIn=ORN==='cizgi'?0:ease(t,q3,q3+.25); zm.style.opacity=zIn*(1-ease(t,out-.1,out+.15));
+  if(ORN==='cizgi') ap.style.opacity=aIn*(1-ease(t,s('ask')-.15,s('ask')+.1)); zm.style.transform='scale('+(0.96+.04*zIn)+')';
   $$('.mk').forEach((g,k)=>{const a=q3+.3+k*.06; g.style.opacity=ease(t,a,a+.15);});
   if($('hiR')){const a=q3+.6; $('hiR').style.opacity=ease(t,a,a+.2);}
   $('src').style.opacity=1-ease(t,s('ai')-.2,s('ai'));
@@ -633,5 +656,6 @@ else {
   await tg('sendVideo', me, { caption: `${env('DUZ') === '1' ? 'Düzeltilmiş sürüm, son cümle netleşti. ' : ''}${ad}, ${REAL.toFixed(0)} sn. Yayına gitmedi. Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
     { field: 'video', data: await readFile(mp4), type: 'video/mp4', name: `gogili-ornek-${ORNEK}.mp4` });
   await tg('sendMessage', me, { text: CAP });
+  if (TUR === 'cizgi') await tg('sendMessage', me, { text: `Sabitlenecek ilk yorum (paylaşınca yaz ve sabitle):\nTahminin ne? Tek harf yaz: A, B ya da C. Cevabı yarın sabah burada açıklıyorum.\n\nDoğru cevap (yarın sabaha kadar paylaşma): ${CEVAP}` });
   console.log('Örnek ve TikTok açıklaması özel sohbete gönderildi.');
 }
