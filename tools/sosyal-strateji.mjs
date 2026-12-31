@@ -164,12 +164,12 @@ if (TUR === 'likidasyon') {
   LINES = [
     ['Üç günde Bitcoin en çok hangi fiyatta el değiştirdi?', 'En çok işlem hangi fiyatta? <b>A, B ya da C</b>', 'hook'],
     ['Hacim profili: her fiyatta ne kadar işlem oldu.', '<b>Hacim profili:</b> her fiyatta ne kadar işlem oldu', 'mech'],
-    [`Cevap B: ${pocT} dolar. İşlemlerin yüzde yetmişi bu bantta.`, `Cevap <b>B: ${pocT} $</b> · %70 işlem bu bantta`, 'comp'],
+    [`Cevap B: ${pocT} dolar.`, `Cevap <b>B: ${pocT} $</b> · en yoğun fiyat`, 'comp'],
     ['Grafiğe yazdım: hacim profilini çiz.', 'Grafiğe yazdım: <b>hacim profilini</b> çiz.', 'ai'],
     ["Yeni dersler için Gogili'yi takip et.", '', 'end']];
   APP = { bars, tf: '1h', q: 'son 72 mumun hacim profilini çiz', need: 'poc' };
   CAP = [`Üç günde Bitcoin en çok hangi fiyatta el değiştirdi? İzlemeden önce tahminini yaz: A (${Math.round(va[0]).toLocaleString('tr-TR')}), B (${pocT}) ya da C (${Math.round(va[1]).toLocaleString('tr-TR')}). 20 Saniyede Grafik: hacim profili`,
-    `27-30 Aralık, BTC saatlik 72 mum: en çok işlem ${pocT} dolarda (POC), işlemlerin yüzde 70'i ${A} ile ${Bv} dolar arasında. Mumlar Binance'ten, profil Gogili'nin hesabı.`,
+    `27-30 Aralık, BTC saatlik 72 mum. Cevap videoda. Mumlar Binance'ten, profil Gogili'nin hesabı.`,
     'Gogili hacim profilini tek cümleyle çiziyor. Grafiğe Türkçe yaz, yapay zekâ çizsin. İlk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.',
     'Tahminin tuttu mu? Harfini yorumlara yaz.', DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin'].join('\n');
 } else if (TUR === 'yil') {
@@ -450,9 +450,9 @@ if (TUR === 'likidasyon') {
     <text x="${X0 + 10}" y="${yA - 14}" font-family="Outfit" font-weight="800" font-size="30" fill="#22D3EE">işlemlerin %70'i bu bantta</text></g>`;
   const tl = [0, 24, 48, 71].map(k => `<text x="${cx(k)}" y="${PY1 + 44}" text-anchor="middle" class="ax">${trDay(B[k][0])}</text>`).join('');
   const opt = [['A', D.va[0]], ['B', D.POC], ['C', D.va[1]]].map(([h, v], k) => { const x = X0 + k * ((X1 - X0) / 3) + 8, w = (X1 - X0) / 3 - 16, ok = h === 'B';
-    return `<g class="qh">${ok ? `<rect id="okc" x="${x.toFixed(1)}" y="500" width="${w.toFixed(1)}" height="96" rx="48" fill="#F5B301" opacity="0"/>` : ''}<rect x="${x.toFixed(1)}" y="500" width="${w.toFixed(1)}" height="96" rx="48" fill="none" stroke="#F5B301" stroke-width="4"/>
-      <circle cx="${(x + 50).toFixed(1)}" cy="548" r="32" fill="#F5B301"/><text x="${(x + 50).toFixed(1)}" y="562" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="40" fill="#0B0F14">${h}</text>
-      <text x="${(x + 96).toFixed(1)}" y="562" font-family="JetBrains Mono" font-weight="800" font-size="38" fill="#E6EDF3">${Math.round(v).toLocaleString('tr-TR')}</text></g>`; }).join('');
+    return `<g class="qh">${ok ? `<rect id="okc" x="${x.toFixed(1)}" y="452" width="${w.toFixed(1)}" height="96" rx="48" fill="#F5B301" opacity="0"/>` : ''}<rect x="${x.toFixed(1)}" y="452" width="${w.toFixed(1)}" height="96" rx="48" fill="none" stroke="#F5B301" stroke-width="4"/>
+      <circle cx="${(x + 50).toFixed(1)}" cy="500" r="32" fill="#F5B301"/><text x="${(x + 50).toFixed(1)}" y="514" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="40" fill="#0B0F14">${h}</text>
+      <text x="${(x + 96).toFixed(1)}" y="514" font-family="JetBrains Mono" font-weight="800" font-size="38" fill="#E6EDF3">${Math.round(v).toLocaleString('tr-TR')}</text></g>`; }).join('');
   VIS = `<g id="chart"><text x="${X0}" y="${PY0 - 30}" class="lg">BTC · saatlik mumlar · sağda hacim profili</text>${opt}${cand}${tl}${vbars}${cmp}</g>`;
   SCRIPT = `const BIGV='?',CUM=[],N=${n},TOT=0,CLK=[];`;
 } else if (TUR === 'yil') {
@@ -568,7 +568,7 @@ if (TUR === 'yil') {
   const conf = [...Array(46)].map(() => `<rect class="cf" width="${10 + rnd() * 8}" height="${16 + rnd() * 12}" rx="3" fill="${CL[Math.floor(rnd() * 4)]}" data-x="${(rnd() * 1080).toFixed(0)}" data-v="${(380 + rnd() * 420).toFixed(0)}" data-d="${(rnd() * 1.2).toFixed(2)}" data-w="${(rnd() * 6.28).toFixed(2)}" opacity="0"/>`).join('');
   FX = `<svg id="fx" viewBox="0 0 1080 1920" width="1080" height="1920">${top.map(b => burst(b, false)).join('')}${fin.map(b => burst(b, true)).join('')}${conf}</svg>`;
 }
-const BIGNUM = TUR === 'likidasyon' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : TUR === 'zayifalim' ? ['$ · BTC yeni zirve', '26 Aralık · 13:50 · 5 dakikalık mum'] : TUR === 'sahte' ? ['$ · BTC 50.000\'i geçti', '27 Aralık · 17:35 · 5 dakikalık mum'] : TUR === 'fitil' ? ['milyon $', '1 dakikada zorla kapanan short · 23 Aralık 01:23'] : TUR === 'profil' ? ['3 günün en yoğun fiyatı', '27-30 Aralık · BTC saatlik'] : TUR === 'cizgi' ? ['hangisi doğru?', ''] : TUR === 'yil' ? ['Bitcoin\'in yılı', '1 Ocak – 29 Aralık'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
+const BIGNUM = TUR === 'likidasyon' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : TUR === 'zayifalim' ? ['$ · BTC yeni zirve', '26 Aralık · 13:50 · 5 dakikalık mum'] : TUR === 'sahte' ? ['$ · BTC 50.000\'i geçti', '27 Aralık · 17:35 · 5 dakikalık mum'] : TUR === 'fitil' ? ['milyon $', '1 dakikada zorla kapanan short · 23 Aralık 01:23'] : TUR === 'profil' ? ['', ''] : TUR === 'cizgi' ? ['hangisi doğru?', ''] : TUR === 'yil' ? ['Bitcoin\'in yılı', '1 Ocak – 29 Aralık'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
 const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Inter:wght@400;600&family=JetBrains+Mono:wght@600;800&display=block">
 <style>*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#0B0F14;position:relative;font-family:Outfit,Inter,sans-serif;color:#E6EDF3}
