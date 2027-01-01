@@ -85,11 +85,28 @@ const html3 = page(`${svg3}<div class="tag">SEN NASIL BAKIYORSUN?</div><div clas
   <h1>Grafikte önce<br>neye bakıyorsun?</h1>
   <div class="foot"><div class="a">Cevaplar sonraki derslere</div><div class="b">BTC 1 saatlik · son 48 saat · ${trDay(K3.at(-1).t)} ${trTime(K3.at(-1).t + 36e5)}'e kadar · Binance verisi</div></div>`);
 
+/* ---------- 4. hikâye: 1 Ocak akşamı · "Yılbaşı gecesi kim daha çok sıkıştı?" (Gogili'nin likidasyon kaydı, Supabase liq_log, 1 Ocak 00:00–06:00 TR) ---------- */
+// Toplamlar 1 Ocak'ta kayıttan okundu: long 2.419 pozisyon 7.604.297 $, short 1.872 pozisyon 7.027.713 $ (Binance + Bybit). Dağılım görselde gizli; cevap: Long (%52).
+const L4 = 7604297, S4 = 7027713, T4 = L4 + S4, N4 = 2419 + 1872;
+const K4 = await klines('15m', 24, Date.parse('2027-01-01T03:00:00Z') - 1); if (K4[0].t !== Date.parse('2026-12-31T21:00:00Z')) throw new Error('yılbaşı mumları eksik');
+const c4 = candles(K4, 90, 990, 700, 1130);
+const svg4 = `<svg class="full" viewBox="0 0 1080 1920">
+  <text x="90" y="660" class="lg">BTC · 15 dakikalık mumlar · 00:00–06:00</text>${c4.svg}
+  ${[0, 8, 16, 23].map(k => `<text x="${c4.cx(k)}" y="1180" text-anchor="middle" class="ax">${trTime(K4[k].t)}</text>`).join('')}
+  <text x="540" y="1290" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="44" fill="#E6EDF3">6 saatte ${(T4 / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} milyon $ zorla kapandı</text>
+  <rect x="90" y="1330" width="900" height="90" rx="45" fill="#121A24" stroke="#8B98A966" stroke-width="3"/>
+  <rect x="90" y="1330" width="450" height="90" rx="45" fill="#F0475A" opacity=".35"/><rect x="540" y="1330" width="450" height="90" rx="45" fill="#19C37D" opacity=".35"/>
+  <text x="315" y="1390" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="46" fill="#E6EDF3">Long %?</text>
+  <text x="765" y="1390" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="46" fill="#E6EDF3">Short %?</text></svg>`;
+const html4 = page(`${svg4}<div class="tag">YILBAŞI GECESİ</div><div class="wm">${wordmark}</div>
+  <h1>Kim daha çok<br>sıkıştı?</h1>
+  <div class="foot"><div class="a">Cevap yarın</div><div class="b">1 Ocak 00:00–06:00 · ${N4.toLocaleString('tr-TR')} zorla kapanma · Gogili kaydı (Binance, Bybit)</div></div>`);
+
 /* ---------- çizim ---------- */
 const br = await chromium.launch(), shots = [];
 try {
   const pg = await br.newPage({ viewport: { width: 1080, height: 1920 } });
-  for (const [i, h] of [html1, html2, html3].entries()) { await pg.setContent(h, { waitUntil: 'networkidle' }); await pg.evaluate(() => document.fonts.ready);
+  for (const [i, h] of [html1, html2, html3, html4].entries()) { await pg.setContent(h, { waitUntil: 'networkidle' }); await pg.evaluate(() => document.fonts.ready);
     const b = await pg.screenshot({ type: 'jpeg', quality: 90 }); shots.push(b); await writeFile(`${OUT}/hikaye-${i + 1}.jpg`, b);
     const s = b.toString('base64'); console.log(`HIKAYE${i + 1}-BASLA`); for (let k = 0; k < s.length; k += 4000) console.log('H:' + s.slice(k, k + 4000)); console.log(`HIKAYE${i + 1}-BITTI`); }
 } finally { await br.close(); }
@@ -107,8 +124,14 @@ const METIN3 = ['Hikâye 3 · 31 Aralık akşamı, 21:00 civarı',
   'Soru: Grafikte önce neye bakıyorsun?', 'Şık 1: Mumlar', 'Şık 2: Hacim',
   'Anket çıkmazsa aynı boşluğa şu yazıyı ekle: Önce neye bakıyorsun? Bana mesajla M ya da H yaz.',
   'Görsel BTC saatlik gerçek mumlar ve hacim (27-30 Aralık). Cevaplar sonraki ders konularına gider.'].join('\n');
+const METIN4 = ['Hikâye 4 · bu akşam (1 Ocak), 21:00 civarı',
+  '1) Görseli TikTok\'ta Hikâye olarak paylaş.',
+  '2) Alttaki boşluğa Anket çıkartması ekle:',
+  'Soru: Yılbaşı gecesi kim daha çok sıkıştı?', 'Şık 1: Long', 'Şık 2: Short',
+  'Anket çıkmazsa aynı boşluğa şu yazıyı ekle: Kim daha çok sıkıştı? Bana mesajla L ya da S yaz.',
+  'Cevap (yarına kadar paylaşma): Long, yüzde 52. 1 Ocak 00:00-06:00 arası long 7,6 milyon $, short 7,0 milyon $ zorla kapandı (Gogili kaydı, Binance ve Bybit).'].join('\n');
 const secim = (await readFile(new URL('tools/tiktok-hikaye-gonder.txt', root), 'utf8').catch(() => '')).trim();
-const gonder = secim === '1' || secim === '3', gi = secim === '3' ? 2 : 0, METIN = secim === '3' ? METIN3 : METIN1;
+const gonder = ['1', '3', '4'].includes(secim), gi = secim === '4' ? 3 : secim === '3' ? 2 : 0, METIN = secim === '4' ? METIN4 : secim === '3' ? METIN3 : METIN1;
 if (!gonder) console.log('Gönderim kapalı (tools/tiktok-hikaye-gonder.txt "1" ya da "3" değil).');
 else {
   const tg = async (method, fields, file) => { const fd = new FormData(); fd.set('chat_id', env('TG_OZEL_CHAT_ID')); for (const [k, v] of Object.entries(fields)) fd.set(k, v);
