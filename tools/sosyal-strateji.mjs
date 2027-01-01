@@ -208,10 +208,11 @@ if (TUR === 'likidasyon') {
     ["Gogili bu grafiğe tek bir trend çizgisi çizdi. Sence hangisi?", 'Yapay zekâ hangisini çizdi? <b>A, B ya da C</b>', 'hook'],
     ['Ona şunu yazdım: yükselen trend çizgisini çiz.', 'Grafiğe yazdım: <b>yükselen trend çizgisini çiz.</b>', 'ai'],
     ['Tek harf yeter. Cevabını yorumlara yaz.', 'Tek harf: <b>A, B ya da C.</b> Yorumlara yaz.', 'ask'],
-    ["Cevap yarın sabah. Kaçırmamak için Gogili'yi takip et.", '', 'end']];
+    ["Dünkü cevap A, üç gün. Bugünkü cevap yarın sabah, Gogili'yi takip et.", '', 'end']];
   APP = { bars, tf: '1h', q: 'son 72 mumda yükselen trend çizgisini çiz', need: 'trend' };
   CAP = ["Yapay zekâya tek cümle yazdım: yükselen trend çizgisini çiz. Üç çizgiden hangisini çizdi? Tek harf yaz: A, B ya da C.",
     "24-27 Aralık, BTC saatlik gerçek mumlar. Çizgilerden biri Gogili'nin yapay zekâsının çizimi, ikisi değil. Cevap yarın sabah.",
+    "Dünkü 2026 karnesi sorusunun cevabı A: 3 gün (5 Şubat, 3 Aralık, 4 Aralık).",
     'Grafiğe Türkçe yaz, yapay zekâ çizsin: Gogili. İlk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.',
     DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin'].join('\n');
 } else if (ORNEK === 'rontgen') {
@@ -604,7 +605,7 @@ svg{position:absolute;inset:0}
 <div id="zoom"><div class="lab">Gogili · yapay zekânın çizimi</div><div id="zin" style="top:-${(cropTop * K).toFixed(0)}px;left:${ZL}px"><img id="i3" src="${img('cizim')}">${OVL}</div></div>
 <div id="take"><div>${ORNEK === 'ders' ? 'Düşüş, kaldıraca çarptıkça <b>kendini büyütür.</b>' : ''}</div></div>
 <div id="sub"></div><div id="src">${SOURCE}</div>
-<div id="end">${TUR === 'yil' ? '<div id="yr"><span id="y6">2026</span><span id="y7">2027</span></div>' : ''}<div class="wm">${wordmark}</div><div class="nx">${ORNEK === 'ders' && TUR !== 'cizgi' && TUR !== 'yil' ? '<b>20 Saniyede Grafik</b><br>yeni derslerle devam ediyor' : TUR === 'yil' ? '<b>Mutlu yıllar!</b><br>Cevap yarın sabah' : TUR === 'cizgi' ? 'Cevap <b>yarın sabah</b>' : '<b>Yeni videolar</b> geliyor'}</div><div class="f">Takip et</div><div class="d">${DISCLAIMER}</div></div>${FX}
+<div id="end">${TUR === 'yil' ? '<div id="yr"><span id="y6">2026</span><span id="y7">2027</span></div>' : ''}<div class="wm">${wordmark}</div><div class="nx">${ORNEK === 'ders' && TUR !== 'cizgi' && TUR !== 'yil' ? '<b>20 Saniyede Grafik</b><br>yeni derslerle devam ediyor' : TUR === 'yil' ? '<b>Mutlu yıllar!</b><br>Cevap yarın sabah' : TUR === 'cizgi' ? 'Dünkü cevap: <b>A · 3 gün</b><br>Bugünkü cevap yarın sabah' : '<b>Yeni videolar</b> geliyor'}</div><div class="f">Takip et</div><div class="d">${DISCLAIMER}</div></div>${FX}
 <script>
 ${SCRIPT}
 const QZ=${JSON.stringify(TUR === 'cizgi' || TUR === 'yil')};
