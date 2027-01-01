@@ -102,11 +102,22 @@ const html4 = page(`${svg4}<div class="tag">YILBAŞI GECESİ</div><div class="wm
   <h1>Kim daha çok<br>sıkıştı?</h1>
   <div class="foot"><div class="a">Cevap yarın</div><div class="b">1 Ocak 00:00–06:00 · ${N4.toLocaleString('tr-TR')} zorla kapanma · Gogili kaydı (Binance, Bybit)</div></div>`);
 
+/* ---------- 5. hikâye: 2 Ocak akşamı · "Grafiğe ne yazdırmak isterdin?" (soru çıkartması; en iyi cevap sonraki derste yapay zekâya yazılır) ---------- */
+const K5 = await klines('1h', 72), c5 = candles(K5, 90, 990, 560, 1000);
+const svg5 = `<svg class="full" viewBox="0 0 1080 1920">
+  <text x="90" y="520" class="lg">BTC · saatlik mumlar · son 3 gün</text>${c5.svg}
+  <rect x="70" y="1090" width="940" height="150" rx="40" fill="#121A24" stroke="#22D3EE" stroke-width="5"/>
+  <text x="120" y="1182" font-family="Inter" font-weight="600" font-size="44" fill="#8B98A9">Grafiğe yaz…</text>
+  <rect x="870" y="1115" width="110" height="100" rx="30" fill="#22D3EE"/><path d="M905 1165 h40 m-16 -18 l18 18 l-18 18" stroke="#0B0F14" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const html5 = page(`${svg5}<div class="tag">SIRA SENDE</div><div class="wm">${wordmark}</div>
+  <h1>Grafiğe ne<br>yazdırmak isterdin?</h1>
+  <div class="foot"><div class="a">En iyi cevap sonraki derste</div><div class="b">BTC 1 saatlik · Binance verisi · ${trDay(K5.at(-1).t)} ${trTime(K5.at(-1).t + 36e5)}'e kadar</div></div>`);
+
 /* ---------- çizim ---------- */
 const br = await chromium.launch(), shots = [];
 try {
   const pg = await br.newPage({ viewport: { width: 1080, height: 1920 } });
-  for (const [i, h] of [html1, html2, html3, html4].entries()) { await pg.setContent(h, { waitUntil: 'networkidle' }); await pg.evaluate(() => document.fonts.ready);
+  for (const [i, h] of [html1, html2, html3, html4, html5].entries()) { await pg.setContent(h, { waitUntil: 'networkidle' }); await pg.evaluate(() => document.fonts.ready);
     const b = await pg.screenshot({ type: 'jpeg', quality: 90 }); shots.push(b); await writeFile(`${OUT}/hikaye-${i + 1}.jpg`, b);
     const s = b.toString('base64'); console.log(`HIKAYE${i + 1}-BASLA`); for (let k = 0; k < s.length; k += 4000) console.log('H:' + s.slice(k, k + 4000)); console.log(`HIKAYE${i + 1}-BITTI`); }
 } finally { await br.close(); }
@@ -130,8 +141,14 @@ const METIN4 = ['Hikâye 4 · bu akşam (1 Ocak), 21:00 civarı',
   'Soru: Yılbaşı gecesi kim daha çok sıkıştı?', 'Şık 1: Long', 'Şık 2: Short',
   'Anket çıkmazsa aynı boşluğa şu yazıyı ekle: Kim daha çok sıkıştı? Bana mesajla L ya da S yaz.',
   'Cevap (yarına kadar paylaşma): Long, yüzde 52. 1 Ocak 00:00-06:00 arası long 7,6 milyon $, short 7,0 milyon $ zorla kapandı (Gogili kaydı, Binance ve Bybit).'].join('\n');
+const METIN5 = ['Hikâye 5 · 2 Ocak akşamı, 21:00 civarı',
+  '1) Görseli TikTok\'ta Hikâye olarak paylaş.',
+  '2) Alttaki boşluğa Soru çıkartması (Q&A) ekle:',
+  'Soru: Grafiğe ne yazdırmak isterdin?',
+  'Soru çıkartması yoksa aynı boşluğa şu yazıyı ekle: Grafiğe ne yazdırmak isterdin? Bana mesajla yaz.',
+  'Gelen en iyi cevap sonraki derste Gogili\'ye yazılır; cevap gelmezse yedek konu hazır (kaç kez test edildi). Uydurma izleyici cevabı kullanılmaz.'].join('\n');
 const secim = (await readFile(new URL('tools/tiktok-hikaye-gonder.txt', root), 'utf8').catch(() => '')).trim();
-const gonder = ['1', '3', '4'].includes(secim), gi = secim === '4' ? 3 : secim === '3' ? 2 : 0, METIN = secim === '4' ? METIN4 : secim === '3' ? METIN3 : METIN1;
+const gonder = ['1', '3', '4', '5'].includes(secim), gi = secim === '5' ? 4 : secim === '4' ? 3 : secim === '3' ? 2 : 0, METIN = secim === '5' ? METIN5 : secim === '4' ? METIN4 : secim === '3' ? METIN3 : METIN1;
 if (!gonder) console.log('Gönderim kapalı (tools/tiktok-hikaye-gonder.txt "1" ya da "3" değil).');
 else {
   const tg = async (method, fields, file) => { const fd = new FormData(); fd.set('chat_id', env('TG_OZEL_CHAT_ID')); for (const [k, v] of Object.entries(fields)) fd.set(k, v);
