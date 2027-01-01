@@ -1,0 +1,32 @@
+name: Tek seferlik release (1 Ocak akşam videosu)
+on:
+  push:
+    branches: [gecici/release-20270101-aksam]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sosyal-cikti
+          run-id: 52937325581
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: cikti
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp cikti/video.mp4 gogili-hacim-profili.mp4
+          sha256sum gogili-hacim-profili.mp4
+          gh release create video-2027-01-01-aksam gogili-hacim-profili.mp4 \
+            --repo ${{ github.repository }} --target main --latest=false \
+            --title "Gogili hacim profili dersi (1 Ocak akşam)" --notes "Günlük video, TikTok paylaşımı için."
+      - name: Girişsiz indirme kontrolü
+        run: |
+          sleep 5
+          curl -sSfL -o indir.mp4 "https://github.com/${{ github.repository }}/releases/download/video-2027-01-01-aksam/gogili-hacim-profili.mp4"
+          sha256sum indir.mp4 gogili-hacim-profili.mp4
+          ls -l indir.mp4
