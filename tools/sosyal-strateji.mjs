@@ -189,9 +189,9 @@ if (TUR === 'likidasyon') {
   SOURCE = "Kaynak: Binance BTCUSDT 4 saatlik mumları; AVWAP Gogili'nin hesabı (tipik fiyat × hacim, dipten bugüne).";
   LINES = [
     ['Dipten beri alanlar ortalama kaça aldı?', 'Dipten beri ortalama maliyet? <b>A, B ya da C</b>', 'hook'],
-    ['Sabitlenmiş ortalama: dipten beri ortalama maliyet.', '<b>AVWAP:</b> dipten beri hacim ağırlıklı ortalama fiyat', 'mech'],
+    ['Bu çizgi, dipten beri alanların ortalama maliyeti.', '<b>AVWAP:</b> dipten beri hacim ağırlıklı ortalama fiyat', 'mech'],
     [`Cevap ${HARF}: ${f(AV)} dolar.`, `Cevap <b>${HARF}: ${f(AV)} $</b> · fiyat %${trN(Math.abs(fark))} ${ustAlt}`, 'comp'],
-    ['Grafiğe yazdım: dipten sabitlenmiş ortalamayı çiz.', 'Grafiğe yazdım: <b>yılın dibinden VWAP</b> çiz.', 'ai'],
+    ['Grafiğe yazdım: dipten ortalama çizgisini çiz.', 'Grafiğe yazdım: <b>yılın dibinden VWAP</b> çiz.', 'ai'],
     ["Yeni dersler için Gogili'yi takip et.", '', 'end']];
   APP = { bars, tf: '4h', q: 'yılın dibinden başlayan sabitlenmiş VWAP çiz', need: 'av' };
   CAP = [`5 Aralık'taki yılın dibinden beri Bitcoin alanlar ortalama kaça aldı? İzlemeden önce tahminini yaz: A (${f(sirali[0])}), B (${f(sirali[1])}) ya da C (${f(sirali[2])}). 20 Saniyede Grafik: AVWAP`,
