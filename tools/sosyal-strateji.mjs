@@ -208,7 +208,7 @@ if (TUR === 'likidasyon') {
     ["Gogili bu grafiğe tek bir trend çizgisi çizdi. Sence hangisi?", 'Yapay zekâ hangisini çizdi? <b>A, B ya da C</b>', 'hook'],
     ['Ona şunu yazdım: yükselen trend çizgisini çiz.', 'Grafiğe yazdım: <b>yükselen trend çizgisini çiz.</b>', 'ai'],
     ['Tek harf yeter. Cevabını yorumlara yaz.', 'Tek harf: <b>A, B ya da C.</b> Yorumlara yaz.', 'ask'],
-    ["Dünkü cevap A, üç gün. Bugünkü cevap yarın sabah, Gogili'yi takip et.", '', 'end']];
+    ["Dünkü cevap A. Yenisi yarın sabah, Gogili'yi takip et.", '', 'end']];
   APP = { bars, tf: '1h', q: 'son 72 mumda yükselen trend çizgisini çiz', need: 'trend' };
   CAP = ["Yapay zekâya tek cümle yazdım: yükselen trend çizgisini çiz. Üç çizgiden hangisini çizdi? Tek harf yaz: A, B ya da C.",
     "24-27 Aralık, BTC saatlik gerçek mumlar. Çizgilerden biri Gogili'nin yapay zekâsının çizimi, ikisi değil. Cevap yarın sabah.",
