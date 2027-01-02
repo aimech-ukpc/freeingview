@@ -16,7 +16,7 @@ import { DISCLAIMER } from './sosyal-lib.mjs';
 
 const env = (k, d = '') => process.env[k] || d;
 const ORNEK = env('ORNEK', 'rontgen'), DERS = env('DERS', 'likidasyon'), OUT = env('OUT', 'sosyal-cikti'), KEY = env('OPENROUTER_KEY');
-if (ORNEK === 'ders' && !['likidasyon', 'zayifalim', 'sahte', 'fitil', 'profil', 'cizgi', 'yil', 'avwap'].includes(DERS)) throw new Error('Hazır olmayan ders: ' + DERS);
+if (ORNEK === 'ders' && !['likidasyon', 'zayifalim', 'sahte', 'fitil', 'profil', 'cizgi', 'yil', 'avwap', 'mum'].includes(DERS)) throw new Error('Hazır olmayan ders: ' + DERS);
 const TUR = ORNEK === 'rontgen' ? 'rontgen' : DERS;
 let CEVAP = null;
 const root = new URL('..', import.meta.url), rootDir = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
@@ -198,6 +198,36 @@ if (TUR === 'likidasyon') {
     `BTC 4 saatlik mumlar, 5 Aralık dibi ile ${sonT} arası. Cevap videoda. Mumlar Binance'ten, AVWAP Gogili'nin hesabı.`,
     "Gogili sabitlenmiş VWAP'ı tek cümleyle çiziyor. Grafiğe Türkçe yaz, yapay zekâ çizsin. İlk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.",
     'Tahminin tuttu mu? Harfini yorumlara yaz.', DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin'].join('\n');
+} else if (TUR === 'mum') {
+  // 2 Ocak sabahı "Kaç kez?": son iki hafta (336 kapanmış saatlik mum, 2 Ocak 09:00 TR'ye kadar); açılışla kapanış farkı eşiği geçen mum sayısı sorulur, cevap ertesi sabah
+  const END = Date.parse(env('MUM_END', '2027-01-02T06:00:00Z')), bars = await klines('BTCUSDT', '1h', 336, END - 1);
+  if (bars.length !== 336 || bars.at(-1)[0] !== END - 3600e3) throw new Error('Saatlik mumlar eksik: ' + bars.length);
+  const pct = b => Math.abs(b[4] / b[1] - 1) * 100;
+  const ESIK = [[1, 'yüzde birden', "%1'den"], [1.5, 'yüzde bir buçuktan', "%1,5'tan"], [2, 'yüzde ikiden', "%2'den"], [0.5, 'yüzde yarımdan', "%0,5'ten"]];
+  let sec = null; for (const e of ESIK) { const k = bars.filter(b => pct(b) > e[0]); if (k.length >= 4 && k.length <= 15) { sec = [e, k]; break; } }
+  if (!sec) throw new Error('Uygun eşik yok: ' + JSON.stringify(ESIK.map(e => [e[0], bars.filter(b => pct(b) > e[0]).length])));
+  const [[th, thSoz, thYaz], kim] = sec, n = kim.length, near = bars.filter(b => Math.abs(pct(b) - th) < 0.03);
+  if (near.length) throw new Error('Eşiğe çok yakın mum var, sayım belirsiz: ' + JSON.stringify(near.map(b => [b[0], pct(b)])));
+  const dd = Math.max(2, Math.round(n * .5)), opts = n - 2 * dd >= 1 ? [n - 2 * dd, n - dd, n] : [n, n + dd, n + 2 * dd];
+  CEVAP = 'ABC'[opts.indexOf(n)];
+  const bas = trDay(bars[0][0]) + ' ' + trTime(bars[0][0]), sonT = trDay(END) + ' ' + trTime(END);
+  console.log('MUM:', JSON.stringify({ th, n, opts, CEVAP, bas, sonT, kim: kim.map(b => new Date(b[0]).toISOString().slice(5, 13) + ' ' + ((b[4] / b[1] - 1) * 100).toFixed(2)) }));
+  const SAY = ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz', 'on', 'on bir', 'on iki', 'on üç', 'on dört', 'on beş', 'on altı', 'on yedi', 'on sekiz', 'on dokuz', 'yirmi', 'yirmi bir', 'yirmi iki', 'yirmi üç', 'yirmi dört', 'yirmi beş', 'yirmi altı', 'yirmi yedi', 'yirmi sekiz', 'yirmi dokuz', 'otuz'];
+  const buy = w => w[0].toLocaleUpperCase('tr-TR') + w.slice(1);
+  D = { bars, th, thYaz, n, opts };
+  TAG = ['GOGİLİ · KAÇ KEZ?', 'Son iki hafta · BTC saatlik · gerçek veri'];
+  SOURCE = `Kaynak: Binance BTCUSDT saatlik mumları, ${bas} – ${sonT}.`;
+  LINES = [
+    [`Son iki haftada Bitcoin tek saatte ${thSoz} fazla kaç kez oynadı?`, `Tek saatte <b>${thYaz} fazla</b> hareket: kaç kez?`, 'hook'],
+    ["Gogili'ye tek cümle yazdım.", `Grafiğe yazdım: <b>açılış–kapanış farkı ${thYaz} büyük</b> mumları işaretle.`, 'ai'],
+    [`${buy(SAY[opts[0]])}, ${SAY[opts[1]]} ya da ${SAY[opts[2]]}? Harfini yorumlara yaz.`, 'Tek harf yeter: <b>yorumlara yaz.</b>', 'ask'],
+    ["Dünkü cevap B. Bugünkünü yarın sabah açıklıyorum, Gogili'yi takip et.", '', 'end']];
+  APP = { bars, tf: '1h', q: `açılışı ile kapanışı arasındaki fark yüzde ${String(th).replace('.', ',')}'den büyük olan mumları işaretle`, need: 'count', expect: n };
+  CAP = [`Son iki haftada Bitcoin tek saatte ${thYaz} fazla kaç kez oynadı? Tek harf yaz: A (${opts[0]}), B (${opts[1]}) ya da C (${opts[2]}).`,
+    `BTC saatlik gerçek mumlar, ${bas} – ${sonT}. Sayılan: açılışla kapanış arasındaki fark. Mumları Gogili'nin yapay zekâsı tek Türkçe cümleyle saydı. Cevap yarın sabah.`,
+    'Dünkü "Sen de dene" sorusunun cevabı B: yapay zekânın çizdiği çizgi.',
+    'Grafiğe Türkçe yaz, yapay zekâ çizsin: Gogili. İlk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.',
+    DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin'].join('\n');
 } else if (TUR === 'yil') {
   // 31 Aralık sabahı "2026 karnesi": kapanmış günler, 1 Ocak – 29 Aralık BTCUSDT günlük mumlar; tek günde %10'dan fazla düşen gün sayısı sorulur, yapay zekânın işareti gösterilmez, cevap ertesi sabah
   const END = Date.parse('2026-12-30T00:00:00Z'), all = await klines('BTCUSDT', '1d', 400, END - 1), bars = all.filter(b => b[0] >= Date.parse('2026-01-01T00:00:00Z'));
@@ -518,6 +548,20 @@ if (TUR === 'likidasyon') {
   VIS = `<g id="chart"><text x="${X0}" y="${PY0 - 30}" class="lg">BTC · 2026 · günlük kapanış</text>${grid}${tl}
     <path id="yl" d="${d}" pathLength="1" fill="none" stroke="#F5B301" stroke-width="5" stroke-linejoin="round"/>${chips}</g>`;
   SCRIPT = `const BIGV='2026',CUM=[],N=1,TOT=0,CLK=[];`;
+} else if (TUR === 'mum') {
+  // iki haftanın saatlik mumları soldan sağa çizilir; seçenekler ilk saniyeden ekranda; yapay zekânın işaretleri gösterilmez
+  const B = D.bars, n = B.length, bw = (X1 - X0) / n, cx = k => X0 + (k + .5) * bw;
+  const pHi = Math.max(...B.map(b => b[2])), pLo = Math.min(...B.map(b => b[3])), PY0 = 760, PY1 = 1250, py = v => PY0 + (pHi - v) / (pHi - pLo) * (PY1 - PY0);
+  const cand = B.map((b, k) => { const col = b[4] >= b[1] ? '#19C37D' : '#F0475A', top = py(Math.max(b[1], b[4])), h = Math.max(2, Math.abs(py(b[1]) - py(b[4])));
+    return `<g class="sb" data-i="${k}"><line x1="${cx(k).toFixed(1)}" x2="${cx(k).toFixed(1)}" y1="${py(b[2]).toFixed(1)}" y2="${py(b[3]).toFixed(1)}" stroke="${col}" stroke-width="1.4"/><rect x="${(cx(k) - bw * .4).toFixed(2)}" y="${top.toFixed(1)}" width="${(bw * .8).toFixed(2)}" height="${h.toFixed(1)}" fill="${col}"/></g>`; }).join('');
+  const st = pHi - pLo > 6000 ? 2000 : 1000, grid = []; for (let v = Math.ceil(pLo / st) * st; v <= pHi; v += st) grid.push(`<line x1="${X0}" x2="${X1}" y1="${py(v).toFixed(1)}" y2="${py(v).toFixed(1)}" stroke="#8B98A933" stroke-width="2" stroke-dasharray="8 10"/><text x="${X1}" y="${(py(v) - 10).toFixed(1)}" text-anchor="end" class="ax">${(v / 1000).toLocaleString('tr-TR')} bin $</text>`);
+  const tl = [0, 112, 224, n - 24].map(k => `<text x="${cx(k).toFixed(1)}" y="${PY1 + 44}" text-anchor="middle" class="ax">${trDay(B[k][0])}</text>`).join('');
+  const chips = D.opts.map((v, k) => { const h = 'ABC'[k], x = X0 + k * ((X1 - X0) / 3) + 10, w = (X1 - X0) / 3 - 20;
+    return `<g class="qh"><rect x="${x.toFixed(1)}" y="560" width="${w.toFixed(1)}" height="110" rx="55" fill="#121A24" stroke="#F5B301" stroke-width="4"/>
+      <circle cx="${(x + 58).toFixed(1)}" cy="615" r="38" fill="#F5B301"/><text x="${(x + 58).toFixed(1)}" y="631" text-anchor="middle" font-family="Outfit" font-weight="900" font-size="46" fill="#0B0F14">${h}</text>
+      <text x="${(x + 112).toFixed(1)}" y="632" font-family="Outfit" font-weight="800" font-size="48" fill="#E6EDF3">${v} kez</text></g>`; }).join('');
+  VIS = `<g id="chart"><text x="${X0}" y="${PY0 - 30}" class="lg">BTC · son iki hafta · saatlik mumlar</text>${grid.join('')}${tl}${cand}${chips}</g>`;
+  SCRIPT = `const BIGV='?',CUM=[],N=${n},TOT=0,CLK=[];`;
 } else if (TUR === 'cizgi') {
   // 72 saatlik gerçek mumlar büyük, geri sayım boyunca çizilir
   const B = D.bars.slice(-72), n = B.length, bw = (X1 - X0) / n, cx = k => X0 + k * bw + bw / 2;
@@ -604,7 +648,7 @@ if (TUR === 'cizgi') {
       <text x="${ZW - 150}" y="${(l.y * K - 16).toFixed(1)}" text-anchor="end" font-family="JetBrains Mono" font-weight="800" font-size="34" fill="${c}">${Math.round(l.p).toLocaleString('tr-TR')}</text></g>`; }
 }
 OVL += '</svg>';
-if (TUR === 'yil' || TUR === 'avwap' ? false : TUR === 'cizgi' ? !(geo.ln || []).length : TUR === 'profil' ? !geo.lv.some(l => l.name === 'POC') : ORNEK === 'ders' ? !geo.marks.length || !geo.hi : !geo.lv.length) throw new Error('Ekranda işaret konumu bulunamadı: ' + JSON.stringify(geo).slice(0, 300));
+if (TUR === 'yil' || TUR === 'avwap' || TUR === 'mum' ? false : TUR === 'cizgi' ? !(geo.ln || []).length : TUR === 'profil' ? !geo.lv.some(l => l.name === 'POC') : ORNEK === 'ders' ? !geo.marks.length || !geo.hi : !geo.lv.length) throw new Error('Ekranda işaret konumu bulunamadı: ' + JSON.stringify(geo).slice(0, 300));
 let FX = '';
 if (TUR === 'yil') {
   // havai fişek: her patlama 26 parçacık; üst bantta (şıkların ve grafiğin üstünde kalır), son kartta tüm ekranda
@@ -617,7 +661,7 @@ if (TUR === 'yil') {
   const conf = [...Array(46)].map(() => `<rect class="cf" width="${10 + rnd() * 8}" height="${16 + rnd() * 12}" rx="3" fill="${CL[Math.floor(rnd() * 4)]}" data-x="${(rnd() * 1080).toFixed(0)}" data-v="${(380 + rnd() * 420).toFixed(0)}" data-d="${(rnd() * 1.2).toFixed(2)}" data-w="${(rnd() * 6.28).toFixed(2)}" opacity="0"/>`).join('');
   FX = `<svg id="fx" viewBox="0 0 1080 1920" width="1080" height="1920">${top.map(b => burst(b, false)).join('')}${fin.map(b => burst(b, true)).join('')}${conf}</svg>`;
 }
-const BIGNUM = TUR === 'likidasyon' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : TUR === 'zayifalim' ? ['$ · BTC yeni zirve', '26 Aralık · 13:50 · 5 dakikalık mum'] : TUR === 'sahte' ? ['$ · BTC 50.000\'i geçti', '27 Aralık · 17:35 · 5 dakikalık mum'] : TUR === 'fitil' ? ['milyon $', '1 dakikada zorla kapanan short · 23 Aralık 01:23'] : TUR === 'profil' || TUR === 'avwap' ? ['', ''] : TUR === 'cizgi' ? ['hangisi doğru?', ''] : TUR === 'yil' ? ['Bitcoin\'in yılı', '1 Ocak – 29 Aralık'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
+const BIGNUM = TUR === 'likidasyon' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : TUR === 'zayifalim' ? ['$ · BTC yeni zirve', '26 Aralık · 13:50 · 5 dakikalık mum'] : TUR === 'sahte' ? ['$ · BTC 50.000\'i geçti', '27 Aralık · 17:35 · 5 dakikalık mum'] : TUR === 'fitil' ? ['milyon $', '1 dakikada zorla kapanan short · 23 Aralık 01:23'] : TUR === 'profil' || TUR === 'avwap' ? ['', ''] : TUR === 'cizgi' ? ['hangisi doğru?', ''] : TUR === 'yil' ? ['Bitcoin\'in yılı', '1 Ocak – 29 Aralık'] : TUR === 'mum' ? ['kez?', 'son iki hafta · BTC saatlik mum'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
 const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Inter:wght@400;600&family=JetBrains+Mono:wght@600;800&display=block">
 <style>*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#0B0F14;position:relative;font-family:Outfit,Inter,sans-serif;color:#E6EDF3}
@@ -648,15 +692,15 @@ svg{position:absolute;inset:0}
 </style></head><body><div id="bg"></div>
 <div id="tag"><div class="a">${TAG[0]}</div><div class="b">${TAG[1]}</div></div>
 <svg viewBox="0 0 1080 1920" width="1080" height="1920" id="vis">${VIS}</svg>
-<div id="big"><div class="v" id="bv"${TUR === 'yil' ? ' style="color:#F5B301;text-shadow:0 0 70px #F5B30188"' : ''}>0</div><div class="u">${BIGNUM[0]}</div><div class="s">${BIGNUM[1]}</div>${TUR === 'likidasyon' ? '<div id="clk" class="clk"></div>' : ''}</div>
+<div id="big"><div class="v" id="bv"${TUR === 'yil' || TUR === 'mum' ? ' style="color:#F5B301;text-shadow:0 0 70px #F5B30188"' : ''}>0</div><div class="u">${BIGNUM[0]}</div><div class="s">${BIGNUM[1]}</div>${TUR === 'likidasyon' ? '<div id="clk" class="clk"></div>' : ''}</div>
 <div id="app"><div class="lab">Gogili · gerçek ekran</div><img id="i0" src="${img('grafik')}"><img id="i1" src="${img('yaz40')}"><img id="i2" src="${img('yaz100')}"></div>
 <div id="zoom"><div class="lab">Gogili · yapay zekânın çizimi</div><div id="zin" style="top:-${(cropTop * K).toFixed(0)}px;left:${ZL}px"><img id="i3" src="${img('cizim')}">${OVL}</div></div>
 <div id="take"><div>${ORNEK === 'ders' ? 'Düşüş, kaldıraca çarptıkça <b>kendini büyütür.</b>' : ''}</div></div>
 <div id="sub"></div><div id="src">${SOURCE}</div>
-<div id="end">${TUR === 'yil' ? '<div id="yr"><span id="y6">2026</span><span id="y7">2027</span></div>' : ''}<div class="wm">${wordmark}</div><div class="nx">${ORNEK === 'ders' && TUR !== 'cizgi' && TUR !== 'yil' ? '<b>20 Saniyede Grafik</b><br>yeni derslerle devam ediyor' : TUR === 'yil' ? '<b>Mutlu yıllar!</b><br>Cevap yarın sabah' : TUR === 'cizgi' ? 'Dünkü cevap: <b>A · 3 gün</b><br>Bugünkü cevap yarın sabah' : '<b>Yeni videolar</b> geliyor'}</div><div class="f">Takip et</div><div class="d">${DISCLAIMER}</div></div>${FX}
+<div id="end">${TUR === 'yil' ? '<div id="yr"><span id="y6">2026</span><span id="y7">2027</span></div>' : ''}<div class="wm">${wordmark}</div><div class="nx">${ORNEK === 'ders' && TUR !== 'cizgi' && TUR !== 'yil' && TUR !== 'mum' ? '<b>20 Saniyede Grafik</b><br>yeni derslerle devam ediyor' : TUR === 'yil' ? '<b>Mutlu yıllar!</b><br>Cevap yarın sabah' : TUR === 'cizgi' ? 'Dünkü cevap: <b>A · 3 gün</b><br>Bugünkü cevap yarın sabah' : TUR === 'mum' ? 'Dünkü cevap: <b>B</b><br>Bugünkü cevap yarın sabah' : '<b>Yeni videolar</b> geliyor'}</div><div class="f">Takip et</div><div class="d">${DISCLAIMER}</div></div>${FX}
 <script>
 ${SCRIPT}
-const QZ=${JSON.stringify(TUR === 'cizgi' || TUR === 'yil')};
+const QZ=${JSON.stringify(TUR === 'cizgi' || TUR === 'yil' || TUR === 'mum')};
 const T=${JSON.stringify(T)},SUB=${JSON.stringify(Object.fromEntries(LL.map(L => [L.id, L.show])))},ORN=${JSON.stringify(TUR)};
 const $=i=>document.getElementById(i),$$=q=>[...document.querySelectorAll(q)],cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),
  ease=(t,a,b)=>{const p=cl((t-a)/(b-a));return p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2},s=k=>T[k].at,e=k=>T[k].at+T[k].d;
@@ -771,11 +815,11 @@ const me = env('TG_OZEL_CHAT_ID');
 if (env('SEND') !== '1') console.log('Gönderim kapalı (SEND=1 değil): yalnızca üretildi.');
 else if (!me || !env('TG_BOT_TOKEN')) console.log('::warning::TG_BOT_TOKEN ve TG_OZEL_CHAT_ID yok; gönderilmedi.');
 else {
-  const ad = TUR === 'likidasyon' ? 'Günün videosu: 20 Saniyede Grafik, likidasyon zinciri' : TUR === 'zayifalim' ? 'Günün videosu: 20 Saniyede Grafik, zirvede zayıf alım' : TUR === 'sahte' ? 'Akşam videosu: 20 Saniyede Grafik, sahte kırılım' : TUR === 'fitil' ? 'Akşam videosu: 20 Saniyede Grafik, uzun fitil' : TUR === 'profil' ? 'Akşam videosu: 20 Saniyede Grafik, hacim profili' : TUR === 'avwap' ? 'Akşam videosu: 20 Saniyede Grafik, AVWAP' : TUR === 'cizgi' ? 'Sabah videosu önerisi (örnek): Sen de dene, trend çizgisi' : TUR === 'yil' ? '31 Aralık sabah videosu önerisi (örnek): 2026 karnesi' : 'Günün videosu: Piyasa röntgeni';
+  const ad = TUR === 'likidasyon' ? 'Günün videosu: 20 Saniyede Grafik, likidasyon zinciri' : TUR === 'zayifalim' ? 'Günün videosu: 20 Saniyede Grafik, zirvede zayıf alım' : TUR === 'sahte' ? 'Akşam videosu: 20 Saniyede Grafik, sahte kırılım' : TUR === 'fitil' ? 'Akşam videosu: 20 Saniyede Grafik, uzun fitil' : TUR === 'profil' ? 'Akşam videosu: 20 Saniyede Grafik, hacim profili' : TUR === 'avwap' ? 'Akşam videosu: 20 Saniyede Grafik, AVWAP' : TUR === 'cizgi' ? 'Sabah videosu önerisi (örnek): Sen de dene, trend çizgisi' : TUR === 'yil' ? '31 Aralık sabah videosu önerisi (örnek): 2026 karnesi' : TUR === 'mum' ? '2 Ocak sabah videosu: Kaç kez?' : 'Günün videosu: Piyasa röntgeni';
   await tg('sendVideo', me, { caption: `${env('DUZ') === '1' ? 'Düzeltilmiş sürüm, son cümle netleşti. ' : ''}${ad}, ${REAL.toFixed(0)} sn. Yayına gitmedi. Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
     { field: 'video', data: await readFile(mp4), type: 'video/mp4', name: `gogili-ornek-${ORNEK}.mp4` });
   await tg('sendMessage', me, { text: CAP });
   if (TUR === 'profil' || TUR === 'avwap') await tg('sendMessage', me, { text: `Sabitlenecek ilk yorum (paylaşınca yaz ve sabitle):\nİzlemeden önce tahminini yaz: A, B ya da C.\n\nDoğru cevap ${TUR === 'avwap' ? D.HARF : 'B'}, videoda açıklanıyor.` });
-  if (TUR === 'cizgi' || TUR === 'yil') await tg('sendMessage', me, { text: `Sabitlenecek ilk yorum (paylaşınca yaz ve sabitle):\nTahminin ne? Tek harf yaz: A, B ya da C. Cevabı yarın sabah burada açıklıyorum.\n\nDoğru cevap (yarın sabaha kadar paylaşma): ${CEVAP}` });
+  if (TUR === 'cizgi' || TUR === 'yil' || TUR === 'mum') await tg('sendMessage', me, { text: `Sabitlenecek ilk yorum (paylaşınca yaz ve sabitle):\nTahminin ne? Tek harf yaz: A, B ya da C. Cevabı yarın sabah burada açıklıyorum.\n\nDoğru cevap (yarın sabaha kadar paylaşma): ${CEVAP}` });
   console.log('Örnek ve TikTok açıklaması özel sohbete gönderildi.');
 }
