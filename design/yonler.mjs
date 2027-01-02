@@ -52,7 +52,7 @@ function yon1(cevap) {
 
 /* ---------- Yön 2: Sayaç ve büyük yazı (grafik ince şerit, sayım sahnenin merkezi) ---------- */
 function yon2(cevap) {
-  const X0 = 60, X1 = 900, SY0 = 1130, SY1 = 1290, cl = B.map(b => b[4]), hi = Math.max(...cl), lo = Math.min(...cl);
+  const X0 = 60, X1 = 900, SY0 = 1110, SY1 = 1250, cl = B.map(b => b[4]), hi = Math.max(...cl), lo = Math.min(...cl);
   const sx = i => X0 + i / (B.length - 1) * (X1 - X0), sy = v => SY1 - (v - lo) / (hi - lo) * (SY1 - SY0);
   const CUR = 0.42, ci = Math.round(CUR * (B.length - 1));
   const path = cl.map((v, i) => (i ? 'L' : 'M') + sx(i).toFixed(1) + ' ' + sy(v).toFixed(1)).join(' ');
@@ -61,24 +61,24 @@ function yon2(cevap) {
     <path d="${path}" fill="none" stroke="#8B98A955" stroke-width="4"/><path d="${path}" fill="none" stroke="url(#gg)" stroke-width="6" style="clip-path:inset(0 ${(1 - CUR) * 100}% 0 0)"/>
     <line x1="${sx(ci)}" x2="${sx(ci)}" y1="${SY0 - 40}" y2="${SY1 + 30}" stroke="#F5B301" stroke-width="5"/>${dots}
     <text x="${X0}" y="${SY1 + 70}" font-family="JetBrains Mono" font-weight="600" font-size="30" fill="#8B98A9">${trDay(B[0][0])}</text><text x="${X1}" y="${SY1 + 70}" text-anchor="end" font-family="JetBrains Mono" font-weight="600" font-size="30" fill="#8B98A9">${trDay(B.at(-1)[0])}</text></svg>`;
-  const found = hit.filter(i => i <= ci).length, R = 250, CX = 480, CY = 800, C = 2 * Math.PI * R;
+  const found = hit.filter(i => i <= ci).length, R = 200, CX = 480, CY = 820, C = 2 * Math.PI * R;
   const ring = `<svg width="1080" height="1920" viewBox="0 0 1080 1920"><defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#19C37D"/></linearGradient></defs>
     <circle cx="${CX}" cy="${CY}" r="${R}" fill="#121A24" stroke="#1E2A38" stroke-width="26"/>
     <circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="url(#rg)" stroke-width="26" stroke-linecap="round" stroke-dasharray="${(cevap ? 1 : CUR) * C} ${C}" transform="rotate(-90 ${CX} ${CY})"/>
     ${[...Array(cevap ? 5 : found)].map((_, k) => { const a = -Math.PI / 2 + (k + .5) / 5 * 2 * Math.PI * .5 - Math.PI * .25; return `<circle cx="${(CX + Math.cos(a) * (R + 62)).toFixed(1)}" cy="${(CY + Math.sin(a) * (R + 62)).toFixed(1)}" r="16" fill="#F5B301"/>`; }).join('')}</svg>`;
-  const num = cevap ? '5' : String(found), rows = hit.map(i => `<div style="display:flex;justify-content:space-between;font:800 46px 'JetBrains Mono';padding:10px 0;border-bottom:2px solid #1E2A38">
+  const num = cevap ? '5' : String(found), rows = hit.map(i => `<div style="display:flex;justify-content:space-between;font:800 40px 'JetBrains Mono';padding:6px 0;border-bottom:2px solid #1E2A38">
       <span>${trDay(B[i][0])} ${trTime(B[i][0])}</span><span style="color:${mv[i] > 0 ? '#19C37D' : '#F0475A'}">${pc(mv[i])}</span></div>`).join('');
   const sq = (h, v, k) => { const on = cevap && k === 0, off = cevap && k;
-    return `<div style="flex:1;height:170px;border-radius:34px;background:${on ? '#19C37D' : '#121A24'};border:5px solid ${on ? '#19C37D' : '#2A3748'};opacity:${off ? .35 : 1};display:flex;flex-direction:column;align-items:center;justify-content:center">
-      <div style="font:900 70px/1 Outfit;color:${on ? '#0B0F14' : '#F5B301'}">${h}</div><div style="font:800 46px Outfit;color:${on ? '#0B0F14' : '#E6EDF3'};margin-top:6px">${v} kez</div></div>`; };
+    return `<div style="flex:1;height:130px;border-radius:30px;background:${on ? '#19C37D' : '#121A24'};border:5px solid ${on ? '#19C37D' : '#2A3748'};opacity:${off ? .35 : 1};display:flex;flex-direction:column;align-items:center;justify-content:center">
+      <div style="font:900 56px/1 Outfit;color:${on ? '#0B0F14' : '#F5B301'}">${h}</div><div style="font:800 40px Outfit;color:${on ? '#0B0F14' : '#E6EDF3'};margin-top:4px">${v} kez</div></div>`; };
   return HEAD + `<div class="abs" style="inset:0;background:#0B0F14"></div>
   <div class="abs" style="left:60px;top:160px;right:180px">
     <div style="font:700 46px Inter;color:#8B98A9">${cevap ? 'Son 2 haftada tek saatte' : 'Bitcoin son 2 haftada tek saatte'}</div>
-    <div style="font:900 168px/1 Outfit;color:#F5B301;letter-spacing:-4px">%2'den fazla</div>
+    <div style="font:900 124px/1.05 Outfit;color:#F5B301;letter-spacing:-3px;white-space:nowrap">%2'den fazla</div>
     <div style="font:800 76px/1.1 Outfit">${cevap ? 'tam <span class="g">5 kez</span> oynadı' : 'kaç kez oynadı?'}</div></div>
-  ${ring}<div class="abs" style="left:${CX - R}px;top:${CY - 190}px;width:${2 * R}px;text-align:center;font:800 330px/380px 'JetBrains Mono';color:${cevap ? '#19C37D' : '#E6EDF3'}">${num}</div>
-  ${cevap ? `<div class="abs" style="left:60px;right:180px;top:1110px">${rows}</div>` : strip}
-  <div class="abs" style="left:60px;right:180px;top:${cevap ? 1470 : 1360}px;display:flex;gap:20px">${OPTS.map((v, k) => sq('ABC'[k], v, k)).join('')}</div>` + END_;
+  ${ring}<div class="abs" style="left:${CX - R}px;top:${CY - 150}px;width:${2 * R}px;text-align:center;font:800 260px/300px 'JetBrains Mono';color:${cevap ? '#19C37D' : '#E6EDF3'}">${num}</div>
+  ${cevap ? `<div class="abs" style="left:60px;right:180px;top:1085px">${rows}</div>` : strip}
+  <div class="abs" style="left:60px;right:180px;top:${cevap ? 1420 : 1360}px;display:flex;gap:20px">${OPTS.map((v, k) => sq('ABC'[k], v, k)).join('')}</div>` + END_;
 }
 
 /* ---------- Yön 3: Uygulama kahraman (gerçek Gogili ekranı tam ekran, üstünde anket kartı) ---------- */
