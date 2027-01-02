@@ -484,7 +484,7 @@ for (const L of LL) {
     const hedef = (L.say.match(/günlük (\S+ydi)/) || [])[1]?.toLocaleLowerCase('tr'), mods = await sttModeller().catch(() => []), takes = [v.audio];
     for (let k = 0; k < 4; k++) { const w = await tts(KEY, L.say, { model, voice }); if (w.audio) takes.push(w.audio); }
     const puan = []; for (const [k, au] of takes.entries()) { const ys = [await sttYaz(au, mods), await sttYaz(au, mods)];
-      const p = ys.filter(y => y.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü ]/g, ' ').split(' ').includes(hedef)).length; puan.push(p); console.log(`CEVAP-OKUMA ${k + 1}: ${p}/2 · ${ys.join(' | ')}`); }
+      const harf = (L.say.match(/Cevap (\w)/) || [])[1]?.toLocaleLowerCase('tr'), p = ys.filter(y => { const w = y.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü ]/g, ' ').split(' ').filter(Boolean); return w.includes(hedef) && w[w.indexOf('cevap') + 1] === harf; }).length; puan.push(p); console.log(`CEVAP-OKUMA ${k + 1}: ${p}/2 · ${ys.join(' | ')}`); }
     const en = puan.indexOf(Math.max(...puan)); v = { audio: takes[en] }; console.log(`CEVAP-OKUMA seçilen: ${en + 1} (hedef "${hedef}")`);
   } await writeFile(L.f, v.audio); L.d = sec(L.f); L.at = t; t += L.d + 0.08 + (L.id === 'ai' ? (ORNEK === 'ders' ? 1.2 : 0.9) : 0);
 }
