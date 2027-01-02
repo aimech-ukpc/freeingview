@@ -11,6 +11,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: command -v ffprobe || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - name: Ses testi
         run: node design/ses-testi.mjs
         env: { OPENROUTER_KEY: '${{ secrets.OPENROUTER_KEY }}', TTS_VOICE: '${{ vars.TTS_VOICE }}', TTS_MODEL: '${{ vars.TTS_MODEL }}' }
