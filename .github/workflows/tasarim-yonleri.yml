@@ -2,12 +2,17 @@ name: Tasarım yönleri (geçici)
 on:
   push:
     branches: [gecici/tasarim-yonleri]
+permissions:
+  actions: read
+  contents: read
 jobs:
   kareler:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: node design/yon-yoklama.mjs
+      - uses: actions/download-artifact@v4
+        with: { name: sosyal-cikti, run-id: 53327727042, github-token: '${{ secrets.GITHUB_TOKEN }}', path: catisma }
+      - name: Video dökümü
+        run: |
+          sha256sum catisma/video.mp4; stat -c %s catisma/video.mp4
+          echo "VIDEO-BASLA catisma"; base64 -w 8000 catisma/video.mp4 | sed 's/^/V:/'; echo VIDEO-BITTI
