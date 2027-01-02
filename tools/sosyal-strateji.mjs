@@ -467,9 +467,26 @@ for (const [k, v] of Object.entries(shots)) await writeFile(`${OUT}/app-${k}.jpg
 const model = env('TTS_MODEL', 'elevenlabs/eleven-v4-turbo'), voice = env('TTS_VOICE', 'george');
 const LL = LINES.map(([say, show, role]) => ({ id: role, say, show }));
 let t = 0.05;
+// tek bir kaydı yazıya döker (sesi dinleyebilen ilk uygun model); seçim için kullanılır
+const sttModeller = async () => { const ml = (await getJson('https://openrouter.ai/api/v1/models')).data.filter(m => (m.architecture?.input_modalities ?? []).includes('audio')).map(m => m.id);
+  return [...new Set([env('STT_MODEL'), ...ml.filter(id => /gemini.*flash/.test(id) && !/image|lite|preview/.test(id)), ...ml.filter(id => /gemini/.test(id))].filter(Boolean))].slice(0, 3); };
+const sttYaz = async (buf, modeller) => { for (const model of modeller) { try {
+  const j = await getJson('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model, temperature: 0, messages: [{ role: 'user', content: [
+      { type: 'text', text: 'Bu kısa Türkçe ses kaydında konuşulan sözleri kelimesi kelimesine yaz. Yalnızca duyduğun sözleri yaz, tahmin etme, düzeltme yapma.' },
+      { type: 'input_audio', input_audio: { data: Buffer.from(buf).toString('base64'), format: 'mp3' } }] }] }) });
+  const y = (j?.choices?.[0]?.message?.content ?? '').trim().replace(/\s+/g, ' '); if (y) return y; } catch {} } return ''; };
 for (const L of LL) {
   L.f = `${OUT}/${L.id}.mp3`; let v = await tts(KEY, L.say, { model, voice }); if (!v.audio) v = await tts(KEY, L.say, { model, voice });
-  if (!v.audio) throw new Error('Seslendirme üretilemedi: ' + v.why); await writeFile(L.f, v.audio); L.d = sec(L.f); L.at = t; t += L.d + 0.08 + (L.id === 'ai' ? (ORNEK === 'ders' ? 1.2 : 0.9) : 0);
+  if (!v.audio) throw new Error('Seslendirme üretilemedi: ' + v.why);
+  // çatışma dersinde cevap cümlesi: birkaç okuma üretilir, anahtar kelimenin (ör. "düşüşteydi") en net duyulduğu okuma seçilir
+  if (TUR === 'catisma' && L.id === 'comp') {
+    const hedef = (L.say.match(/günlük (\S+ydi)/) || [])[1]?.toLocaleLowerCase('tr'), mods = await sttModeller().catch(() => []), takes = [v.audio];
+    for (let k = 0; k < 4; k++) { const w = await tts(KEY, L.say, { model, voice }); if (w.audio) takes.push(w.audio); }
+    const puan = []; for (const [k, au] of takes.entries()) { const ys = [await sttYaz(au, mods), await sttYaz(au, mods)];
+      const p = ys.filter(y => y.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü ]/g, ' ').split(' ').includes(hedef)).length; puan.push(p); console.log(`CEVAP-OKUMA ${k + 1}: ${p}/2 · ${ys.join(' | ')}`); }
+    const en = puan.indexOf(Math.max(...puan)); v = { audio: takes[en] }; console.log(`CEVAP-OKUMA seçilen: ${en + 1} (hedef "${hedef}")`);
+  } await writeFile(L.f, v.audio); L.d = sec(L.f); L.at = t; t += L.d + 0.08 + (L.id === 'ai' ? (ORNEK === 'ders' ? 1.2 : 0.9) : 0);
 }
 const DUR = +(LL.at(-1).at + LL.at(-1).d + (TUR === 'kesme' || TUR === 'catisma' ? 0.2 : 0.6)).toFixed(2), FR = Math.ceil(DUR * PROMO.fps);
 const T = Object.fromEntries(LL.map(L => [L.id, { at: +L.at.toFixed(2), d: +L.d.toFixed(2) }]));
@@ -871,6 +888,8 @@ try {
   ff.stdin.end(); await done;
 } finally { await b.close(); }
 const REAL = sec(mp4);
+if (TUR === 'catisma') for (const k of [7, 8, 9, 10]) { const j = execFileSync('ffmpeg', ['-loglevel', 'error', '-ss', String(k), '-i', mp4, '-frames:v', '1', '-vf', 'scale=540:-1', '-q:v', '4', '-f', 'mjpeg', '-'], { maxBuffer: 1 << 24 }).toString('base64');
+  console.log(`KARE-BASLA ${k}`); for (let i = 0; i < j.length; i += 4000) console.log('K:' + j.slice(i, i + 4000)); console.log('KARE-BITTI'); }
 // son cümle anlaşılıyor mu: videonun son 6 saniyesi (müzik ve efektlerle) bir konuşma tanıma modeliyle yazıya dökülür; yalnız kayda geçer, videoyu durdurmaz
 try {
   const b64 = execFileSync('ffmpeg', ['-loglevel', 'error', '-sseof', '-6', '-i', mp4, '-vn', '-ac', '1', '-ar', '16000', '-b:a', '64k', '-f', 'mp3', '-'], { maxBuffer: 1 << 24 }).toString('base64');
@@ -913,7 +932,7 @@ const me = env('TG_OZEL_CHAT_ID');
 if (env('SEND') !== '1') console.log('Gönderim kapalı (SEND=1 değil): yalnızca üretildi.');
 else if (!me || !env('TG_BOT_TOKEN')) console.log('::warning::TG_BOT_TOKEN ve TG_OZEL_CHAT_ID yok; gönderilmedi.');
 else {
-  const ad = TUR === 'likidasyon' ? 'Günün videosu: 20 Saniyede Grafik, likidasyon zinciri' : TUR === 'zayifalim' ? 'Günün videosu: 20 Saniyede Grafik, zirvede zayıf alım' : TUR === 'sahte' ? 'Akşam videosu: 20 Saniyede Grafik, sahte kırılım' : TUR === 'fitil' ? 'Akşam videosu: 20 Saniyede Grafik, uzun fitil' : TUR === 'profil' ? 'Akşam videosu: 20 Saniyede Grafik, hacim profili' : TUR === 'avwap' ? 'Akşam videosu: 20 Saniyede Grafik, AVWAP' : TUR === 'cizgi' ? 'Sabah videosu önerisi (örnek): Sen de dene, trend çizgisi' : TUR === 'yil' ? '31 Aralık sabah videosu önerisi (örnek): 2026 karnesi' : TUR === 'mum' ? '2 Ocak sabah videosu: Kaç kez?' : TUR === 'catisma' ? '3 Ocak akşam dersi (mekanik sayaç, düzeltilmiş: yeni an, günlükte anlık fiyat da ortalamanın altında): zaman dilimi çatışması' : TUR === 'kesme' ? '3 Ocak sabah videosu, mekanik sayaç (v3: son cümle ve logo düzeltildi): 50 bini kaç kez kesti?' : 'Günün videosu: Piyasa röntgeni';
+  const ad = TUR === 'likidasyon' ? 'Günün videosu: 20 Saniyede Grafik, likidasyon zinciri' : TUR === 'zayifalim' ? 'Günün videosu: 20 Saniyede Grafik, zirvede zayıf alım' : TUR === 'sahte' ? 'Akşam videosu: 20 Saniyede Grafik, sahte kırılım' : TUR === 'fitil' ? 'Akşam videosu: 20 Saniyede Grafik, uzun fitil' : TUR === 'profil' ? 'Akşam videosu: 20 Saniyede Grafik, hacim profili' : TUR === 'avwap' ? 'Akşam videosu: 20 Saniyede Grafik, AVWAP' : TUR === 'cizgi' ? 'Sabah videosu önerisi (örnek): Sen de dene, trend çizgisi' : TUR === 'yil' ? '31 Aralık sabah videosu önerisi (örnek): 2026 karnesi' : TUR === 'mum' ? '2 Ocak sabah videosu: Kaç kez?' : TUR === 'catisma' ? '3 Ocak akşam dersi (mekanik sayaç, son hali: komut fişi görünür, cevap sesi seçildi): zaman dilimi çatışması' : TUR === 'kesme' ? '3 Ocak sabah videosu, mekanik sayaç (v3: son cümle ve logo düzeltildi): 50 bini kaç kez kesti?' : 'Günün videosu: Piyasa röntgeni';
   await tg('sendVideo', me, { caption: `${env('DUZ') === '1' ? 'Düzeltilmiş sürüm, son cümle netleşti. ' : ''}${ad}, ${REAL.toFixed(0)} sn. Yayına gitmedi. Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
     { field: 'video', data: await readFile(mp4), type: 'video/mp4', name: `gogili-ornek-${ORNEK}.mp4` });
   await tg('sendMessage', me, { text: CAP });

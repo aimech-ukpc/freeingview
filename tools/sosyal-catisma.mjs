@@ -61,9 +61,9 @@ export function catismaHtml({ D, T, P, appImg, wordmark, mark, DISCLAIMER }) {
 .tp{top:1100px;width:${TW}px;height:${TH + 56}px;background:#F4F0E6;border-radius:4px;box-shadow:0 14px 30px #000b;overflow:hidden}
 .tp svg{position:absolute;left:0;top:50px}.tp .h{position:absolute;left:16px;top:8px;font:700 30px 'JetBrains Mono';color:#2A2620}
 #cover{position:absolute;inset:50px 0 0 0;background:repeating-linear-gradient(45deg,#E6DFCF 0 18px,#EFE9DC 18px 36px);display:flex;align-items:center;justify-content:center;font:900 110px Outfit;color:#2A2620}
-#cmd{left:130px;top:1100px;width:700px;height:206px;background:#F4F0E6;border-radius:4px;box-shadow:0 14px 30px #000b;padding:22px 30px;font:700 34px/1.35 'JetBrains Mono';color:#2A2620;opacity:0;transform:rotate(-1deg)}
+#cmd{left:130px;top:1175px;width:700px;height:206px;background:#F4F0E6;border-radius:4px;box-shadow:0 14px 30px #000b;padding:22px 30px;font:700 34px/1.35 'JetBrains Mono';color:#2A2620;opacity:0;transform:rotate(-1deg)}
 #rule{left:130px;top:1100px;width:700px;height:206px;background:#F4F0E6;border-radius:4px;box-shadow:0 14px 30px #000b;padding:24px 30px;font:800 40px/1.3 Outfit;color:#2A2620;opacity:0;transform:rotate(-1deg)}
-#photo{left:150px;top:385px;width:620px;height:800px;border-radius:30px;overflow:hidden;border:12px solid #F4F0E6;box-shadow:0 40px 80px #000e;opacity:0;transform-origin:50% 40%}
+#photo{left:150px;top:445px;width:620px;height:800px;border-radius:30px;overflow:hidden;border:12px solid #F4F0E6;box-shadow:0 40px 80px #000e;opacity:0;transform-origin:50% 0}
 #photo img{position:absolute;left:0;top:-${Math.round(300 * 596 / 390)}px;width:596px;height:auto}
 #photo .c{position:absolute;left:0;right:0;top:0;background:#F4F0E6;font:700 32px Inter;color:#2A2620;text-align:center;padding:6px 0}
 #bts{left:60px;right:180px;top:1360px;display:flex}
@@ -106,7 +106,7 @@ window.frame=t=>{
   const ap=ease(t,s('ai')-.05,s('ai')+.3)*(1-ease(t,s('comp')-.25,s('comp')+.05));
   $('cmd').style.opacity=ap;$('tp0').style.opacity=1-ap;$('tp1').style.opacity=1-ap;
   const n=Math.round(CMD.length*cl((t-s('ai')-.25)/(T.ai.d+.6)));$('ct').innerHTML='&gt; '+CMD.slice(0,n)+(n<CMD.length&&Math.floor(t*4)%2?'▌':'');
-  const ph=ease(t,s('ai')+.2,s('ai')+.6)*(1-ease(t,s('comp')-.2,s('comp')+.05));$('photo').style.opacity=ph;$('photo').style.transform='scale('+(.72+.28*ph)+') rotate('+(2.5*ph)+'deg)';
+  const ph=ease(t,s('ai')+.2,s('ai')+.6)*(1-ease(t,s('comp')-.2,s('comp')+.05));$('photo').style.opacity=ph;$('photo').style.transform='scale('+(.82*(.72+.28*ph))+') rotate('+(2*ph)+'deg)';
   $('cover').style.opacity=1-ease(t,TR+.1,TR+.45);
   const ru=ease(t,s('comp')+T.comp.d*.45,s('comp')+T.comp.d*.45+.3);$('rule').style.opacity=ru;$('tp0').style.opacity=Math.min(+$('tp0').style.opacity,1-ru);$('tp1').style.opacity=Math.min(+$('tp1').style.opacity,1-ru);
   $('bts').style.opacity=1-ap;
