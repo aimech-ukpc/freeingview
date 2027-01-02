@@ -68,7 +68,7 @@ export function sayacHtml({ D, T, P, appImg, wordmark, DISCLAIMER }) {
 #tl{position:absolute;left:24px;top:8px;font:700 30px 'JetBrains Mono';color:#2A2620}
 #cmd{position:absolute;inset:0;background:#F4F0E6;padding:22px 30px;font:700 34px/1.35 'JetBrains Mono';color:#2A2620;opacity:0}
 #cmd b{color:#0E7A4C}
-#photo{left:560px;top:420px;width:340px;height:736px;border-radius:26px;overflow:hidden;border:10px solid #F4F0E6;box-shadow:0 30px 60px #000d;transform:rotate(4deg);opacity:0}
+#photo{left:590px;top:395px;width:290px;height:640px;border-radius:26px;overflow:hidden;border:10px solid #F4F0E6;box-shadow:0 30px 60px #000d;transform:rotate(4deg);opacity:0}
 #photo img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
 #photo .c{position:absolute;left:0;right:0;bottom:0;background:#F4F0E6;font:700 30px Inter;color:#2A2620;text-align:center;padding:6px 0}
 #bts{left:60px;right:180px;top:1320px;display:flex}
