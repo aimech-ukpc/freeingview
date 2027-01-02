@@ -221,7 +221,7 @@ if (TUR === 'likidasyon') {
     [`Son iki haftada Bitcoin tek saatte ${thSoz} fazla kaç kez oynadı?`, `Tek saatte <b>${thYaz} fazla</b> hareket: kaç kez?`, 'hook'],
     ["Gogili'ye tek cümle yazdım.", `Grafiğe yazdım: <b>açılış–kapanış farkı ${thYaz} büyük</b> mumları işaretle.`, 'ai'],
     [`${buy(SAY[opts[0]])}, ${SAY[opts[1]]} ya da ${SAY[opts[2]]}? Harfini yorumlara yaz.`, 'Tek harf yeter: <b>yorumlara yaz.</b>', 'ask'],
-    ["Dünkü cevap B. Bugünkünü yarın sabah açıklıyorum, Gogili'yi takip et.", '', 'end']];
+    ["Dünkü cevap B. Yenisi yarın sabah, Gogili'yi takip et.", '', 'end']];
   APP = { bars, tf: '1h', q: `açılışı ile kapanışı arasındaki fark yüzde ${String(th).replace('.', ',')}'den büyük olan mumları işaretle`, need: 'count', expect: n };
   CAP = [`Son iki haftada Bitcoin tek saatte ${thYaz} fazla kaç kez oynadı? Tek harf yaz: A (${opts[0]}), B (${opts[1]}) ya da C (${opts[2]}).`,
     `BTC saatlik gerçek mumlar, ${bas} – ${sonT}. Sayılan: açılışla kapanış arasındaki fark. Mumları Gogili'nin yapay zekâsı tek Türkçe cümleyle saydı. Cevap yarın sabah.`,
@@ -661,7 +661,7 @@ if (TUR === 'yil') {
   const conf = [...Array(46)].map(() => `<rect class="cf" width="${10 + rnd() * 8}" height="${16 + rnd() * 12}" rx="3" fill="${CL[Math.floor(rnd() * 4)]}" data-x="${(rnd() * 1080).toFixed(0)}" data-v="${(380 + rnd() * 420).toFixed(0)}" data-d="${(rnd() * 1.2).toFixed(2)}" data-w="${(rnd() * 6.28).toFixed(2)}" opacity="0"/>`).join('');
   FX = `<svg id="fx" viewBox="0 0 1080 1920" width="1080" height="1920">${top.map(b => burst(b, false)).join('')}${fin.map(b => burst(b, true)).join('')}${conf}</svg>`;
 }
-const BIGNUM = TUR === 'likidasyon' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : TUR === 'zayifalim' ? ['$ · BTC yeni zirve', '26 Aralık · 13:50 · 5 dakikalık mum'] : TUR === 'sahte' ? ['$ · BTC 50.000\'i geçti', '27 Aralık · 17:35 · 5 dakikalık mum'] : TUR === 'fitil' ? ['milyon $', '1 dakikada zorla kapanan short · 23 Aralık 01:23'] : TUR === 'profil' || TUR === 'avwap' ? ['', ''] : TUR === 'cizgi' ? ['hangisi doğru?', ''] : TUR === 'yil' ? ['Bitcoin\'in yılı', '1 Ocak – 29 Aralık'] : TUR === 'mum' ? ['kez?', 'son iki hafta · BTC saatlik mum'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
+const BIGNUM = TUR === 'likidasyon' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : TUR === 'zayifalim' ? ['$ · BTC yeni zirve', '26 Aralık · 13:50 · 5 dakikalık mum'] : TUR === 'sahte' ? ['$ · BTC 50.000\'i geçti', '27 Aralık · 17:35 · 5 dakikalık mum'] : TUR === 'fitil' ? ['milyon $', '1 dakikada zorla kapanan short · 23 Aralık 01:23'] : TUR === 'profil' || TUR === 'avwap' ? ['', ''] : TUR === 'cizgi' ? ['hangisi doğru?', ''] : TUR === 'yil' ? ['Bitcoin\'in yılı', '1 Ocak – 29 Aralık'] : TUR === 'mum' ? ['kez', 'son iki hafta · BTC saatlik mum'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
 const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Inter:wght@400;600&family=JetBrains+Mono:wght@600;800&display=block">
 <style>*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#0B0F14;position:relative;font-family:Outfit,Inter,sans-serif;color:#E6EDF3}
