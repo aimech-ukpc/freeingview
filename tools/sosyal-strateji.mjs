@@ -371,6 +371,7 @@ if (TUR === 'profil') { const g = geo.lv.find(l => l.name === 'POC');
 if (TUR === 'avwap') { const g = (geo.av || [])[0];
   if (!g || Math.abs(g.v / D.AV - 1) > .003) throw new Error('Uygulamanın AVWAP değeri (' + (g && g.v) + ') hesapla tutmuyor (' + D.AV.toFixed(0) + '); ders üretilmedi'); }
 for (const [k, v] of Object.entries(shots)) await writeFile(`${OUT}/app-${k}.jpg`, Buffer.from(v, 'base64'));
+await writeFile(`${OUT}/geo.json`, JSON.stringify(geo)); if (env('SADECE_APP') === '1') process.exit(0);
 
 /* ---------- 3) Seslendirme ---------- */
 const model = env('TTS_MODEL', 'elevenlabs/eleven-v4-turbo'), voice = env('TTS_VOICE', 'george');

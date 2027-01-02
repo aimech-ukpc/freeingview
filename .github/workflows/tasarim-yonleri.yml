@@ -1,0 +1,19 @@
+name: Tasarım yönleri (geçici)
+on:
+  push:
+    branches: [gecici/tasarim-yonleri]
+jobs:
+  kareler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Gerçek uygulama çekimi
+        run: node tools/sosyal-strateji.mjs
+        env: { ORNEK: ders, DERS: mum, SEND: '0', SADECE_APP: '1', OPENROUTER_KEY: '${{ secrets.OPENROUTER_KEY }}' }
+      - name: Kareler
+        run: node design/yonler.mjs
