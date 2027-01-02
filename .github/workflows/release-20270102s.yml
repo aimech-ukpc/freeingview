@@ -1,0 +1,33 @@
+name: Tek seferlik release (2 Ocak sabah videosu)
+on:
+  push:
+    branches: [gecici/release-20270102-sabah]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sosyal-cikti
+          run-id: 53258072553
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: cikti
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -l cikti/video.mp4
+          cp cikti/video.mp4 gogili-kac-kez.mp4
+          sha256sum gogili-kac-kez.mp4
+          gh release create video-2027-01-02-sabah gogili-kac-kez.mp4 \
+            --repo ${{ github.repository }} --target main --latest=false \
+            --title "Gogili Kaç kez? (2 Ocak sabah)" --notes "Günlük video, TikTok paylaşımı için."
+      - name: Girişsiz indirme kontrolü
+        run: |
+          sleep 5
+          curl -sSfL -o indir.mp4 "https://github.com/${{ github.repository }}/releases/download/video-2027-01-02-sabah/gogili-kac-kez.mp4"
+          sha256sum indir.mp4 gogili-kac-kez.mp4
+          ls -l indir.mp4
