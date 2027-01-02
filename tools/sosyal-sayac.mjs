@@ -36,7 +36,7 @@ export function sayacSfx(P, T) {
   return [...P.lands.map(click), feed(0, P.tStop), type(ai + .25, ai + T.ai.d + .9), chime(T.end.at + .05)].join('+');
 }
 
-export function sayacHtml({ D, T, P, appImg, wordmark, DISCLAIMER }) {
+export function sayacHtml({ D, T, P, appImg, wordmark, mark, DISCLAIMER }) {
   const price = v => Math.round(v).toLocaleString('tr-TR');
   // fiş üzerindeki grafik: dönemin saatlik kapanışları ve 50 bin çizgisi
   const TW = 700, TH = 170, lo = Math.min(...D.cl, D.LEVEL), hi = Math.max(...D.cl, D.LEVEL), px = i => 22 + i / (D.N - 1) * (TW - 44), py = v => 18 + (hi - v) / (hi - lo) * (TH - 36);
@@ -95,8 +95,7 @@ ${flap(0, 150)}${flap(1, 490)}
   <div id="cmd"><div style="font:700 30px Inter;color:#6B6356">Gogili'ye yazılan komut</div><span id="ct"></span></div></div>
 <div class="a" id="photo"><img src="${appImg}"><div class="c">Gogili · gerçek ekran</div></div>
 <div class="a" id="bts">${[0, 1, 2].map(btn).join('')}</div>
-<div class="a" id="end"><svg width="1080" height="1100" viewBox="0 0 1080 1100" style="position:absolute;left:0;top:0"><defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#19C37D"/></linearGradient></defs>
-  <circle id="ring" cx="540" cy="620" r="210" fill="none" stroke="url(#rg)" stroke-width="34"/></svg>
+<div class="a" id="end"><div id="mk" style="position:absolute;left:290px;top:330px;width:500px;height:500px;transform-origin:48.3% 53.3%">${mark.replace('<svg', '<svg width="500" height="500"')}</div>
   <div style="height:900px"></div>${wordmark.replace('<svg', '<svg class="wm"')}<div class="an">Dünkü cevap: <b>${D.dunku}</b></div><div class="nx">Bugünkü cevap yarın sabah</div><div class="d">${DISCLAIMER}</div></div>
 <script>
 const T=${JSON.stringify(T)},EV=${JSON.stringify(P.ev)},FL=${FLIP},KN=${JSON.stringify(P.knots)},OA=${JSON.stringify(P.optAt)},OE=${P.optEnd},CMD=${JSON.stringify(D.cmd)},HQ=${JSON.stringify(D.hq)},HA=${JSON.stringify(D.ha)};
@@ -125,7 +124,7 @@ window.frame=t=>{
   for(let k=0;k<3;k++){const b=$('bt'+k),on=t>=OA[k]&&t<(k<2?OA[k+1]:OE),pu=t>OE?Math.max(0,Math.sin((t-OE)*6-k*1.3)):0,g=on?1:0;
     b.style.transform='translateY('+(4*pu+6*g)+'px) scale('+(1+.1*g)+')';b.style.filter='brightness('+(1+.35*g)+')';b.style.boxShadow='0 '+(10-4*pu-6*g)+'px 0 #3A2C0C,0 18px 24px #000b,inset 0 -6px 10px #0005'+(g?',0 0 40px #F5C54299':'');}
   const en=ease(t,s('end')-.1,s('end')+.18);$('end').style.opacity=en;
-  const rg=ease(t,s('end')-.05,s('end')+.4);$('ring').setAttribute('r',(20+190*rg).toFixed(1));$('ring').setAttribute('cy',(520+100*rg).toFixed(1));
+  const rg=ease(t,s('end')-.05,s('end')+.4);$('mk').style.transform='scale('+(.12+.88*rg).toFixed(3)+')';
 };
 window.frame(0);
 </script></body></html>`;

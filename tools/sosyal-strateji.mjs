@@ -705,7 +705,7 @@ if (TUR === 'yil') {
   FX = `<svg id="fx" viewBox="0 0 1080 1920" width="1080" height="1920">${top.map(b => burst(b, false)).join('')}${fin.map(b => burst(b, true)).join('')}${conf}</svg>`;
 }
 const BIGNUM = TUR === 'likidasyon' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : TUR === 'zayifalim' ? ['$ · BTC yeni zirve', '26 Aralık · 13:50 · 5 dakikalık mum'] : TUR === 'sahte' ? ['$ · BTC 50.000\'i geçti', '27 Aralık · 17:35 · 5 dakikalık mum'] : TUR === 'fitil' ? ['milyon $', '1 dakikada zorla kapanan short · 23 Aralık 01:23'] : TUR === 'profil' || TUR === 'avwap' ? ['', ''] : TUR === 'cizgi' ? ['hangisi doğru?', ''] : TUR === 'yil' ? ['Bitcoin\'in yılı', '1 Ocak – 29 Aralık'] : TUR === 'mum' ? ['kez', 'son iki hafta · BTC saatlik mum'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
-const html = TUR === 'kesme' ? sayacHtml({ D, T, P: sayacPlan(T, D), appImg: img('yaz100'), wordmark, DISCLAIMER }) : `<!doctype html><html lang="tr"><head><meta charset="utf-8">
+const html = TUR === 'kesme' ? sayacHtml({ D, T, P: sayacPlan(T, D), appImg: img('yaz100'), wordmark, mark: (await readFile(new URL('icons/gogili-mark.svg', root), 'utf8')).replace(/<\?xml[^>]*>/, ''), DISCLAIMER }) : `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Inter:wght@400;600&family=JetBrains+Mono:wght@600;800&display=block">
 <style>*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#0B0F14;position:relative;font-family:Outfit,Inter,sans-serif;color:#E6EDF3}
 #bg{position:absolute;inset:0;background:radial-gradient(1200px 900px at 50% 30%,#132033,#0B0F14 70%)}
