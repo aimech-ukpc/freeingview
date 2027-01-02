@@ -1,0 +1,32 @@
+name: Tek seferlik release (AVWAP v2 ve 3 Ocak sabah)
+on:
+  push:
+    branches: [gecici/release-20270102-v2]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: sosyal-cikti, run-id: 53309361316, github-token: '${{ secrets.GITHUB_TOKEN }}', path: avwap }
+      - uses: actions/download-artifact@v4
+        with: { name: sosyal-cikti, run-id: 53309363395, github-token: '${{ secrets.GITHUB_TOKEN }}', path: sayac }
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp avwap/video.mp4 gogili-avwap.mp4
+          cp sayac/video.mp4 gogili-50-bini-kac-kez-kesti.mp4
+          sha256sum gogili-avwap.mp4 gogili-50-bini-kac-kez-kesti.mp4; ls -l gogili-avwap.mp4 gogili-50-bini-kac-kez-kesti.mp4
+          gh release create video-2027-01-02-aksam-v2 gogili-avwap.mp4 --repo ${{ github.repository }} --target main --latest=false \
+            --title "Gogili AVWAP dersi (2 Ocak akşam, son cümle düzeltilmiş)" --notes "Günlük video, TikTok paylaşımı için."
+          gh release create video-2027-01-03-sabah gogili-50-bini-kac-kez-kesti.mp4 --repo ${{ github.repository }} --target main --latest=false \
+            --title "Gogili 50 bini kaç kez kesti? (3 Ocak sabah)" --notes "Günlük video, TikTok paylaşımı için."
+      - name: Girişsiz indirme kontrolü
+        run: |
+          sleep 5
+          curl -sSfL -o i1.mp4 "https://github.com/${{ github.repository }}/releases/download/video-2027-01-02-aksam-v2/gogili-avwap.mp4"
+          curl -sSfL -o i2.mp4 "https://github.com/${{ github.repository }}/releases/download/video-2027-01-03-sabah/gogili-50-bini-kac-kez-kesti.mp4"
+          sha256sum i1.mp4 i2.mp4; ls -l i1.mp4 i2.mp4
