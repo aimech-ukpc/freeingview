@@ -31,20 +31,20 @@ const SVG = c => `<svg width="1080" height="1920" viewBox="0 0 1080 1920">${c}</
 
 /* 1) Gazete */
 function gazete(cevap) {
-  const INK = '#111111', PAPER = '#F3EFE6', AC = '#0E9F63', R = 250, CX = 480, CY = 900;
-  const rows = hit.map(i => `<div style="display:flex;justify-content:space-between;font:600 40px Inter;padding:10px 0;border-bottom:2px solid ${INK}"><span>${trDay(B[i][0])} · ${trTime(B[i][0])}</span><span style="font-weight:800">${pc(mv[i])}</span></div>`).join('');
+  const INK = '#111111', PAPER = '#F3EFE6', AC = '#0E9F63', R = 230, CX = 480, CY = 860;
+  const rows = hit.map(i => `<div style="display:flex;justify-content:space-between;font:600 36px Inter;padding:7px 0;border-bottom:2px solid ${INK}"><span>${trDay(B[i][0])} · ${trTime(B[i][0])}</span><span style="font-weight:800">${pc(mv[i])}</span></div>`).join('');
   const opt = (k) => { const on = cevap && k === 0;
-    return `<div style="flex:1;text-align:center;padding:18px 0;${k ? `border-left:3px solid ${INK};` : ''}background:${on ? INK : 'transparent'};color:${on ? PAPER : INK};opacity:${cevap && k ? .35 : 1}">
-      <div style="font:900 64px/1 Outfit">${'ABC'[k]}</div><div style="font:700 40px Inter;margin-top:6px">${OPTS[k]} kez</div></div>`; };
+    return `<div style="flex:1;text-align:center;padding:14px 0;${k ? `border-left:3px solid ${INK};` : ''}background:${on ? INK : 'transparent'};color:${on ? PAPER : INK};opacity:${cevap && k ? .35 : 1}">
+      <span style="font:900 60px/1 Outfit">${'ABC'[k]}</span><span style="font:700 44px Inter;margin-left:14px">${OPTS[k]} kez</span></div>`; };
   return HEAD(PAPER, `body{color:${INK}}`) + `
   <div class="a" style="left:60px;right:180px;top:160px;border-top:6px solid ${INK};border-bottom:2px solid ${INK};padding:12px 0;font:800 30px Inter;letter-spacing:5px">SON 2 HAFTA · BTC · SAATLİK MUM</div>
   <div class="a" style="left:60px;right:180px;top:250px;font:900 104px/1.02 Outfit;letter-spacing:-2px">${cevap ? `Tek saatte <span style="color:${AC}">%2+</span>:<br>tam 5 kez.` : `Tek saatte <span style="color:${AC}">%2+</span>.<br>Kaç kez?`}</div>
   ${SVG(`<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${INK}" stroke-width="3"/><circle cx="${CX}" cy="${CY}" r="${R + 18}" fill="none" stroke="${AC}" stroke-width="10" stroke-dasharray="${(cevap ? 1 : SCAN) * 2 * Math.PI * (R + 18)} 9999" transform="rotate(-90 ${CX} ${CY})"/>`)}
-  <div class="a" style="left:${CX - R}px;top:${CY - 250}px;width:${2 * R}px;text-align:center;font:900 440px/500px Outfit;letter-spacing:-10px">${cevap ? 5 : FOUND}</div>
-  <div class="a" style="left:60px;right:180px;top:1200px;border-top:2px solid ${INK}"></div>
-  ${cevap ? `<div class="a" style="left:60px;right:180px;top:1180px">${rows}</div>`
-    : SVG(strip({ x0: 60, x1: 900, y0: 1225, y1: 1345, line: '#11111140', past: INK, dot: AC, stroke: 3, cursor: AC, upTo: SCAN }))}
-  <div class="a" style="left:60px;right:180px;top:${cevap ? 1440 : 1390}px;display:flex;border-top:6px solid ${INK};border-bottom:2px solid ${INK}">${[0, 1, 2].map(opt).join('')}</div>` + END_;
+  <div class="a" style="left:${CX - R}px;top:${CY - 230}px;width:${2 * R}px;text-align:center;font:900 400px/460px Outfit;letter-spacing:-10px">${cevap ? 5 : FOUND}</div>
+  <div class="a" style="left:60px;right:180px;top:1140px;border-top:2px solid ${INK}"></div>
+  ${cevap ? `<div class="a" style="left:60px;right:180px;top:1140px">${rows}</div>`
+    : SVG(strip({ x0: 60, x1: 900, y0: 1170, y1: 1290, line: '#11111140', past: INK, dot: AC, stroke: 3, cursor: AC, upTo: SCAN }))}
+  <div class="a" style="left:60px;right:180px;top:${cevap ? 1420 : 1340}px;display:flex;border-top:6px solid ${INK};border-bottom:2px solid ${INK}">${[0, 1, 2].map(opt).join('')}</div>` + END_;
 }
 
 /* 2) Afiş */
