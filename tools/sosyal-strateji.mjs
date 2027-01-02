@@ -209,7 +209,7 @@ if (TUR === 'likidasyon') {
     const cl = bars.map(b => b[4]), cross = cl.map((v, i) => i && cl[i - 1] < LEVEL && v >= LEVEL ? i : -1).filter(i => i >= 0);
     const yakin = cl.filter(v => Math.abs(v / LEVEL - 1) < 0.0002).length;
     dene.push([gun, cross.length, yakin]);
-    if (cross.length >= 3 && cross.length <= 14 && !yakin) { sec = { gun, bars, cl, cross }; break; }
+    if (cross.length >= 3 && cross.length <= 14) { sec = { gun, bars, cl, cross }; break; }
   }
   if (!sec) throw new Error('Uygun dönem yok: ' + JSON.stringify(dene));
   const { gun, bars, cl, cross } = sec, n = cross.length, N = bars.length;
