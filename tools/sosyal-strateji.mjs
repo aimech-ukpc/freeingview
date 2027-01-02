@@ -228,7 +228,7 @@ if (TUR === 'likidasyon') {
     [`Son ${GUN[gun]} günde Bitcoin elli bin doları kaç kez yukarı kesti?`, '', 'hook'],
     ["Gogili'ye tek cümle yazdım.", '', 'ai'],
     [`${buy(SAY[opts[0]])}, ${SAY[opts[1]]} ya da ${SAY[opts[2]]}? Harfini yorumlara yaz.`, '', 'ask'],
-    ["Gogili'yi takip et.", '', 'end']];
+    ["Gogili. Takip et.", '', 'end']];   // ek almayan kapanış: "Gogili'yi takip et" kulağa "Gogili yitakipet" geliyordu (Utku, 2 Ocak)
   APP = { bars, tf: '1h', q: cmd, need: 'count', expect: n };
   CAP = [`Son ${gun} günde Bitcoin 50 bin doları kaç kez aşağıdan yukarı kesti? Tek harf yaz: A (${opts[0]}), B (${opts[1]}) ya da C (${opts[2]}).`,
     `BTC saatlik kapanışlar, ${bas} – ${sonT}. Sayılan: kapanışın 50.000 doların altından üstüne geçtiği saatler. Sayımı Gogili'nin yapay zekâsı tek Türkçe cümleyle yaptı. Cevap yarın sabah.`,
@@ -858,7 +858,7 @@ const me = env('TG_OZEL_CHAT_ID');
 if (env('SEND') !== '1') console.log('Gönderim kapalı (SEND=1 değil): yalnızca üretildi.');
 else if (!me || !env('TG_BOT_TOKEN')) console.log('::warning::TG_BOT_TOKEN ve TG_OZEL_CHAT_ID yok; gönderilmedi.');
 else {
-  const ad = TUR === 'likidasyon' ? 'Günün videosu: 20 Saniyede Grafik, likidasyon zinciri' : TUR === 'zayifalim' ? 'Günün videosu: 20 Saniyede Grafik, zirvede zayıf alım' : TUR === 'sahte' ? 'Akşam videosu: 20 Saniyede Grafik, sahte kırılım' : TUR === 'fitil' ? 'Akşam videosu: 20 Saniyede Grafik, uzun fitil' : TUR === 'profil' ? 'Akşam videosu: 20 Saniyede Grafik, hacim profili' : TUR === 'avwap' ? 'Akşam videosu: 20 Saniyede Grafik, AVWAP' : TUR === 'cizgi' ? 'Sabah videosu önerisi (örnek): Sen de dene, trend çizgisi' : TUR === 'yil' ? '31 Aralık sabah videosu önerisi (örnek): 2026 karnesi' : TUR === 'mum' ? '2 Ocak sabah videosu: Kaç kez?' : TUR === 'kesme' ? '3 Ocak sabah videosu, mekanik sayaç örneği: 50 bini kaç kez kesti?' : 'Günün videosu: Piyasa röntgeni';
+  const ad = TUR === 'likidasyon' ? 'Günün videosu: 20 Saniyede Grafik, likidasyon zinciri' : TUR === 'zayifalim' ? 'Günün videosu: 20 Saniyede Grafik, zirvede zayıf alım' : TUR === 'sahte' ? 'Akşam videosu: 20 Saniyede Grafik, sahte kırılım' : TUR === 'fitil' ? 'Akşam videosu: 20 Saniyede Grafik, uzun fitil' : TUR === 'profil' ? 'Akşam videosu: 20 Saniyede Grafik, hacim profili' : TUR === 'avwap' ? 'Akşam videosu: 20 Saniyede Grafik, AVWAP' : TUR === 'cizgi' ? 'Sabah videosu önerisi (örnek): Sen de dene, trend çizgisi' : TUR === 'yil' ? '31 Aralık sabah videosu önerisi (örnek): 2026 karnesi' : TUR === 'mum' ? '2 Ocak sabah videosu: Kaç kez?' : TUR === 'kesme' ? '3 Ocak sabah videosu, mekanik sayaç (v3: son cümle ve logo düzeltildi): 50 bini kaç kez kesti?' : 'Günün videosu: Piyasa röntgeni';
   await tg('sendVideo', me, { caption: `${env('DUZ') === '1' ? 'Düzeltilmiş sürüm, son cümle netleşti. ' : ''}${ad}, ${REAL.toFixed(0)} sn. Yayına gitmedi. Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
     { field: 'video', data: await readFile(mp4), type: 'video/mp4', name: `gogili-ornek-${ORNEK}.mp4` });
   await tg('sendMessage', me, { text: CAP });
