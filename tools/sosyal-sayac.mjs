@@ -6,7 +6,7 @@ const FLIP = 0.26;   // bir yaprak dönüşünün süresi (sn)
 // Sayacın olay planı: ilk karede yaprak döner (boş → 0), tarama sırasında gerçek kesişler sayılır, soru anında sayaç "??" olur
 export function sayacPlan(T, D) {
   const ev = [[], []], tHookEnd = T.hook.at + T.hook.d, t0 = 0.35, tStop = tHookEnd - 0.55;
-  ev[0].push({ t: 0.0, from: ' ', to: '0' }); ev[1].push({ t: 0.08, from: ' ', to: '0' });
+  ev[0].push({ t: -0.13, from: ' ', to: '0' }); ev[1].push({ t: -0.05, from: ' ', to: '0' });   // ilk karede iki yaprak da dönüyor
   const cur = t => Math.max(0, Math.min(1, (t - t0) / (tStop - t0))) * D.stopFrac;   // imlecin dönem içindeki yeri (0..stopFrac)
   let cnt = 0; const flips = [];
   for (const i of D.cross.filter(i => i / (D.N - 1) <= D.stopFrac)) {
@@ -17,7 +17,7 @@ export function sayacPlan(T, D) {
   }
   const last = String(cnt).padStart(2, '0'), tq = tHookEnd - 0.2;
   ev[0].push({ t: Math.max(tq, ev[0].at(-1).t + FLIP + .02), from: last[0], to: '?' }); ev[1].push({ t: Math.max(tq + .09, ev[1].at(-1).t + FLIP + .02), from: last[1], to: '?' });
-  return { ev, t0, tStop, shown: cnt, lands: ev.flat().map(e => e.t + FLIP * .86) };
+  return { ev, t0, tStop, shown: cnt, lands: ev.flat().map(e => e.t + FLIP * .86).filter(x => x > 0) };
 }
 
 // ses efektleri: yaprak oturduğunda kuru tık + kısa gövde sesi; komut yazılırken daktilo; fiş beslemesi; son kartta yumuşak çan

@@ -214,7 +214,7 @@ if (TUR === 'likidasyon') {
   if (!sec) throw new Error('Uygun dönem yok: ' + JSON.stringify(dene));
   const { gun, bars, cl, cross } = sec, n = cross.length, N = bars.length;
   const half = Math.floor(n / 2), stopFrac = half ? ((cross[half - 1] + cross[half]) / 2) / (N - 1) : (cross[0] / 2) / (N - 1);
-  const dd = Math.max(2, Math.round(n * .45)), opts = n - 2 * dd >= 1 ? [n - 2 * dd, n - dd, n] : n - dd >= 1 ? [n - dd, n, n + dd] : [n, n + dd, n + 2 * dd];
+  const dd = Math.max(2, Math.round(n * .35)), opts = n - 2 * dd >= 2 ? [n - 2 * dd, n - dd, n] : n - dd >= 1 ? [n - dd, n, n + dd] : [n, n + dd, n + 2 * dd];
   CEVAP = 'ABC'[opts.indexOf(n)];
   const bas = trDay(bars[0][0]) + ' ' + trTime(bars[0][0]), sonT = trDay(END) + ' ' + trTime(END);
   console.log('KESME:', JSON.stringify({ gun, n, opts, CEVAP, stopFrac: +stopFrac.toFixed(3), gosterilen: half, bas, sonT, dene, kes: cross.map(i => trDay(bars[i][0]) + ' ' + trTime(bars[i][0] + 3600e3) + ' ' + Math.round(cl[i - 1]) + '→' + Math.round(cl[i])) }));
@@ -228,7 +228,7 @@ if (TUR === 'likidasyon') {
     [`Son ${GUN[gun]} günde Bitcoin elli bin doları kaç kez yukarı kesti?`, '', 'hook'],
     ["Gogili'ye tek cümle yazdım.", '', 'ai'],
     [`${buy(SAY[opts[0]])}, ${SAY[opts[1]]} ya da ${SAY[opts[2]]}? Harfini yorumlara yaz.`, '', 'ask'],
-    ["Dünkü cevap A. Gogili'yi takip et.", '', 'end']];
+    ["Gogili'yi takip et.", '', 'end']];
   APP = { bars, tf: '1h', q: cmd, need: 'count', expect: n };
   CAP = [`Son ${gun} günde Bitcoin 50 bin doları kaç kez aşağıdan yukarı kesti? Tek harf yaz: A (${opts[0]}), B (${opts[1]}) ya da C (${opts[2]}).`,
     `BTC saatlik kapanışlar, ${bas} – ${sonT}. Sayılan: kapanışın 50.000 doların altından üstüne geçtiği saatler. Sayımı Gogili'nin yapay zekâsı tek Türkçe cümleyle yaptı. Cevap yarın sabah.`,
