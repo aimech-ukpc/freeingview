@@ -2,21 +2,15 @@ name: Tasarım yönleri (geçici)
 on:
   push:
     branches: [gecici/tasarim-yonleri]
-permissions:
-  actions: read
-  contents: read
 jobs:
   kareler:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: sosyal-cikti
-          run-id: 53305216617
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: cikti
-      - name: Video dökümü
-        run: |
-          sha256sum cikti/video.mp4
-          echo VIDEO-BASLA; base64 -w 8000 cikti/video.mp4 | sed 's/^/V:/'; echo VIDEO-BITTI
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Ses testi
+        run: node design/ses-testi.mjs
+        env: { OPENROUTER_KEY: '${{ secrets.OPENROUTER_KEY }}', TTS_VOICE: '${{ vars.TTS_VOICE }}', TTS_MODEL: '${{ vars.TTS_MODEL }}' }
