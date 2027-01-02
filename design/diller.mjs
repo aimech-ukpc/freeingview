@@ -32,7 +32,7 @@ const SVG = c => `<svg width="1080" height="1920" viewBox="0 0 1080 1920">${c}</
 /* 1) Gazete */
 function gazete(cevap) {
   const INK = '#111111', PAPER = '#F3EFE6', AC = '#0E9F63', R = 230, CX = 480, CY = 860;
-  const rows = hit.map(i => `<div style="display:flex;justify-content:space-between;font:600 36px Inter;padding:7px 0;border-bottom:2px solid ${INK}"><span>${trDay(B[i][0])} · ${trTime(B[i][0])}</span><span style="font-weight:800">${pc(mv[i])}</span></div>`).join('');
+  const rows = hit.map(i => `<div style="display:flex;justify-content:space-between;font:600 34px/1.15 Inter;padding:4px 0;border-bottom:2px solid ${INK}"><span>${trDay(B[i][0])} · ${trTime(B[i][0])}</span><span style="font-weight:800">${pc(mv[i])}</span></div>`).join('');
   const opt = (k) => { const on = cevap && k === 0;
     return `<div style="flex:1;text-align:center;padding:14px 0;${k ? `border-left:3px solid ${INK};` : ''}background:${on ? INK : 'transparent'};color:${on ? PAPER : INK};opacity:${cevap && k ? .35 : 1}">
       <span style="font:900 60px/1 Outfit">${'ABC'[k]}</span><span style="font:700 44px Inter;margin-left:14px">${OPTS[k]} kez</span></div>`; };
@@ -74,8 +74,8 @@ function mekanik(cevap) {
     return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;opacity:${cevap && k ? .45 : 1}">
       <div style="width:120px;height:120px;border-radius:60px;background:${on ? 'radial-gradient(circle at 40% 35%,#8CF5C4,#19C37D 55%,#0C6B43)' : 'radial-gradient(circle at 40% 35%,#F7E3A1,#C99A2E 55%,#6E5214)'};box-shadow:${on ? '0 0 40px #19C37Dcc,inset 0 -6px 10px #0006' : '0 10px 0 #3A2C0C,0 18px 24px #000b,inset 0 -6px 10px #0005'};transform:translateY(${on ? 8 : 0}px);display:flex;align-items:center;justify-content:center;font:900 60px Outfit;color:#1A1307">${'ABC'[k]}</div>
       <div style="font:700 38px Inter;color:#E9E2D3;margin-top:18px">${OPTS[k]} kez</div></div>`; };
-  const tape = cevap ? `<div class="a" style="left:120px;width:720px;top:1090px;background:#F4F0E6;border-radius:4px;padding:16px 32px;box-shadow:0 14px 30px #000b;transform:rotate(-1.2deg)">
-      ${hit.map(i => `<div style="display:flex;justify-content:space-between;font:700 32px 'JetBrains Mono';color:#2A2620;padding:3px 0;border-bottom:2px dashed #2A262033"><span>${trDay(B[i][0])} ${trTime(B[i][0])}</span><span>${pc(mv[i])}</span></div>`).join('')}</div>`
+  const tape = cevap ? `<div class="a" style="left:120px;width:720px;top:1090px;background:#F4F0E6;border-radius:4px;padding:12px 32px;box-shadow:0 14px 30px #000b;transform:rotate(-1.2deg)">
+      ${hit.map(i => `<div style="display:flex;justify-content:space-between;font:700 29px/1.2 'JetBrains Mono';color:#2A2620;padding:2px 0;border-bottom:2px dashed #2A262033"><span>${trDay(B[i][0])} ${trTime(B[i][0])}</span><span>${pc(mv[i])}</span></div>`).join('')}</div>`
     : `<div class="a" style="left:120px;width:720px;top:1090px;height:190px;background:#F4F0E6;border-radius:4px;box-shadow:0 14px 30px #000b;transform:rotate(-1.2deg)">${SVG(strip({ x0: 20, x1: 700, y0: 30, y1: 160, line: '#2A262040', past: '#2A2620', dot: '#19C37D', stroke: 4, cursor: '#C2410C', upTo: SCAN }))}</div>`;
   return HEAD('#15130F', 'body{background:radial-gradient(900px 1200px at 50% 45%,#3A342B,#15130F 70%)}') + `
   <div class="a" style="left:60px;right:180px;top:170px;font:800 92px/1.05 Outfit;color:#F2ECDF">Tek saatte %2+<br>${cevap ? 'tam 5 kez.' : 'kaç kez?'}</div>
