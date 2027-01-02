@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@v4
-        with: { name: sosyal-cikti, run-id: 53327727042, github-token: '${{ secrets.GITHUB_TOKEN }}', path: catisma }
+        with: { name: sosyal-cikti, run-id: 53328932627, github-token: '${{ secrets.GITHUB_TOKEN }}', path: catisma }
       - name: Video dökümü
         run: |
           sha256sum catisma/video.mp4; stat -c %s catisma/video.mp4
