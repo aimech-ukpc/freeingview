@@ -174,7 +174,8 @@ if (TUR === 'likidasyon') {
     'Tahminin tuttu mu? Harfini yorumlara yaz.', DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin'].join('\n');
 } else if (TUR === 'avwap') {
   // AVWAP dersi: BTCUSDT 4 saatlik; yılın dibinden (5 Aralık) son kapanmış 4 saatlik muma kadar hacim ağırlıklı ortalama fiyat; uygulamanın avwapAt hesabıyla aynı (tipik fiyat × hacim)
-  const END = Math.floor(Date.now() / 14400e3) * 14400e3, bars = await klines('BTCUSDT', '4h', 400, END - 1);
+  // 2 Ocak akşamı için gönderilen sürümle aynı veri (1 Ocak 19:00 TR'ye kadar); yalnız son cümle değişti
+  const END = Date.parse('2027-01-01T16:00:00Z'), bars = await klines('BTCUSDT', '4h', 400, END - 1);
   if (bars.at(-1)[0] !== END - 14400e3) throw new Error('son 4 saatlik mum eksik');
   const n = bars.length; let i0 = 0; for (let i = 0; i < n; i++) if (bars[i][3] < bars[i0][3]) i0 = i;
   const dip = bars[i0]; if (new Date(dip[0]).toISOString().slice(0, 10) !== '2026-12-05') throw new Error('Dip 5 Aralık değil: ' + new Date(dip[0]).toISOString());
@@ -192,7 +193,7 @@ if (TUR === 'likidasyon') {
     ['Bu çizgi, dipten beri alanların ortalama maliyeti.', '<b>AVWAP:</b> dipten beri hacim ağırlıklı ortalama fiyat', 'mech'],
     [`Cevap ${HARF}: ${f(AV)} dolar.`, `Cevap <b>${HARF}: ${f(AV)} $</b> · fiyat %${trN(Math.abs(fark))} ${ustAlt}`, 'comp'],
     ['Grafiğe yazdım: dipten ortalama çizgisini çiz.', 'Grafiğe yazdım: <b>yılın dibinden VWAP</b> çiz.', 'ai'],
-    ["Yeni dersler için Gogili'yi takip et.", '', 'end']];
+    ["Gogili. Yeni dersler için takip et.", '', 'end']];
   APP = { bars, tf: '4h', q: 'yılın dibinden başlayan sabitlenmiş VWAP çiz', need: 'av' };
   CAP = [`5 Aralık'taki yılın dibinden beri Bitcoin alanlar ortalama kaça aldı? İzlemeden önce tahminini yaz: A (${f(sirali[0])}), B (${f(sirali[1])}) ya da C (${f(sirali[2])}). 20 Saniyede Grafik: AVWAP`,
     `BTC 4 saatlik mumlar, 5 Aralık dibi ile ${sonT} arası. Cevap videoda. Mumlar Binance'ten, AVWAP Gogili'nin hesabı.`,
@@ -771,7 +772,7 @@ const me = env('TG_OZEL_CHAT_ID');
 if (env('SEND') !== '1') console.log('Gönderim kapalı (SEND=1 değil): yalnızca üretildi.');
 else if (!me || !env('TG_BOT_TOKEN')) console.log('::warning::TG_BOT_TOKEN ve TG_OZEL_CHAT_ID yok; gönderilmedi.');
 else {
-  const ad = TUR === 'likidasyon' ? 'Günün videosu: 20 Saniyede Grafik, likidasyon zinciri' : TUR === 'zayifalim' ? 'Günün videosu: 20 Saniyede Grafik, zirvede zayıf alım' : TUR === 'sahte' ? 'Akşam videosu: 20 Saniyede Grafik, sahte kırılım' : TUR === 'fitil' ? 'Akşam videosu: 20 Saniyede Grafik, uzun fitil' : TUR === 'profil' ? 'Akşam videosu: 20 Saniyede Grafik, hacim profili' : TUR === 'avwap' ? 'Akşam videosu: 20 Saniyede Grafik, AVWAP' : TUR === 'cizgi' ? 'Sabah videosu önerisi (örnek): Sen de dene, trend çizgisi' : TUR === 'yil' ? '31 Aralık sabah videosu önerisi (örnek): 2026 karnesi' : 'Günün videosu: Piyasa röntgeni';
+  const ad = TUR === 'likidasyon' ? 'Günün videosu: 20 Saniyede Grafik, likidasyon zinciri' : TUR === 'zayifalim' ? 'Günün videosu: 20 Saniyede Grafik, zirvede zayıf alım' : TUR === 'sahte' ? 'Akşam videosu: 20 Saniyede Grafik, sahte kırılım' : TUR === 'fitil' ? 'Akşam videosu: 20 Saniyede Grafik, uzun fitil' : TUR === 'profil' ? 'Akşam videosu: 20 Saniyede Grafik, hacim profili' : TUR === 'avwap' ? 'Akşam videosu: 20 Saniyede Grafik, AVWAP (son cümlesi düzeltilmiş sürüm)' : TUR === 'cizgi' ? 'Sabah videosu önerisi (örnek): Sen de dene, trend çizgisi' : TUR === 'yil' ? '31 Aralık sabah videosu önerisi (örnek): 2026 karnesi' : 'Günün videosu: Piyasa röntgeni';
   await tg('sendVideo', me, { caption: `${env('DUZ') === '1' ? 'Düzeltilmiş sürüm, son cümle netleşti. ' : ''}${ad}, ${REAL.toFixed(0)} sn. Yayına gitmedi. Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
     { field: 'video', data: await readFile(mp4), type: 'video/mp4', name: `gogili-ornek-${ORNEK}.mp4` });
   await tg('sendMessage', me, { text: CAP });
