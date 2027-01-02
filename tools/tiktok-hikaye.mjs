@@ -113,11 +113,28 @@ const html5 = page(`${svg5}<div class="tag">SIRA SENDE</div><div class="wm">${wo
   <h1>Grafiğe ne<br>yazdırmak isterdin?</h1>
   <div class="foot"><div class="a">En iyi cevap sonraki derste</div><div class="b">BTC 1 saatlik · Binance verisi · ${trDay(K5.at(-1).t)} ${trTime(K5.at(-1).t + 36e5)}'e kadar</div></div>`);
 
+/* ---------- 6. hikâye: 3 Ocak akşamı · mekanik sayaç dili · "Grafiğe önce hangisinden bakıyorsun?" (görüş anketi, doğru cevabı yok) ---------- */
+const mark6 = (await readFile(new URL('icons/gogili-mark.svg', root), 'utf8')).replace(/<\?xml[^>]*>/, '');
+const flap6 = (x, lab) => `<div style="position:absolute;left:${x}px;top:660px;width:300px;height:430px;border-radius:24px;overflow:hidden;background:linear-gradient(#3A3834,#272522 49.6%,#121110 50%,#1E1D1B);box-shadow:0 18px 30px #000c">
+    <div style="position:absolute;inset:0;text-align:center;font:800 330px/430px Outfit;color:#F2ECDF;text-shadow:0 3px 0 #000">?</div><div style="position:absolute;left:0;right:0;top:213px;height:5px;background:#050505"></div></div>
+  <div style="position:absolute;left:${x + 40}px;top:1110px;width:220px;height:52px;border-radius:8px;background:linear-gradient(#D9B968,#9C7A2A);font:800 30px/52px Inter;color:#3A2A08;letter-spacing:2px;text-align:center">${lab}</div>`;
+const scr6 = (x, y) => `<div style="position:absolute;left:${x}px;top:${y}px;width:28px;height:28px;border-radius:14px;background:radial-gradient(circle at 35% 35%,#E8E2D6,#7D776C 60%,#3B3833)"></div>`;
+const html6 = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800;900&family=Inter:wght@600;700;800&display=block">
+<style>*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;position:relative;font-family:Outfit,Inter,sans-serif;color:#F2ECDF;background:radial-gradient(900px 1250px at 50% 42%,#3A342B,#15130F 70%)}</style></head><body>
+<div style="position:absolute;left:60px;top:150px;width:96px;height:96px">${mark6.replace('<svg', '<svg width="96" height="96"')}</div>
+<div style="position:absolute;left:60px;right:120px;top:290px;font:800 100px/1.05 Outfit;letter-spacing:-1px">Grafiğe önce<br><span style="color:#E9C46A">hangisinden</span><br>bakıyorsun?</div>
+<div style="position:absolute;left:80px;top:580px;width:780px;height:620px;border-radius:40px;background:linear-gradient(#5A5247,#2E2A24);box-shadow:inset 0 3px 0 #8A7F6E,inset 0 -6px 0 #1A1713,0 40px 60px #000d"></div>
+${scr6(104, 604)}${scr6(808, 604)}${scr6(104, 1148)}${scr6(808, 1148)}
+<div style="position:absolute;left:250px;top:598px;width:440px;height:50px;border-radius:8px;background:linear-gradient(#D9B968,#9C7A2A);font:800 30px/50px Inter;color:#3A2A08;letter-spacing:3px;text-align:center">YÖN SAYACI</div>
+${flap6(150, '1 SAAT')}${flap6(490, '1 GÜN')}
+<div style="position:absolute;left:60px;right:60px;top:1600px;text-align:center;font:700 34px Inter;color:#CFC6B5">Bu akşamki ders: zaman dilimi çatışması</div>
+</body></html>`;
+
 /* ---------- çizim ---------- */
 const br = await chromium.launch(), shots = [];
 try {
   const pg = await br.newPage({ viewport: { width: 1080, height: 1920 } });
-  for (const [i, h] of [html1, html2, html3, html4, html5].entries()) { await pg.setContent(h, { waitUntil: 'networkidle' }); await pg.evaluate(() => document.fonts.ready);
+  for (const [i, h] of [html1, html2, html3, html4, html5, html6].entries()) { await pg.setContent(h, { waitUntil: 'networkidle' }); await pg.evaluate(() => document.fonts.ready);
     const b = await pg.screenshot({ type: 'jpeg', quality: 90 }); shots.push(b); await writeFile(`${OUT}/hikaye-${i + 1}.jpg`, b);
     const s = b.toString('base64'); console.log(`HIKAYE${i + 1}-BASLA`); for (let k = 0; k < s.length; k += 4000) console.log('H:' + s.slice(k, k + 4000)); console.log(`HIKAYE${i + 1}-BITTI`); }
 } finally { await br.close(); }
@@ -147,8 +164,14 @@ const METIN5 = ['Hikâye 5 · 2 Ocak akşamı, 21:00 civarı',
   'Soru: Grafiğe ne yazdırmak isterdin?',
   'Soru çıkartması yoksa aynı boşluğa şu yazıyı ekle: Grafiğe ne yazdırmak isterdin? Bana mesajla yaz.',
   'Gelen en iyi cevap sonraki derste Gogili\'ye yazılır; cevap gelmezse yedek konu hazır (kaç kez test edildi). Uydurma izleyici cevabı kullanılmaz.'].join('\n');
+const METIN6 = ['Hikâye 6 · 3 Ocak akşamı, 21:00 civarı',
+  '1) Görseli TikTok\'ta Hikâye olarak paylaş.',
+  '2) Sayacın altındaki boşluğa Anket çıkartması ekle:',
+  'Soru: Grafiğe önce hangisinden bakıyorsun?', 'Şık 1: Saatlik', 'Şık 2: Günlük',
+  'Anket çıkmazsa aynı boşluğa şu yazıyı ekle: Önce hangisine bakıyorsun? Bana mesajla S ya da G yaz.',
+  'Doğru cevabı olmayan görüş anketi; bu akşamki "zaman dilimi çatışması" dersine bağlanıyor. Sonuç sonraki içerik seçimine gider.'].join('\n');
 const secim = (await readFile(new URL('tools/tiktok-hikaye-gonder.txt', root), 'utf8').catch(() => '')).trim();
-const gonder = ['1', '3', '4', '5'].includes(secim), gi = secim === '5' ? 4 : secim === '4' ? 3 : secim === '3' ? 2 : 0, METIN = secim === '5' ? METIN5 : secim === '4' ? METIN4 : secim === '3' ? METIN3 : METIN1;
+const gonder = ['1', '3', '4', '5', '6'].includes(secim), gi = secim === '6' ? 5 : secim === '5' ? 4 : secim === '4' ? 3 : secim === '3' ? 2 : 0, METIN = secim === '6' ? METIN6 : secim === '5' ? METIN5 : secim === '4' ? METIN4 : secim === '3' ? METIN3 : METIN1;
 if (!gonder) console.log('Gönderim kapalı (tools/tiktok-hikaye-gonder.txt "1" ya da "3" değil).');
 else {
   const tg = async (method, fields, file) => { const fd = new FormData(); fd.set('chat_id', env('TG_OZEL_CHAT_ID')); for (const [k, v] of Object.entries(fields)) fd.set(k, v);
