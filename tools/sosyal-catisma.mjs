@@ -41,7 +41,8 @@ export function catismaHtml({ D, T, P, appImg, wordmark, mark, DISCLAIMER }) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=block">
 <style>*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;position:relative;font-family:Outfit,Inter,sans-serif;color:#F2ECDF;background:radial-gradient(900px 1250px at 50% 42%,#3A342B,#15130F 70%)}
 .a{position:absolute}
-#hd{left:60px;right:180px;top:165px;font:800 92px/1.05 Outfit;letter-spacing:-1px}#hd .m{color:#E9C46A}#hd .g{color:#19C37D}
+#hd{left:60px;right:180px;top:160px;font:800 86px/1.05 Outfit;letter-spacing:-1px}
+#dt{left:60px;top:358px;font:700 40px 'JetBrains Mono';color:#CFC6B5}#hd .m{color:#E9C46A}#hd .g{color:#19C37D}
 #box{left:80px;top:470px;width:780px;height:640px;border-radius:40px;background:linear-gradient(#5A5247,#2E2A24);box-shadow:inset 0 3px 0 #8A7F6E,inset 0 -6px 0 #1A1713,0 40px 60px #000d}
 .scr{position:absolute;width:28px;height:28px;border-radius:14px;background:radial-gradient(circle at 35% 35%,#E8E2D6,#7D776C 60%,#3B3833);box-shadow:0 2px 4px #000a}
 #plate{left:250px;top:490px;width:440px;height:50px;border-radius:8px;background:linear-gradient(#D9B968,#9C7A2A);box-shadow:inset 0 1px 0 #F6E3A6,0 2px 3px #0008;font:800 30px/50px Inter;color:#3A2A08;letter-spacing:3px;text-align:center}
@@ -73,7 +74,7 @@ export function catismaHtml({ D, T, P, appImg, wordmark, mark, DISCLAIMER }) {
 #end svg.wm{width:520px;height:auto}
 #end .an{font:800 56px Outfit;margin-top:50px;text-align:center}#end .an b{color:#E9C46A}#end .d{font:500 30px Inter;color:#A59C8B;margin-top:40px}
 </style></head><body>
-<div class="a" id="hd"></div>
+<div class="a" id="hd"></div><div class="a" id="dt">${D.tarih} · BTC</div>
 <div class="a" id="box"></div>${screw(104, 494)}${screw(808, 494)}${screw(104, 1058)}${screw(808, 1058)}
 <div class="a" id="plate">YÖN SAYACI</div><div class="a" id="lamp"></div>
 ${flap(0, 150, D.kucukAd.toLocaleUpperCase('tr-TR'))}${flap(1, 490, '1 GÜN')}

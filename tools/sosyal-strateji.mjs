@@ -203,37 +203,43 @@ if (TUR === 'likidasyon') {
 } else if (TUR === 'catisma') {
   // Akşam dersi "Zaman dilimi çatışması" (mekanik sayaç dili): küçük zaman dilimi bir yönü, günlük başka yönü gösteriyor.
   // Yön ölçüsü: kapanış 20'lik üssel ortalamanın (EMA) üstünde ve ortalama son 5 mumda yükseliyorsa yükseliş; altında ve düşüyorsa düşüş; diğer hâller yatay.
-  const END = Math.floor(Date.now() / 3600e3) * 3600e3;
+  // Şu an bütün dilimler aynı yönü gösterebilir; bu yüzden son 12 günde saatlik ile günlüğün belirgin biçimde ayrıştığı EN SON saat seçilir (gerçek, geçmiş veri).
+  const NOW = Math.floor(Date.now() / 3600e3) * 3600e3;
   const ema = (a, n) => { const k = 2 / (n + 1); let e = a[0]; return a.map(v => (e = v * k + e * (1 - k))); };
-  const yon = bars => { const c = bars.map(b => b[4]), e = ema(c, 20), L = c.length - 1; return { e, y: c[L] > e[L] && e[L] > e[L - 5] ? 'up' : c[L] < e[L] && e[L] < e[L - 5] ? 'down' : 'flat' }; };
-  const gAll = await klines('BTCUSDT', '1d', 400, END - 1), gBitis = gAll.at(-1)[0] + 86400e3 > END ? gAll.slice(0, -1) : gAll;   // yalnız kapanmış günler
-  const G = yon(gBitis);
-  let sec = null, dene = [];
-  for (const [tf, ad, lab, soz, n] of [['1h', 'Saatlik', '1 saat', 'Saatlik', 48], ['4h', '4 saatlik', '4 saat', 'Dört saatlik', 42], ['15m', '15 dakikalık', '15 dk', 'On beş dakikalık', 64]]) {
-    const all = await klines('BTCUSDT', tf, 400, END - 1), K = yon(all); dene.push([tf, K.y, G.y]);
-    if (K.y !== 'flat' && K.y !== G.y) { sec = { tf, ad, lab, soz, n, all, K }; break; }
+  const yon = bars => { const c = bars.map(b => b[4]), e = ema(c, 20), L = c.length - 1, m = c[L] / e[L] - 1, sl = e[L] / e[L - 5] - 1;
+    return { e, m, sl, y: c[L] > e[L] && e[L] > e[L - 5] ? 'up' : c[L] < e[L] && e[L] < e[L - 5] ? 'down' : 'flat' }; };
+  const hAll = [...await klines('BTCUSDT', '1h', 1000, NOW - 1000 * 3600e3 - 1), ...await klines('BTCUSDT', '1h', 1000, NOW - 1)];
+  const dAll = await klines('BTCUSDT', '1d', 500, NOW - 1);
+  let sec = null;
+  for (let END = NOW; END > NOW - 12 * 86400e3 && !sec; END -= 3600e3) {
+    const hb = hAll.filter(b => b[0] + 3600e3 <= END).slice(-400), db = dAll.filter(b => b[0] + 86400e3 <= END).slice(-400);
+    const K = yon(hb), G = yon(db);
+    if (K.y !== 'flat' && G.y !== 'flat' && K.y !== G.y && Math.abs(K.m) > .006 && Math.abs(G.m) > .012 && Math.abs(G.sl) > .004)
+      sec = { END, tf: '1h', ad: 'Saatlik', lab: '1 saat', soz: 'Saatlik', n: 48, all: hb, K, gBitis: db, G, gAll: db };
   }
-  if (!sec) throw new Error('Çatışma yok: ' + JSON.stringify(dene));
+  if (!sec) throw new Error('Son 12 günde belirgin saatlik-günlük çatışması yok');
+  const { END, gBitis, G, gAll } = sec;
   const { tf, ad, lab, soz, n, all, K } = sec, sonT = trDay(END) + ' ' + trTime(END);
-  const YS = { up: 'yükseliyor', down: 'düşüyor', flat: 'yatay gidiyor' }, YK = { up: 'yükselişte', down: 'düşüşte', flat: 'yatay' };
+  const YS = { up: 'yükseliyordu', down: 'düşüyordu', flat: 'yatay gidiyordu' }, YK = { up: 'yükselişte', down: 'düşüşte', flat: 'yatay' };
+  const anT = trDay(END) + ' ' + trTime(END), anSoz = trDay(END);
   const harfIdx = ['up', 'down', 'flat'].indexOf(G.y), HARF = 'ABC'[harfIdx];
   const gc = gBitis.map(b => b[4]), kc = all.map(b => b[4]);
-  console.log('CATISMA:', JSON.stringify({ tf, kucuk: K.y, gunluk: G.y, HARF, sonT, dene, kSon: Math.round(kc.at(-1)), kEma: Math.round(K.e.at(-1)), gSon: Math.round(gc.at(-1)), gEma: Math.round(G.e.at(-1)), gEma5: Math.round(G.e.at(-6)), gGun: trDay(gBitis.at(-1)[0]) }));
+  console.log('CATISMA:', JSON.stringify({ tf, kucuk: K.y, gunluk: G.y, HARF, sonT, km: +(K.m*100).toFixed(2), gm: +(G.m*100).toFixed(2), gsl: +(G.sl*100).toFixed(2), kSon: Math.round(kc.at(-1)), kEma: Math.round(K.e.at(-1)), gSon: Math.round(gc.at(-1)), gEma: Math.round(G.e.at(-1)), gEma5: Math.round(G.e.at(-6)), gGun: trDay(gBitis.at(-1)[0]) }));
   const cmd = "günlük grafiğe 20'lik üssel ortalama çiz";
   D = { kucukYon: K.y, gunlukYon: G.y, kucukAd: lab, kN: n, gN: 60, kBars: all.slice(-n), kEma: K.e.slice(-n), gBars: gBitis.slice(-60), gEma: G.e.slice(-60), harfIdx, HARF, cmd,
-    hq: `${ad} <span class="m">${YK[K.y]}</span>.<br>Günlük ne diyor?`, ha: "Gogili'ye<br>tek cümle yazdım",
-    hc: `Cevap ${HARF}: günlük<br><span class="g">${YK[G.y]}</span>`,
+    hq: `Saatlik <span class="m">${YK[K.y]}ydi</span>.<br>Günlük ne diyordu?`, tarih: anT, ha: "Gogili'ye<br>tek cümle yazdım",
+    hc: `Cevap ${HARF}: günlük<br><span class="g">${YK[G.y]}ydi</span>`,
     kural: "Büyük dilim yönü,<br>küçük dilim dalgayı gösterir.<div style=\"font:600 30px Inter;color:#6B6356;margin-top:10px\">Yön: kapanış 20'lik üssel ortalamaya göre</div>" };
   TAG = ['', '']; SOURCE = '';
   LINES = [
-    [`${soz} grafik ${YS[K.y]}. Peki günlük grafik ne diyor?`, '', 'hook'],
+    [`${anSoz} ${+trTime(END).slice(0, 2) < 12 ? 'sabahı' : +trTime(END).slice(0, 2) < 18 ? 'öğleden sonra' : 'akşamı'} saatlik grafik ${YS[K.y]}. Peki günlük grafik ne diyordu?`, '', 'hook'],
     ['Yükseliş, düşüş ya da yatay? Tahminini yorumlara yaz.', '', 'ask'],
     ["Gogili'ye tek cümle yazdım.", '', 'ai'],
-    [`Cevap ${HARF}: günlük ${YK[G.y]}. Büyük zaman dilimi yönü, küçük dilim dalgayı gösterir.`, '', 'comp'],
+    [`Cevap ${HARF}: günlük ${YK[G.y]}ydi. Büyük zaman dilimi yönü, küçük dilim dalgayı gösterir.`, '', 'comp'],
     ['Gogili. Yeni dersler için takip et.', '', 'end']];
   APP = { bars: gAll, tf: '1d', q: cmd, need: 'ind' };
-  CAP = [`${ad} grafik ${YS[K.y]}. Günlük grafik ne diyor? İzlemeden önce tahminini yaz: A (yükseliş), B (düşüş) ya da C (yatay). 20 Saniyede Grafik: zaman dilimi çatışması`,
-    `BTC ${ad.toLocaleLowerCase('tr-TR')} ve günlük gerçek mumlar, ${sonT}'e kadar. Yön ölçüsü: kapanış 20'lik üssel ortalamanın üstünde mi altında mı, ortalama hangi yöne eğimli. Cevap videoda. Mumlar Binance'ten.`,
+  CAP = [`${anT}: saatlik grafik ${YS[K.y]}. Günlük grafik ne diyordu? İzlemeden önce tahminini yaz: A (yükseliş), B (düşüş) ya da C (yatay). 20 Saniyede Grafik: zaman dilimi çatışması`,
+    `BTC saatlik ve günlük gerçek mumlar, ${anT} anı. Yön ölçüsü: kapanış 20'lik üssel ortalamanın üstünde mi altında mı, ortalama hangi yöne eğimli. Cevap videoda. Mumlar Binance'ten.`,
     "Gogili ortalamayı tek Türkçe cümleyle çiziyor. Grafiğe Türkçe yaz, yapay zekâ çizsin. İlk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.",
     'Tahminin tuttu mu? Harfini yorumlara yaz.', DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin'].join('\n');
 } else if (TUR === 'kesme') {
