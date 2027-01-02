@@ -204,8 +204,8 @@ if (TUR === 'likidasyon') {
   if (bars.length !== 336 || bars.at(-1)[0] !== END - 3600e3) throw new Error('Saatlik mumlar eksik: ' + bars.length);
   const pct = b => Math.abs(b[4] / b[1] - 1) * 100;
   const ESIK = [[1, 'yüzde birden', "%1'den"], [1.5, 'yüzde bir buçuktan', "%1,5'tan"], [2, 'yüzde ikiden', "%2'den"], [0.5, 'yüzde yarımdan', "%0,5'ten"]];
-  let sec = null; for (const e of ESIK) { const k = bars.filter(b => pct(b) > e[0]); if (k.length >= 4 && k.length <= 15) { sec = [e, k]; break; } }
-  if (!sec) throw new Error('Uygun eşik yok: ' + JSON.stringify(ESIK.map(e => [e[0], bars.filter(b => pct(b) > e[0]).length])));
+  let sec = null; for (const e of ESIK) { const k = bars.filter(b => pct(b) > e[0]); if (k.length >= 4 && k.length <= 15 && !bars.some(b => Math.abs(pct(b) - e[0]) < 0.03)) { sec = [e, k]; break; } }
+  if (!sec) throw new Error('Uygun eşik yok: ' + JSON.stringify(ESIK.map(e => [e[0], bars.filter(b => pct(b) > e[0]).length, bars.filter(b => Math.abs(pct(b) - e[0]) < 0.03).length])));
   const [[th, thSoz, thYaz], kim] = sec, n = kim.length, near = bars.filter(b => Math.abs(pct(b) - th) < 0.03);
   if (near.length) throw new Error('Eşiğe çok yakın mum var, sayım belirsiz: ' + JSON.stringify(near.map(b => [b[0], pct(b)])));
   const dd = Math.max(2, Math.round(n * .5)), opts = n - 2 * dd >= 1 ? [n - 2 * dd, n - dd, n] : [n, n + dd, n + 2 * dd];
