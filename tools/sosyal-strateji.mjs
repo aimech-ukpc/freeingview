@@ -208,28 +208,39 @@ if (TUR === 'likidasyon') {
   const ema = (a, n) => { const k = 2 / (n + 1); let e = a[0]; return a.map(v => (e = v * k + e * (1 - k))); };
   const yon = bars => { const c = bars.map(b => b[4]), e = ema(c, 20), L = c.length - 1, m = c[L] / e[L] - 1, sl = e[L] / e[L - 5] - 1;
     return { e, m, sl, y: c[L] > e[L] && e[L] > e[L - 5] ? 'up' : c[L] < e[L] && e[L] < e[L - 5] ? 'down' : 'flat' }; };
-  const hAll = [...await klines('BTCUSDT', '1h', 1000, NOW - 1000 * 3600e3 - 1), ...await klines('BTCUSDT', '1h', 1000, NOW - 1)];
+  // Anlık fiyat = o saatin kapanışı. Günlük ölçü oluşmakta olan günlük mumu da içerir (o an grafiği açan kişinin gördüğü gibi):
+  // oluşan mum dahil ortalamaya göre anlık fiyat belirgin biçimde ters tarafta, kapanmış son günlük mum da aynı tarafta, ortalama o yöne eğimli.
+  const hAll = []; for (let k = 3; k >= 0; k--) hAll.push(...await klines('BTCUSDT', '1h', 1000, NOW - k * 1000 * 3600e3 - 1));
   const dAll = await klines('BTCUSDT', '1d', 500, NOW - 1);
-  let sec = null;
-  for (let END = NOW; END > NOW - 12 * 86400e3 && !sec; END -= 3600e3) {
+  let sec = null, aday = 0;
+  for (let END = NOW; END > hAll[0][0] + 450 * 3600e3 && !sec; END -= 3600e3) {
     const hb = hAll.filter(b => b[0] + 3600e3 <= END).slice(-400), db = dAll.filter(b => b[0] + 86400e3 <= END).slice(-400);
-    const K = yon(hb), G = yon(db);
-    if (K.y !== 'flat' && G.y !== 'flat' && K.y !== G.y && Math.abs(K.m) > .006 && Math.abs(G.m) > .012 && Math.abs(G.sl) > .004)
-      sec = { END, tf: '1h', ad: 'Saatlik', lab: '1 saat', soz: 'Saatlik', n: 48, all: hb, K, gBitis: db, G, gAll: db };
+    const gun0 = Math.floor(END / 86400e3) * 86400e3, ic = hb.filter(b => b[0] >= gun0);
+    if (ic.length < 3 || db.at(-1)[0] + 86400e3 !== gun0) continue;
+    const olusan = [gun0, ic[0][1], Math.max(...ic.map(b => b[2])), Math.min(...ic.map(b => b[3])), ic.at(-1)[4], ic.reduce((a, b) => a + b[5], 0), 0];
+    const K = yon(hb), Gk = yon(db), gd = [...db, olusan], G = yon(gd), fiyat = ic.at(-1)[4];
+    if (K.y === 'flat' || Gk.y === 'flat' || K.y === Gk.y || G.y !== Gk.y) continue;
+    const s = Gk.y === 'down' ? 1 : -1;
+    if (K.m * s > .006 && G.m * -s > .015 && Gk.m * -s > .015 && Gk.sl * -s > .006 && G.sl * -s > .006) {
+      aday++; sec = { END, tf: '1h', ad: 'Saatlik', lab: '1 saat', soz: 'Saatlik', n: 48, all: hb, K, gBitis: gd, G, Gk, gAll: gd, fiyat, kapGun: db.at(-1) };
+    }
   }
-  if (!sec) throw new Error('Son 12 günde belirgin saatlik-günlük çatışması yok');
-  const { END, gBitis, G, gAll } = sec;
+  if (!sec) throw new Error('Temiz saatlik-günlük çatışması bulunamadı');
+  const { END, gBitis, G, Gk, gAll, fiyat, kapGun } = sec;
   const { tf, ad, lab, soz, n, all, K } = sec, sonT = trDay(END) + ' ' + trTime(END);
   const YS = { up: 'yükseliyordu', down: 'düşüyordu', flat: 'yatay gidiyordu' }, YK = { up: 'yükselişte', down: 'düşüşte', flat: 'yatay' };
   const anT = trDay(END) + ' ' + trTime(END), anSoz = trDay(END);
   const harfIdx = ['up', 'down', 'flat'].indexOf(G.y), HARF = 'ABC'[harfIdx];
+  console.log('CATISMA-DEGER:', JSON.stringify({ an: anT, saatlikKapanis: Math.round(K.e.length && all.at(-1)[4]), saatlikEma: Math.round(K.e.at(-1)), saatlikEma5: Math.round(K.e.at(-6)), anlikFiyat: Math.round(fiyat),
+    kapanmisGun: trDay(kapGun[0]), kapanmisGunKapanis: Math.round(kapGun[4]), gunlukEmaHaric: Math.round(Gk.e.at(-1)), gunlukEmaHaric5: Math.round(Gk.e.at(-6)), gunlukEmaDahil: Math.round(G.e.at(-1)), gunlukEmaDahil5: Math.round(G.e.at(-6)),
+    fiyatEmaDahilFark: +(G.m * 100).toFixed(2), kapanisEmaHaricFark: +(Gk.m * 100).toFixed(2), saatlikFark: +(K.m * 100).toFixed(2), egimHaric: +(Gk.sl * 100).toFixed(2), egimDahil: +(G.sl * 100).toFixed(2) }));
   const gc = gBitis.map(b => b[4]), kc = all.map(b => b[4]);
   console.log('CATISMA:', JSON.stringify({ tf, kucuk: K.y, gunluk: G.y, HARF, sonT, km: +(K.m*100).toFixed(2), gm: +(G.m*100).toFixed(2), gsl: +(G.sl*100).toFixed(2), kSon: Math.round(kc.at(-1)), kEma: Math.round(K.e.at(-1)), gSon: Math.round(gc.at(-1)), gEma: Math.round(G.e.at(-1)), gEma5: Math.round(G.e.at(-6)), gGun: trDay(gBitis.at(-1)[0]) }));
   const cmd = "günlük grafiğe 20'lik üssel ortalama çiz";
   D = { kucukYon: K.y, gunlukYon: G.y, kucukAd: lab, kN: n, gN: 60, kBars: all.slice(-n), kEma: K.e.slice(-n), gBars: gBitis.slice(-60), gEma: G.e.slice(-60), harfIdx, HARF, cmd,
     hq: `Saatlik <span class="m">${YK[K.y]}ydi</span>.<br>Günlük ne diyordu?`, tarih: anT, ha: "Gogili'ye<br>tek cümle yazdım",
     hc: `Cevap ${HARF}: günlük<br><span class="g">${YK[G.y]}ydi</span>`,
-    kural: "Büyük dilim yönü,<br>küçük dilim dalgayı gösterir.<div style=\"font:600 30px Inter;color:#6B6356;margin-top:10px\">Yön: kapanış 20'lik üssel ortalamaya göre</div>" };
+    kural: "Büyük dilim yönü,<br>küçük dilim dalgayı gösterir.<div style=\"font:600 30px Inter;color:#6B6356;margin-top:10px\">Yön: fiyat, 20'lik üssel ortalamaya göre</div>" };
   TAG = ['', '']; SOURCE = '';
   LINES = [
     [`Saatlik grafik ${YS[K.y]}. Günlük ne diyordu?`, '', 'hook'],
@@ -239,7 +250,7 @@ if (TUR === 'likidasyon') {
     ['Gogili. Yeni dersler için takip et.', '', 'end']];
   APP = { bars: gAll, tf: '1d', q: cmd, need: 'ind' };
   CAP = [`${anT}: saatlik grafik ${YS[K.y]}. Günlük grafik ne diyordu? İzlemeden önce tahminini yaz: A (yükseliş), B (düşüş) ya da C (yatay). 20 Saniyede Grafik: zaman dilimi çatışması`,
-    `BTC saatlik ve günlük gerçek mumlar, ${anT} anı. Yön ölçüsü: kapanış 20'lik üssel ortalamanın üstünde mi altında mı, ortalama hangi yöne eğimli. Cevap videoda. Mumlar Binance'ten.`,
+    `BTC saatlik ve günlük gerçek mumlar, ${anT} anı. Yön ölçüsü: o anki fiyat 20'lik üssel ortalamanın (oluşan mum dahil) üstünde mi altında mı, ortalama hangi yöne eğimli. Cevap videoda. Mumlar Binance'ten.`,
     "Gogili ortalamayı tek Türkçe cümleyle çiziyor. Grafiğe Türkçe yaz, yapay zekâ çizsin. İlk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.",
     'Tahminin tuttu mu? Harfini yorumlara yaz.', DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin'].join('\n');
 } else if (TUR === 'kesme') {
@@ -902,7 +913,7 @@ const me = env('TG_OZEL_CHAT_ID');
 if (env('SEND') !== '1') console.log('Gönderim kapalı (SEND=1 değil): yalnızca üretildi.');
 else if (!me || !env('TG_BOT_TOKEN')) console.log('::warning::TG_BOT_TOKEN ve TG_OZEL_CHAT_ID yok; gönderilmedi.');
 else {
-  const ad = TUR === 'likidasyon' ? 'Günün videosu: 20 Saniyede Grafik, likidasyon zinciri' : TUR === 'zayifalim' ? 'Günün videosu: 20 Saniyede Grafik, zirvede zayıf alım' : TUR === 'sahte' ? 'Akşam videosu: 20 Saniyede Grafik, sahte kırılım' : TUR === 'fitil' ? 'Akşam videosu: 20 Saniyede Grafik, uzun fitil' : TUR === 'profil' ? 'Akşam videosu: 20 Saniyede Grafik, hacim profili' : TUR === 'avwap' ? 'Akşam videosu: 20 Saniyede Grafik, AVWAP' : TUR === 'cizgi' ? 'Sabah videosu önerisi (örnek): Sen de dene, trend çizgisi' : TUR === 'yil' ? '31 Aralık sabah videosu önerisi (örnek): 2026 karnesi' : TUR === 'mum' ? '2 Ocak sabah videosu: Kaç kez?' : TUR === 'catisma' ? '3 Ocak akşam dersi (mekanik sayaç): zaman dilimi çatışması' : TUR === 'kesme' ? '3 Ocak sabah videosu, mekanik sayaç (v3: son cümle ve logo düzeltildi): 50 bini kaç kez kesti?' : 'Günün videosu: Piyasa röntgeni';
+  const ad = TUR === 'likidasyon' ? 'Günün videosu: 20 Saniyede Grafik, likidasyon zinciri' : TUR === 'zayifalim' ? 'Günün videosu: 20 Saniyede Grafik, zirvede zayıf alım' : TUR === 'sahte' ? 'Akşam videosu: 20 Saniyede Grafik, sahte kırılım' : TUR === 'fitil' ? 'Akşam videosu: 20 Saniyede Grafik, uzun fitil' : TUR === 'profil' ? 'Akşam videosu: 20 Saniyede Grafik, hacim profili' : TUR === 'avwap' ? 'Akşam videosu: 20 Saniyede Grafik, AVWAP' : TUR === 'cizgi' ? 'Sabah videosu önerisi (örnek): Sen de dene, trend çizgisi' : TUR === 'yil' ? '31 Aralık sabah videosu önerisi (örnek): 2026 karnesi' : TUR === 'mum' ? '2 Ocak sabah videosu: Kaç kez?' : TUR === 'catisma' ? '3 Ocak akşam dersi (mekanik sayaç, düzeltilmiş: yeni an, günlükte anlık fiyat da ortalamanın altında): zaman dilimi çatışması' : TUR === 'kesme' ? '3 Ocak sabah videosu, mekanik sayaç (v3: son cümle ve logo düzeltildi): 50 bini kaç kez kesti?' : 'Günün videosu: Piyasa röntgeni';
   await tg('sendVideo', me, { caption: `${env('DUZ') === '1' ? 'Düzeltilmiş sürüm, son cümle netleşti. ' : ''}${ad}, ${REAL.toFixed(0)} sn. Yayına gitmedi. Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
     { field: 'video', data: await readFile(mp4), type: 'video/mp4', name: `gogili-ornek-${ORNEK}.mp4` });
   await tg('sendMessage', me, { text: CAP });
