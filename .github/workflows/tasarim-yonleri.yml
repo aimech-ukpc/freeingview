@@ -13,7 +13,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: sosyal-cikti
-          run-id: 53298969023
+          run-id: 53305216617
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: cikti
       - name: Video dökümü
