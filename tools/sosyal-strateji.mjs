@@ -14,10 +14,11 @@ import { audioArgs, PROMO, tts } from './sosyal-tanitim.mjs';
 import { serve } from './sosyal-cekim.mjs';
 import { DISCLAIMER } from './sosyal-lib.mjs';
 import { sayacPlan, sayacSfx, sayacHtml } from './sosyal-sayac.mjs';
+import { catismaPlan, catismaSfx, catismaHtml } from './sosyal-catisma.mjs';
 
 const env = (k, d = '') => process.env[k] || d;
 const ORNEK = env('ORNEK', 'rontgen'), DERS = env('DERS', 'likidasyon'), OUT = env('OUT', 'sosyal-cikti'), KEY = env('OPENROUTER_KEY');
-if (ORNEK === 'ders' && !['likidasyon', 'zayifalim', 'sahte', 'fitil', 'profil', 'cizgi', 'yil', 'avwap', 'mum', 'kesme'].includes(DERS)) throw new Error('Hazır olmayan ders: ' + DERS);
+if (ORNEK === 'ders' && !['likidasyon', 'zayifalim', 'sahte', 'fitil', 'profil', 'cizgi', 'yil', 'avwap', 'mum', 'kesme', 'catisma'].includes(DERS)) throw new Error('Hazır olmayan ders: ' + DERS);
 const TUR = ORNEK === 'rontgen' ? 'rontgen' : DERS;
 let CEVAP = null;
 const root = new URL('..', import.meta.url), rootDir = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
@@ -198,6 +199,42 @@ if (TUR === 'likidasyon') {
   CAP = [`5 Aralık'taki yılın dibinden beri Bitcoin alanlar ortalama kaça aldı? İzlemeden önce tahminini yaz: A (${f(sirali[0])}), B (${f(sirali[1])}) ya da C (${f(sirali[2])}). 20 Saniyede Grafik: AVWAP`,
     `BTC 4 saatlik mumlar, 5 Aralık dibi ile ${sonT} arası. Cevap videoda. Mumlar Binance'ten, AVWAP Gogili'nin hesabı.`,
     "Gogili sabitlenmiş VWAP'ı tek cümleyle çiziyor. Grafiğe Türkçe yaz, yapay zekâ çizsin. İlk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.",
+    'Tahminin tuttu mu? Harfini yorumlara yaz.', DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin'].join('\n');
+} else if (TUR === 'catisma') {
+  // Akşam dersi "Zaman dilimi çatışması" (mekanik sayaç dili): küçük zaman dilimi bir yönü, günlük başka yönü gösteriyor.
+  // Yön ölçüsü: kapanış 20'lik üssel ortalamanın (EMA) üstünde ve ortalama son 5 mumda yükseliyorsa yükseliş; altında ve düşüyorsa düşüş; diğer hâller yatay.
+  const END = Math.floor(Date.now() / 3600e3) * 3600e3;
+  const ema = (a, n) => { const k = 2 / (n + 1); let e = a[0]; return a.map(v => (e = v * k + e * (1 - k))); };
+  const yon = bars => { const c = bars.map(b => b[4]), e = ema(c, 20), L = c.length - 1; return { e, y: c[L] > e[L] && e[L] > e[L - 5] ? 'up' : c[L] < e[L] && e[L] < e[L - 5] ? 'down' : 'flat' }; };
+  const gAll = await klines('BTCUSDT', '1d', 400, END - 1), gBitis = gAll.at(-1)[0] + 86400e3 > END ? gAll.slice(0, -1) : gAll;   // yalnız kapanmış günler
+  const G = yon(gBitis);
+  let sec = null, dene = [];
+  for (const [tf, ad, lab, soz, n] of [['1h', 'Saatlik', '1 saat', 'Saatlik', 48], ['4h', '4 saatlik', '4 saat', 'Dört saatlik', 42], ['15m', '15 dakikalık', '15 dk', 'On beş dakikalık', 64]]) {
+    const all = await klines('BTCUSDT', tf, 400, END - 1), K = yon(all); dene.push([tf, K.y, G.y]);
+    if (K.y !== 'flat' && K.y !== G.y) { sec = { tf, ad, lab, soz, n, all, K }; break; }
+  }
+  if (!sec) throw new Error('Çatışma yok: ' + JSON.stringify(dene));
+  const { tf, ad, lab, soz, n, all, K } = sec, sonT = trDay(END) + ' ' + trTime(END);
+  const YS = { up: 'yükseliyor', down: 'düşüyor', flat: 'yatay gidiyor' }, YK = { up: 'yükselişte', down: 'düşüşte', flat: 'yatay' };
+  const harfIdx = ['up', 'down', 'flat'].indexOf(G.y), HARF = 'ABC'[harfIdx];
+  const gc = gBitis.map(b => b[4]), kc = all.map(b => b[4]);
+  console.log('CATISMA:', JSON.stringify({ tf, kucuk: K.y, gunluk: G.y, HARF, sonT, dene, kSon: Math.round(kc.at(-1)), kEma: Math.round(K.e.at(-1)), gSon: Math.round(gc.at(-1)), gEma: Math.round(G.e.at(-1)), gEma5: Math.round(G.e.at(-6)), gGun: trDay(gBitis.at(-1)[0]) }));
+  const cmd = "günlük grafiğe 20'lik üssel ortalama çiz";
+  D = { kucukYon: K.y, gunlukYon: G.y, kucukAd: lab, kN: n, gN: 60, kBars: all.slice(-n), kEma: K.e.slice(-n), gBars: gBitis.slice(-60), gEma: G.e.slice(-60), harfIdx, HARF, cmd,
+    hq: `${ad} <span class="m">${YK[K.y]}</span>.<br>Günlük ne diyor?`, ha: "Gogili'ye<br>tek cümle yazdım",
+    hc: `Cevap ${HARF}: günlük<br><span class="g">${YK[G.y]}</span>`,
+    kural: "Büyük dilim yönü,<br>küçük dilim dalgayı gösterir.<div style=\"font:600 30px Inter;color:#6B6356;margin-top:10px\">Yön: kapanış 20'lik üssel ortalamaya göre</div>" };
+  TAG = ['', '']; SOURCE = '';
+  LINES = [
+    [`${soz} grafik ${YS[K.y]}. Peki günlük grafik ne diyor?`, '', 'hook'],
+    ['Yükseliş, düşüş ya da yatay? Tahminini yorumlara yaz.', '', 'ask'],
+    ["Gogili'ye tek cümle yazdım.", '', 'ai'],
+    [`Cevap ${HARF}: günlük ${YK[G.y]}. Büyük zaman dilimi yönü, küçük dilim dalgayı gösterir.`, '', 'comp'],
+    ['Gogili. Yeni dersler için takip et.', '', 'end']];
+  APP = { bars: gAll, tf: '1d', q: cmd, need: 'ind' };
+  CAP = [`${ad} grafik ${YS[K.y]}. Günlük grafik ne diyor? İzlemeden önce tahminini yaz: A (yükseliş), B (düşüş) ya da C (yatay). 20 Saniyede Grafik: zaman dilimi çatışması`,
+    `BTC ${ad.toLocaleLowerCase('tr-TR')} ve günlük gerçek mumlar, ${sonT}'e kadar. Yön ölçüsü: kapanış 20'lik üssel ortalamanın üstünde mi altında mı, ortalama hangi yöne eğimli. Cevap videoda. Mumlar Binance'ten.`,
+    "Gogili ortalamayı tek Türkçe cümleyle çiziyor. Grafiğe Türkçe yaz, yapay zekâ çizsin. İlk ay Pro hediye, günde 50 soru, kart istenmez. Link profilde.",
     'Tahminin tuttu mu? Harfini yorumlara yaz.', DISCLAIMER, '', '#keşfet #keşfetteyiz #fyp #viral #bitcoin'].join('\n');
 } else if (TUR === 'kesme') {
   // Mekanik sayaç dili, ilk örnek (3 Ocak sabahı): BTC saatlik kapanışı 50.000 $'ı aşağıdan yukarı kaç kez kesti? Cevap ertesi sabah.
@@ -392,7 +429,7 @@ async function appShots() {
       await page.waitForFunction(() => !document.querySelector('#aiOutIn .aiWait'), null, { timeout: 60000 }); await page.waitForTimeout(900);
       const st = await page.evaluate(() => ({ inds: window.__tfa.inds(), aio: window.__tfa.aio().map(o => ({ k: o.k, id: o.id, name: o.name })) }));
       console.log('Yapay zekâ cevabı:', aiJson); console.log('Uygulama durumu:', JSON.stringify(st));
-      ok = need === 'av' ? st.aio.some(o => o.k === 'av') : need === 'count' ? st.inds.some(r => !r.err && r.marks === APP.expect) : need === 'marks' ? st.inds.some(r => !r.err && r.marks > 0) : need === 'poc' ? st.aio.some(o => o.id === 'poc') : need === 'trend' ? st.aio.some(o => o.k === 'ln') : st.aio.some(o => /^lv/.test(o.id || '') || /Destek|Direnç/.test(o.name || ''));
+      ok = need === 'ind' ? (st.inds.some(r => !r.err) || st.aio.length > 0) : need === 'av' ? st.aio.some(o => o.k === 'av') : need === 'count' ? st.inds.some(r => !r.err && r.marks === APP.expect) : need === 'marks' ? st.inds.some(r => !r.err && r.marks > 0) : need === 'poc' ? st.aio.some(o => o.id === 'poc') : need === 'trend' ? st.aio.some(o => o.k === 'ln') : st.aio.some(o => /^lv/.test(o.id || '') || /Destek|Direnç/.test(o.name || ''));
     }
     if (!ok) throw new Error('Yapay zekâ beklenen çizimi üretmedi; temsili çizim kullanılmayacak, durdum');
     await page.evaluate(() => { const o = document.querySelector('#aiOut'); if (o) o.hidden = true; }); await page.waitForTimeout(500);
@@ -417,7 +454,7 @@ for (const L of LL) {
   L.f = `${OUT}/${L.id}.mp3`; let v = await tts(KEY, L.say, { model, voice }); if (!v.audio) v = await tts(KEY, L.say, { model, voice });
   if (!v.audio) throw new Error('Seslendirme üretilemedi: ' + v.why); await writeFile(L.f, v.audio); L.d = sec(L.f); L.at = t; t += L.d + 0.08 + (L.id === 'ai' ? (ORNEK === 'ders' ? 1.2 : 0.9) : 0);
 }
-const DUR = +(LL.at(-1).at + LL.at(-1).d + (TUR === 'kesme' ? 0.2 : 0.6)).toFixed(2), FR = Math.ceil(DUR * PROMO.fps);
+const DUR = +(LL.at(-1).at + LL.at(-1).d + (TUR === 'kesme' || TUR === 'catisma' ? 0.2 : 0.6)).toFixed(2), FR = Math.ceil(DUR * PROMO.fps);
 const T = Object.fromEntries(LL.map(L => [L.id, { at: +L.at.toFixed(2), d: +L.d.toFixed(2) }]));
 console.log(`Örnek: ${ORNEK} · zaman çizelgesi:`, JSON.stringify(T), 'süre', DUR);
 const music = `${OUT}/muzik.wav`, voiceWav = `${OUT}/ses.wav`, sfx = `${OUT}/efekt.wav`, audio = `${OUT}/ses-izi.wav`;
@@ -429,7 +466,7 @@ const tick = a => `0.22*sin(2*PI*1900*t)*${bt(a, a + .03)}*exp(-60*(t-${a.toFixe
 const ding = a => `0.28*(sin(2*PI*1318*t)+0.6*sin(2*PI*1760*t))*${bt(a, a + 1)}*exp(-4.5*(t-${a.toFixed(2)}))`;
 const typing = (a, b) => `0.14*(2*random(1)-1)*${bt(a, b)}*lt(mod(t,0.085),0.012)`;
 const ticks = [...Array(14)].map((_, i) => tick(0.05 + i * T.hook.d / 14));
-const SFX = TUR === 'kesme' ? sayacSfx(sayacPlan(T, D), T) : [...ticks, typing(S_('ai') + .1, S_('ai') + T.ai.d * .5), ding(S_('ai') + T.ai.d * .58), ding(S_('end') + .05)].join('+');
+const SFX = TUR === 'catisma' ? catismaSfx(catismaPlan(T, D), T) : TUR === 'kesme' ? sayacSfx(sayacPlan(T, D), T) : [...ticks, typing(S_('ai') + .1, S_('ai') + T.ai.d * .5), ding(S_('ai') + T.ai.d * .58), ding(S_('end') + .05)].join('+');
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', `aevalsrc='${SFX}':s=44100:d=${DUR}`, '-ac', '2', sfx]);
 if (TUR === 'kesme') for (const [ad, f] of [['ses', voiceWav], ['efekt', sfx], ['muzik', music]]) {
   const r = spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-af', 'volumedetect', '-f', 'null', '-']).stderr.toString();
@@ -589,7 +626,7 @@ if (TUR === 'likidasyon') {
   VIS = `<g id="chart"><text x="${X0}" y="${PY0 - 30}" class="lg">BTC · 2026 · günlük kapanış</text>${grid}${tl}
     <path id="yl" d="${d}" pathLength="1" fill="none" stroke="#F5B301" stroke-width="5" stroke-linejoin="round"/>${chips}</g>`;
   SCRIPT = `const BIGV='2026',CUM=[],N=1,TOT=0,CLK=[];`;
-} else if (TUR === 'kesme') {
+} else if (TUR === 'kesme' || TUR === 'catisma') {
   VIS = ''; SCRIPT = '';
 } else if (TUR === 'mum') {
   // iki haftanın saatlik mumları soldan sağa çizilir; seçenekler ilk saniyeden ekranda; yapay zekânın işaretleri gösterilmez
@@ -691,7 +728,7 @@ if (TUR === 'cizgi') {
       <text x="${ZW - 150}" y="${(l.y * K - 16).toFixed(1)}" text-anchor="end" font-family="JetBrains Mono" font-weight="800" font-size="34" fill="${c}">${Math.round(l.p).toLocaleString('tr-TR')}</text></g>`; }
 }
 OVL += '</svg>';
-if (TUR === 'yil' || TUR === 'avwap' || TUR === 'mum' || TUR === 'kesme' ? false : TUR === 'cizgi' ? !(geo.ln || []).length : TUR === 'profil' ? !geo.lv.some(l => l.name === 'POC') : ORNEK === 'ders' ? !geo.marks.length || !geo.hi : !geo.lv.length) throw new Error('Ekranda işaret konumu bulunamadı: ' + JSON.stringify(geo).slice(0, 300));
+if (TUR === 'yil' || TUR === 'avwap' || TUR === 'mum' || TUR === 'kesme' || TUR === 'catisma' ? false : TUR === 'cizgi' ? !(geo.ln || []).length : TUR === 'profil' ? !geo.lv.some(l => l.name === 'POC') : ORNEK === 'ders' ? !geo.marks.length || !geo.hi : !geo.lv.length) throw new Error('Ekranda işaret konumu bulunamadı: ' + JSON.stringify(geo).slice(0, 300));
 let FX = '';
 if (TUR === 'yil') {
   // havai fişek: her patlama 26 parçacık; üst bantta (şıkların ve grafiğin üstünde kalır), son kartta tüm ekranda
@@ -705,7 +742,8 @@ if (TUR === 'yil') {
   FX = `<svg id="fx" viewBox="0 0 1080 1920" width="1080" height="1920">${top.map(b => burst(b, false)).join('')}${fin.map(b => burst(b, true)).join('')}${conf}</svg>`;
 }
 const BIGNUM = TUR === 'likidasyon' ? ['milyon $', '20 saniyede zorla kapanan long pozisyon'] : TUR === 'zayifalim' ? ['$ · BTC yeni zirve', '26 Aralık · 13:50 · 5 dakikalık mum'] : TUR === 'sahte' ? ['$ · BTC 50.000\'i geçti', '27 Aralık · 17:35 · 5 dakikalık mum'] : TUR === 'fitil' ? ['milyon $', '1 dakikada zorla kapanan short · 23 Aralık 01:23'] : TUR === 'profil' || TUR === 'avwap' ? ['', ''] : TUR === 'cizgi' ? ['hangisi doğru?', ''] : TUR === 'yil' ? ['Bitcoin\'in yılı', '1 Ocak – 29 Aralık'] : TUR === 'mum' ? ['kez', 'son iki hafta · BTC saatlik mum'] : ['milyon $', '24 saatte zorla kapanan pozisyon'];
-const html = TUR === 'kesme' ? sayacHtml({ D, T, P: sayacPlan(T, D), appImg: img('yaz100'), wordmark, mark: (await readFile(new URL('icons/gogili-mark.svg', root), 'utf8')).replace(/<\?xml[^>]*>/, ''), DISCLAIMER }) : `<!doctype html><html lang="tr"><head><meta charset="utf-8">
+const MARK = (await readFile(new URL('icons/gogili-mark.svg', root), 'utf8')).replace(/<\?xml[^>]*>/, '');
+const html = TUR === 'catisma' ? catismaHtml({ D, T, P: catismaPlan(T, D), appImg: img('cizim'), wordmark, mark: MARK, DISCLAIMER }) : TUR === 'kesme' ? sayacHtml({ D, T, P: sayacPlan(T, D), appImg: img('yaz100'), wordmark, mark: (await readFile(new URL('icons/gogili-mark.svg', root), 'utf8')).replace(/<\?xml[^>]*>/, ''), DISCLAIMER }) : `<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Inter:wght@400;600&family=JetBrains+Mono:wght@600;800&display=block">
 <style>*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#0B0F14;position:relative;font-family:Outfit,Inter,sans-serif;color:#E6EDF3}
 #bg{position:absolute;inset:0;background:radial-gradient(1200px 900px at 50% 30%,#132033,#0B0F14 70%)}
@@ -858,11 +896,11 @@ const me = env('TG_OZEL_CHAT_ID');
 if (env('SEND') !== '1') console.log('Gönderim kapalı (SEND=1 değil): yalnızca üretildi.');
 else if (!me || !env('TG_BOT_TOKEN')) console.log('::warning::TG_BOT_TOKEN ve TG_OZEL_CHAT_ID yok; gönderilmedi.');
 else {
-  const ad = TUR === 'likidasyon' ? 'Günün videosu: 20 Saniyede Grafik, likidasyon zinciri' : TUR === 'zayifalim' ? 'Günün videosu: 20 Saniyede Grafik, zirvede zayıf alım' : TUR === 'sahte' ? 'Akşam videosu: 20 Saniyede Grafik, sahte kırılım' : TUR === 'fitil' ? 'Akşam videosu: 20 Saniyede Grafik, uzun fitil' : TUR === 'profil' ? 'Akşam videosu: 20 Saniyede Grafik, hacim profili' : TUR === 'avwap' ? 'Akşam videosu: 20 Saniyede Grafik, AVWAP' : TUR === 'cizgi' ? 'Sabah videosu önerisi (örnek): Sen de dene, trend çizgisi' : TUR === 'yil' ? '31 Aralık sabah videosu önerisi (örnek): 2026 karnesi' : TUR === 'mum' ? '2 Ocak sabah videosu: Kaç kez?' : TUR === 'kesme' ? '3 Ocak sabah videosu, mekanik sayaç (v3: son cümle ve logo düzeltildi): 50 bini kaç kez kesti?' : 'Günün videosu: Piyasa röntgeni';
+  const ad = TUR === 'likidasyon' ? 'Günün videosu: 20 Saniyede Grafik, likidasyon zinciri' : TUR === 'zayifalim' ? 'Günün videosu: 20 Saniyede Grafik, zirvede zayıf alım' : TUR === 'sahte' ? 'Akşam videosu: 20 Saniyede Grafik, sahte kırılım' : TUR === 'fitil' ? 'Akşam videosu: 20 Saniyede Grafik, uzun fitil' : TUR === 'profil' ? 'Akşam videosu: 20 Saniyede Grafik, hacim profili' : TUR === 'avwap' ? 'Akşam videosu: 20 Saniyede Grafik, AVWAP' : TUR === 'cizgi' ? 'Sabah videosu önerisi (örnek): Sen de dene, trend çizgisi' : TUR === 'yil' ? '31 Aralık sabah videosu önerisi (örnek): 2026 karnesi' : TUR === 'mum' ? '2 Ocak sabah videosu: Kaç kez?' : TUR === 'catisma' ? '3 Ocak akşam dersi (mekanik sayaç): zaman dilimi çatışması' : TUR === 'kesme' ? '3 Ocak sabah videosu, mekanik sayaç (v3: son cümle ve logo düzeltildi): 50 bini kaç kez kesti?' : 'Günün videosu: Piyasa röntgeni';
   await tg('sendVideo', me, { caption: `${env('DUZ') === '1' ? 'Düzeltilmiş sürüm, son cümle netleşti. ' : ''}${ad}, ${REAL.toFixed(0)} sn. Yayına gitmedi. Sıradaki mesaj TikTok açıklaması; mesaja uzun basıp Kopyala de.`, width: PROMO.w, height: PROMO.h, supports_streaming: true },
     { field: 'video', data: await readFile(mp4), type: 'video/mp4', name: `gogili-ornek-${ORNEK}.mp4` });
   await tg('sendMessage', me, { text: CAP });
-  if (TUR === 'profil' || TUR === 'avwap') await tg('sendMessage', me, { text: `Sabitlenecek ilk yorum (paylaşınca yaz ve sabitle):\nİzlemeden önce tahminini yaz: A, B ya da C.\n\nDoğru cevap ${TUR === 'avwap' ? D.HARF : 'B'}, videoda açıklanıyor.` });
+  if (TUR === 'profil' || TUR === 'avwap' || TUR === 'catisma') await tg('sendMessage', me, { text: `Sabitlenecek ilk yorum (paylaşınca yaz ve sabitle):\nİzlemeden önce tahminini yaz: A, B ya da C.\n\nDoğru cevap ${TUR === 'avwap' || TUR === 'catisma' ? D.HARF : 'B'}, videoda açıklanıyor.` });
   if (TUR === 'cizgi' || TUR === 'yil' || TUR === 'mum' || TUR === 'kesme') await tg('sendMessage', me, { text: `Sabitlenecek ilk yorum (paylaşınca yaz ve sabitle):\nTahminin ne? Tek harf yaz: A, B ya da C. Cevabı yarın sabah burada açıklıyorum.\n\nDoğru cevap (yarın sabaha kadar paylaşma): ${CEVAP}` });
   console.log('Örnek ve TikTok açıklaması özel sohbete gönderildi.');
 }
