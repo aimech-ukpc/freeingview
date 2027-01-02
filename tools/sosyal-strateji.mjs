@@ -232,10 +232,10 @@ if (TUR === 'likidasyon') {
     kural: "Büyük dilim yönü,<br>küçük dilim dalgayı gösterir.<div style=\"font:600 30px Inter;color:#6B6356;margin-top:10px\">Yön: kapanış 20'lik üssel ortalamaya göre</div>" };
   TAG = ['', '']; SOURCE = '';
   LINES = [
-    [`${anSoz} ${+trTime(END).slice(0, 2) < 12 ? 'sabahı' : +trTime(END).slice(0, 2) < 18 ? 'öğleden sonra' : 'akşamı'} saatlik grafik ${YS[K.y]}. Peki günlük grafik ne diyordu?`, '', 'hook'],
-    ['Yükseliş, düşüş ya da yatay? Tahminini yorumlara yaz.', '', 'ask'],
+    [`Saatlik grafik ${YS[K.y]}. Günlük ne diyordu?`, '', 'hook'],
+    ['Yükseliş, düşüş ya da yatay?', '', 'ask'],
     ["Gogili'ye tek cümle yazdım.", '', 'ai'],
-    [`Cevap ${HARF}: günlük ${YK[G.y]}ydi. Büyük zaman dilimi yönü, küçük dilim dalgayı gösterir.`, '', 'comp'],
+    [`Cevap ${HARF}: günlük ${YK[G.y]}ydi. Büyük dilim yönü gösterir.`, '', 'comp'],
     ['Gogili. Yeni dersler için takip et.', '', 'end']];
   APP = { bars: gAll, tf: '1d', q: cmd, need: 'ind' };
   CAP = [`${anT}: saatlik grafik ${YS[K.y]}. Günlük grafik ne diyordu? İzlemeden önce tahminini yaz: A (yükseliş), B (düşüş) ya da C (yatay). 20 Saniyede Grafik: zaman dilimi çatışması`,
