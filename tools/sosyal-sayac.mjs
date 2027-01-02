@@ -3,32 +3,37 @@
 // her artışta yaprak iner ve tık sesi gelir; kamera sabit; neon, degrade panel, hap yok; ilk 3 sn logo yok; TikTok'un alt ve sağ alanına yazı yok.
 const FLIP = 0.26;   // bir yaprak dönüşünün süresi (sn)
 
-// Sayacın olay planı: ilk karede yaprak döner (boş → 0), tarama sırasında gerçek kesişler sayılır, soru anında sayaç "??" olur
+// Sayacın olay planı: ilk karede sayım başlar (yaprak dönüyor), tarama sırasında gerçek kesişler sayılır, soru anında "??",
+// şıklar okunurken sayaç 03 → 05 → 07 gibi şıkları gösterir, sonra yine "??"
 export function sayacPlan(T, D) {
-  const ev = [[], []], tHookEnd = T.hook.at + T.hook.d, t0 = 0.35, tStop = tHookEnd - 0.55;
-  ev[0].push({ t: -0.13, from: ' ', to: '0' }); ev[1].push({ t: -0.05, from: ' ', to: '0' });   // ilk karede iki yaprak da dönüyor
-  const cur = t => Math.max(0, Math.min(1, (t - t0) / (tStop - t0))) * D.stopFrac;   // imlecin dönem içindeki yeri (0..stopFrac)
-  let cnt = 0; const flips = [];
-  for (const i of D.cross.filter(i => i / (D.N - 1) <= D.stopFrac)) {
-    const t = t0 + (i / (D.N - 1)) / D.stopFrac * (tStop - t0), prev = cnt; cnt++;
-    const a = String(prev).padStart(2, '0'), b = String(cnt).padStart(2, '0');
-    if (a[0] !== b[0]) ev[0].push({ t, from: a[0], to: b[0] });
-    ev[1].push({ t: Math.max(t, ev[1].at(-1).t + FLIP + .02), from: a[1], to: b[1] }); flips.push(t);
-  }
-  const last = String(cnt).padStart(2, '0'), tq = tHookEnd - 0.2;
-  ev[0].push({ t: Math.max(tq, ev[0].at(-1).t + FLIP + .02), from: last[0], to: '?' }); ev[1].push({ t: Math.max(tq + .09, ev[1].at(-1).t + FLIP + .02), from: last[1], to: '?' });
-  return { ev, t0, tStop, shown: cnt, lands: ev.flat().map(e => e.t + FLIP * .86).filter(x => x > 0) };
+  const ev = [[], []], tHookEnd = T.hook.at + T.hook.d, tStop = tHookEnd - 0.55;
+  const shownIdx = D.cross.filter(i => i / (D.N - 1) <= D.stopFrac), k = shownIdx.length;
+  // imleç düğümleri: ilk kesiş -0.08 sn'de (ilk karede yaprak inerken), sonrakiler eşit aralıkla, sonra stopFrac'a kadar
+  const step = (tStop + 0.08) / (k + .6), knots = shownIdx.map((i, j) => [-0.08 + j * step, i / (D.N - 1)]);
+  knots.push([tStop, D.stopFrac]);
+  const push = (u, t, from, to) => { const L = ev[u].at(-1); ev[u].push({ t: L ? Math.max(t, L.t + FLIP + .03) : t, from, to }); };
+  let cnt = 0;
+  for (const [t] of knots.slice(0, k)) { const a = String(cnt).padStart(2, '0'), b = String(++cnt).padStart(2, '0'); if (a[0] !== b[0]) push(0, t, a[0], b[0]); push(1, t, a[1], b[1]); }
+  let cur = String(cnt).padStart(2, '0').split('');
+  const go = (t, to) => { to = to.split(''); for (const u of [0, 1]) if (cur[u] !== to[u]) { push(u, t + u * .07, cur[u], to[u]); cur[u] = to[u]; } };
+  go(tHookEnd - 0.2, '??');
+  const A = T.ask.at, d = T.ask.d;
+  D.opts.forEach((o, j) => go(A + [0.02, 0.17, 0.34][j] * d, String(o).padStart(2, '0')));
+  go(A + 0.5 * d, '??');
+  const optAt = D.opts.map((_, j) => A + [0.02, 0.17, 0.34][j] * d);
+  // başta iki hane de "0" görünsün: onlar hanesi hiç dönmediyse baştan 0 kabul edilir
+  return { ev, knots, tStop, shown: cnt, optAt, optEnd: A + 0.5 * d, lands: ev.flat().map(e => e.t + FLIP * .86).filter(x => x > 0) };
 }
 
 // ses efektleri: yaprak oturduğunda kuru tık + kısa gövde sesi; komut yazılırken daktilo; fiş beslemesi; son kartta yumuşak çan
 export function sayacSfx(P, T) {
   const bt = (a, b) => `between(t,${a.toFixed(3)},${b.toFixed(3)})`;
-  const click = a => `(0.30*(2*random(0)-1)*${bt(a, a + .006)}+0.22*sin(2*PI*150*t)*${bt(a, a + .07)}*exp(-70*(t-${a.toFixed(3)}))+0.10*sin(2*PI*2400*t)*${bt(a, a + .02)}*exp(-200*(t-${a.toFixed(3)})))`;
+  const click = a => `(0.14*(2*random(0)-1)*${bt(a, a + .006)}+0.11*sin(2*PI*150*t)*${bt(a, a + .07)}*exp(-70*(t-${a.toFixed(3)}))+0.05*sin(2*PI*2400*t)*${bt(a, a + .02)}*exp(-200*(t-${a.toFixed(3)})))`;
   const type = (a, b) => `0.12*(2*random(1)-1)*${bt(a, b)}*lt(mod(t,0.075),0.010)`;
   const feed = (a, b) => `0.035*(2*random(2)-1)*${bt(a, b)}*(0.6+0.4*sin(2*PI*31*t))`;
   const chime = a => `0.20*(sin(2*PI*880*t)+0.5*sin(2*PI*1320*t))*${bt(a, a + 1.2)}*exp(-4*(t-${a.toFixed(2)}))`;
   const ai = T.ai.at;
-  return [...P.lands.map(click), feed(P.t0, P.tStop), type(ai + .25, ai + T.ai.d + .9), chime(T.end.at + .05)].join('+');
+  return [...P.lands.map(click), feed(0, P.tStop), type(ai + .25, ai + T.ai.d + .9), chime(T.end.at + .05)].join('+');
 }
 
 export function sayacHtml({ D, T, P, appImg, wordmark, DISCLAIMER }) {
@@ -68,9 +73,9 @@ export function sayacHtml({ D, T, P, appImg, wordmark, DISCLAIMER }) {
 #tl{position:absolute;left:24px;top:8px;font:700 30px 'JetBrains Mono';color:#2A2620}
 #cmd{position:absolute;inset:0;background:#F4F0E6;padding:22px 30px;font:700 34px/1.35 'JetBrains Mono';color:#2A2620;opacity:0}
 #cmd b{color:#0E7A4C}
-#photo{left:590px;top:395px;width:290px;height:640px;border-radius:26px;overflow:hidden;border:10px solid #F4F0E6;box-shadow:0 30px 60px #000d;transform:rotate(4deg);opacity:0}
-#photo img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
-#photo .c{position:absolute;left:0;right:0;bottom:0;background:#F4F0E6;font:700 30px Inter;color:#2A2620;text-align:center;padding:6px 0}
+#photo{left:150px;top:385px;width:620px;height:800px;border-radius:30px;overflow:hidden;border:12px solid #F4F0E6;box-shadow:0 40px 80px #000e;opacity:0;transform-origin:50% 40%}
+#photo img{position:absolute;left:0;top:-${Math.round(330 * 596 / 390)}px;width:596px;height:auto}
+#photo .c{position:absolute;left:0;right:0;top:0;background:#F4F0E6;font:700 32px Inter;color:#2A2620;text-align:center;padding:6px 0}
 #bts{left:60px;right:180px;top:1320px;display:flex}
 .btw{flex:1;display:flex;flex-direction:column;align-items:center}
 .bt{width:124px;height:124px;border-radius:62px;background:radial-gradient(circle at 40% 35%,#F7E3A1,#C99A2E 55%,#6E5214);box-shadow:0 10px 0 #3A2C0C,0 18px 24px #000b,inset 0 -6px 10px #0005;display:flex;align-items:center;justify-content:center;font:900 62px Outfit;color:#1A1307}
@@ -94,11 +99,11 @@ ${flap(0, 150)}${flap(1, 490)}
   <circle id="ring" cx="540" cy="620" r="210" fill="none" stroke="url(#rg)" stroke-width="34"/></svg>
   <div style="height:900px"></div>${wordmark.replace('<svg', '<svg class="wm"')}<div class="an">Dünkü cevap: <b>${D.dunku}</b></div><div class="nx">Bugünkü cevap yarın sabah</div><div class="d">${DISCLAIMER}</div></div>
 <script>
-const T=${JSON.stringify(T)},EV=${JSON.stringify(P.ev)},FL=${FLIP},T0=${P.t0},TS=${P.tStop},SF=${D.stopFrac},CMD=${JSON.stringify(D.cmd)},HQ=${JSON.stringify(D.hq)},HA=${JSON.stringify(D.ha)};
+const T=${JSON.stringify(T)},EV=${JSON.stringify(P.ev)},FL=${FLIP},KN=${JSON.stringify(P.knots)},OA=${JSON.stringify(P.optAt)},OE=${P.optEnd},CMD=${JSON.stringify(D.cmd)},HQ=${JSON.stringify(D.hq)},HA=${JSON.stringify(D.ha)};
 const $=i=>document.getElementById(i),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=(t,a,b)=>{const p=cl((t-a)/(b-a));return p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2},s=k=>T[k].at,e=k=>T[k].at+T[k].d;
 function unit(k,t){const u=$('fu'+k),q=c=>u.querySelector(c),set=(c,v)=>{const el=q(c+' .dg');if(el.textContent!==v)el.textContent=v;};
   let ev=null;for(const x of EV[k]) if(t>=x.t) ev=x;
-  if(!ev){set('.top',' ');set('.bot',' ');q('.ltop').style.opacity=0;q('.lbot').style.opacity=0;q('.shd').style.opacity=0;return;}
+  if(!ev){const d0=EV[k][0].from;set('.top',d0);set('.bot',d0);q('.ltop').style.opacity=0;q('.lbot').style.opacity=0;q('.shd').style.opacity=0;return;}
   const p=(t-ev.t)/FL;
   if(p>=1){set('.top',ev.to);set('.bot',ev.to);q('.ltop').style.opacity=0;q('.lbot').style.opacity=0;q('.shd').style.opacity=0;return;}
   set('.top',ev.to);set('.bot',ev.from);set('.ltop',ev.from);set('.lbot',ev.to);
@@ -110,13 +115,15 @@ window.frame=t=>{
   unit(0,t);unit(1,t);
   const ai=t>=s('ai')-.05&&t<s('ask')-.05;
   const hd=$('hd'),h=ai?HA:HQ;if(hd.dataset.h!==h){hd.innerHTML=h;hd.dataset.h=h;}
-  const f=cl((t-T0)/(TS-T0))*SF;$('pp').style.clipPath='inset(0 '+(100-f*100)+'% 0 0)';
+  let f=KN[0][1];for(let j=1;j<KN.length;j++){const[a,fa]=KN[j-1],[b,fb]=KN[j];if(t>=a)f=t>=b?fb:fa+(fb-fa)*(t-a)/(b-a);}$('pp').style.clipPath='inset(0 '+(100-f*100)+'% 0 0)';
   const W=${TW},X=22+f*(W-44);$('cur').setAttribute('x1',X);$('cur').setAttribute('x2',X);
   document.querySelectorAll('.cx').forEach(c=>c.setAttribute('opacity',(+c.dataset.f)<=f+1e-4?1:0));
   const cm=ease(t,s('ai')-.05,s('ai')+.2)*(1-ease(t,s('ask')-.2,s('ask')+.05));$('cmd').style.opacity=cm;
   const n=Math.round(CMD.length*cl((t-s('ai')-.25)/(T.ai.d+.65)));$('ct').innerHTML='&gt; '+CMD.slice(0,n)+(n<CMD.length&&Math.floor(t*4)%2?'▌':'');
-  const ph=ease(t,s('ai')+.35,s('ai')+.75)*(1-ease(t,s('ask')-.2,s('ask')+.05));$('photo').style.opacity=ph;$('photo').style.transform='translateX('+(60*(1-ph))+'px) rotate(4deg)';
-  for(let k=0;k<3;k++){const b=$('bt'+k),pu=t>s('ask')?Math.max(0,Math.sin((t-s('ask'))*6-k*1.3)):0;b.style.transform='translateY('+(4*pu)+'px)';b.style.boxShadow='0 '+(10-4*pu)+'px 0 #3A2C0C,0 18px 24px #000b,inset 0 -6px 10px #0005';}
+  const ph=ease(t,s('ai')+.2,s('ai')+.6)*(1-ease(t,s('ask')-.2,s('ask')+.05));$('photo').style.opacity=ph;$('photo').style.transform='scale('+(.72+.28*ph)+') rotate('+(2.5*ph)+'deg)';
+  const ap=ease(t,s('ai')-.05,s('ai')+.3)*(1-ease(t,s('ask')-.25,s('ask')+.05));$('tape').style.transform='translateY('+(150*ap)+'px) rotate(-1.2deg)';$('bts').style.opacity=1-ap;
+  for(let k=0;k<3;k++){const b=$('bt'+k),on=t>=OA[k]&&t<(k<2?OA[k+1]:OE),pu=t>OE?Math.max(0,Math.sin((t-OE)*6-k*1.3)):0,g=on?1:0;
+    b.style.transform='translateY('+(4*pu+6*g)+'px) scale('+(1+.1*g)+')';b.style.filter='brightness('+(1+.35*g)+')';b.style.boxShadow='0 '+(10-4*pu-6*g)+'px 0 #3A2C0C,0 18px 24px #000b,inset 0 -6px 10px #0005'+(g?',0 0 40px #F5C54299':'');}
   const en=ease(t,s('end')-.1,s('end')+.18);$('end').style.opacity=en;
   const rg=ease(t,s('end')-.05,s('end')+.4);$('ring').setAttribute('r',(20+190*rg).toFixed(1));$('ring').setAttribute('cy',(520+100*rg).toFixed(1));
 };

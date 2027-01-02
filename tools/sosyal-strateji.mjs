@@ -7,7 +7,7 @@
 // yapay zekâ cevabı gerçek modelden (uygulamanın kendi talimatı ve ekran özetiyle); beklenen çizim gelmezse hata verir.
 // SEND=1 ise video ve TikTok açıklaması yalnız özel sohbete (TG_OZEL_CHAT_ID) gider; kanala gitmez.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import { chromium } from '@playwright/test';
 import { audioArgs, PROMO, tts } from './sosyal-tanitim.mjs';
@@ -431,6 +431,10 @@ const typing = (a, b) => `0.14*(2*random(1)-1)*${bt(a, b)}*lt(mod(t,0.085),0.012
 const ticks = [...Array(14)].map((_, i) => tick(0.05 + i * T.hook.d / 14));
 const SFX = TUR === 'kesme' ? sayacSfx(sayacPlan(T, D), T) : [...ticks, typing(S_('ai') + .1, S_('ai') + T.ai.d * .5), ding(S_('ai') + T.ai.d * .58), ding(S_('end') + .05)].join('+');
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', `aevalsrc='${SFX}':s=44100:d=${DUR}`, '-ac', '2', sfx]);
+if (TUR === 'kesme') for (const [ad, f] of [['ses', voiceWav], ['efekt', sfx], ['muzik', music]]) {
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-af', 'volumedetect', '-f', 'null', '-']).stderr.toString();
+  console.log('SEVIYE', ad, (r.match(/mean_volume: [-\d.]+ dB/) || [''])[0], (r.match(/max_volume: [-\d.]+ dB/) || [''])[0]);
+}
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', music, '-i', voiceWav, '-i', sfx, '-filter_complex', '[0][1][2]amix=inputs=3:normalize=0,alimiter=limit=0.95,atrim=0:' + DUR, '-ac', '2', audio]);
 
 /* ---------- 4) Sahne ---------- */
